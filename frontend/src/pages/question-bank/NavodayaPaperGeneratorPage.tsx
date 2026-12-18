@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   ArrowDown,
   ArrowUp,
   BookOpen,
@@ -14,6 +17,7 @@ import {
   Layers,
   Lock,
   Maximize,
+  Move,
   Palette,
   Pencil,
   Plus,
@@ -23,6 +27,7 @@ import {
   Save,
   Send,
   Settings,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
@@ -373,6 +378,7 @@ export const QuestionPaperGeneratorPage = () => {
   const [previewSource, setPreviewSource] = useState<'ai-sections' | 'latex'>('ai-sections');
   const [answerKeyText, setAnswerKeyText] = useState<string>('');
   const [inlineImages, setInlineImages] = useState<Record<string, FloatingImage | string>>({});
+  const [showImageManager, setShowImageManager] = useState(false);
 
   // Canvas & Auto-Fit Page Metrics
   const previewPaneRef = useRef<HTMLDivElement>(null);
@@ -493,6 +499,95 @@ export const QuestionPaperGeneratorPage = () => {
     () => sections.find((s) => s.id === manualSelectedSectionId) || sections[0] || null,
     [sections, manualSelectedSectionId],
   );
+
+  // ---- Inline image sizing / alignment / move (parity with MCQ Paper Generator) ----
+  const IMAGE_SIZE_TOKENS = ['small', 'medium', 'large', 'full', 'xlarge', 's', 'm', 'l', 'xl'];
+  const IMAGE_ALIGN_TOKENS = ['left', 'center', 'right', 'float-right', 'float-left'];
+
+  const isImageSizeToken = (p: string): boolean =>
+    IMAGE_SIZE_TOKENS.includes(p) ||
+    p.endsWith('px') ||
+    p.endsWith('%') ||
+    p.startsWith('w=') ||
+    p.startsWith('h=');
+
+  const parseImageToken = (fullMatch: string) => {
+    const clean = fullMatch.replace(/^\[IMAGE:/, '').replace(/\]$/, '').trim();
+    const parts = clean.split('|').map((s) => s.trim());
+    let size = 'medium';
+    let align = 'center';
+    for (let i = 1; i < parts.length; i++) {
+      const p = parts[i].toLowerCase();
+      if (isImageSizeToken(p)) size = parts[i];
+      else if (IMAGE_ALIGN_TOKENS.includes(p)) align = p;
+    }
+    return { size, align };
+  };
+
+  // Matches [IMAGE:id] and [IMAGE:id|size|align]; id may itself be a data:/http URL.
+  const getSectionImages = (content: string) =>
+    Array.from((content || '').matchAll(/\[IMAGE:([^|\]]+)(?:\|([^\]]+))?\]/g)).map((m) => {
+      const parsed = parseImageToken(m[0]);
+      return { fullMatch: m[0], id: m[1].trim(), size: parsed.size, align: parsed.align };
+    });
+
+  const getSectionQuestionNumbers = (content: string) =>
+    Array.from(
+      new Set(
+        Array.from((content || '').matchAll(/(?:^|\n)\s*(\d{1,3})\.\s/g)).map((m) => parseInt(m[1], 10))
+      )
+    ).sort((a, b) => a - b);
+
+  const rebuildImageToken = (id: string, size: string, align: string) => {
+    const params = [id];
+    if (size && size !== 'medium') params.push(size);
+    if (align && align !== 'center') params.push(align);
+    return `[IMAGE:${params.join('|')}]`;
+  };
+
+  const updateImageInSection = (
+    sectionId: string,
+    fullMatch: string,
+    updates: { size?: string; align?: string }
+  ) => {
+    const sec = sections.find((s) => s.id === sectionId);
+    if (!sec) return;
+    const current = parseImageToken(fullMatch);
+    const nextSize = updates.size !== undefined ? updates.size : current.size;
+    const nextAlign = updates.align !== undefined ? updates.align : current.align;
+    const id = fullMatch.replace(/^\[IMAGE:/, '').replace(/\]$/, '').split('|')[0].trim();
+    const replacement = rebuildImageToken(id, nextSize, nextAlign);
+    setSections((prev) =>
+      prev.map((s) =>
+        s.id === sectionId ? { ...s, content: (s.content || '').replace(fullMatch, replacement) } : s
+      )
+    );
+    setPreviewSource('ai-sections');
+  };
+
+  const moveImageInSection = (sectionId: string, fullMatch: string, target: 'top' | 'bottom' | number) => {
+    const sec = sections.find((s) => s.id === sectionId);
+    if (!sec) return;
+    const token = fullMatch.trim();
+    let text = (sec.content || '').replace(fullMatch, '').replace(/\n{3,}/g, '\n\n').trim();
+
+    if (target === 'top') {
+      text = `${token}\n\n${text}`;
+    } else if (target === 'bottom') {
+      text = `${text}\n\n${token}`;
+    } else {
+      const qRegex = new RegExp(`(^|\\n)(${target}\\.\\s+[\\s\\S]*?)(?=(?:\\n\\d+\\.\\s+)|$)`, 'i');
+      const match = text.match(qRegex);
+      if (match) {
+        text = text.replace(match[0], `${match[0].replace(/\s+$/, '')}\n${token}\n`);
+      } else {
+        text = `${text}\n\n${token}`;
+      }
+    }
+
+    setSections((prev) => prev.map((s) => (s.id === sectionId ? { ...s, content: text } : s)));
+    setPreviewSource('ai-sections');
+  };
 
   const resolvedEditSection = useMemo(
     () => sections.find((s) => s.id === editTargetSectionId) || sections[0] || null,
@@ -4799,6 +4894,15 @@ export const QuestionPaperGeneratorPage = () => {
                       </label>
                       <button
                         type="button"
+                        onClick={() => setShowImageManager(true)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10.5px] font-extrabold cursor-pointer transition-colors"
+                        title="Resize, align or move images inside this section"
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>Image Sizes &amp; Move</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() =>
                           setSections((prev) =>
                             prev.map((sec) =>
@@ -6182,6 +6286,215 @@ export const QuestionPaperGeneratorPage = () => {
           </div>
         </div>
       )}
+
+      {/* IMAGE SIZES & MOVE MODAL — parity with MCQ Paper Generator */}
+      {showImageManager && resolvedManualSection && (() => {
+        const sectionImages = getSectionImages(resolvedManualSection.content || '');
+        const qNums = getSectionQuestionNumbers(resolvedManualSection.content || '');
+        return (
+          <div className="fixed inset-0 z-[200] bg-slate-500/25 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+              <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+                <h3 className="font-extrabold text-sm text-slate-800 flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-violet-600" />
+                  <span>Image Sizes &amp; Move — {resolvedManualSection.name}</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowImageManager(false)}
+                  className="p-1.5 rounded-full hover:bg-slate-200 text-slate-500 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-5 space-y-4 overflow-y-auto">
+                {sectionImages.length === 0 ? (
+                  <div className="text-center py-12 text-slate-400">
+                    <ImagePlus className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+                    <p className="font-semibold text-slate-700">No images in this section yet</p>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Click &quot;+ Image&quot; in the toolbar above, or paste an image directly (Ctrl+V).
+                    </p>
+                  </div>
+                ) : (
+                  sectionImages.map((img, idx) => {
+                    const currentSize = (img.size || 'medium').toLowerCase();
+                    const currentAlign = (img.align || 'center').toLowerCase();
+                    const imgData = inlineImages[img.id];
+                    const imgSrc = typeof imgData === 'string'
+                      ? imgData
+                      : imgData
+                        ? (imgData as FloatingImage).dataUrl
+                        : /^(data:|https?:)/i.test(img.id)
+                          ? img.id
+                          : '';
+                    const sizeOptions = [
+                      { label: 'Small (130px)', val: 'small' },
+                      { label: 'Medium (240px)', val: 'medium' },
+                      { label: 'Large (380px)', val: 'large' },
+                      { label: 'Full Width', val: 'full' },
+                    ];
+                    const alignOptions = [
+                      { label: 'Left', val: 'left', icon: <AlignLeft className="w-3.5 h-3.5" /> },
+                      { label: 'Center', val: 'center', icon: <AlignCenter className="w-3.5 h-3.5" /> },
+                      { label: 'Right', val: 'right', icon: <AlignRight className="w-3.5 h-3.5" /> },
+                      { label: 'Float Right', val: 'float-right', icon: <AlignRight className="w-3.5 h-3.5" /> },
+                    ];
+                    return (
+                      <div
+                        key={`${img.id}-${idx}`}
+                        className="p-4 rounded-2xl border border-slate-200 bg-white hover:border-violet-300 shadow-sm transition-all flex flex-col gap-4"
+                      >
+                        <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+                          {imgSrc ? (
+                            <div className="w-16 h-16 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex-shrink-0 flex items-center justify-center p-1">
+                              <img src={imgSrc} alt="Preview" className="max-w-full max-h-full object-contain" />
+                            </div>
+                          ) : (
+                            <div className="w-16 h-16 rounded-xl border border-violet-100 bg-violet-50 flex-shrink-0 flex items-center justify-center text-violet-600 font-bold text-xs">
+                              IMG #{idx + 1}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-[11px] font-black text-violet-800 bg-violet-100 px-2 py-0.5 rounded-lg border border-violet-200 max-w-[220px] truncate">
+                                {img.fullMatch.length > 40 ? `[IMAGE:${img.id.slice(0, 18)}…]` : img.fullMatch}
+                              </span>
+                              <span className="text-xs font-bold text-slate-700">Image {idx + 1}</span>
+                            </div>
+                            <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
+                              <span>
+                                Size: <strong className="text-indigo-600 uppercase font-black">{currentSize}</strong>
+                              </span>
+                              <span>·</span>
+                              <span>
+                                Align: <strong className="text-violet-700 uppercase font-black">{currentAlign}</strong>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block mb-1.5">
+                            1. Image Size
+                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {sizeOptions.map((opt) => {
+                              const isActive = currentSize === opt.val;
+                              return (
+                                <button
+                                  key={opt.val}
+                                  type="button"
+                                  onClick={() => {
+                                    updateImageInSection(resolvedManualSection.id, img.fullMatch, { size: opt.val });
+                                    toast.success(`Image size set to ${opt.label}`);
+                                  }}
+                                  className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                                    isActive
+                                      ? 'bg-violet-600 text-white shadow-sm'
+                                      : 'bg-slate-100 hover:bg-violet-50 text-slate-700 border border-slate-200'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const raw = window.prompt('Enter custom width (e.g. 300px or 45%):', '350px');
+                                if (!raw) return;
+                                let clean = raw.trim();
+                                if (!clean.endsWith('px') && !clean.endsWith('%')) clean = `${clean}px`;
+                                updateImageInSection(resolvedManualSection.id, img.fullMatch, { size: clean });
+                                toast.success(`Image width set to ${clean}`);
+                              }}
+                              className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 cursor-pointer"
+                            >
+                              Custom…
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block mb-1.5">
+                            2. Alignment / Position
+                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {alignOptions.map((opt) => {
+                              const isActive = currentAlign === opt.val;
+                              return (
+                                <button
+                                  key={opt.val}
+                                  type="button"
+                                  onClick={() => {
+                                    updateImageInSection(resolvedManualSection.id, img.fullMatch, { align: opt.val });
+                                    toast.success(`Image aligned ${opt.label}`);
+                                  }}
+                                  className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                                    isActive
+                                      ? 'bg-indigo-600 text-white shadow-sm'
+                                      : 'bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200'
+                                  }`}
+                                >
+                                  {opt.icon}
+                                  <span>{opt.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+                          <span className="text-[11px] font-black uppercase text-slate-500 tracking-wider block mb-2">
+                            3. Move Image
+                          </span>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <select
+                              id={`qpg-move-img-${idx}`}
+                              className="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-violet-500 shadow-sm"
+                              defaultValue=""
+                            >
+                              <option value="" disabled>
+                                Select target…
+                              </option>
+                              <option value="top">⬆ Top of Section</option>
+                              {qNums.map((q) => (
+                                <option key={q} value={q}>
+                                  📌 Under Question {q}
+                                </option>
+                              ))}
+                              <option value="bottom">⬇ End of Section</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const sel = document.getElementById(`qpg-move-img-${idx}`) as HTMLSelectElement | null;
+                                if (!sel || !sel.value) {
+                                  toast.error('Please select a target first');
+                                  return;
+                                }
+                                const val =
+                                  sel.value === 'top' || sel.value === 'bottom' ? sel.value : parseInt(sel.value, 10);
+                                moveImageInSection(resolvedManualSection.id, img.fullMatch, val);
+                                toast.success(`Image moved ${sel.options[sel.selectedIndex].text}`);
+                              }}
+                              className="px-3 py-1.5 text-xs font-bold rounded-xl bg-violet-600 hover:bg-violet-700 text-white shadow-sm cursor-pointer flex items-center gap-1.5"
+                            >
+                              <Move className="w-3.5 h-3.5" />
+                              <span>Move</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <style>{`
         .custom-scrollbar::-webkit-scrollbar { width: 7px; height: 7px; }

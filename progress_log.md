@@ -1,5 +1,23 @@
 # Progress Log
 
+## 2026-12-18 — Question Paper Studio: Image Size / Align / Move Controls (MCQ లాగా)
+
+యూజర్ అభ్యర్థన: "image add ayyindi — nachina place lo move chesukune laga, size increase/decrease chesukone laga, MCQ paper generator lo unnattu oka option kavali."
+
+### ఏమి జోడించాము
+[NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx) — section editor toolbar లో కొత్త **"Image Sizes & Move"** button (violet). నొక్కితే modal తెరుచుకుంటుంది; అందులో ఆ section లోని ప్రతి image కి:
+1. **Image Size** — Small(130px) / Medium(240px) / Large(380px) / Full Width + **Custom px/%**.
+2. **Alignment / Position** — Left / Center / Right / **Float Right** (text పక్కన).
+3. **Move Image** — Top of Section / **Under Question N** (section లోని numbered questions auto-detect) / End of Section.
+
+### టెక్నికల్ వివరాలు
+- Token ను `[IMAGE:id]` → `[IMAGE:id|size|align]` గా rewrite చేసే helpers: `parseImageToken`, `rebuildImageToken`, `updateImageInSection`, `moveImageInSection`, `getSectionImages`, `getSectionQuestionNumbers`.
+- Size/Align tokens [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L375-L451) లో ఇప్పటికే support ఉన్నాయి (small/medium/large/full/xlarge + px/% + left/center/right/float-left/float-right) → preview లో వెంటనే reflect అవుతుంది.
+- ఏ DB/schema మార్పు లేదు; image data `inlineImages` లోనే (already persisted) — డేటా సురక్షితం.
+
+### Verification
+`GetDiagnostics` → **0 errors**; `npm run build` విజయవంతం.
+
 ## 2026-12-18 — Question Paper Studio: Image Paste/Upload చూపకపోవడం Fix (MCQ Paper లాగా)
 
 యూజర్ అభ్యర్థన: "image paste cheste chupinchatam ledu — mcq paper ela ayite work avutundo ala avvali, professional developer ga alochinchi perfect ga design cheyu."
