@@ -447,6 +447,111 @@ export async function exportStructuredRegisterPDF(options: {
   doc.save(`${fileSlug}_Register${suffixPart}.pdf`);
 }
 
+/**
+ * Compact single-class (or all-classes) candidate list PDF.
+ * Columns: S.No | Student Name | Class | Hall Ticket No | Mobile Number.
+ * Portrait A4, lists exactly the candidates of the chosen class.
+ */
+export async function exportClassWiseCandidateListPDF(options: {
+  registrations: TalentTestRegistrationData[];
+  config: TalentTestConfigData;
+  school: SchoolBrandingInfo;
+  passLabel: string;
+  classLabel?: string;
+}): Promise<void> {
+  const { registrations, config, school, passLabel, classLabel } = options;
+  if (registrations.length === 0) return;
+
+  const jspdfModule: any = await import('jspdf');
+  const jsPDF = jspdfModule.jsPDF || jspdfModule.default || jspdfModule;
+  const autoTableModule: any = await import('jspdf-autotable');
+  const autoTable = autoTableModule.default || autoTableModule;
+
+  const doc = new jsPDF('p', 'mm', 'a4');
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const centerX = pageWidth / 2;
+
+  doc.setFontSize(14);
+  doc.setTextColor(30, 27, 75);
+  doc.setFont('helvetica', 'bold');
+  doc.text((school.schoolName || SCHOOL_NAME).toUpperCase(), centerX, 13, { align: 'center', maxWidth: pageWidth - 24 });
+
+  const schoolAddr = school.schoolAddress || school.address || '';
+  if (schoolAddr) {
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text(schoolAddr, centerX, 18, { align: 'center', maxWidth: pageWidth - 24 });
+  }
+
+  doc.setDrawColor(67, 56, 202);
+  doc.setLineWidth(0.5);
+  doc.line(12, 22, pageWidth - 12, 22);
+
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(30, 41, 59);
+  doc.text((config.title || 'EVENT REGISTRATION').toUpperCase(), centerX, 28.5, { align: 'center', maxWidth: pageWidth - 24 });
+
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(67, 56, 202);
+  doc.text(
+    `${classLabel ? `${classLabel} — ` : ''}CANDIDATE LIST (${registrations.length} Students)`,
+    centerX,
+    34,
+    { align: 'center', maxWidth: pageWidth - 24 }
+  );
+
+  const body = registrations.map((r, i) => [
+    i + 1,
+    r.studentName,
+    r.classStudying,
+    r.hallTicketNo,
+    r.phone,
+  ]);
+
+  autoTable(doc, {
+    head: [['S.No', 'Student Name', 'Class', `${passLabel} No`, 'Mobile Number']],
+    body,
+    startY: 39,
+    theme: 'grid',
+    styles: { fontSize: 9.5, cellPadding: 2.2, overflow: 'linebreak', valign: 'middle' },
+    headStyles: {
+      fillColor: [67, 56, 202],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      halign: 'center',
+      fontSize: 9.5,
+    },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    columnStyles: {
+      0: { cellWidth: 15, halign: 'center', fontStyle: 'bold', textColor: [100, 116, 139] },
+      1: { cellWidth: 66, fontStyle: 'bold', textColor: [15, 23, 42] },
+      2: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
+      3: { cellWidth: 35, font: 'courier', fontStyle: 'bold', textColor: [30, 27, 75] },
+      4: { cellWidth: 36 },
+    },
+    didDrawPage: (data: any) => {
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(148, 163, 184);
+      const totalPages = doc.getNumberOfPages();
+      doc.text(
+        `Generated on ${new Date().toLocaleDateString('en-IN')}`,
+        12,
+        pageHeight - 6
+      );
+      doc.text(`Page ${data.pageNumber} of ${totalPages}`, pageWidth - 12, pageHeight - 6, { align: 'right' });
+    },
+  });
+
+  const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
+  const classSlug = classLabel ? `_${classLabel.replace(/[^a-z0-9-_]+/gi, '_')}` : '_AllClasses';
+  doc.save(`${fileSlug}_ClassWise${classSlug}.pdf`);
+}
+
 const escHtml = (val?: string | number | null): string =>
   String(val ?? '')
     .replace(/&/g, '&amp;')

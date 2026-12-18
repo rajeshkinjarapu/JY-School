@@ -1,5 +1,22 @@
 # Progress Log
 
+## 2026-12-18 — Registered Candidates: Class-wise PDF Export (S.No / Name / Class / Hall Ticket / Mobile)
+
+యూజర్ అభ్యర్థన: "class wise ga pdf generate chese option kavali — drop down lo classes ravali, select cheste pdf generate avvali, columns: S.No, Student Name, Class, Hall Ticket No, Mobile Number."
+
+### ఏమి జోడించాము
+- [talentTestFilterSort.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestFilterSort.ts#L450-L553) — కొత్త helper **`exportClassWiseCandidateListPDF`**: jsPDF + jsPDF-AutoTable తో **Portrait A4**, school header + event title + class label, exact columns **S.No | Student Name | Class | Hall Ticket No | Mobile Number**, alternate-row shading, footer లో generated date + "Page X of Y".
+- [EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx) — toolbar లో కొత్త violet **"Class-wise PDF"** button (Excel పక్కన, `FileDown` icon).
+  - నొక్కితే **Class-wise PDF modal**: class dropdown (`facets.classes` నుండి అన్ని classes + counts, "All Classes" option), PDF column chips preview, ఎంత మంది list అవుతారో count, **"Generate PDF"** button.
+  - `exportClassWisePDF()` — ఎంచుకున్న class candidates ను `registrations` నుండి filter చేసి PDF generate చేస్తుంది (ఏదీ లేకపోతే toast error).
+
+### టెక్నికల్ వివరాలు
+- ఎంచుకున్న class పేరు file name లో కూడా వస్తుంది (`{slug}_ClassWise_Class_10.pdf`); "All Classes" అయితే `_AllClasses`.
+- ఏ DB/schema మార్పు లేదు — ఇప్పటికే load అయిన registrations డేటాపైనే PDF తయారవుతుంది.
+
+### Verification
+`GetDiagnostics` → **0 errors**; `npm run build` విజయవంతం.
+
 ## 2026-12-18 — Registered Candidates: Recent (Newest) Registrations Top లో
 
 యూజర్ అభ్యర్థన: "registration kuda recent ga ravali — recent ayina registrations top lo undali date wise."

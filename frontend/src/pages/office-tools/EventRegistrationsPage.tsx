@@ -8,6 +8,7 @@ import {
   Download,
   Edit3,
   Eye,
+  FileDown,
   FileSpreadsheet,
   FileText,
   GraduationCap,
@@ -41,6 +42,7 @@ import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
 import {
   buildActiveFilterSummary,
   buildRegistrationFacets,
+  exportClassWiseCandidateListPDF,
   exportStructuredRegisterPDF,
   filterAndSortRegistrations,
   GROUP_MODE_LABELS,
@@ -132,6 +134,8 @@ export const EventRegistrationsPage: React.FC = () => {
   const [proofModalReg, setProofModalReg] = useState<TalentTestRegistrationData | null>(null);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [showClassPdfModal, setShowClassPdfModal] = useState(false);
+  const [classPdfTarget, setClassPdfTarget] = useState('ALL');
   const [signatureUrlInput, setSignatureUrlInput] = useState('');
   const [signatureLabelInput, setSignatureLabelInput] = useState('Exam Convenor');
   const [uploadingSig, setUploadingSig] = useState(false);
@@ -653,6 +657,32 @@ export const EventRegistrationsPage: React.FC = () => {
     toast.success('Registration Register PDF downloaded!');
   };
 
+  const exportClassWisePDF = async () => {
+    const targetClass = classPdfTarget === 'ALL' ? '' : classPdfTarget;
+    const targets = targetClass
+      ? registrations.filter((r) => (r.classStudying || '').trim() === targetClass)
+      : registrations;
+
+    if (targets.length === 0) {
+      toast.error(targetClass ? `No candidates found in ${targetClass}` : 'No candidates to export');
+      return;
+    }
+
+    await exportClassWiseCandidateListPDF({
+      registrations: targets,
+      config,
+      school,
+      passLabel,
+      classLabel: targetClass || undefined,
+    });
+    toast.success(
+      targetClass
+        ? `${targetClass} candidate list PDF downloaded!`
+        : 'Class-wise candidate list PDF downloaded!'
+    );
+    setShowClassPdfModal(false);
+  };
+
   return (
     <div className="flex-1 overflow-auto bg-[#F4F7FC]" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <div className="print:hidden">
@@ -850,6 +880,15 @@ export const EventRegistrationsPage: React.FC = () => {
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
                   Excel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowClassPdfModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-black shadow-xs transition cursor-pointer"
+                  title="Generate a class-wise candidate list PDF (S.No, Name, Class, Hall Ticket No, Mobile)"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  Class-wise PDF
                 </button>
               </div>
             </div>
@@ -2095,6 +2134,87 @@ export const EventRegistrationsPage: React.FC = () => {
                 >
                   <Save className="w-3.5 h-3.5" />
                   {savingSig ? 'Saving...' : 'Save Signature'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showClassPdfModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 bg-[#F5F3FF] border-b border-violet-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileDown className="w-4 h-4 text-violet-700" />
+                <h3 className="text-sm font-black text-slate-900">Class-wise PDF</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowClassPdfModal(false)}
+                className="p-1 rounded-lg hover:bg-violet-100 text-slate-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">
+                  Select Class
+                </label>
+                <select
+                  value={classPdfTarget}
+                  onChange={(e) => setClassPdfTarget(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-800 outline-none focus:border-violet-500 cursor-pointer"
+                >
+                  <option value="ALL">All Classes ({registrations.length})</option>
+                  {facets.classes.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label} ({c.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <p className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  PDF Columns
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {['S.No', 'Student Name', 'Class', `${passLabel} No`, 'Mobile Number'].map((col) => (
+                    <span
+                      key={col}
+                      className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-700"
+                    >
+                      {col}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-2">
+                  {classPdfTarget === 'ALL'
+                    ? `All ${registrations.length} candidates will be listed.`
+                    : `${
+                        facets.classes.find((c) => c.value === classPdfTarget)?.count ?? 0
+                      } candidate(s) will be listed for ${classPdfTarget}.`}
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowClassPdfModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={exportClassWisePDF}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-black cursor-pointer"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  Generate PDF
                 </button>
               </div>
             </div>
