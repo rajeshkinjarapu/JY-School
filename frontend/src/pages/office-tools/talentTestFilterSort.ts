@@ -562,13 +562,13 @@ export async function exportClassWiseCandidateListPDF(options: {
 export async function downloadEmptyMarksSheetPDF(options: {
   registrations: TalentTestRegistrationData[];
   config: TalentTestConfigData;
-  school: SchoolBrandingInfo;
   passLabel: string;
   classLabel?: string;
-  subjectMarks: Array<{ label: string; max: number }>;
-  totalMax: number;
+  subjectLabels: string[];
+  totalLabel?: string;
 }): Promise<void> {
-  const { registrations, config, school, passLabel, classLabel, subjectMarks, totalMax } = options;
+  const { registrations, config, passLabel, classLabel, subjectLabels, totalLabel = 'TOTAL' } =
+    options;
   if (registrations.length === 0) return;
 
   const ordered = [...registrations].sort((a, b) => smartCompare(a.hallTicketNo, b.hallTicketNo));
@@ -583,43 +583,27 @@ export async function downloadEmptyMarksSheetPDF(options: {
   const pageHeight = doc.internal.pageSize.getHeight();
   const centerX = pageWidth / 2;
 
-  doc.setFontSize(14);
+  // Compact header (no school name/address) so ~23-26 rows fit on each page.
+  doc.setFontSize(12.5);
   doc.setTextColor(30, 27, 75);
   doc.setFont('helvetica', 'bold');
-  doc.text((school.schoolName || SCHOOL_NAME).toUpperCase(), centerX, 13, {
-    align: 'center',
-    maxWidth: pageWidth - 24,
-  });
-
-  const schoolAddr = school.schoolAddress || school.address || '';
-  if (schoolAddr) {
-    doc.setFontSize(8.5);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100, 116, 139);
-    doc.text(schoolAddr, centerX, 18, { align: 'center', maxWidth: pageWidth - 24 });
-  }
-
-  doc.setDrawColor(67, 56, 202);
-  doc.setLineWidth(0.5);
-  doc.line(12, 22, pageWidth - 12, 22);
-
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 41, 59);
-  doc.text((config.title || 'EVENT REGISTRATION').toUpperCase(), centerX, 28.5, {
+  doc.text((config.title || 'EVENT REGISTRATION').toUpperCase(), centerX, 12, {
     align: 'center',
     maxWidth: pageWidth - 24,
   });
 
   doc.setFontSize(9.5);
-  doc.setFont('helvetica', 'bold');
   doc.setTextColor(67, 56, 202);
   doc.text(
     `${classLabel ? `${classLabel} — ` : ''}MARKS ENTRY SHEET (${registrations.length} Students)`,
     centerX,
-    34,
+    17.5,
     { align: 'center', maxWidth: pageWidth - 24 }
   );
+
+  doc.setDrawColor(67, 56, 202);
+  doc.setLineWidth(0.5);
+  doc.line(12, 20.5, pageWidth - 12, 20.5);
 
   const head = [
     [
@@ -628,8 +612,8 @@ export async function downloadEmptyMarksSheetPDF(options: {
       'Candidate Name',
       'Father Name',
       'Class',
-      ...subjectMarks.map((s) => `${s.label} /${s.max}`),
-      `Total /${totalMax}`,
+      ...subjectLabels,
+      totalLabel,
     ],
   ];
   const body = ordered.map((r, i) => [
@@ -638,37 +622,45 @@ export async function downloadEmptyMarksSheetPDF(options: {
     r.studentName,
     r.fatherName || '-',
     r.classStudying,
-    ...subjectMarks.map(() => ''),
+    ...subjectLabels.map(() => ''),
     '',
   ]);
 
   const subjectColStyle: Record<number, { halign: 'center'; cellWidth: number }> = {};
-  subjectMarks.forEach((_, idx) => {
+  subjectLabels.forEach((_, idx) => {
     subjectColStyle[5 + idx] = { halign: 'center', cellWidth: 17 };
   });
 
   autoTable(doc, {
     head,
     body,
-    startY: 39,
+    startY: 23,
     theme: 'grid',
-    styles: { fontSize: 8.5, cellPadding: 1.8, overflow: 'linebreak', valign: 'middle' },
+    // Fixed 10mm row height keeps a steady 23-26 candidates per page.
+    styles: {
+      fontSize: 7.6,
+      cellPadding: 1,
+      minCellHeight: 10,
+      overflow: 'linebreak',
+      valign: 'middle',
+    },
     headStyles: {
       fillColor: [67, 56, 202],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
       halign: 'center',
-      fontSize: 8.5,
+      fontSize: 8,
+      minCellHeight: 8,
     },
     alternateRowStyles: { fillColor: [248, 250, 252] },
     columnStyles: {
-      0: { cellWidth: 11, halign: 'center', fontStyle: 'bold', textColor: [100, 116, 139] },
-      1: { cellWidth: 26, font: 'courier', fontStyle: 'bold', textColor: [30, 27, 75] },
-      2: { cellWidth: 40, fontStyle: 'bold', textColor: [15, 23, 42] },
-      3: { cellWidth: 36 },
-      4: { cellWidth: 18, halign: 'center', fontStyle: 'bold' },
+      0: { cellWidth: 10, halign: 'center', fontStyle: 'bold', textColor: [100, 116, 139] },
+      1: { cellWidth: 24, font: 'courier', fontStyle: 'bold', textColor: [30, 27, 75] },
+      2: { cellWidth: 46, fontStyle: 'bold', textColor: [15, 23, 42] },
+      3: { cellWidth: 33 },
+      4: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
       ...subjectColStyle,
-      [5 + subjectMarks.length]: { halign: 'center', cellWidth: 17, fontStyle: 'bold' },
+      [5 + subjectLabels.length]: { halign: 'center', cellWidth: 17, fontStyle: 'bold' },
     },
     didDrawPage: (data: any) => {
       doc.setFontSize(8);

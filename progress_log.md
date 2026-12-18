@@ -27,6 +27,11 @@ frontend `npm run build` విజయవంతం; backend `npx tsc --noEmit` �
 - **"Blank PDF"** button జోడించారు — ఎంచుకున్న class candidate rows తో ఖాళీ marks sheet PDF (Maths/Science/Total cells ఖాళీగా, చేతితో నింపేందుకు) — `downloadEmptyMarksSheetPDF` ([talentTestFilterSort.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestFilterSort.ts#L558-L688)).
 - Header లోని "Enter Marks — Class Wise" + "Maths /50 + Science /50 = Total /100 · x of y entered" text మొత్తం తొలగించారు.
 
+### Update 3 (follow-up)
+- Blank marks sheet PDF లో **school name/address header తొలగించారు** (event title + class line మాత్రమే).
+- Blank PDF column headers ఇప్పుడు **MAT · SCI · TOTAL** (Maths /50 → MAT, Science /50 → SCI, Total /100 → TOTAL).
+- ఒక్కో page లో **~23-26 candidates** వచ్చేలా PDF layout compact చేశారు (`minCellHeight: 10`, fontSize 7.6, చిన్న header).
+
 
 ## 2026-12-18 — Talent Test Studio: Enroll tile add + Recent Registrations list తొలగింపు
 

@@ -160,8 +160,8 @@ type AdminTab = 'OVERVIEW' | 'REGISTRATIONS' | 'MARKS' | 'MERIT_LIST' | 'SETTING
 
 // Talent Test paper pattern: two subjects, each 50 marks → 100 total.
 const SUBJECT_MARKS = [
-  { key: 'maths' as const, label: 'Maths', max: 50 },
-  { key: 'science' as const, label: 'Science', max: 50 },
+  { key: 'maths' as const, label: 'Maths', short: 'MAT', max: 50 },
+  { key: 'science' as const, label: 'Science', short: 'SCI', max: 50 },
 ];
 const TOTAL_MAX_MARKS = SUBJECT_MARKS.reduce((sum, s) => sum + s.max, 0);
 
@@ -714,11 +714,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
       await downloadEmptyMarksSheetPDF({
         registrations: classBucket.items,
         config,
-        school: getSchoolBranding(),
         passLabel,
         classLabel: classBucket.groupLabel,
-        subjectMarks: SUBJECT_MARKS,
-        totalMax: TOTAL_MAX_MARKS,
+        subjectLabels: SUBJECT_MARKS.map((s) => s.short),
+        totalLabel: 'TOTAL',
       });
       toast.success(`${classBucket.groupLabel} blank marks sheet downloaded!`);
     } catch {
