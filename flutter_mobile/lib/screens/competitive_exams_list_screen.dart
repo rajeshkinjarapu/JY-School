@@ -511,7 +511,7 @@ class _CompetitiveExamsListScreenState
           if (hasSubmitted)
             Row(
               children: [
-                if (exam['showResultImmediately'] != false)
+                if (exam['resultsPublished'] == true)
                   Expanded(
                     flex: 2,
                     child: ElevatedButton.icon(

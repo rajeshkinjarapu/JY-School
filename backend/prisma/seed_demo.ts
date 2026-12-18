@@ -12,7 +12,7 @@ async function ensureDemoExtraColumns() {
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "targetClassIds" TEXT`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "allowRetake" BOOLEAN DEFAULT true`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "shuffleQuestions" BOOLEAN DEFAULT false`,
-    `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "showResultImmediately" BOOLEAN DEFAULT true`,
+    `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "resultsPublished" BOOLEAN DEFAULT true`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "answerKeyPublished" BOOLEAN DEFAULT true`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "strictLockMode" BOOLEAN DEFAULT false`,
     `ALTER TABLE "CompetitiveExamQuestion" ADD COLUMN IF NOT EXISTS "masterQuestionId" TEXT`,
@@ -510,7 +510,7 @@ async function main() {
   });
 
   await prisma.$executeRawUnsafe(
-    `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = true, "shuffleQuestions" = true, "showResultImmediately" = true, "answerKeyPublished" = true, "strictLockMode" = true WHERE "id" = $6`,
+    `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = true, "shuffleQuestions" = true, "resultsPublished" = true, "answerKeyPublished" = true, "strictLockMode" = true WHERE "id" = $6`,
     'JEE_MAINS',
     JSON.stringify([
       { subject: 'Mathematics', questions: 4 },

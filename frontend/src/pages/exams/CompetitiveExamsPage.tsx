@@ -1708,7 +1708,7 @@ const ManageExamsTab = ({
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
                 <div className="text-[10px] font-black uppercase text-slate-400">Result Visibility</div>
                 <div className="text-sm font-black text-slate-900 mt-1">
-                  {ex.showResultImmediately === false ? 'Held by Admin' : 'Instant After Submit'}
+                  {ex.resultsPublished === true ? 'Published to Students' : 'Held by Admin'}
                 </div>
               </div>
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
@@ -2391,7 +2391,6 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     subjectId: '',
     allowRetake: true,
     shuffleQuestions: true,
-    showResultImmediately: false,
     strictLockMode: true,
   });
 
@@ -2720,7 +2719,6 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
         targetStudentIds: isHandPicked ? selectedStudentIds : [],
         allowRetake: Boolean(formData.allowRetake),
         shuffleQuestions: Boolean(formData.shuffleQuestions),
-        showResultImmediately: Boolean(formData.showResultImmediately),
         strictLockMode: Boolean(formData.strictLockMode),
         duration: Number(formData.duration) || 120,
         totalMarks: Number(formData.totalMarks) || 100,
@@ -3739,15 +3737,6 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                         type="checkbox"
                         checked={formData.allowRetake}
                         onChange={e => setFormData({ ...formData, allowRetake: e.target.checked })}
-                        className="w-4 h-4 text-[#5B3DF5] rounded"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between gap-2 cursor-pointer font-bold text-slate-700">
-                      <span>Instant Scorecard After Submit</span>
-                      <input
-                        type="checkbox"
-                        checked={formData.showResultImmediately}
-                        onChange={e => setFormData({ ...formData, showResultImmediately: e.target.checked })}
                         className="w-4 h-4 text-[#5B3DF5] rounded"
                       />
                     </label>
@@ -5995,6 +5984,7 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
   const [keySearchQuery, setKeySearchQuery] = useState<string>('');
   const [keySubjectFilter, setKeySubjectFilter] = useState<string>('ALL');
   const [togglingKey, setTogglingKey] = useState(false);
+  const [togglingResults, setTogglingResults] = useState(false);
   const [reEvaluating, setReEvaluating] = useState(false);
   const [printingMode, setPrintingMode] = useState<'KEY_ONLY' | 'FULL_QA' | null>(null);
   const [schoolProfile, setSchoolProfile] = useState<{ schoolName: string; logoUrl: string }>({
@@ -6065,6 +6055,23 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
   }, [summaryExam, detailedExam]);
 
   const isKeyPublished = activeExam ? activeExam.answerKeyPublished !== false : true;
+  const isResultsPublished = activeExam ? activeExam.resultsPublished === true : false;
+
+  const handleToggleResultsPublish = async () => {
+    if (!activeExam) return;
+    setTogglingResults(true);
+    try {
+      await api.put(`/api/competitive-exams/${activeExam.id}`, {
+        resultsPublished: !isResultsPublished,
+      });
+      toast.success(!isResultsPublished ? 'Results published to students!' : 'Results withheld from students!');
+      if (onRefresh) onRefresh();
+    } catch {
+      toast.error('Failed to update result visibility');
+    } finally {
+      setTogglingResults(false);
+    }
+  };
 
   const handleToggleAnswerKeyPublish = async () => {
     if (!activeExam) return;
@@ -6534,6 +6541,19 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {activeExam && (
               <>
+                <button
+                  type="button"
+                  onClick={handleToggleResultsPublish}
+                  disabled={togglingResults}
+                  title="Publish or withhold student scorecards"
+                  className={`px-3 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60 ${isResultsPublished
+                    ? 'bg-[#EAFAEE] hover:bg-emerald-100 text-[#15803D] border-[#CBEFD6]'
+                    : 'bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border-[#FDE2BA]'
+                    }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${isResultsPublished ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
+                  <span>{isResultsPublished ? 'Results Published' : 'Publish Results'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleToggleAnswerKeyPublish}
@@ -7228,7 +7248,7 @@ const StudentCompetitivePortal = ({ navigate }: { navigate: any }) => {
                   <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
                     {hasSubmitted ? (
                       <>
-                        {exam.showResultImmediately !== false && (
+                        {exam.resultsPublished === true && (
                           <button
                             onClick={() => navigate(`/competitive-exam-result/${exam.id}?submissionId=${exam.submission.id}`)}
                             className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
@@ -8215,7 +8235,7 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
   const [isPublished, setIsPublished] = useState(exam?.isPublished !== false);
   const [allowRetake, setAllowRetake] = useState(exam?.allowRetake !== false);
   const [shuffleQuestions, setShuffleQuestions] = useState(Boolean(exam?.shuffleQuestions));
-  const [showResultImmediately, setShowResultImmediately] = useState(exam?.showResultImmediately !== false);
+  const [resultsPublished, setResultsPublished] = useState(exam?.resultsPublished === true);
   const [answerKeyPublished, setAnswerKeyPublished] = useState(exam?.answerKeyPublished !== false);
   const [strictLockMode, setStrictLockMode] = useState(Boolean(exam?.strictLockMode));
   const [saving, setSaving] = useState(false);
@@ -8240,7 +8260,7 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
         isPublished,
         allowRetake,
         shuffleQuestions,
-        showResultImmediately,
+        resultsPublished,
         answerKeyPublished,
         strictLockMode,
       });
@@ -8365,7 +8385,7 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
               { label: 'Published (Live for Students)', val: isPublished, set: setIsPublished },
               { label: 'Allow Retakes', val: allowRetake, set: setAllowRetake },
               { label: 'Shuffle Question Order', val: shuffleQuestions, set: setShuffleQuestions },
-              { label: 'Show Scorecard Immediately', val: showResultImmediately, set: setShowResultImmediately },
+              { label: 'Results Published (Visible to Students)', val: resultsPublished, set: setResultsPublished },
               { label: 'Publish Official Answer Key', val: answerKeyPublished, set: setAnswerKeyPublished },
               { label: 'Strict Lock Mode (Freeze on Tab Switch)', val: strictLockMode, set: setStrictLockMode },
             ].map((toggle) => (
