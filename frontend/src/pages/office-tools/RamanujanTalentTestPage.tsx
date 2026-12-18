@@ -1251,7 +1251,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
             </div>
 
             {/* 3. Horizontal Action Navigation Strip */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setShowWalkInModal(true)}
@@ -1316,27 +1316,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
               >
                 <Pencil className="w-6 h-6 text-[#0B63CE] group-hover:scale-110 transition-transform" />
                 <span className="text-xs sm:text-sm font-bold text-[#1E293B]">Enter Marks</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const hasAnyDraft = Object.values(marksDraft).some(
-                    (v) =>
-                      String(v?.maths || '').trim() !== '' ||
-                      String(v?.science || '').trim() !== ''
-                  );
-                  if (hasAnyDraft) {
-                    handleSaveMarksAndRanks();
-                  } else {
-                    setActiveTab('MARKS');
-                    toast('Enter candidate marks first, then compute merit ranks.');
-                  }
-                }}
-                className="py-4 px-3 flex flex-col items-center justify-center gap-2 hover:bg-amber-50/60 transition cursor-pointer group"
-              >
-                <Trophy className="w-6 h-6 text-[#D97706] group-hover:scale-110 transition-transform" />
-                <span className="text-xs sm:text-sm font-bold text-[#1E293B]">Compute Merit</span>
               </button>
 
               <button

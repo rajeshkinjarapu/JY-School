@@ -32,6 +32,9 @@ frontend `npm run build` విజయవంతం; backend `npx tsc --noEmit` �
 - Blank PDF column headers ఇప్పుడు **MAT · SCI · TOTAL** (Maths /50 → MAT, Science /50 → SCI, Total /100 → TOTAL).
 - ఒక్కో page లో **~23-26 candidates** వచ్చేలా PDF layout compact చేశారు (`minCellHeight: 10`, fontSize 7.6, చిన్న header).
 
+### Update 4 (follow-up)
+- Action strip నుండి **"Compute Merit" tile తొలగించారు** (Enter Marks లోనే "Save Marks & Compute Ranks" ఉంది కాబట్టి duplicate); strip `xl:grid-cols-7` గా మార్చారు.
+
 
 ## 2026-12-18 — Talent Test Studio: Enroll tile add + Recent Registrations list తొలగింపు
 
