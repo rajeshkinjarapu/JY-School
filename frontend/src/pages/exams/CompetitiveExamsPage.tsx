@@ -893,11 +893,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                       onClick={() =>
                         navigate(`/competitive-exams/question-bank?subject=${encodeURIComponent(sub.name)}`)
                       }
-                      className={`rounded-2xl p-4 border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5 ${sub.bg}`}
                       className={`group relative overflow-hidden rounded-2xl p-4 border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5 ${sub.bg}`}
                     >
                       <div className="h-8 flex items-center justify-center">{sub.icon}</div>
-                      {(() => { const k = sub.name === 'Social Studies' ? 'subj-social' : `subj-${sub.name.toLowerCase()}`; const u = getCustomUrl(k); return u ? <img src={u} alt={sub.name} decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" /> : null; })()}<div className="h-8 flex items-center justify-center">{sub.icon}</div>
+                      {(() => { const k = sub.name === 'Social Studies' ? 'subj-social' : `subj-${sub.name.toLowerCase()}`; const u = getCustomUrl(k); return u ? <img src={u} alt={sub.name} decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" /> : null; })()}
                       <div>
                         <div className="text-xs font-black text-slate-900 leading-tight">{sub.name}</div>
                         <div className="text-[11px] font-semibold text-slate-500 mt-0.5">

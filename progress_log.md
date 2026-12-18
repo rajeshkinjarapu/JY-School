@@ -1,5 +1,23 @@
 # Progress Log
 
+## 2026-12-18 — Online Exam Module: Subject Wise Question Bank Icons Double అవ్వడం Fix
+
+యూజర్ అభ్యర్థన: "icons double unnayi check cheyu" (Online Exam Module → Subject Wise Question Bank లో ప్రతి card icon రెండుసార్లు stacked గా కనిపిస్తోంది).
+
+### మూల కారణం
+[CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx) లో Subject Wise Question Bank button కి (Global Visual Customization సమయంలో జరిగిన auto-edit వల్ల):
+- ఒకే `<button>` పై **రెండు `className`** attributes (duplicate).
+- `{sub.icon}` **రెండుసార్లు** render అవుతోంది (custom image IIFE ముందు ఒకసారి, తర్వాత మళ్ళీ ఒకసారి) → icon double.
+
+### Fix
+- Duplicate `className` తొలగించి `group relative overflow-hidden ...` ఉన్నది మాత్రమే ఉంచాము.
+- రెండవ (duplicate) `{sub.icon}` div ను తొలగించాము.
+- మిగతా Quick Actions cards (Create New Exam, Add Questions, etc.) లో ఇది లేదు — అవి సరిగ్గానే ఒక్క icon చూపుతున్నాయి (confirm చేశాము).
+
+### Verification
+`GetDiagnostics` → **0 errors**; `npm run build` విజయవంతం.
+(గమనిక: `framer-motion` package.json లో ఉన్నా install కాకపోవడం వల్ల build మొదట fail అయింది — `npm install` చేసి సరిచేశాము.)
+
 ## 2026-12-18 — Registered Candidates Page Performance Fix (బేస్64 ఇమేజ్ బ్లాబ్‌లు తీసేయడం · డేటాకు ఎటువంటి నష్టం లేకుండా)
 
 యూజర్ అభ్యర్థన: "registeer candidates page open avvataniki chaala time teesukuntundi enduku cheppu" → "ok start cheyu data ki em damage lekunda" (కారణం వివరించి, డేటాకు ఎటువంటి నష్టం జరగకుండా ఫిక్స్ చేయమని).
