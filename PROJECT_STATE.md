@@ -5,6 +5,13 @@
 > **Shorebird స్థితి:** పూర్తిగా Dart కోడ్ (`flutter_mobile/lib/`) లోనే మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారా అప్‌డేట్ అవుతుంది (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చాల్సిన అవసరం లేదు).
 > - **Pre-Approval నియమం:** కోడ్ మొదలుపెట్టే ముందు **Shorebird Patch** పై యూజర్ నుండి మళ్ళీ కన్ఫర్మేషన్ తీసుకొని ప్రారంభించాలి.
 
+> ✅ **DONE (User Request — December 18, 2026): Registered Candidates Page Performance Fix (డేటాకు నష్టం లేకుండా)**
+> - **యూజర్ అభ్యర్థన:** "registeer candidates page open avvataniki chaala time teesukuntundi enduku cheppu" → "ok start cheyu data ki em damage lekunda".
+> - **మూల కారణం:** ERP విద్యార్థుల ఫోటోలు **base64 data-URI** (100KB+ ఒక్కోటి) గా `TalentTestRegistration.photoUrl` లో నిల్వ; payment proofs (5MB వరకు) కూడా inline; list API అన్నీ ఒకే JSON లో పంపడం → response అనేక MB → పేజీ slow.
+> - **Fix (డేటాకు నష్టం లేకుండా):** [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts) లో `slimRegistrationImages()` — base64/`/uploads/` విలువలను చిన్న `/api/talent-test/public/registration-image/:id?kind=photo|proof` URL గా మారుస్తుంది (కేవలం response కాపీ — DB కి ఎటువంటి write లేదు). కొత్త `getRegistrationImage` controller + [talentTest.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/talentTest.routes.ts) public route — on-demand stream + `?w=` ఉంటే **sharp** downscale, 7-day cache (**SELECT + read మాత్రమే**). [EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx) — `resolveThumbUrl()` + lazy/downscaled thumbnails.
+> - **భద్రత:** ఏ `npx prisma db push` లేదు, ఏ schema/column మార్పు లేదు — **డేటా పూర్తిగా సురక్షితం**.
+> - **Verification:** `GetDiagnostics` → **0 errors** (3 ఫైళ్లు).
+
 > ✅ **DONE (User Request — December 17, 2026): Student App Home Redesign + Web-Admin "App Module Icons" Upload**
 > - **యూజర్ అభ్యర్థన:** Student app design మొత్తం Image-2 లా మార్చాలి; 6 icons → **9**; **icons upload option webapp sidebar లో** ఇవ్వాలి (అక్కడ upload చేస్తే mobile app లో అప్‌డేట్ అవ్వాలి).
 > - **యూజర్ నిర్ణయాలు:** 9 tiles = Image-2 exact set; sidebar లో కొత్త page; scope = **Student + Teacher/Admin (Universal sync)**; delivery = **Shorebird Patch (OTA)** (`pubspec.yaml` `1.0.4+5` మార్చలేదు).

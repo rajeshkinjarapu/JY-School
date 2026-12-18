@@ -1,5 +1,23 @@
 # Progress Log
 
+## 2026-12-18 — Registered Candidates Page Performance Fix (బేస్64 ఇమేజ్ బ్లాబ్‌లు తీసేయడం · డేటాకు ఎటువంటి నష్టం లేకుండా)
+
+యూజర్ అభ్యర్థన: "registeer candidates page open avvataniki chaala time teesukuntundi enduku cheppu" → "ok start cheyu data ki em damage lekunda" (కారణం వివరించి, డేటాకు ఎటువంటి నష్టం జరగకుండా ఫిక్స్ చేయమని).
+
+### మూల కారణం (Root Cause)
+1. **ERP విద్యార్థుల ఫోటోలు base64 data-URI** (`data:image/jpeg;base64,...`) రూపంలో `TalentTestRegistration.photoUrl` లో నిల్వ ఉన్నాయి — ఒక్కోటి **100KB+**. List API (`getAdminRegistrations`) ప్రతి registration యొక్క పూర్తి విలువను ఒకే JSON లో పంపుతోంది → response అనేక మెగాబైట్‌లు.
+2. **Payment proof** ఫోటోలు (ఫోన్ స్క్రీన్‌షాట్‌లు, 5MB వరకు) కూడా అలాగే inline గా వెళ్తున్నాయి.
+3. List లో `<img>` లకు `loading="lazy"` లేకపోవడం + API కి pagination లేకపోవడం (`LIMIT` optional మాత్రమే).
+
+### పరిష్కారం (Fix) — డేటాకు నష్టం లేకుండా
+- [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts) — `slimRegistrationImages()` helper జోడించాము: base64 data-URI **లేదా** local `/uploads/...` విలువలను చిన్న `/api/talent-test/public/registration-image/:id?kind=photo|proof` URL గా మారుస్తుంది. **ఇది కేవలం response కాపీ (`{ ...reg }`) ను మాత్రమే మారుస్తుంది — DB rows ఎప్పుడూ UPDATE అవ్వవు.**
+- కొత్త `getRegistrationImage` controller + [talentTest.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/talentTest.routes.ts) లో public route `GET /public/registration-image/:id` — base64 మరియు local uploads రెండింటిని on-demand stream చేస్తుంది. `?w=` ఉంటే **sharp** తో downscale (quality 78), లేకపోతే 302 redirect. `Cache-Control: public, max-age=604800`. **ఇది కేవలం `SELECT` + file read — ఎటువంటి write లేదు.**
+- [EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx) — `resolveThumbUrl()` helper + విద్యార్థి ఫోటో (96px) & proof thumbnail (48px) `<img>` లకు `?w=` + `loading="lazy"` + `decoding="async"`.
+- ఏ `npx prisma db push` లేదు, ఏ column/schema మార్పు లేదు — **డేటా పూర్తిగా సురక్షితం**.
+
+### Verification
+`GetDiagnostics` — మూడు ఫైళ్లలో **0 errors**.
+
 ## 2026-12-17 — Student App Home Redesign + Web-Admin "App Module Icons" Upload (Design Image-2)
 
 యూజర్ అభ్యర్థన: "Student app design మొత్తం మార్చాలి — Image-2 లో ఉన్నట్లు. ప్రస్తుతం 6 icons ఉన్నాయి, ఇంకో 3 add చేయాలి (మొత్తం 9). Icons upload చేసే option webapp sidebar లో ఇవ్వాలి — అక్కడ upload చేస్తే mobile app లో అప్‌డేట్ అవ్వాలి."

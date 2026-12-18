@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { AuthRequest } from '../middlewares/auth';
 import { SCHOOL_NAME } from '../config/branding';
@@ -449,6 +451,49 @@ function hydrateRegistration(row: any) {
     eventId: row.eventId || '1',
     customFields,
   };
+}
+
+const INLINE_DATA_URL_RE = /^data:[^;,]+;base64,/i;
+
+function isInlineDataUrl(value: unknown): boolean {
+  return typeof value === 'string' && INLINE_DATA_URL_RE.test(value.trim());
+}
+
+// Extracts the "/uploads/..." path from a stored value, accepting both a plain
+// relative path and an absolute URL pointing at our own backend.
+function extractLocalUploadPath(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  let candidate = value.trim();
+  const urlMatch = candidate.match(/^https?:\/\/[^/]+(\/uploads\/.*)$/i);
+  if (urlMatch) candidate = urlMatch[1];
+  if (!candidate.startsWith('/uploads/')) return null;
+  return candidate.split('?')[0].split('#')[0];
+}
+
+// Values that should be served through the on-demand image proxy: inline base64
+// blobs (ERP student photos) and local upload files (payment screenshots).
+function shouldProxyImage(value: unknown): boolean {
+  return isInlineDataUrl(value) || extractLocalUploadPath(value) !== null;
+}
+
+// Registration LIST payloads must stay light. ERP-enrolled students carry their
+// photo as a base64 data-URI (often 100KB+ each) and payment proofs are phone
+// screenshots (up to 5MB each), so shipping the raw value for every row makes the
+// JSON response many megabytes and the page very slow to open. We swap such large
+// values for a small, cacheable endpoint URL that streams (and downscales) the
+// same image on demand. Stored rows are never modified — only the API response.
+function slimRegistrationImages(reg: any): any {
+  if (!reg) return reg;
+  const next = { ...reg };
+  const id = String(reg.id || '').trim();
+  if (!id) return next;
+  if (shouldProxyImage(next.photoUrl)) {
+    next.photoUrl = `/api/talent-test/public/registration-image/${encodeURIComponent(id)}?kind=photo`;
+  }
+  if (shouldProxyImage(next.paymentScreenshotUrl)) {
+    next.paymentScreenshotUrl = `/api/talent-test/public/registration-image/${encodeURIComponent(id)}?kind=proof`;
+  }
+  return next;
 }
 
 async function findEventBySlugOrId(slugOrId?: string | null): Promise<any | null> {
@@ -1436,7 +1481,7 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
       getActiveReferenceTeachers(),
     ]);
 
-    const registrations = (regRows || []).map(hydrateRegistration);
+    const registrations = (regRows || []).map(hydrateRegistration).map(slimRegistrationImages);
     const dbSummary = summaryRows?.[0] || null;
     const effectiveCount = dbSummary && !isTeacherUser ? Number(dbSummary.total || 0) : registrations.length;
     const hydratedEvent = hydrateEvent({ ...rawEvent, registrationCount: effectiveCount }, school);
@@ -1464,6 +1509,119 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
   } catch (err: any) {
     console.error('getAdminRegistrations error:', err);
     res.status(500).json({ success: false, message: 'Failed to load registrations' });
+  }
+};
+
+// Public, cacheable image streamer used by the admin list (see slimRegistrationImages).
+// Streams the stored photo / payment proof on demand and, when possible, downscales
+// it with sharp so a 44px avatar or 16px proof thumbnail never downloads a full-size
+// image. The image bytes on disk / in the DB are never modified.
+function mimeFromExtension(filePath: string): string {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === '.png') return 'image/png';
+  if (ext === '.webp') return 'image/webp';
+  if (ext === '.gif') return 'image/gif';
+  return 'image/jpeg';
+}
+
+export const getRegistrationImage = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = String(req.params.id || '').trim();
+    if (!id) {
+      res.status(400).json({ success: false, message: 'Registration id is required' });
+      return;
+    }
+
+    const kind = String(req.query.kind || 'photo').toLowerCase() === 'proof' ? 'proof' : 'photo';
+    const rawWidth = Number(req.query.w || 0);
+    const targetWidth = Number.isFinite(rawWidth) && rawWidth > 0 ? Math.min(1024, Math.floor(rawWidth)) : 0;
+
+    const rows: any[] = await prisma
+      .$queryRawUnsafe(
+        `SELECT "photoUrl", "paymentScreenshotUrl" FROM "TalentTestRegistration" WHERE "id" = $1 LIMIT 1;`,
+        id
+      )
+      .catch(() => []);
+    const row = rows?.[0];
+    const rawValue = kind === 'proof' ? row?.paymentScreenshotUrl : row?.photoUrl;
+    const value = typeof rawValue === 'string' ? rawValue.trim() : '';
+    if (!value) {
+      res.status(404).json({ success: false, message: 'Image not found' });
+      return;
+    }
+
+    let buffer: Buffer | null = null;
+    let mime = 'image/jpeg';
+
+    const inlineMatch = value.match(/^data:([^;,]+);base64,([\s\S]*)$/i);
+    if (inlineMatch) {
+      mime = inlineMatch[1] || 'image/jpeg';
+      try {
+        buffer = Buffer.from(inlineMatch[2].replace(/\s+/g, ''), 'base64');
+      } catch {
+        buffer = null;
+      }
+      if (!buffer) {
+        res.status(400).json({ success: false, message: 'Invalid image data' });
+        return;
+      }
+    } else {
+      const localPath = extractLocalUploadPath(value);
+      if (localPath) {
+        const uploadsRoot = path.join(__dirname, '../../uploads');
+        const rootWithSep = uploadsRoot.endsWith(path.sep) ? uploadsRoot : uploadsRoot + path.sep;
+        const absPath = path.resolve(uploadsRoot, localPath.replace(/^\/uploads\//, ''));
+        if (absPath.startsWith(rootWithSep) && fs.existsSync(absPath)) {
+          if (targetWidth > 0) {
+            mime = mimeFromExtension(absPath);
+            try {
+              buffer = fs.readFileSync(absPath);
+            } catch {
+              buffer = null;
+            }
+          } else {
+            // Full-size request (e.g. the proof lightbox): let the browser cache
+            // and fetch the original file directly.
+            res.setHeader('Cache-Control', 'public, max-age=604800');
+            res.redirect(302, localPath);
+            return;
+          }
+        }
+      }
+
+      if (!buffer) {
+        // Fall back to the stored URL/path as-is.
+        const location = /^https?:\/\//i.test(value) ? value : value.startsWith('/') ? value : `/${value}`;
+        res.setHeader('Cache-Control', 'public, max-age=604800');
+        res.redirect(302, location);
+        return;
+      }
+    }
+
+    let outBuffer: Buffer = buffer;
+    let outMime = mime;
+    if (targetWidth > 0) {
+      try {
+        // Lazy require so a missing/unsupported sharp build never breaks the endpoint.
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const sharpLib = require('sharp');
+        outBuffer = await sharpLib(buffer)
+          .resize({ width: targetWidth, withoutEnlargement: true })
+          .jpeg({ quality: 78 })
+          .toBuffer();
+        outMime = 'image/jpeg';
+      } catch {
+        // sharp unavailable / unsupported format → serve the original bytes.
+      }
+    }
+
+    res.setHeader('Content-Type', outMime);
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    res.setHeader('Content-Length', String(outBuffer.length));
+    res.end(outBuffer);
+  } catch (err: any) {
+    console.error('getRegistrationImage error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load image' });
   }
 };
 

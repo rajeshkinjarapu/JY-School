@@ -11,6 +11,7 @@ import {
   updateAdminEvent,
   deleteAdminEvent,
   getAdminRegistrations,
+  getRegistrationImage,
   getEligibleSchoolStudents,
   createAdminRegistration,
   enrollSchoolStudents,
@@ -33,6 +34,7 @@ router.get('/public/info', getPublicTalentTestInfo);
 router.post('/public/register/:slug', registerPublicTalentTest);
 router.post('/public/register', registerPublicTalentTest);
 router.get('/public/hall-ticket', lookupPublicHallTicket);
+router.get('/public/registration-image/:id', getRegistrationImage);
 
 // Admin Protected Routes
 router.use(authenticate);

@@ -82,6 +82,16 @@ const resolveFileUrl = (url?: string | null) => {
   return getPhotoUrl(url) || '';
 };
 
+// The API now streams registration photos/proofs from a cacheable endpoint
+// (`/registration-image/:id`) instead of inlining base64 blobs. For small
+// thumbnails we append a width so the server returns a downscaled image
+// (a few KB) rather than the full-size upload.
+const resolveThumbUrl = (url?: string | null, width = 96) => {
+  const resolved = resolveFileUrl(url);
+  if (!resolved || !resolved.includes('/registration-image/')) return resolved;
+  return `${resolved}${resolved.includes('?') ? '&' : '?'}w=${width}`;
+};
+
 export const EventRegistrationsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1203,8 +1213,10 @@ export const EventRegistrationsPage: React.FC = () => {
                                 <div className="flex items-center gap-3">
                                   {reg.photoUrl ? (
                                     <img
-                                      src={resolveFileUrl(reg.photoUrl)}
+                                      src={resolveThumbUrl(reg.photoUrl, 96)}
                                       alt={reg.studentName}
+                                      loading="lazy"
+                                      decoding="async"
                                       className="w-11 h-11 rounded-2xl object-cover border-2 border-indigo-200 shadow-2xs shrink-0"
                                     />
                                   ) : (
@@ -1282,10 +1294,13 @@ export const EventRegistrationsPage: React.FC = () => {
                                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-extrabold border border-indigo-200 cursor-pointer"
                                     >
                                       <img
-                                        src={resolveFileUrl(
-                                          reg.paymentScreenshotUrl || (reg as any).paymentProofUrl
+                                        src={resolveThumbUrl(
+                                          reg.paymentScreenshotUrl || (reg as any).paymentProofUrl,
+                                          48
                                         )}
                                         alt="Proof thumb"
+                                        loading="lazy"
+                                        decoding="async"
                                         className="w-4 h-4 rounded object-cover border border-indigo-200"
                                       />
                                       <Eye className="w-3 h-3" />
