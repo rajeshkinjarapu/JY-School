@@ -355,7 +355,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       // Support for native inline images and editor-inserted images with custom sizes and positioning
       let withImages = fixedText.replace(/\[IMAGE:(.*?)\]/g, (match, inner) => {
         const cleanInner = (inner || '').trim();
-        const parts = cleanInner.split(/[|:,]/).map((s: string) => s.trim());
+        // Only "|" separates the image reference from its size/alignment params —
+        // never ":" or "," because those characters are part of real URLs
+        // (e.g. "data:image/webp;base64,..." or "https://...").
+        const parts = cleanInner.split('|').map((s: string) => s.trim());
         const urlOrId = parts[0];
         const params = parts.slice(1);
 

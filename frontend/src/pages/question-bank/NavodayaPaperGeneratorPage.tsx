@@ -4771,6 +4771,12 @@ export const QuestionPaperGeneratorPage = () => {
                                 reader.readAsDataURL(optimized);
                               });
                               if (!dataUrl) throw new Error('Failed to read image');
+                              // Keep the image data out of the section code (mirrors the MCQ
+                              // paper generator): store it under a short id and insert only a
+                              // tiny [IMAGE:id] token so the editor stays readable and the
+                              // saved paper stays small.
+                              const imgId = `img_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+                              setInlineImages((prev) => ({ ...prev, [imgId]: dataUrl }));
                               setPreviewSource('ai-sections');
                               setSections((prev) =>
                                 prev.map((sec) =>
@@ -4778,8 +4784,8 @@ export const QuestionPaperGeneratorPage = () => {
                                     ? {
                                         ...sec,
                                         content: sec.content?.trim()
-                                          ? `${sec.content.trimEnd()}\n[IMAGE:${dataUrl}]`
-                                          : `[IMAGE:${dataUrl}]`,
+                                          ? `${sec.content.trimEnd()}\n[IMAGE:${imgId}]\n`
+                                          : `[IMAGE:${imgId}]\n`,
                                       }
                                     : sec
                                 )
@@ -4880,7 +4886,11 @@ export const QuestionPaperGeneratorPage = () => {
                           reader.readAsDataURL(optimized);
                         });
                         if (!dataUrl) throw new Error('Failed to read image');
-                        const tag = `\n[IMAGE:${dataUrl}]\n`;
+                        // Store the pasted image separately (like the MCQ generator) and
+                        // insert a compact token so the live code editor stays readable.
+                        const imgId = `img_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+                        setInlineImages((prev) => ({ ...prev, [imgId]: dataUrl }));
+                        const tag = `\n[IMAGE:${imgId}]\n`;
                         setPreviewSource('ai-sections');
                         setSections((prev) =>
                           prev.map((sec) => {

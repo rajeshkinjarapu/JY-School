@@ -1,5 +1,22 @@
 # Progress Log
 
+## 2026-12-18 — Question Paper Studio: Image Paste/Upload చూపకపోవడం Fix (MCQ Paper లాగా)
+
+యూజర్ అభ్యర్థన: "image paste cheste chupinchatam ledu — mcq paper ela ayite work avutundo ala avvali, professional developer ga alochinchi perfect ga design cheyu."
+
+### మూల కారణం (2 సమస్యలు)
+1. **Rendering bug:** [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L356-L363) లో `[IMAGE:...]` token ను `split(/[|:,]/)` తో విభజించేవారు. `data:image/webp;base64,...` లో `:` మరియు `,` ఉంటాయి కాబట్టి URL ముక్కలై `src="data"` అవుతోంది → broken image.
+2. **Design flaw:** [NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx) లో "+ Image" మరియు Ctrl+V paste **మొత్తం base64 data-URL ను నేరుగా section code లో** `[IMAGE:data:...]` గా దించేవి → editor చదవలేనంత పెద్దగా, saved paper భారీగా.
+
+### పరిష్కారం (MCQ Paper Generator లాగా)
+- **LiveLatexPreview:** token ను **`|` తో మాత్రమే** విభజించేలా మార్చాము → base64/`https://` URL లు ఇప్పుడు సరిగ్గా render అవుతాయి (పాత content కూడా).
+- **Navodaya "+ Image" upload & Ctrl+V paste:** ఇప్పుడు image ను `inlineImages[imgId]` లో నిల్వ చేసి, code లో చిన్న token `[IMAGE:img_xxxx]` మాత్రమే insert చేస్తాయి (MCQ pattern — `generateImageId` + `[IMAGE:id]`).
+- `inlineImages` ఇప్పటికే `serializePaperContent` లో save & reload లో restore అవుతుంది (line 2880 / 709) — డేటా సురక్షితం.
+- ప్రశ్న edit modal లోని diagram insert తో కలిపి మొత్తం **4 image-insert spots** ఇప్పుడు id-based (`img_...`) గా ఏకీకృతం.
+
+### Verification
+`GetDiagnostics` → **0 errors** (LiveLatexPreview, NavodayaPaperGeneratorPage); `npm run build` విజయవంతం.
+
 ## 2026-12-18 — Online Exam Module: Quick Actions + Subject Wise Question Bank Icons Double అవ్వడం Fix
 
 యూజర్ అభ్యర్థన: "icons double unnayi check cheyu" → "quick actions lo inka unnayi" (Online Exam Module లో Quick Actions మరియు Subject Wise Question Bank cards లో ప్రతి icon రెండుసార్లు stacked గా కనిపిస్తోంది).
