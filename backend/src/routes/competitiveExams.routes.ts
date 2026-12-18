@@ -28,7 +28,8 @@ import {
   bulkAddQuestions,
   importFromMasterBank,
   importSavedPaperQuestions,
-  populateSampleQuestions
+  populateSampleQuestions,
+  getExamTargetStudents
 } from "../controllers/competitiveExams.controller";
 
 const router = Router();
@@ -42,6 +43,7 @@ router.get("/:id/result", authenticate, getStudentResult);
 
 // Admin/Teacher Routes
 router.get("/admin", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAllCompetitiveExams);
+router.get("/target-students", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getExamTargetStudents);
 router.delete("/purge-dummy/all", authenticate, authorize('SUPER_ADMIN', 'ADMIN'), clearDummyExams);
 router.get("/:id/live-monitor", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getExamLiveMonitor);
 router.post("/:id/force-submit/:studentId", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), forceSubmitSession);

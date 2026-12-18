@@ -1193,6 +1193,11 @@ const ManageExamsTab = ({
     const classLabel = Array.isArray(ex.targetClassNames) && ex.targetClassNames.length > 0
       ? ex.targetClassNames.map((c: string) => `Class ${c}`).join(', ')
       : (ex.class?.name ? `Class ${ex.class.name}` : 'All Classes');
+    const isStudentTargeted = ex.targetMode === 'STUDENTS'
+      && Array.isArray(ex.targetStudentIds) && ex.targetStudentIds.length > 0;
+    const audienceLabel = isStudentTargeted
+      ? `${classLabel} · ${ex.targetStudentIds.length} Students`
+      : classLabel;
 
     return (
       <div className="space-y-4">
@@ -1212,7 +1217,7 @@ const ManageExamsTab = ({
                   {ex.title}
                 </h2>
                 <p className="text-xs font-semibold text-slate-500 truncate mt-0.5">
-                  {classLabel} &bull; {ex.duration} mins &bull; +{mpq} / -{negM} &bull; {win.label}
+                  {audienceLabel} &bull; {ex.duration} mins &bull; +{mpq} / -{negM} &bull; {win.label}
                 </p>
               </div>
             </div>
@@ -2363,6 +2368,13 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
   const [sections, setSections] = useState<ExamBlueprintSection[]>(PATTERN_PRESETS[0].sections);
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
   const [classDropdownOpen, setClassDropdownOpen] = useState<boolean>(false);
+  // Hand-picked student targeting: every student of the selected classes is
+  // selected by default, the teacher can untick the ones who should not appear.
+  const [classStudents, setClassStudents] = useState<any[]>([]);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [loadingStudents, setLoadingStudents] = useState<boolean>(false);
+  const [studentSearch, setStudentSearch] = useState<string>('');
+  const [studentPanelOpen, setStudentPanelOpen] = useState<boolean>(false);
   const [wizardStep, setWizardStep] = useState<'PATTERNS' | 'SETTINGS'>('PATTERNS');
 
   const [formData, setFormData] = useState({
@@ -2499,6 +2511,48 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     loadClassesAndSubjects();
   }, []);
 
+  const selectedClassKey = selectedClassIds.join(',');
+
+  // Load students of the selected classes and tick them all by default; the
+  // teacher can then untick the students who should not get this exam.
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedClassKey) {
+      setClassStudents([]);
+      setSelectedStudentIds([]);
+      return;
+    }
+    setLoadingStudents(true);
+    api.get(`/api/competitive-exams/target-students?classIds=${encodeURIComponent(selectedClassKey)}`)
+      .then(res => {
+        if (cancelled) return;
+        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        setClassStudents(list);
+        setSelectedStudentIds(list.map((s: any) => s.id));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setClassStudents([]);
+        setSelectedStudentIds([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingStudents(false);
+      });
+    return () => { cancelled = true; };
+  }, [selectedClassKey]);
+
+  // Students currently listed in the picker (search applied).
+  const visibleStudents = useMemo(() => {
+    const term = studentSearch.trim().toLowerCase();
+    if (!term) return classStudents;
+    return classStudents.filter((s: any) =>
+      String(s.name || '').toLowerCase().includes(term) ||
+      String(s.rollNo || '').toLowerCase().includes(term));
+  }, [classStudents, studentSearch]);
+
+  // Hand-picked mode kicks in only when the teacher unticked at least one student.
+  const isHandPicked = classStudents.length > 0 && selectedStudentIds.length < classStudents.length;
+
   // Keep valid subject selected when switching class
   useEffect(() => {
     if (uniqueSubjects.length === 0) return;
@@ -2621,6 +2675,10 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
       toast.error('Please enter exam title');
       return;
     }
+    if (classStudents.length > 0 && selectedStudentIds.length === 0) {
+      toast.error('Select at least one student for this exam');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -2641,6 +2699,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
       const resolvedTargetIds = selectedClassIds.length > 0
         ? selectedClassIds
         : (resolvedClassId ? [resolvedClassId] : []);
+      // Only switch to hand-picked students when the teacher actually unticked
+      // someone — otherwise keep the class-wide (dynamic) targeting.
       const payload = {
         title: formData.title,
         pattern: formData.pattern,
@@ -2648,6 +2708,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
         marksPerQuestion: Number(marksPerQuestion) || 4,
         targetClassNames: resolvedTargets,
         targetClassIds: resolvedTargetIds,
+        targetMode: isHandPicked ? 'STUDENTS' : 'CLASS',
+        targetStudentIds: isHandPicked ? selectedStudentIds : [],
         allowRetake: Boolean(formData.allowRetake),
         shuffleQuestions: Boolean(formData.shuffleQuestions),
         showResultImmediately: Boolean(formData.showResultImmediately),
@@ -3129,6 +3191,104 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                       )}
                     </div>
                   </div>
+
+                  {selectedClassIds.length > 0 && (
+                    <div className="mt-1.5 border border-slate-200 rounded-xl bg-[#F8FAFD] overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setStudentPanelOpen(v => !v)}
+                        className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-white transition"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-extrabold text-slate-700 min-w-0">
+                          <Users size={14} className="text-[#5B3DF5] shrink-0" />
+                          <span className="truncate">Students for this Exam</span>
+                          <span className="px-2 py-0.5 rounded-md bg-[#EFEAFE] text-[#5B3DF5] text-[10px] font-black shrink-0">
+                            {selectedStudentIds.length} / {classStudents.length} selected
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-2 shrink-0">
+                          <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${isHandPicked ? 'bg-[#FFF4E5] text-[#B45309]' : 'bg-[#EAFAEE] text-[#16A34A]'}`}>
+                            {isHandPicked ? 'Selected Students' : 'Whole Class'}
+                          </span>
+                          <ChevronRight className={`w-4 h-4 text-slate-500 transition-transform ${studentPanelOpen ? 'rotate-90' : ''}`} />
+                        </span>
+                      </button>
+
+                      {studentPanelOpen && (
+                        <div className="border-t border-slate-200 bg-white">
+                          <div className="px-3 py-2 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <div className="relative flex-1 min-w-[160px]">
+                              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="text"
+                                value={studentSearch}
+                                onChange={e => setStudentSearch(e.target.value)}
+                                placeholder="Search student name or roll no..."
+                                className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-900 outline-none focus:border-[#5B3DF5] transition"
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedStudentIds(classStudents.map((s: any) => s.id))}
+                                className="text-[11px] font-extrabold text-[#16A34A] hover:underline cursor-pointer"
+                              >
+                                Select All
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedStudentIds([])}
+                                className="text-[11px] font-extrabold text-rose-600 hover:underline cursor-pointer"
+                              >
+                                Clear
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                            {loadingStudents ? (
+                              <div className="p-3 text-xs font-bold text-slate-400 text-center">Loading students...</div>
+                            ) : classStudents.length === 0 ? (
+                              <div className="p-3 text-xs font-bold text-slate-400 text-center">No students found in the selected classes.</div>
+                            ) : visibleStudents.length === 0 ? (
+                              <div className="p-3 text-xs font-bold text-slate-400 text-center">No student matches "{studentSearch}".</div>
+                            ) : (
+                              visibleStudents.map((s: any) => {
+                                const checked = selectedStudentIds.includes(s.id);
+                                return (
+                                  <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={() => setSelectedStudentIds(prev => prev.includes(s.id) ? prev.filter(id => id !== s.id) : [...prev, s.id])}
+                                    className={`w-full px-3.5 py-2 text-left flex items-center justify-between gap-2 transition cursor-pointer ${checked ? 'bg-[#F3EEFF]' : 'hover:bg-slate-50'}`}
+                                  >
+                                    <span className="flex items-center gap-2.5 min-w-0">
+                                      <span className={`w-4 h-4 rounded flex items-center justify-center text-[11px] border shrink-0 ${checked ? 'bg-[#5B3DF5] border-[#5B3DF5] text-white' : 'bg-white border-slate-300 text-transparent'}`}>
+                                        ✓
+                                      </span>
+                                      <span className={`text-xs font-extrabold truncate ${checked ? 'text-[#5B3DF5]' : 'text-slate-700'}`}>
+                                        {s.name || 'Unnamed Student'}
+                                      </span>
+                                    </span>
+                                    <span className="flex items-center gap-1.5 shrink-0">
+                                      {s.rollNo && (
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500">
+                                          #{s.rollNo}
+                                        </span>
+                                      )}
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                                        {formatClassSectionLabel({ name: s.className, section: s.section })}
+                                      </span>
+                                    </span>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

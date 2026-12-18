@@ -1,5 +1,21 @@
 # Progress Log
 
+## 2026-12-18 — Online Exam Module: Exam ను class తో పాటు ఎంచుకున్న students కి మాత్రమే
+
+యూజర్ అభ్యర్థన: "exam create చేసేటప్పుడు particular class కే కాకుండా, కొంత మంది students కి మాత్రమే exam పెట్టాలి — class ఎంచుకున్నప్పుడు అందరు students select అయి ఉండాలి, కావాల్సిన వాళ్లను tick చేసుకునే option కూడా కావాలి."
+
+### ఏమి మార్చాము
+- **DB** — `CompetitiveExam` కి `targetMode` (TEXT, default `'CLASS'`) + `targetStudentIds` (TEXT JSON) columns, ఇతర meta columns లాగే `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` ద్వారా ([competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts#L165-L166)). Prisma model మార్చలేదు (raw-SQL meta pattern అలాగే).
+- **Backend eligibility** — [isStudentEligibleForExam](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts#L502-L518) లో `targetMode === 'STUDENTS'` అయితే `student.id ∈ targetStudentIds` ఉంటేనే eligible. Portal / paper / submit / monitor / results అన్నీ ఇదే helper వాడతాయి కాబట్టి అన్నిచోట్లా ఆటోమేటిక్ గా apply అవుతుంది.
+- **Backend create/update** — `targetMode` + `targetStudentIds` accept చేసి persist (create + updateCompetitiveExam రెండూ).
+- **కొత్త endpoint** — `GET /api/competitive-exams/target-students?classIds=a,b` → ఎంచుకున్న classes students (id, name, rollNo, className, section) return; `/:id` route కి ముందు register చేశారు ([routes](file:///d:/JY%20School/JY-School-main/backend/src/routes/competitiveExams.routes.ts#L46)).
+- **Frontend** [CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L3190-L3286) — "Target Class & Sections" కింద **"Students for this Exam"** panel: class ఎంచుకోగానే ఆ class లోని అందరు students **by default tick** అవుతారు; search + Select All/Clear + per-student checkbox తో కావాల్సిన వాళ్లను మాత్రమే ఉంచుకోవచ్చు.
+- **Save logic** — ఎవరినీ తీసేయకపోతే `targetMode='CLASS'` (dynamic); ఎవరినైనా untick చేస్తే `targetMode='STUDENTS'` + `targetStudentIds`. Exam header లో badge: `Class 10th · 12 Students`.
+- ఏ student ను select చేయకపోతే create చేయడానికి "Select at least one student for this exam" error.
+
+### Verification
+backend `npx tsc --noEmit` → 0 errors; frontend `npm run build` విజయవంతం.
+
 ## 2026-12-18 — Examination: Results Print ఎన్ని students ఉన్నా ఒక్క A4 page లో
 
 యూజర్ అభ్యర్థన: "class lo enta mandi unna page ki fit ayyela ravali (maximum class ki 18-25 members)."

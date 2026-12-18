@@ -162,6 +162,8 @@ async function ensureTablesExist() {
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "showResultImmediately" BOOLEAN DEFAULT true`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "answerKeyPublished" BOOLEAN DEFAULT true`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "strictLockMode" BOOLEAN DEFAULT false`,
+    `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "targetMode" TEXT DEFAULT 'CLASS'`,
+    `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "targetStudentIds" TEXT`,
     `CREATE TABLE IF NOT EXISTS "CompetitiveExamQuestion" (
       "id" TEXT PRIMARY KEY,
       "competitiveExamId" TEXT NOT NULL,
@@ -267,11 +269,11 @@ async function getExamMetaMap(examIds?: string[]): Promise<Record<string, any>> 
   try {
     const rows: any[] = examIds && examIds.length === 1
       ? await prisma.$queryRawUnsafe(
-          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished", "strictLockMode" FROM "CompetitiveExam" WHERE "id" = $1`,
+          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "targetMode", "targetStudentIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished", "strictLockMode" FROM "CompetitiveExam" WHERE "id" = $1`,
           examIds[0]
         )
       : await prisma.$queryRawUnsafe(
-          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished", "strictLockMode" FROM "CompetitiveExam"`
+          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "targetMode", "targetStudentIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished", "strictLockMode" FROM "CompetitiveExam"`
         );
     for (const r of rows || []) {
       let sections: any[] = [];
@@ -286,12 +288,18 @@ async function getExamMetaMap(examIds?: string[]): Promise<Record<string, any>> 
       try {
         if (r.targetClassIds) targetClassIds = JSON.parse(r.targetClassIds);
       } catch {}
+      let targetStudentIds: string[] = [];
+      try {
+        if (r.targetStudentIds) targetStudentIds = JSON.parse(r.targetStudentIds);
+      } catch {}
       map[r.id] = {
         pattern: r.pattern || 'CUSTOM',
         sections,
         marksPerQuestion: Number(r.marksPerQuestion) || 4,
         targetClassNames,
         targetClassIds,
+        targetMode: r.targetMode === 'STUDENTS' ? 'STUDENTS' : 'CLASS',
+        targetStudentIds,
         allowRetake: r.allowRetake !== false,
         shuffleQuestions: Boolean(r.shuffleQuestions),
         showResultImmediately: r.showResultImmediately !== false,
@@ -494,6 +502,11 @@ function orderAndGroupExamQuestions(
 // Helper: Check whether a student belongs to the exam's class / targetClassIds / targetClassNames
 function isStudentEligibleForExam(student: any, exam: any, examMeta: any): boolean {
   if (!student || !exam) return false;
+  // STUDENTS mode: only the hand-picked students may take this exam.
+  if (examMeta?.targetMode === 'STUDENTS') {
+    const studentIds: string[] = Array.isArray(examMeta?.targetStudentIds) ? examMeta.targetStudentIds : [];
+    return studentIds.length > 0 && studentIds.includes(student.id);
+  }
   const targetIds: string[] = Array.isArray(examMeta?.targetClassIds) ? examMeta.targetClassIds : [];
   if (targetIds.length > 0) {
     return targetIds.includes(student.classId);
@@ -755,6 +768,8 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
       marksPerQuestion,
       targetClassNames,
       targetClassIds,
+      targetMode,
+      targetStudentIds,
       allowRetake,
       shuffleQuestions,
       showResultImmediately,
@@ -852,8 +867,12 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
     const resolvedTargetIds = Array.isArray(targetClassIds) && targetClassIds.length > 0
       ? targetClassIds
       : [validClassId];
+    const resolvedTargetStudentIds = Array.isArray(targetStudentIds)
+      ? targetStudentIds.map((s: any) => String(s)).filter(Boolean)
+      : [];
+    const resolvedTargetMode = targetMode === 'STUDENTS' && resolvedTargetStudentIds.length > 0 ? 'STUDENTS' : 'CLASS';
     await prisma.$executeRawUnsafe(
-      `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9, "strictLockMode" = $10 WHERE "id" = $11`,
+      `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9, "strictLockMode" = $10, "targetMode" = $11, "targetStudentIds" = $12 WHERE "id" = $13`,
       String(pattern || 'CUSTOM'),
       Array.isArray(sections) ? JSON.stringify(sections) : null,
       Number(marksPerQuestion) || 4,
@@ -864,6 +883,8 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
       showResultImmediately !== undefined ? Boolean(showResultImmediately) : true,
       answerKeyPublished !== undefined ? Boolean(answerKeyPublished) : true,
       Boolean(strictLockMode),
+      resolvedTargetMode,
+      JSON.stringify(resolvedTargetStudentIds),
       exam.id
     ).catch(() => {});
 
@@ -1395,6 +1416,49 @@ export const getStudentCompetitiveExams = async (req: Request, res: Response) =>
     res.json({ success: true, data: mapped });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to fetch student exams' });
+  }
+};
+
+// Helper: List students of the given classes so the exam can target hand-picked students
+export const getExamTargetStudents = async (req: Request, res: Response) => {
+  try {
+    await ensureTablesExist();
+    const rawClassIds = String(req.query.classIds || '').trim();
+    const classIds = rawClassIds ? rawClassIds.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    if (classIds.length === 0) return res.json({ success: true, data: [] });
+
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const students = await prisma.student.findMany({
+      where: { classId: { in: classIds } },
+      include: {
+        user: { select: { name: true } },
+        class: { select: { id: true, name: true, section: true } },
+      },
+    }).catch((): any[] => []);
+
+    const mapped = (students || []).map((s: any) => ({
+      id: s.id,
+      name: s.user?.name || '',
+      rollNo: s.rollNo || '',
+      classId: s.classId || null,
+      className: s.class?.name || '',
+      section: s.class?.section || '',
+    }));
+
+    const filtered = search
+      ? mapped.filter((s: any) =>
+          s.name.toLowerCase().includes(search) || String(s.rollNo).toLowerCase().includes(search))
+      : mapped;
+
+    filtered.sort((a: any, b: any) => {
+      const clsDiff = String(a.className).localeCompare(String(b.className));
+      if (clsDiff !== 0) return clsDiff;
+      return String(a.rollNo).localeCompare(String(b.rollNo), undefined, { numeric: true });
+    });
+
+    res.json({ success: true, data: filtered });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to fetch target students' });
   }
 };
 
@@ -2450,7 +2514,7 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
     const { id } = req.params;
     const {
       title, duration, startTime, endTime, totalMarks, passMarks, negativeMarks, isPublished,
-      pattern, sections, marksPerQuestion, targetClassNames, targetClassIds, allowRetake, shuffleQuestions, showResultImmediately, answerKeyPublished, strictLockMode
+      pattern, sections, marksPerQuestion, targetClassNames, targetClassIds, targetMode, targetStudentIds, allowRetake, shuffleQuestions, showResultImmediately, answerKeyPublished, strictLockMode
     } = req.body;
     
     const dataToUpdate: any = {};
@@ -2470,13 +2534,21 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
 
     if (
       pattern !== undefined || sections !== undefined || marksPerQuestion !== undefined ||
-      targetClassNames !== undefined || targetClassIds !== undefined || allowRetake !== undefined ||
+      targetClassNames !== undefined || targetClassIds !== undefined || targetMode !== undefined ||
+      targetStudentIds !== undefined || allowRetake !== undefined ||
       shuffleQuestions !== undefined || showResultImmediately !== undefined || answerKeyPublished !== undefined ||
       strictLockMode !== undefined
     ) {
       const existingMeta = (await getExamMetaMap([id]))[id] || {};
+      const nextTargetStudentIds = targetStudentIds !== undefined
+        ? (Array.isArray(targetStudentIds) ? targetStudentIds.map((s: any) => String(s)).filter(Boolean) : [])
+        : (existingMeta.targetStudentIds || []);
+      const nextTargetMode = (targetMode !== undefined ? targetMode === 'STUDENTS' : existingMeta.targetMode === 'STUDENTS')
+        && nextTargetStudentIds.length > 0
+        ? 'STUDENTS'
+        : 'CLASS';
       await prisma.$executeRawUnsafe(
-        `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9, "strictLockMode" = $10 WHERE "id" = $11`,
+        `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9, "strictLockMode" = $10, "targetMode" = $11, "targetStudentIds" = $12 WHERE "id" = $13`,
         String(pattern ?? existingMeta.pattern ?? 'CUSTOM'),
         sections !== undefined ? JSON.stringify(sections) : JSON.stringify(existingMeta.sections || []),
         Number(marksPerQuestion ?? existingMeta.marksPerQuestion ?? 4),
@@ -2487,6 +2559,8 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
         showResultImmediately !== undefined ? Boolean(showResultImmediately) : (existingMeta.showResultImmediately !== false),
         answerKeyPublished !== undefined ? Boolean(answerKeyPublished) : (existingMeta.answerKeyPublished !== false),
         strictLockMode !== undefined ? Boolean(strictLockMode) : Boolean(existingMeta.strictLockMode),
+        nextTargetMode,
+        JSON.stringify(nextTargetStudentIds),
         id
       ).catch(() => {});
     }
