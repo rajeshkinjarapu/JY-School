@@ -496,9 +496,9 @@ export const AdmissionRegistrationPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/20 to-blue-50/30 pb-20">
       {/* Modern Header with Gradient */}
-      <div className="bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 text-white shadow-lg shadow-indigo-500/20">
-        <div className="px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 text-white shadow-xl shadow-indigo-500/20">
+        <div className="px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center ring-4 ring-white/20">
                 <UserPlus className="w-7 h-7 text-white" />
@@ -516,43 +516,62 @@ export const AdmissionRegistrationPage: React.FC = () => {
               </div>
             </div>
           </div>
-
-          {/* Step Progress Indicator */}
-          {!submittedAdmission && (
-            <div className="mt-8 flex items-center justify-between max-w-4xl">
-              {steps.map((step, idx) => {
-                const Icon = step.icon;
-                const isActive = currentStep === step.num;
-                const isComplete = currentStep > step.num;
-                return (
-                  <React.Fragment key={step.num}>
-                    <div className="flex flex-col items-center gap-2 relative z-10">
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
-                        isComplete ? 'bg-emerald-500 text-white ring-4 ring-emerald-200' :
-                        isActive ? 'bg-white text-indigo-600 ring-4 ring-white/30 shadow-lg' :
-                        'bg-indigo-500/30 text-indigo-200 border-2 border-indigo-400/30'
-                      }`}>
-                        {isComplete ? <CheckCircle2 className="w-6 h-6" /> : <Icon className="w-5 h-5" />}
-                      </div>
-                      <div className="text-center">
-                        <p className={`text-xs font-bold ${isActive ? 'text-white' : 'text-indigo-200'}`}>Step {step.num}</p>
-                        <p className={`text-xs font-semibold mt-0.5 hidden sm:block ${isActive ? 'text-white' : 'text-indigo-300'}`}>{step.label}</p>
-                      </div>
-                    </div>
-                    {idx < steps.length - 1 && (
-                      <div className="flex-1 h-1 mx-2 relative -mt-6">
-                        <div className={`h-full rounded-full transition-all duration-500 ${
-                          currentStep > step.num ? 'bg-emerald-400' : 'bg-indigo-500/30'
-                        }`}></div>
-                      </div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Step Progress Indicator - Separate Section Below Header */}
+      {!submittedAdmission && (
+        <div className="bg-white border-b-2 border-indigo-100 shadow-sm sticky top-0 z-50">
+          <div className="px-4 sm:px-6 lg:px-8 py-6">
+            <div className="max-w-5xl mx-auto">
+              <div className="grid grid-cols-4 gap-2 md:gap-4">
+                {steps.map((step, idx) => {
+                  const Icon = step.icon;
+                  const isActive = currentStep === step.num;
+                  const isComplete = currentStep > step.num;
+                  return (
+                    <div key={step.num} className="relative">
+                      {/* Connecting Line */}
+                      {idx < steps.length - 1 && (
+                        <div className="hidden md:block absolute top-6 left-[60%] w-full h-0.5 z-0">
+                          <div className={`h-full transition-all duration-500 ${
+                            currentStep > step.num ? 'bg-emerald-400' : 'bg-slate-200'
+                          }`}></div>
+                        </div>
+                      )}
+                      
+                      {/* Step Card */}
+                      <div className={`relative z-10 flex flex-col items-center text-center transition-all duration-300 cursor-pointer ${
+                        isActive ? 'scale-105' : 'scale-100 hover:scale-102'
+                      }`}>
+                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 mb-3 ${
+                          isComplete ? 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-lg shadow-emerald-500/30 ring-4 ring-emerald-100' :
+                          isActive ? 'bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-lg shadow-indigo-500/30 ring-4 ring-indigo-100' :
+                          'bg-slate-100 text-slate-400 border-2 border-slate-200'
+                        }`}>
+                          {isComplete ? <CheckCircle2 className="w-7 h-7" /> : <Icon className="w-6 h-6" />}
+                        </div>
+                        <div>
+                          <p className={`text-xs font-black uppercase tracking-wider mb-1 ${
+                            isActive ? 'text-indigo-600' : isComplete ? 'text-emerald-600' : 'text-slate-400'
+                          }`}>
+                            Step {step.num}
+                          </p>
+                          <p className={`text-xs md:text-sm font-bold ${
+                            isActive ? 'text-slate-900' : isComplete ? 'text-slate-700' : 'text-slate-500'
+                          }`}>
+                            {step.label}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="px-4 sm:px-6 lg:px-8 py-8">
         {submittedAdmission ? (
