@@ -269,6 +269,10 @@ export const SaasAdminPage: React.FC = () => {
       toast.error('Primary flagship school cannot be deleted');
       return;
     }
+    if (school.schoolCode.toUpperCase() === 'DEMO') {
+      toast.error('Live Sales Demo tenant (DEMO) is permanent — reset it instead of deleting');
+      return;
+    }
     if (!window.confirm(`Remove "${school.schoolName}" (${school.schoolCode}) and disable its tenant admin logins?`)) {
       return;
     }
@@ -1493,7 +1497,7 @@ export const SaasAdminPage: React.FC = () => {
                                   <Edit3 className="w-4 h-4" />
                                 </button>
 
-                                {!s.isPrimary && (
+                                {!s.isPrimary && s.schoolCode.toUpperCase() !== 'DEMO' && (
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteSchool(s)}

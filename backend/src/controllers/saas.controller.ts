@@ -667,6 +667,13 @@ export async function deleteSchool(req: AuthRequest, res: Response) {
       return res.status(400).json({ message: 'Primary flagship institution cannot be deleted.' });
     }
 
+    if (String(school.schoolCode || '').toUpperCase() === 'DEMO') {
+      return res.status(400).json({
+        message:
+          'The Live Sales Demo tenant (DEMO) is permanent and cannot be deleted. Use Setup / Reset Demo Tenant to refresh its showcase data.',
+      });
+    }
+
     await masterPrisma.$executeRawUnsafe(`UPDATE "User" SET "schoolId" = NULL, "isActive" = false WHERE "schoolId" = $1`, id);
     await masterPrisma.$executeRawUnsafe(`DELETE FROM "SaasInvoice" WHERE "schoolId" = $1`, id);
     await masterPrisma.$executeRawUnsafe(`DELETE FROM "SaasSchool" WHERE id = $1`, id);
