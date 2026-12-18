@@ -719,10 +719,8 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                       setShowInlineCreate(true);
                       navigate('/competitive-exams/exams?create=true');
                     }}
-                    className="rounded-2xl p-4 bg-[#F2EDFF] hover:bg-[#EAE1FF] border border-[#E4DAFE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     className="group relative overflow-hidden rounded-2xl p-4 bg-[#F2EDFF] hover:bg-[#EAE1FF] border border-[#E4DAFE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                   >
-                    <FilePlus className="w-7 h-7 text-[#6D28D9]" />
                     {getCustomUrl('create-exam') && <img src={getCustomUrl('create-exam')} alt="Create New Exam" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<FilePlus className="w-7 h-7 text-[#6D28D9]" />
                     <span className="text-xs font-extrabold text-slate-800 leading-tight">
                       Create<br />New Exam
@@ -733,10 +731,8 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                   <button
                     type="button"
                     onClick={() => navigate('/competitive-exams/question-bank')}
-                    className="rounded-2xl p-4 bg-[#EAF2FE] hover:bg-[#DCEAFE] border border-[#D5E4FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     className="group relative overflow-hidden rounded-2xl p-4 bg-[#EAF2FE] hover:bg-[#DCEAFE] border border-[#D5E4FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                   >
-                    <Layers className="w-7 h-7 text-[#2563EB]" />
                     {getCustomUrl('add-questions') && <img src={getCustomUrl('add-questions')} alt="Add Questions" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<Layers className="w-7 h-7 text-[#2563EB]" />
                     <span className="text-xs font-extrabold text-slate-800 leading-tight">
                       Add Questions<br />(Question Bank)
@@ -762,10 +758,8 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/bulk-import')}
-                      className="rounded-2xl p-4 bg-[#E8F9EF] hover:bg-[#D7F4E3] border border-[#CBEFD9] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5"
                       className="group relative overflow-hidden rounded-2xl p-4 bg-[#E8F9EF] hover:bg-[#D7F4E3] border border-[#CBEFD9] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5"
                     >
-                      <Upload className="w-7 h-7 text-[#16A34A]" />
                       {getCustomUrl('import-questions') && <img src={getCustomUrl('import-questions')} alt="Import Questions" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<Upload className="w-7 h-7 text-[#16A34A]" />
                       <div className="leading-tight">
                         <div className="text-xs font-extrabold text-slate-800">Import<br />Questions</div>
@@ -779,10 +773,8 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/answer-keys')}
-                      className="rounded-2xl p-4 bg-[#FFF3E2] hover:bg-[#FFE9CB] border border-[#FDE2BE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                       className="group relative overflow-hidden rounded-2xl p-4 bg-[#FFF3E2] hover:bg-[#FFE9CB] border border-[#FDE2BE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     >
-                      <KeyRound className="w-7 h-7 text-[#D97706]" />
                       {getCustomUrl('answer-keys') && <img src={getCustomUrl('answer-keys')} alt="Answer Keys" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<KeyRound className="w-7 h-7 text-[#D97706]" />
                       <span className="text-xs font-extrabold text-slate-800 leading-tight">
                         Answer<br />Keys
@@ -795,10 +787,8 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/results')}
-                      className="rounded-2xl p-4 bg-[#FEEBF1] hover:bg-[#FDDCE7] border border-[#FCD2E0] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                       className="group relative overflow-hidden rounded-2xl p-4 bg-[#FEEBF1] hover:bg-[#FDDCE7] border border-[#FCD2E0] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     >
-                      <BarChart3 className="w-7 h-7 text-[#E11D48]" />
                       {getCustomUrl('view-results') && <img src={getCustomUrl('view-results')} alt="View Results" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<BarChart3 className="w-7 h-7 text-[#E11D48]" />
                       <span className="text-xs font-extrabold text-slate-800 leading-tight">
                         View<br />Results
@@ -811,10 +801,8 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/reports')}
-                      className="rounded-2xl p-4 bg-[#EBF4FF] hover:bg-[#DCEBFF] border border-[#D4E6FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                       className="group relative overflow-hidden rounded-2xl p-4 bg-[#EBF4FF] hover:bg-[#DCEBFF] border border-[#D4E6FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     >
-                      <FileBarChart2 className="w-7 h-7 text-[#2563EB]" />
                       {getCustomUrl('reports') && <img src={getCustomUrl('reports')} alt="Reports" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<FileBarChart2 className="w-7 h-7 text-[#2563EB]" />
                       <span className="text-xs font-extrabold text-slate-800 leading-tight">
                         Reports

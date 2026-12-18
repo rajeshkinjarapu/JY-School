@@ -1,18 +1,19 @@
 # Progress Log
 
-## 2026-12-18 — Online Exam Module: Subject Wise Question Bank Icons Double అవ్వడం Fix
+## 2026-12-18 — Online Exam Module: Quick Actions + Subject Wise Question Bank Icons Double అవ్వడం Fix
 
-యూజర్ అభ్యర్థన: "icons double unnayi check cheyu" (Online Exam Module → Subject Wise Question Bank లో ప్రతి card icon రెండుసార్లు stacked గా కనిపిస్తోంది).
+యూజర్ అభ్యర్థన: "icons double unnayi check cheyu" → "quick actions lo inka unnayi" (Online Exam Module లో Quick Actions మరియు Subject Wise Question Bank cards లో ప్రతి icon రెండుసార్లు stacked గా కనిపిస్తోంది).
 
 ### మూల కారణం
-[CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx) లో Subject Wise Question Bank button కి (Global Visual Customization సమయంలో జరిగిన auto-edit వల్ల):
+[CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx) లో (Global Visual Customization సమయంలో జరిగిన auto-edit అవశేషం) **7 cards** కి:
 - ఒకే `<button>` పై **రెండు `className`** attributes (duplicate).
-- `{sub.icon}` **రెండుసార్లు** render అవుతోంది (custom image IIFE ముందు ఒకసారి, తర్వాత మళ్ళీ ఒకసారి) → icon double.
+- Icon **రెండుసార్లు** render — ఒకసారి standalone గా, మరోసారి custom image IIFE తర్వాత → icon double.
+- Cards: Quick Actions 6 (Create New Exam, Add Questions, Import Questions, Answer Keys, View Results, Reports) + Subject Wise 6 (via `{sub.icon}`).
 
 ### Fix
 - Duplicate `className` తొలగించి `group relative overflow-hidden ...` ఉన్నది మాత్రమే ఉంచాము.
-- రెండవ (duplicate) `{sub.icon}` div ను తొలగించాము.
-- మిగతా Quick Actions cards (Create New Exam, Add Questions, etc.) లో ఇది లేదు — అవి సరిగ్గానే ఒక్క icon చూపుతున్నాయి (confirm చేశాము).
+- Standalone duplicate icon element ను తొలగించి, ఒక్క icon మాత్రమే render అయ్యేలా చేశాము.
+- Teacher-only "Exam Preview" card & KPI cards సరిగ్గానే ఉన్నాయి (confirm చేశాము).
 
 ### Verification
 `GetDiagnostics` → **0 errors**; `npm run build` విజయవంతం.
