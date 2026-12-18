@@ -1079,7 +1079,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
             </div>
 
             {/* 3. Horizontal Action Navigation Strip */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setShowWalkInModal(true)}
@@ -1087,6 +1087,21 @@ export const RamanujanTalentTestPage: React.FC = () => {
               >
                 <Plus className="w-6 h-6 text-indigo-600 group-hover:scale-110 transition-transform" />
                 <span className="text-xs sm:text-sm font-bold text-indigo-900">New Registration</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/office-tools/ramanujan-talent-test/enroll?eventId=${encodeURIComponent(
+                      selectedEventId
+                    )}&from=studio`
+                  )
+                }
+                className="py-4 px-3 flex flex-col items-center justify-center gap-2 hover:bg-emerald-50/70 transition cursor-pointer group"
+              >
+                <GraduationCap className="w-6 h-6 text-emerald-600 group-hover:scale-110 transition-transform" />
+                <span className="text-xs sm:text-sm font-bold text-[#1E293B]">Enroll School Students</span>
               </button>
 
               <button
@@ -1166,107 +1181,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
               </button>
             </div>
 
-            {/* 4. Recent Registrations Table Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base sm:text-lg font-black text-[#0F172A]">Recent Registrations</h3>
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigate(
-                      `/office-tools/ramanujan-talent-test/registrations?eventId=${encodeURIComponent(
-                        selectedEventId
-                      )}&filter=ALL`
-                    )
-                  }
-                  className="text-xs sm:text-sm font-bold text-[#0B63CE] hover:underline cursor-pointer"
-                >
-                  View All →
-                </button>
-              </div>
-
-              {loading ? (
-                <div className="py-12 text-center space-y-2">
-                  <RefreshCw className="w-6 h-6 text-[#0B63CE] animate-spin mx-auto" />
-                  <p className="text-xs font-bold text-slate-500">Loading recent registrations...</p>
-                </div>
-              ) : registrations.length === 0 ? (
-                <div className="py-10 text-center space-y-2 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
-                  <Users className="w-8 h-8 text-slate-300 mx-auto" />
-                  <p className="text-sm font-bold text-slate-600">No registrations yet</p>
-                  <p className="text-xs text-slate-400">
-                    Share your event link or click &ldquo;New Registration&rdquo; above to add a candidate.
-                  </p>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-slate-200 overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-[#EFF6FF] border-b border-slate-200 text-xs sm:text-[13px] font-black text-[#1E293B]">
-                        <th className="py-3 px-4 w-14 text-[#1E293B]">#</th>
-                        <th className="py-3 px-4 text-[#1E293B]">{passLabel} No.</th>
-                        <th className="py-3 px-4 text-[#1E293B]">Student Name</th>
-                        <th className="py-3 px-4 text-[#1E293B]">Class</th>
-                        <th className="py-3 px-4 text-[#1E293B]">Payment</th>
-                        <th className="py-3 px-4 text-center text-[#1E293B]">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
-                      {registrations.slice(0, 8).map((reg, idx) => {
-                        const isVerified = reg.paymentStatus === 'VERIFIED';
-                        const isRejected = reg.paymentStatus === 'REJECTED';
-                        return (
-                          <tr key={reg.id} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="py-3 px-4 font-bold text-slate-600">{idx + 1}</td>
-                            <td className="py-3 px-4 font-mono font-bold text-slate-800">
-                              {reg.hallTicketNo}
-                            </td>
-                            <td className="py-3 px-4 font-bold text-slate-900">{reg.studentName}</td>
-                            <td className="py-3 px-4 font-semibold text-slate-700">
-                              {reg.classStudying}
-                            </td>
-                            <td className="py-3 px-4 font-bold text-slate-800">
-                              {Number(reg.feeAmount ?? 0) <= 0 ? 'Free' : `₹${reg.feeAmount}`}
-                            </td>
-                            <td className="py-3 px-4 text-center">
-                              {isVerified ? (
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] text-xs font-extrabold">
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
-                                  Verified
-                                </span>
-                              ) : isRejected ? (
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE4E6] text-[#BE123C] text-xs font-extrabold">
-                                  <XCircle className="w-3.5 h-3.5" />
-                                  Rejected
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    reg.paymentScreenshotUrl
-                                      ? setPreviewScreenshot(reg)
-                                      : handleVerifyPayment(reg, 'VERIFIED')
-                                  }
-                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF3C7] hover:bg-amber-200 text-[#B45309] text-xs font-extrabold cursor-pointer transition"
-                                  title={
-                                    reg.paymentScreenshotUrl
-                                      ? 'Click to View Screenshot & Verify'
-                                      : 'Click to Verify'
-                                  }
-                                >
-                                  <Clock className="w-3.5 h-3.5" />
-                                  Pending
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
           </div>
         )}
 

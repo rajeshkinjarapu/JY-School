@@ -1,5 +1,17 @@
 # Progress Log
 
+## 2026-12-18 — Talent Test Studio: Enroll tile add + Recent Registrations list తొలగింపు
+
+యూజర్ అభ్యర్థన: "enroll school students kuda box laga cheyu; recent registrations list remove chesi."
+
+### ఏమి చేశాము
+- [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx#L1092-L1105) — action strip లో **"New Registration" పక్కన కొత్త emerald "Enroll School Students" tile** (`GraduationCap` icon). ఇప్పుడు strip లో 8 tiles.
+  - Grid `grid-cols-2 sm:grid-cols-4 xl:grid-cols-8` గా మార్చారు (పెద్ద screens లో ఒక row లో 8 boxes).
+- **"Recent Registrations" table card పూర్తిగా తొలగించారు** (studio OVERVIEW లో ఇక కనిపించదు). Registrations కోసం "Registrations" tile / page అలాగే ఉంది.
+
+### Verification
+`GetDiagnostics` → **0 errors**; `npm run build` విజయవంతం.
+
 ## 2026-12-18 — Talent Test Studio: కొత్త "Hall Tickets" Page (Class-wise + Tick & Download)
 
 యూజర్ అభ్యర్థన: "New Registration / Registrations buttons ఇప్పటికే ఉన్నాయి — కొత్త option కావాలి. Hall Tickets కి ఒక page కావాలి, class-wise గా open అవ్వాలి, tick చేసుకుని download చేసే option కూడా కావాలి."
