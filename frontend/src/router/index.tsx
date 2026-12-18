@@ -328,14 +328,6 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: '/competitive-exam-leaderboard/:id',
-    element: (
-      <ProtectedRoute allowedRoles={['STUDENT', 'SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
-        {withSuspense(<CompetitiveExamLeaderboardPage />)}
-      </ProtectedRoute>
-    ),
-  },
-  {
     path: '/manage-competitive-questions/:id',
     element: (
       <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
@@ -830,6 +822,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT']}>
             <CompetitiveExamPaperPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'competitive-exam-leaderboard/:id',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT']}>
+            <CompetitiveExamLeaderboardPage />
           </ProtectedRoute>
         ),
       },
