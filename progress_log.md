@@ -1,5 +1,22 @@
 # Progress Log
 
+## 2026-12-18 — Talent Test Studio: Enter Marks పూర్తి పునర్నిర్మాణం (Class-wise + Excel Upload, Maths/Science /50)
+
+యూజర్ అభ్యర్థన: "enter marks lo top lo unna chetta mottam remove chesi — class wise ga marks entry chese option and excel dwara upload chese option — maths 50 marks, science 50 marks, total 100 marks — ila undali."
+
+### ఏమి మార్చాము
+- [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx) — **Enter Marks** ఇప్పుడు స్వతంత్ర workspace (Merit List లాగా). పైనున్న inner tab strip + Search/Village/Teacher/Class/Sort filters + "Max Marks" input **పూర్తిగా తొలగించారు**.
+  - **Class-wise accordion** చూపిస్తుంది (class header లో candidate count + "Marks Filled: x/y").
+  - ప్రతి row: **Rank · Hall Ticket No · Candidate & School · Maths /50 · Science /50 · Total /100 (auto)**. Total రెండు subjects నుంచి auto-calculate (ఏదీ లేకపోతే "—").
+  - Range guard: ఇన్పుట్ 0–50 మధ్య cap అవుతుంది (`parseDraftNumber`).
+- **Excel** — కొత్త **"Excel Template"** (pre-filled download: Hall Ticket No, Candidate Name, Class, Maths /50, Science /50) మరియు **"Upload Excel"** (hall ticket ఆధారంగా match చేసి draft లో merge; తప్పు hall tickets count తో toast). `xlsx` (frontend dependency) వాడారు.
+- **Backend** [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts) — `mathsMarks`/`scienceMarks` columns (CREATE + `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`), `saveBulkMarksAndRanks` ఇప్పుడు maths + science = total (`marksObtained`) ను లెక్కించి class-wise ranks recompute చేస్తుంది.
+- **Schema** `TalentTestRegistration` కి `mathsMarks Float?`, `scienceMarks Float?` ([schema.prisma](file:///d:/JY%20School/JY-School-main/backend/prisma/schema.prisma)); [talentTestPdf.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestPdf.ts) `TalentTestRegistrationData` కి కూడా జోడించారు.
+
+### Verification
+frontend `npm run build` విజయవంతం; backend `npx tsc --noEmit` → 0 errors.
+
+
 ## 2026-12-18 — Talent Test Studio: Enroll tile add + Recent Registrations list తొలగింపు
 
 యూజర్ అభ్యర్థన: "enroll school students kuda box laga cheyu; recent registrations list remove chesi."

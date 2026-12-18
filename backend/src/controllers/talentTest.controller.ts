@@ -231,6 +231,8 @@ export async function ensureTalentTestTables(): Promise<void> {
         "seatOrRoom" TEXT,
         "marksObtained" DOUBLE PRECISION,
         "maxMarks" DOUBLE PRECISION DEFAULT 100,
+        "mathsMarks" DOUBLE PRECISION,
+        "scienceMarks" DOUBLE PRECISION,
         "rank" INTEGER,
         "remarks" TEXT,
         "registeredSource" TEXT NOT NULL DEFAULT 'WEBSITE',
@@ -253,6 +255,12 @@ export async function ensureTalentTestTables(): Promise<void> {
     );
     await prisma.$executeRawUnsafe(
       `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "studentId" TEXT;`
+    );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "mathsMarks" DOUBLE PRECISION;`
+    );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "scienceMarks" DOUBLE PRECISION;`
     );
     await prisma.$executeRawUnsafe(
       `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_studentId_idx" ON "TalentTestRegistration"("studentId");`
@@ -1537,7 +1545,7 @@ export const getRegistrationImage = async (req: Request, res: Response): Promise
     const targetWidth = Number.isFinite(rawWidth) && rawWidth > 0 ? Math.min(1024, Math.floor(rawWidth)) : 0;
 
     const rows: any[] = await prisma
-      .$queryRawUnsafe(
+      .$queryRawUnsafe<any[]>(
         `SELECT "photoUrl", "paymentScreenshotUrl" FROM "TalentTestRegistration" WHERE "id" = $1 LIMIT 1;`,
         id
       )
@@ -2396,7 +2404,12 @@ export const saveBulkMarksAndRanks = async (req: AuthRequest, res: Response): Pr
   try {
     await ensureTalentTestTables();
     const { entries, maxMarks } = req.body as {
-      entries: Array<{ id: string; marksObtained: number | null }>;
+      entries: Array<{
+        id: string;
+        mathsMarks?: number | string | null;
+        scienceMarks?: number | string | null;
+        marksObtained?: number | string | null;
+      }>;
       maxMarks?: number;
       eventId?: string;
     };
@@ -2420,18 +2433,29 @@ export const saveBulkMarksAndRanks = async (req: AuthRequest, res: Response): Pr
     if (!targetEventId) targetEventId = '1';
 
     for (const item of entries) {
+      const toNumOrNull = (value: unknown): number | null => {
+        if (value === null || value === undefined || value === '') return null;
+        const parsed = Number(value);
+        return Number.isNaN(parsed) ? null : parsed;
+      };
+
+      const maths = toNumOrNull(item.mathsMarks);
+      const science = toNumOrNull(item.scienceMarks);
+      // Total is always Maths + Science whenever either subject is supplied;
+      // a plain total-only payload stays supported for backward compatibility.
+      const total =
+        maths === null && science === null
+          ? toNumOrNull(item.marksObtained)
+          : Number(maths || 0) + Number(science || 0);
+
       await db.talentTestRegistration.update({
         where: { id: item.id },
         data: {
-          marksObtained:
-            item.marksObtained === null || item.marksObtained === undefined
-              ? null
-              : Number(item.marksObtained),
+          mathsMarks: maths,
+          scienceMarks: science,
+          marksObtained: total,
           maxMarks: resolvedMax,
-          status:
-            item.marksObtained !== null && item.marksObtained !== undefined
-              ? 'ATTENDED'
-              : undefined,
+          status: total !== null ? 'ATTENDED' : undefined,
         },
       });
     }

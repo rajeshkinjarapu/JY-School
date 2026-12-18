@@ -99,6 +99,8 @@ export interface TalentTestRegistrationData {
   seatOrRoom?: string | null;
   marksObtained?: number | null;
   maxMarks?: number | null;
+  mathsMarks?: number | null;
+  scienceMarks?: number | null;
   rank?: number | null;
   registeredSource?: string;
   createdAt?: string;

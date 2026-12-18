@@ -1323,6 +1323,8 @@ model TalentTestRegistration {
   seatOrRoom           String?
   marksObtained        Float?
   maxMarks             Float?   @default(100)
+  mathsMarks           Float?
+  scienceMarks         Float?
   rank                 Int?
   remarks              String?
   registeredSource     String   @default("WEBSITE")

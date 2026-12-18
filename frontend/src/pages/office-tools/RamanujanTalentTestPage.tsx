@@ -157,6 +157,34 @@ const compressWalkInPhoto = async (
 
 type AdminTab = 'OVERVIEW' | 'REGISTRATIONS' | 'MARKS' | 'MERIT_LIST' | 'SETTINGS';
 
+// Talent Test paper pattern: two subjects, each 50 marks → 100 total.
+const SUBJECT_MARKS = [
+  { key: 'maths' as const, label: 'Maths', max: 50 },
+  { key: 'science' as const, label: 'Science', max: 50 },
+];
+const TOTAL_MAX_MARKS = SUBJECT_MARKS.reduce((sum, s) => sum + s.max, 0);
+
+type MarksDraftEntry = { maths: string; science: string };
+
+const parseDraftNumber = (value: string, max: number): number | null => {
+  const raw = String(value ?? '').trim();
+  if (raw === '') return null;
+  const parsed = Number(raw);
+  if (Number.isNaN(parsed)) return null;
+  return Math.max(0, Math.min(max, parsed));
+};
+
+const subjectMax = (key: 'maths' | 'science'): number =>
+  SUBJECT_MARKS.find((s) => s.key === key)?.max ?? 0;
+
+const draftTotal = (entry?: MarksDraftEntry): number | null => {
+  if (!entry) return null;
+  const maths = parseDraftNumber(entry.maths, subjectMax('maths'));
+  const science = parseDraftNumber(entry.science, subjectMax('science'));
+  if (maths === null && science === null) return null;
+  return Number(maths || 0) + Number(science || 0);
+};
+
 export const RamanujanTalentTestPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialEventIdFromQuery = searchParams.get('eventId') || '1';
@@ -214,10 +242,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const [walkInCustomFields, setWalkInCustomFields] = useState<Record<string, string>>({});
   const [savingWalkIn, setSavingWalkIn] = useState(false);
 
-  // Marks & Ranks Draft
-  const [marksDraft, setMarksDraft] = useState<Record<string, string>>({});
-  const [maxMarksInput, setMaxMarksInput] = useState<string>('100');
+  // Marks & Ranks Draft — subject-wise (Maths /50 + Science /50 = Total /100)
+  const [marksDraft, setMarksDraft] = useState<Record<string, MarksDraftEntry>>({});
   const [savingMarks, setSavingMarks] = useState(false);
+  const [uploadingMarksExcel, setUploadingMarksExcel] = useState(false);
 
   // Settings Studio State
   const [settingsForm, setSettingsForm] = useState<TalentTestConfigData>({});
@@ -303,12 +331,16 @@ export const RamanujanTalentTestPage: React.FC = () => {
         setReferenceTeachers(payload.referenceTeachers);
       }
 
-      const initialDraft: Record<string, string> = {};
+      const initialDraft: Record<string, MarksDraftEntry> = {};
       list.forEach((r) => {
-        initialDraft[r.id] =
-          r.marksObtained !== null && r.marksObtained !== undefined
-            ? String(r.marksObtained)
-            : '';
+        initialDraft[r.id] = {
+          maths:
+            r.mathsMarks !== null && r.mathsMarks !== undefined ? String(r.mathsMarks) : '',
+          science:
+            r.scienceMarks !== null && r.scienceMarks !== undefined
+              ? String(r.scienceMarks)
+              : '',
+        };
       });
       setMarksDraft(initialDraft);
       setClassFilter('ALL');
@@ -361,6 +393,19 @@ export const RamanujanTalentTestPage: React.FC = () => {
     () => groupRegistrationsByMode(filteredRegistrations, groupBy, Number(config.registrationFee || 0)),
     [filteredRegistrations, groupBy, config.registrationFee]
   );
+
+  // Marks entry is always class-wise (independent of the report filters/grouping).
+  const marksClassBuckets = useMemo(() => {
+    const buckets = groupRegistrationsByMode(registrations, 'CLASS', Number(config.registrationFee || 0));
+    return buckets.map((bucket) => ({
+      ...bucket,
+      items: [...bucket.items].sort((a, b) =>
+        String(a.hallTicketNo || '').localeCompare(String(b.hallTicketNo || ''), undefined, {
+          numeric: true,
+        })
+      ),
+    }));
+  }, [registrations, config.registrationFee]);
 
   const filterSummaryText = useMemo(
     () =>
@@ -578,18 +623,18 @@ export const RamanujanTalentTestPage: React.FC = () => {
     setSavingMarks(true);
     const toastId = toast.loading('Saving marks & calculating class ranks...');
     try {
-      const entries = filteredRegistrations.map((r) => {
-        const raw = marksDraft[r.id];
-        const parsed = raw !== undefined && raw !== '' ? Number(raw) : null;
+      const entries = registrations.map((r) => {
+        const draft = marksDraft[r.id] || { maths: '', science: '' };
         return {
           id: r.id,
-          marksObtained: parsed !== null && !isNaN(parsed) ? parsed : null,
+          mathsMarks: parseDraftNumber(draft.maths, subjectMax('maths')),
+          scienceMarks: parseDraftNumber(draft.science, subjectMax('science')),
         };
       });
 
       const res: any = await api.post(`/api/talent-test/events/${selectedEventId}/bulk-marks`, {
         entries,
-        maxMarks: Number(maxMarksInput) || 100,
+        maxMarks: TOTAL_MAX_MARKS,
       });
 
       if (Array.isArray(res.data)) {
@@ -602,6 +647,127 @@ export const RamanujanTalentTestPage: React.FC = () => {
       toast.error('Failed to save marks', { id: toastId });
     } finally {
       setSavingMarks(false);
+    }
+  };
+
+  const updateMarksDraft = (regId: string, subject: 'maths' | 'science', value: string) => {
+    setMarksDraft((prev) => {
+      const current = prev[regId] || { maths: '', science: '' };
+      const sanitized = value.replace(/[^0-9.]/g, '');
+      return { ...prev, [regId]: { ...current, [subject]: sanitized } };
+    });
+  };
+
+  // Downloads a pre-filled Excel sheet (Hall Ticket No + Name + Class + Maths + Science).
+  const handleDownloadMarksTemplate = async () => {
+    if (registrations.length === 0) {
+      toast.error('No candidates to export');
+      return;
+    }
+    try {
+      const XLSX = await import('xlsx');
+      const headers = [
+        `${passLabel} No`,
+        'Candidate Name',
+        'Class',
+        `Maths (Max ${subjectMax('maths')})`,
+        `Science (Max ${subjectMax('science')})`,
+      ];
+      const rows = marksClassBuckets.flatMap((bucket) =>
+        bucket.items.map((r) => {
+          const entry = marksDraft[r.id];
+          return [
+            r.hallTicketNo,
+            r.studentName,
+            r.classStudying,
+            entry?.maths ?? '',
+            entry?.science ?? '',
+          ];
+        })
+      );
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      ws['!cols'] = [{ wch: 16 }, { wch: 28 }, { wch: 12 }, { wch: 16 }, { wch: 18 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Marks Entry');
+      const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
+      XLSX.writeFile(wb, `${fileSlug}_Marks_Template.xlsx`);
+      toast.success('Marks template downloaded! Fill it and upload.')
+    } catch {
+      toast.error('Failed to download template');
+    }
+  };
+
+  // Reads an uploaded Excel sheet and merges Maths/Science marks into the draft,
+  // matching each row to a candidate by Hall Ticket No.
+  const handleMarksExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingMarksExcel(true);
+    try {
+      const XLSX = await import('xlsx');
+      const buffer = await file.arrayBuffer();
+      const wb = XLSX.read(buffer, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      if (!sheet) throw new Error('The file has no sheets');
+      const rows: Record<string, unknown>[] = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      if (rows.length === 0) throw new Error('No data rows found in the file');
+
+      const byHall = new Map<string, TalentTestRegistrationData>();
+      registrations.forEach((r) =>
+        byHall.set(String(r.hallTicketNo || '').trim().toUpperCase(), r)
+      );
+
+      const normalizeHeader = (k: string) => k.toLowerCase().replace(/[^a-z]/g, '');
+      const nextDraft: Record<string, MarksDraftEntry> = { ...marksDraft };
+      const unmatched: string[] = [];
+      let updated = 0;
+
+      rows.forEach((row) => {
+        const keys = Object.keys(row);
+        const pickKey = (needles: string[]) =>
+          keys.find((k) => needles.some((n) => normalizeHeader(k).includes(n)));
+        const hallKey = pickKey(['hallticket', 'hall']);
+        const mathsKey = pickKey(['maths', 'math']);
+        const scienceKey = pickKey(['science', 'sci']);
+
+        const hall = hallKey ? String(row[hallKey] ?? '').trim().toUpperCase() : '';
+        if (!hall) return;
+        const reg = byHall.get(hall);
+        if (!reg) {
+          unmatched.push(hall);
+          return;
+        }
+
+        const current = nextDraft[reg.id] || { maths: '', science: '' };
+        const readSubject = (key: string | undefined, subject: 'maths' | 'science') => {
+          const raw = key ? String(row[key] ?? '').trim() : '';
+          if (raw === '') return current[subject];
+          const parsed = parseDraftNumber(raw, subjectMax(subject));
+          return parsed === null ? current[subject] : String(parsed);
+        };
+
+        nextDraft[reg.id] = {
+          maths: readSubject(mathsKey, 'maths'),
+          science: readSubject(scienceKey, 'science'),
+        };
+        updated += 1;
+      });
+
+      if (updated === 0) {
+        toast.error('No matching hall ticket numbers found in the file');
+      } else {
+        setMarksDraft(nextDraft);
+        toast.success(
+          `Imported marks for ${updated} candidate(s).${
+            unmatched.length ? ` ${unmatched.length} row(s) skipped (hall ticket not found).` : ''
+          } Click Save Marks to apply.`
+        );
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to read the Excel file');
+    } finally {
+      setUploadingMarksExcel(false);
     }
   };
 
@@ -1125,7 +1291,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   const hasAnyDraft = Object.values(marksDraft).some(
-                    (v) => String(v || '').trim() !== ''
+                    (v) =>
+                      String(v?.maths || '').trim() !== '' ||
+                      String(v?.science || '').trim() !== ''
                   );
                   if (hasAnyDraft) {
                     handleSaveMarksAndRanks();
@@ -1269,7 +1437,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
           </div>
         )}
 
-        {(activeTab === 'REGISTRATIONS' || activeTab === 'MARKS') && (
+        {activeTab === 'REGISTRATIONS' && (
           <div className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_14px_34px_-10px_rgba(79,70,229,0.10)] overflow-hidden">
             {/* Unified Header: Back + Tabs on Left + Action Buttons on Right */}
             <div className="px-4 py-3.5 bg-gradient-to-r from-[#EEF2FF]/60 via-white to-[#ECFDF5]/50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
@@ -1413,37 +1581,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   </button>
                 </div>
               )}
-
-              {/* Action Buttons for Marks */}
-              {activeTab === 'MARKS' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSaveMarksAndRanks}
-                    disabled={savingMarks}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white text-xs font-black shadow-xs cursor-pointer disabled:opacity-60"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    {savingMarks ? 'Saving...' : 'Save Marks & Compute Ranks'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={exportMeritListPDF}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold cursor-pointer"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    Merit PDF
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => exportExcel(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold cursor-pointer"
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5" />
-                    Merit Excel
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* Unified Search, Village, Reference Teacher, Sort & Group Strip */}
@@ -1537,17 +1674,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
                     </button>
                   )}
 
-                  {activeTab === 'MARKS' && (
-                    <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
-                      <span className="text-[11px] font-black text-slate-500">Max Marks:</span>
-                      <input
-                        type="number"
-                        value={maxMarksInput}
-                        onChange={(e) => setMaxMarksInput(e.target.value)}
-                        className="w-16 text-xs font-black text-indigo-700 outline-none"
-                      />
-                    </div>
-                  )}
                 </div>
 
                 {activeTab === 'REGISTRATIONS' && (
@@ -2033,78 +2159,219 @@ export const RamanujanTalentTestPage: React.FC = () => {
               </>
             )}
 
-            {/* ── CONTENT B: MARKS ENTRY & MERIT RANKS ── */}
-            {activeTab === 'MARKS' && (
-              <div className="overflow-x-auto">
-                <table className="custom-report-table w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-gradient-to-r from-[#6D28D9] via-[#7C3AED] to-[#EC4899] text-white text-[11px] font-black uppercase tracking-wider">
-                      <th className="!text-white px-4 py-3.5 text-center w-20">Rank</th>
-                      <th className="!text-white px-4 py-3.5">{passLabel} No</th>
-                      <th className="!text-white px-4 py-3.5">Candidate &amp; School</th>
-                      <th className="!text-white px-4 py-3.5">Class</th>
-                      <th className="!text-white px-4 py-3.5">Marks Obtained</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {filteredRegistrations.map((reg) => (
-                      <tr key={reg.id} className="hover:bg-violet-50/35">
-                        <td className="px-4 py-3.5 text-center border-r border-slate-100">
-                          {reg.rank ? (
-                            <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black ${
-                                reg.rank === 1
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                  : reg.rank === 2
-                                    ? 'bg-sky-100 text-sky-800 border border-sky-200'
-                                    : reg.rank === 3
-                                      ? 'bg-orange-100 text-orange-800 border border-orange-200'
-                                      : 'bg-indigo-50 text-indigo-700'
-                              }`}
-                            >
-                              #{reg.rank}
-                            </span>
-                          ) : (
-                            <span className="text-slate-300 font-bold">—</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3.5 font-mono font-bold text-[#5B21B6] border-r border-slate-100">
-                          {reg.hallTicketNo}
-                        </td>
-                        <td className="px-4 py-3.5 border-r border-slate-100">
-                          <div className="flex items-center gap-2.5">
-                            {reg.photoUrl && (
-                              <img
-                                src={resolveFileUrl(reg.photoUrl)}
-                                alt={reg.studentName}
-                                className="w-8 h-9 rounded-lg object-cover border border-violet-200 shrink-0"
-                              />
-                            )}
-                            <div>
-                              <div className="font-extrabold text-slate-900">{reg.studentName}</div>
-                              <div className="text-[11px] text-slate-500">{reg.schoolName}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 font-bold text-slate-700 border-r border-slate-100">
-                          {reg.classStudying}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <input
-                            type="number"
-                            step="0.5"
-                            value={marksDraft[reg.id] ?? ''}
-                            onChange={(e) =>
-                              setMarksDraft((prev) => ({ ...prev, [reg.id]: e.target.value }))
-                            }
-                            placeholder={`Out of ${maxMarksInput}`}
-                            className="w-32 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 focus:bg-white focus:border-indigo-500 outline-none"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          </div>
+        )}
+
+        {/* ── MARKS ENTRY (CLASS-WISE SUBJECT ENTRY) ── */}
+        {activeTab === 'MARKS' && (
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_14px_34px_-10px_rgba(124,58,237,0.12)] overflow-hidden">
+            {/* Header: Back + title + actions */}
+            <div className="px-4 py-3.5 bg-gradient-to-r from-[#F5F3FF]/70 via-white to-[#FDF2F8]/60 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('OVERVIEW')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 cursor-pointer transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Overview
+                </button>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                    <Pencil className="w-4 h-4 text-violet-600" />
+                    Enter Marks — Class Wise
+                  </h3>
+                  <p className="text-[11px] font-bold text-slate-500">
+                    Maths /{subjectMax('maths')} + Science /{subjectMax('science')} = Total /{TOTAL_MAX_MARKS} ·{' '}
+                    {stats.marksEntered} of {registrations.length} entered
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadMarksTemplate}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold cursor-pointer transition"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Excel Template
+                </button>
+                <label
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-extrabold transition ${
+                    uploadingMarksExcel ? 'opacity-60 cursor-wait' : 'cursor-pointer'
+                  }`}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {uploadingMarksExcel ? 'Reading Excel...' : 'Upload Excel'}
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    className="hidden"
+                    disabled={uploadingMarksExcel}
+                    onChange={handleMarksExcelUpload}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={handleSaveMarksAndRanks}
+                  disabled={savingMarks}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white text-xs font-black shadow-xs cursor-pointer disabled:opacity-60"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  {savingMarks ? 'Saving...' : 'Save Marks & Compute Ranks'}
+                </button>
+                <button
+                  type="button"
+                  onClick={exportMeritListPDF}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  Merit PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => exportExcel(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  Merit Excel
+                </button>
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="p-16 text-center space-y-2">
+                <RefreshCw className="w-7 h-7 text-violet-500 animate-spin mx-auto" />
+                <p className="text-xs font-bold text-slate-500">Loading candidates...</p>
+              </div>
+            ) : registrations.length === 0 ? (
+              <div className="p-16 text-center space-y-3">
+                <div className="w-14 h-14 rounded-2xl bg-violet-50 text-violet-500 flex items-center justify-center mx-auto">
+                  <Pencil className="w-7 h-7" />
+                </div>
+                <h4 className="text-sm font-black text-slate-800">No Candidates Yet</h4>
+                <p className="text-xs font-medium text-slate-500 max-w-md mx-auto">
+                  Add or enroll students first, then enter their Maths and Science marks here.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200">
+                {marksClassBuckets.map((bucket) => {
+                  const filled = bucket.items.filter(
+                    (r) => draftTotal(marksDraft[r.id]) !== null
+                  ).length;
+                  return (
+                    <div key={bucket.groupKey} className="overflow-x-auto">
+                      <div className="px-4 py-3 bg-gradient-to-r from-violet-50 via-slate-50 to-pink-50/60 border-y border-violet-100 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#EC4899] text-white flex items-center justify-center shadow-xs">
+                            <GraduationCap className="w-4 h-4" />
+                          </span>
+                          <h4 className="text-sm font-black text-slate-900">{bucket.groupLabel}</h4>
+                          <span className="px-2.5 py-0.5 rounded-full bg-white border border-violet-200 text-violet-800 text-[11px] font-black">
+                            {bucket.items.length} Candidate{bucket.items.length !== 1 ? 's' : ''}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-extrabold">
+                            Marks Filled: {filled}/{bucket.items.length}
+                          </span>
+                        </div>
+                      </div>
+                      <table className="w-full text-left border-collapse min-w-[820px]">
+                        <thead>
+                          <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-500">
+                            <th className="px-4 py-3 text-center w-20">Rank</th>
+                            <th className="px-4 py-3 w-32">{passLabel} No</th>
+                            <th className="px-4 py-3">Candidate &amp; School</th>
+                            <th className="px-4 py-3 text-center w-32">Maths /{subjectMax('maths')}</th>
+                            <th className="px-4 py-3 text-center w-32">Science /{subjectMax('science')}</th>
+                            <th className="px-4 py-3 text-center w-32">Total /{TOTAL_MAX_MARKS}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-xs">
+                          {bucket.items.map((reg) => {
+                            const entry = marksDraft[reg.id] || { maths: '', science: '' };
+                            const total = draftTotal(entry);
+                            return (
+                              <tr key={reg.id} className="hover:bg-violet-50/35">
+                                <td className="px-4 py-3 text-center">
+                                  {reg.rank ? (
+                                    <span
+                                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black ${
+                                        reg.rank === 1
+                                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                          : reg.rank === 2
+                                            ? 'bg-sky-100 text-sky-800 border border-sky-200'
+                                            : reg.rank === 3
+                                              ? 'bg-orange-100 text-orange-800 border border-orange-200'
+                                              : 'bg-indigo-50 text-indigo-700'
+                                      }`}
+                                    >
+                                      #{reg.rank}
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-300 font-bold">—</span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 font-mono font-bold text-[#5B21B6]">
+                                  {reg.hallTicketNo}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="flex items-center gap-2.5">
+                                    {reg.photoUrl && (
+                                      <img
+                                        src={resolveFileUrl(reg.photoUrl)}
+                                        alt={reg.studentName}
+                                        className="w-8 h-9 rounded-lg object-cover border border-violet-200 shrink-0"
+                                      />
+                                    )}
+                                    <div>
+                                      <div className="font-extrabold text-slate-900">{reg.studentName}</div>
+                                      <div className="text-[11px] text-slate-500">{reg.schoolName}</div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 text-center">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={subjectMax('maths')}
+                                    step="0.5"
+                                    value={entry.maths}
+                                    placeholder="0"
+                                    onChange={(e) => updateMarksDraft(reg.id, 'maths', e.target.value)}
+                                    className="w-24 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 text-center focus:bg-white focus:border-violet-500 outline-none"
+                                  />
+                                </td>
+                                <td className="px-4 py-3 text-center">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={subjectMax('science')}
+                                    step="0.5"
+                                    value={entry.science}
+                                    placeholder="0"
+                                    onChange={(e) => updateMarksDraft(reg.id, 'science', e.target.value)}
+                                    className="w-24 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 text-center focus:bg-white focus:border-violet-500 outline-none"
+                                  />
+                                </td>
+                                <td className="px-4 py-3 text-center">
+                                  {total === null ? (
+                                    <span className="text-slate-300 font-bold">—</span>
+                                  ) : (
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-black tabular-nums">
+                                      {total} / {TOTAL_MAX_MARKS}
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
