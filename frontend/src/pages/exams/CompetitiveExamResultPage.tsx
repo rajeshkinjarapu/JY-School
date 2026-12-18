@@ -417,12 +417,12 @@ export const CompetitiveExamResultPage = () => {
             >
               <Printer size={15} /> Print Scorecard
             </button>
-            {(isStaff || exam.allowRetake !== false) && (
+            {isStaff && (
               <button
                 onClick={() => navigate(`/take-competitive-exam/${exam.id || id}`)}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
               >
-                <Play size={14} className="fill-white" /> {isStaff ? 'Preview CBT' : 'Retake Test'}
+                <Play size={14} className="fill-white" /> Preview CBT
               </button>
             )}
           </div>

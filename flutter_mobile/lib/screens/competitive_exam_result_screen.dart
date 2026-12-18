@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../widgets/exam_math_text.dart';
 import 'competitive_exam_leaderboard_screen.dart';
-import 'competitive_cbt_exam_screen.dart';
 
 class CompetitiveExamResultScreen extends StatefulWidget {
   final String examId;
@@ -157,31 +156,6 @@ class _CompetitiveExamResultScreenState
                         ),
                       ),
                     ),
-                    if (!widget.isStaff && exam['allowRetake'] != false) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => CompetitiveCbtExamScreen(examId: widget.examId),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.play_arrow_rounded, size: 19),
-                          label: const Text('Retake Test'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF5B3DF5),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            textStyle: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 13),
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),

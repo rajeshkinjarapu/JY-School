@@ -1700,9 +1700,9 @@ const ManageExamsTab = ({
                 <div className="text-sm font-black text-slate-900 mt-1">{ex.duration} Minutes</div>
               </div>
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                <div className="text-[10px] font-black uppercase text-slate-400">Retakes &amp; Shuffle</div>
+                <div className="text-[10px] font-black uppercase text-slate-400">Question Shuffle</div>
                 <div className="text-sm font-black text-slate-900 mt-1">
-                  Retake: {ex.allowRetake === false ? 'Disabled' : 'Allowed'} &bull; Shuffle: {ex.shuffleQuestions ? 'On' : 'Off'}
+                  {ex.shuffleQuestions ? 'On' : 'Off'}
                 </div>
               </div>
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
@@ -2389,7 +2389,6 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     endTime: '11:00',
     classId: '',
     subjectId: '',
-    allowRetake: true,
     shuffleQuestions: true,
     strictLockMode: true,
   });
@@ -2717,7 +2716,6 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
         targetClassIds: resolvedTargetIds,
         targetMode: isHandPicked ? 'STUDENTS' : 'CLASS',
         targetStudentIds: isHandPicked ? selectedStudentIds : [],
-        allowRetake: Boolean(formData.allowRetake),
         shuffleQuestions: Boolean(formData.shuffleQuestions),
         strictLockMode: Boolean(formData.strictLockMode),
         duration: Number(formData.duration) || 120,
@@ -3719,7 +3717,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                     <span className="font-black text-[#16A34A]">{formData.passMarks} Marks</span>
                   </div>
 
-                  {/* Exam Proctoring & Retake Rules */}
+                  {/* Exam Proctoring Rules */}
                   <div className="p-3.5 rounded-xl bg-[#F8FAFD] border border-slate-200/80 space-y-2.5 text-xs">
                     <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Exam Rules</div>
                     <label className="flex items-center justify-between gap-2 cursor-pointer font-bold text-slate-700">
@@ -3728,15 +3726,6 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                         type="checkbox"
                         checked={formData.shuffleQuestions}
                         onChange={e => setFormData({ ...formData, shuffleQuestions: e.target.checked })}
-                        className="w-4 h-4 text-[#5B3DF5] rounded"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between gap-2 cursor-pointer font-bold text-slate-700">
-                      <span>Allow Multiple Attempts</span>
-                      <input
-                        type="checkbox"
-                        checked={formData.allowRetake}
-                        onChange={e => setFormData({ ...formData, allowRetake: e.target.checked })}
                         className="w-4 h-4 text-[#5B3DF5] rounded"
                       />
                     </label>
@@ -7187,7 +7176,6 @@ const StudentCompetitivePortal = ({ navigate }: { navigate: any }) => {
             {visibleExams.map((exam: any) => {
               const hasSubmitted = !!exam.submission;
               const isResumable = !!exam.hasActiveSession && !hasSubmitted;
-              const canRetake = exam.allowRetake !== false;
               const scheduleWin = getExamScheduleWindow(exam, nowMs);
               const isBlockedBySchedule = !isResumable && (scheduleWin.status === 'UPCOMING' || scheduleWin.status === 'ENDED');
 
@@ -7262,14 +7250,6 @@ const StudentCompetitivePortal = ({ navigate }: { navigate: any }) => {
                         >
                           <Trophy size={14} /> Ranks
                         </button>
-                        {canRetake && !isBlockedBySchedule && (
-                          <button
-                            onClick={() => navigate(`/take-competitive-exam/${exam.id}`)}
-                            className="py-2.5 px-3.5 rounded-xl bg-[#EAF3FF] hover:bg-[#DCEAFE] text-[#2563EB] border border-[#D4E6FF] font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <Play size={13} /> Retake
-                          </button>
-                        )}
                       </>
                     ) : isBlockedBySchedule ? (
                       <button
@@ -8233,7 +8213,6 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
   const [startTime, setStartTime] = useState(toLocalDateTimeInput(exam?.startTime));
   const [endTime, setEndTime] = useState(toLocalDateTimeInput(exam?.endTime));
   const [isPublished, setIsPublished] = useState(exam?.isPublished !== false);
-  const [allowRetake, setAllowRetake] = useState(exam?.allowRetake !== false);
   const [shuffleQuestions, setShuffleQuestions] = useState(Boolean(exam?.shuffleQuestions));
   const [resultsPublished, setResultsPublished] = useState(exam?.resultsPublished === true);
   const [answerKeyPublished, setAnswerKeyPublished] = useState(exam?.answerKeyPublished !== false);
@@ -8258,7 +8237,6 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
         startTime: startTime ? new Date(startTime).toISOString() : undefined,
         endTime: endTime ? new Date(endTime).toISOString() : undefined,
         isPublished,
-        allowRetake,
         shuffleQuestions,
         resultsPublished,
         answerKeyPublished,
@@ -8383,7 +8361,6 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
             {[
               { label: 'Published (Live for Students)', val: isPublished, set: setIsPublished },
-              { label: 'Allow Retakes', val: allowRetake, set: setAllowRetake },
               { label: 'Shuffle Question Order', val: shuffleQuestions, set: setShuffleQuestions },
               { label: 'Results Published (Visible to Students)', val: resultsPublished, set: setResultsPublished },
               { label: 'Publish Official Answer Key', val: answerKeyPublished, set: setAnswerKeyPublished },

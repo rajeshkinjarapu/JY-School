@@ -1568,7 +1568,7 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
       const existingSub = await prisma.competitiveExamSubmission.findUnique({
         where: { competitiveExamId_studentId: { competitiveExamId: id, studentId: student.id } },
       });
-      if (existingSub && meta.allowRetake === false) {
+      if (existingSub) {
         return res.json({
           success: true,
           alreadySubmitted: true,
@@ -1597,7 +1597,7 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
               studentId: student.id,
               answers: sessionAnswersToArray(sess.answersJson),
               totalTimeTaken: durationSecs,
-              allowReplaceExisting: meta.allowRetake !== false,
+              allowReplaceExisting: false,
             });
             return res.json({
               success: true,
@@ -1636,8 +1636,8 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
             submissionId: forcedSub?.id,
             data: null,
           });
-        } else if (meta.allowRetake !== false) {
-          // Clear completed prior session before a fresh retake so startedAt resets cleanly
+        } else {
+          // Clear completed prior session before a fresh attempt so startedAt resets cleanly
           await prisma.$executeRawUnsafe(
             `DELETE FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2`,
             id,
@@ -1765,7 +1765,7 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
         studentId: student.id,
         answers: sessionAnswersToArray(JSON.stringify(answers || {})),
         totalTimeTaken: durationSecs,
-        allowReplaceExisting: meta.allowRetake !== false,
+        allowReplaceExisting: false,
       });
       return res.json({ success: true, status: 'TIME_UP', remainingSeconds: 0, submissionId: autoSub?.id });
     }
@@ -2037,6 +2037,33 @@ export const unlockExamSession = async (req: Request, res: Response) => {
   }
 };
 
+export const allowStudentRetake = async (req: Request, res: Response) => {
+  try {
+    await ensureTablesExist();
+    const { id, studentId } = req.params;
+
+    const existing = await prisma.competitiveExamSubmission.findUnique({
+      where: { competitiveExamId_studentId: { competitiveExamId: id, studentId } },
+    });
+
+    // Clear any prior session so the student starts fresh
+    await prisma.$executeRawUnsafe(
+      `DELETE FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2`,
+      id,
+      studentId
+    ).catch(() => {});
+
+    // Remove the locked-in submission so the student becomes eligible to re-attempt
+    if (existing) {
+      await prisma.competitiveExamSubmission.delete({ where: { id: existing.id } }).catch(() => {});
+    }
+
+    res.json({ success: true, message: 'Retake enabled for this student. They can start the exam again.' });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error?.message || 'Failed to enable retake' });
+  }
+};
+
 export const submitCompetitiveExam = async (req: Request, res: Response) => {
   try {
     const { id } = req.params; // examId
@@ -2173,10 +2200,10 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
     const existing = await prisma.competitiveExamSubmission.findUnique({
       where: { competitiveExamId_studentId: { competitiveExamId: id, studentId: student.id } }
     });
-    if (existing && examMeta.allowRetake === false) {
+    if (existing) {
       return res.status(403).json({
         success: false,
-        message: 'Retakes are disabled for this examination. Your previous submission is final.',
+        message: 'You have already submitted this examination. Your previous submission is final. Retakes are granted only by the administrator.',
         submissionId: existing.id,
       });
     }
@@ -2200,7 +2227,7 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
       studentId: student.id,
       answers: answers || [],
       totalTimeTaken: resolvedTimeTaken,
-      allowReplaceExisting: examMeta.allowRetake !== false,
+      allowReplaceExisting: false,
     });
 
     res.json({ success: true, data: submission, submissionId: submission.id });

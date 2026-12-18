@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
-import { Activity, Users, Clock, CheckCircle2, AlertTriangle, RefreshCw, ChevronLeft, Search, ShieldAlert, Award, Radio, Send, X, Lock, LockOpen } from 'lucide-react';
+import { Activity, Users, Clock, CheckCircle2, AlertTriangle, RefreshCw, ChevronLeft, Search, ShieldAlert, Award, Radio, Send, X, Lock, LockOpen, RotateCcw } from 'lucide-react';
 
 const LiveExamMonitorPage = () => {
   const { id } = useParams();
@@ -14,6 +14,7 @@ const LiveExamMonitorPage = () => {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Locked' | 'Submitted' | 'Not Started'>('ALL');
   const [forcingId, setForcingId] = useState<string | null>(null);
   const [unlockingId, setUnlockingId] = useState<string | null>(null);
+  const [allowingRetakeId, setAllowingRetakeId] = useState<string | null>(null);
   const [proctorModalStudent, setProctorModalStudent] = useState<any>(null);
 
   const fetchExamData = async (silent = false) => {
@@ -61,6 +62,20 @@ const LiveExamMonitorPage = () => {
       toast.error('Failed to unlock session');
     } finally {
       setUnlockingId(null);
+    }
+  };
+
+  const handleAllowRetake = async (studentId: string, studentName: string) => {
+    if (!window.confirm(`Allow ${studentName} to retake this exam? Their current submission will be cleared.`)) return;
+    setAllowingRetakeId(studentId);
+    try {
+      await api.post(`/api/competitive-exams/${id}/allow-retake/${studentId}`);
+      toast.success(`Retake enabled for ${studentName}`);
+      fetchExamData(true);
+    } catch {
+      toast.error('Failed to enable retake');
+    } finally {
+      setAllowingRetakeId(null);
     }
   };
 
@@ -336,12 +351,22 @@ const LiveExamMonitorPage = () => {
                       <td className="p-4 font-medium text-slate-500">{formatTimeAgo(s.lastActivity)}</td>
                       <td className="p-4 text-right">
                         {s.status === 'Submitted' && s.submissionId ? (
-                          <button
-                            onClick={() => navigate(`/competitive-exam-result/${id}?submissionId=${s.submissionId}`)}
-                            className="px-3 py-1.5 rounded-xl bg-[#F3EEFF] hover:bg-[#E7DDFE] text-[#5B3DF5] font-extrabold inline-flex items-center gap-1 cursor-pointer transition"
-                          >
-                            <Award size={13} /> Scorecard ({s.marksObtained})
-                          </button>
+                          <div className="inline-flex items-center gap-1.5 justify-end">
+                            <button
+                              onClick={() => navigate(`/competitive-exam-result/${id}?submissionId=${s.submissionId}`)}
+                              className="px-3 py-1.5 rounded-xl bg-[#F3EEFF] hover:bg-[#E7DDFE] text-[#5B3DF5] font-extrabold inline-flex items-center gap-1 cursor-pointer transition"
+                            >
+                              <Award size={13} /> Scorecard ({s.marksObtained})
+                            </button>
+                            <button
+                              disabled={allowingRetakeId === s.studentId}
+                              onClick={() => handleAllowRetake(s.studentId, s.name)}
+                              className="px-3 py-1.5 rounded-xl bg-[#EAF3FF] hover:bg-[#DCEAFE] text-[#2563EB] border border-[#D4E6FF] font-extrabold inline-flex items-center gap-1 cursor-pointer transition disabled:opacity-50"
+                              title="Clear this student's submission and let them re-attempt"
+                            >
+                              <RotateCcw size={13} /> {allowingRetakeId === s.studentId ? 'Enabling...' : 'Allow Retake'}
+                            </button>
+                          </div>
                         ) : s.status === 'Locked' ? (
                           <div className="inline-flex items-center gap-1.5">
                             <button

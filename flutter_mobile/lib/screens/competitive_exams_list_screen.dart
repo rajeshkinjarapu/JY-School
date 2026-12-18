@@ -419,7 +419,6 @@ class _CompetitiveExamsListScreenState
     final sub = exam['submission'] as Map<String, dynamic>?;
     final hasSubmitted = sub != null;
     final isResumable = exam['hasActiveSession'] == true && !hasSubmitted;
-    final canRetake = exam['allowRetake'] != false;
     final win = _getScheduleWindow(exam);
     final blocked = !isResumable && (win['status'] == 'UPCOMING' || win['status'] == 'ENDED');
     final subjectName = (exam['subject'] is Map ? exam['subject']['name'] : null)?.toString() ?? 'Online CBT';
@@ -556,26 +555,6 @@ class _CompetitiveExamsListScreenState
                   ),
                   child: const Text('Ranks'),
                 ),
-                if (canRetake && !blocked) ...[
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => CompetitiveCbtExamScreen(examId: examId),
-                        ),
-                      ).then((_) => _fetchExams());
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF2563EB),
-                      side: const BorderSide(color: Color(0xFFD4E6FF)),
-                      backgroundColor: const Color(0xFFEAF3FF),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: const Text('Retake'),
-                  ),
-                ],
               ],
             )
           else if (blocked)
