@@ -52,6 +52,8 @@ import {
 } from './academicPaperPresets';
 import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 import { DEMO_ACADEMIC_100_SECTIONS } from './demoAcademic100Paper';
+import { getPhotoUrl } from '../../utils/photo';
+import { compressImageToWebp } from '../../utils/compressWebpIcon';
 
 const SUBJECT_OPTIONS = [
   'Mathematics',
@@ -4493,68 +4495,33 @@ export const QuestionPaperGeneratorPage = () => {
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden print:overflow-visible print:h-auto print:block">
         {/* LEFT SIDE: Ultra-Clean Focused AI Prompt / Paste Studio (Exact 40% Width on Desktop) */}
         <aside className="w-full lg:w-[40%] flex-shrink-0 bg-[#F4F7FC] border-b lg:border-b-0 lg:border-r border-[#DDD6FE] p-3 sm:px-4 sm:pt-3.5 sm:pb-2.5 overflow-y-auto custom-scrollbar print:hidden flex flex-col gap-3">
-          {/* 5-Mode Switcher: Full AI | Manual | + Section | AI Edit | Paste */}
-          <div className="grid grid-cols-5 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm gap-1">
-            <button
-              type="button"
-              onClick={() => setCommandMode('new')}
-              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
-                commandMode === 'new'
-                  ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white shadow-md'
-                  : 'text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/50'
-              }`}
-            >
-              <Sparkles className="w-3 h-3 shrink-0" />
-              <span className="truncate">Full AI</span>
-            </button>
+          {/* 2-Mode Switcher: Manual Sections & Editor | Full AI (like MCQ Generator) */}
+          <div className="grid grid-cols-2 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm gap-1">
             <button
               type="button"
               onClick={() => setCommandMode('manual')}
-              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+              className={`py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
                 commandMode === 'manual'
                   ? 'bg-gradient-to-r from-[#059669] to-[#0D9488] text-white shadow-md'
                   : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/60'
               }`}
-              title="Build sections & type questions manually without AI"
+              title="Add sections manually, type questions, attach images, or generate individual questions with AI"
             >
-              <Pencil className="w-3 h-3 shrink-0" />
-              <span className="truncate">Manual</span>
+              <Pencil className="w-3.5 h-3.5 shrink-0" />
+              <span>Manual &amp; Sections</span>
             </button>
             <button
               type="button"
-              onClick={() => setCommandMode('section')}
-              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
-                commandMode === 'section'
-                  ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-md'
-                  : 'text-slate-600 hover:text-sky-700 hover:bg-sky-50/50'
+              onClick={() => setCommandMode('new')}
+              className={`py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                commandMode === 'new'
+                  ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white shadow-md'
+                  : 'text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/50'
               }`}
+              title="Generate full question paper via AI"
             >
-              <Layers className="w-3 h-3 shrink-0" />
-              <span className="truncate">+ Section</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCommandMode('edit')}
-              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
-                commandMode === 'edit'
-                  ? 'bg-gradient-to-r from-[#EC4899] to-[#8B5CF6] text-white shadow-md'
-                  : 'text-slate-600 hover:text-fuchsia-700 hover:bg-fuchsia-50/50'
-              }`}
-            >
-              <Wand2 className="w-3 h-3 shrink-0" />
-              <span className="truncate">AI Edit</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCommandMode('paste')}
-              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
-                commandMode === 'paste'
-                  ? 'bg-gradient-to-r from-[#10B981] to-[#0284C7] text-white shadow-md'
-                  : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/50'
-              }`}
-            >
-              <FileText className="w-3 h-3 shrink-0" />
-              <span className="truncate">Paste</span>
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Full AI Generator</span>
             </button>
           </div>
 
@@ -4784,8 +4751,46 @@ export const QuestionPaperGeneratorPage = () => {
                             Add Q#{nextNum} ({SECTION_TYPE_META[(secType as SectionTypeId)]?.shortLabel || secType})
                           </span>
                         </span>
-                        {(secType === 'MCQ' || secType === 'ASSERTION_REASON') && (
-                          <div className="flex rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-[10px] font-bold">
+                        <div className="flex items-center gap-1.5">
+                          <label
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10.5px] font-extrabold cursor-pointer transition-colors"
+                            title="Upload diagram or image into this question"
+                          >
+                            <ImagePlus className="w-3.5 h-3.5" />
+                            <span>+ Image</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/gif"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (!file) return;
+                                const tid = toast.loading('Uploading question image...');
+                                try {
+                                  const optimized = await compressImageToWebp(file, 900, 600, 0.88, 'question-diagram');
+                                  const fd = new FormData();
+                                  fd.append('file', optimized);
+                                  const res: any = await api.post('/api/uploads/document', fd, {
+                                    headers: { 'Content-Type': 'multipart/form-data' },
+                                  });
+                                  const rawUrl = res?.data?.url || res?.url || '';
+                                  if (!rawUrl) throw new Error('No URL returned');
+                                  const finalUrl = getPhotoUrl(rawUrl) || rawUrl;
+                                  setManualQStem((prev) =>
+                                    prev.trim()
+                                      ? `${prev.trimEnd()}\n[IMAGE:${finalUrl}]`
+                                      : `[IMAGE:${finalUrl}]`
+                                  );
+                                  toast.success('Image added to question!', { id: tid });
+                                } catch {
+                                  toast.error('Failed to upload image', { id: tid });
+                                }
+                              }}
+                            />
+                          </label>
+                          {(secType === 'MCQ' || secType === 'ASSERTION_REASON') && (
+                            <div className="flex rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-[10px] font-bold">
                             <button
                               type="button"
                               onClick={() => setManualInputMode('form')}
@@ -4809,7 +4814,8 @@ export const QuestionPaperGeneratorPage = () => {
                               Text
                             </button>
                           </div>
-                        )}
+                          )}
+                        </div>
                       </div>
 
                       {manualInputMode === 'form' && secType === 'MCQ' ? (
