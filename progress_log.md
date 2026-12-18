@@ -22,6 +22,11 @@ frontend `npm run build` విజయవంతం; backend `npx tsc --noEmit` �
 - **Excel Template** ఇప్పుడు **ఎంచుకున్న class కి మాత్రమే** (Hall Ticket No, Candidate Name, Class, Maths, Science) generate అవుతుంది; class ఎంచుకోకపోతే "Select a class first" చెబుతుంది.
 - Marks entry table లో **School పేరు తొలగించి** "Candidate Name" మాత్రమే చూపిస్తుంది.
 
+### Update 2 (follow-up)
+- Marks entry table కి **Father Name** + **Class** columns జోడించారు (Hall Ticket No · Candidate Name · Father Name · Class · Maths /50 · Science /50 · Total /100).
+- **"Blank PDF"** button జోడించారు — ఎంచుకున్న class candidate rows తో ఖాళీ marks sheet PDF (Maths/Science/Total cells ఖాళీగా, చేతితో నింపేందుకు) — `downloadEmptyMarksSheetPDF` ([talentTestFilterSort.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestFilterSort.ts#L558-L688)).
+- Header లోని "Enter Marks — Class Wise" + "Maths /50 + Science /50 = Total /100 · x of y entered" text మొత్తం తొలగించారు.
+
 
 ## 2026-12-18 — Talent Test Studio: Enroll tile add + Recent Registrations list తొలగింపు
 

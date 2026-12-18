@@ -555,6 +555,138 @@ export async function exportClassWiseCandidateListPDF(options: {
   doc.save(`${fileSlug}_ClassWise${classSlug}.pdf`);
 }
 
+/**
+ * Printable blank marks sheet for a single class — candidate rows with empty
+ * Marks / Total cells so invigilators can fill them by hand.
+ */
+export async function downloadEmptyMarksSheetPDF(options: {
+  registrations: TalentTestRegistrationData[];
+  config: TalentTestConfigData;
+  school: SchoolBrandingInfo;
+  passLabel: string;
+  classLabel?: string;
+  subjectMarks: Array<{ label: string; max: number }>;
+  totalMax: number;
+}): Promise<void> {
+  const { registrations, config, school, passLabel, classLabel, subjectMarks, totalMax } = options;
+  if (registrations.length === 0) return;
+
+  const ordered = [...registrations].sort((a, b) => smartCompare(a.hallTicketNo, b.hallTicketNo));
+
+  const jspdfModule: any = await import('jspdf');
+  const jsPDF = jspdfModule.jsPDF || jspdfModule.default || jspdfModule;
+  const autoTableModule: any = await import('jspdf-autotable');
+  const autoTable = autoTableModule.default || autoTableModule;
+
+  const doc = new jsPDF('p', 'mm', 'a4');
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const centerX = pageWidth / 2;
+
+  doc.setFontSize(14);
+  doc.setTextColor(30, 27, 75);
+  doc.setFont('helvetica', 'bold');
+  doc.text((school.schoolName || SCHOOL_NAME).toUpperCase(), centerX, 13, {
+    align: 'center',
+    maxWidth: pageWidth - 24,
+  });
+
+  const schoolAddr = school.schoolAddress || school.address || '';
+  if (schoolAddr) {
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text(schoolAddr, centerX, 18, { align: 'center', maxWidth: pageWidth - 24 });
+  }
+
+  doc.setDrawColor(67, 56, 202);
+  doc.setLineWidth(0.5);
+  doc.line(12, 22, pageWidth - 12, 22);
+
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(30, 41, 59);
+  doc.text((config.title || 'EVENT REGISTRATION').toUpperCase(), centerX, 28.5, {
+    align: 'center',
+    maxWidth: pageWidth - 24,
+  });
+
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(67, 56, 202);
+  doc.text(
+    `${classLabel ? `${classLabel} — ` : ''}MARKS ENTRY SHEET (${registrations.length} Students)`,
+    centerX,
+    34,
+    { align: 'center', maxWidth: pageWidth - 24 }
+  );
+
+  const head = [
+    [
+      'S.No',
+      `${passLabel} No`,
+      'Candidate Name',
+      'Father Name',
+      'Class',
+      ...subjectMarks.map((s) => `${s.label} /${s.max}`),
+      `Total /${totalMax}`,
+    ],
+  ];
+  const body = ordered.map((r, i) => [
+    i + 1,
+    r.hallTicketNo,
+    r.studentName,
+    r.fatherName || '-',
+    r.classStudying,
+    ...subjectMarks.map(() => ''),
+    '',
+  ]);
+
+  const subjectColStyle: Record<number, { halign: 'center'; cellWidth: number }> = {};
+  subjectMarks.forEach((_, idx) => {
+    subjectColStyle[5 + idx] = { halign: 'center', cellWidth: 17 };
+  });
+
+  autoTable(doc, {
+    head,
+    body,
+    startY: 39,
+    theme: 'grid',
+    styles: { fontSize: 8.5, cellPadding: 1.8, overflow: 'linebreak', valign: 'middle' },
+    headStyles: {
+      fillColor: [67, 56, 202],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      halign: 'center',
+      fontSize: 8.5,
+    },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    columnStyles: {
+      0: { cellWidth: 11, halign: 'center', fontStyle: 'bold', textColor: [100, 116, 139] },
+      1: { cellWidth: 26, font: 'courier', fontStyle: 'bold', textColor: [30, 27, 75] },
+      2: { cellWidth: 40, fontStyle: 'bold', textColor: [15, 23, 42] },
+      3: { cellWidth: 36 },
+      4: { cellWidth: 18, halign: 'center', fontStyle: 'bold' },
+      ...subjectColStyle,
+      [5 + subjectMarks.length]: { halign: 'center', cellWidth: 17, fontStyle: 'bold' },
+    },
+    didDrawPage: (data: any) => {
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(148, 163, 184);
+      const totalPages = doc.getNumberOfPages();
+      doc.text(`Generated on ${new Date().toLocaleDateString('en-IN')}`, 12, pageHeight - 6);
+      doc.text(`Page ${data.pageNumber} of ${totalPages}`, pageWidth - 12, pageHeight - 6, {
+        align: 'right',
+      });
+    },
+  });
+
+  const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
+  const classSlug = classLabel ? `_${classLabel.replace(/[^a-z0-9-_]+/gi, '_')}` : '';
+  doc.save(`${fileSlug}${classSlug}_Blank_Marks_Sheet.pdf`);
+}
+
 const escHtml = (val?: string | number | null): string =>
   String(val ?? '')
     .replace(/&/g, '&amp;')

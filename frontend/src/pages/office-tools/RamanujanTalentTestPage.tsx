@@ -58,6 +58,7 @@ import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
 import {
   buildActiveFilterSummary,
   buildRegistrationFacets,
+  downloadEmptyMarksSheetPDF,
   exportStructuredRegisterPDF,
   filterAndSortRegistrations,
   GROUP_MODE_LABELS,
@@ -698,6 +699,30 @@ export const RamanujanTalentTestPage: React.FC = () => {
       toast.success(`${classBucket.groupLabel} marks template downloaded! Fill it and upload.`);
     } catch {
       toast.error('Failed to download template');
+    }
+  };
+
+  // Downloads a blank (empty) printable marks sheet for the selected class so
+  // marks can be filled in by hand.
+  const handleDownloadEmptyMarksPDF = async () => {
+    const classBucket = marksClassBuckets.find((b) => b.groupKey === selectedMarksClass);
+    if (!classBucket) {
+      toast.error('Select a class first');
+      return;
+    }
+    try {
+      await downloadEmptyMarksSheetPDF({
+        registrations: classBucket.items,
+        config,
+        school: getSchoolBranding(),
+        passLabel,
+        classLabel: classBucket.groupLabel,
+        subjectMarks: SUBJECT_MARKS,
+        totalMax: TOTAL_MAX_MARKS,
+      });
+      toast.success(`${classBucket.groupLabel} blank marks sheet downloaded!`);
+    } catch {
+      toast.error('Failed to download blank marks sheet');
     }
   };
 
@@ -2183,16 +2208,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Overview
                 </button>
-                <div>
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                    <Pencil className="w-4 h-4 text-violet-600" />
-                    Enter Marks — Class Wise
-                  </h3>
-                  <p className="text-[11px] font-bold text-slate-500">
-                    Maths /{subjectMax('maths')} + Science /{subjectMax('science')} = Total /{TOTAL_MAX_MARKS} ·{' '}
-                    {stats.marksEntered} of {registrations.length} entered
-                  </p>
-                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -2203,6 +2218,14 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 >
                   <Download className="w-3.5 h-3.5" />
                   Excel Template
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadEmptyMarksPDF}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer transition"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Blank PDF
                 </button>
                 <label
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-extrabold transition ${
@@ -2325,11 +2348,13 @@ export const RamanujanTalentTestPage: React.FC = () => {
                       </div>
                     </div>
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse min-w-[760px]">
+                      <table className="w-full text-left border-collapse min-w-[1040px]">
                         <thead>
                           <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-500">
                             <th className="px-4 py-3 w-32">{passLabel} No</th>
                             <th className="px-4 py-3">Candidate Name</th>
+                            <th className="px-4 py-3 w-48">Father Name</th>
+                            <th className="px-4 py-3 text-center w-24">Class</th>
                             <th className="px-4 py-3 text-center w-32">Maths /{subjectMax('maths')}</th>
                             <th className="px-4 py-3 text-center w-32">Science /{subjectMax('science')}</th>
                             <th className="px-4 py-3 text-center w-32">Total /{TOTAL_MAX_MARKS}</th>
@@ -2356,6 +2381,8 @@ export const RamanujanTalentTestPage: React.FC = () => {
                                     <span className="font-extrabold text-slate-900">{reg.studentName}</span>
                                   </div>
                                 </td>
+                                <td className="px-4 py-3 font-bold text-slate-700">{reg.fatherName || '-'}</td>
+                                <td className="px-4 py-3 text-center font-bold text-slate-700">{reg.classStudying}</td>
                                 <td className="px-4 py-3 text-center">
                                   <input
                                     type="number"
