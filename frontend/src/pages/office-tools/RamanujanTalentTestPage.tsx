@@ -246,6 +246,8 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const [marksDraft, setMarksDraft] = useState<Record<string, MarksDraftEntry>>({});
   const [savingMarks, setSavingMarks] = useState(false);
   const [uploadingMarksExcel, setUploadingMarksExcel] = useState(false);
+  // null → class picker; otherwise the class group key whose marks are being entered.
+  const [selectedMarksClass, setSelectedMarksClass] = useState<string | null>(null);
 
   // Settings Studio State
   const [settingsForm, setSettingsForm] = useState<TalentTestConfigData>({});
@@ -343,6 +345,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
         };
       });
       setMarksDraft(initialDraft);
+      setSelectedMarksClass(null);
       setClassFilter('ALL');
       setPaymentStatusFilter('ALL');
       setSearchTerm('');
@@ -1280,7 +1283,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setActiveTab('MARKS')}
+                onClick={() => {
+                  setSelectedMarksClass(null);
+                  setActiveTab('MARKS');
+                }}
                 className="py-4 px-3 flex flex-col items-center justify-center gap-2 hover:bg-blue-50/50 transition cursor-pointer group"
               >
                 <Pencil className="w-6 h-6 text-[#0B63CE] group-hover:scale-110 transition-transform" />
@@ -2255,32 +2261,72 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   Add or enroll students first, then enter their Maths and Science marks here.
                 </p>
               </div>
-            ) : (
-              <div className="divide-y divide-slate-200">
+            ) : selectedMarksClass === null ? (
+              /* Class picker — visible immediately when the page opens */
+              <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 {marksClassBuckets.map((bucket) => {
                   const filled = bucket.items.filter(
                     (r) => draftTotal(marksDraft[r.id]) !== null
                   ).length;
                   return (
-                    <div key={bucket.groupKey} className="overflow-x-auto">
-                      <div className="px-4 py-3 bg-gradient-to-r from-violet-50 via-slate-50 to-pink-50/60 border-y border-violet-100 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#EC4899] text-white flex items-center justify-center shadow-xs">
-                            <GraduationCap className="w-4 h-4" />
-                          </span>
-                          <h4 className="text-sm font-black text-slate-900">{bucket.groupLabel}</h4>
-                          <span className="px-2.5 py-0.5 rounded-full bg-white border border-violet-200 text-violet-800 text-[11px] font-black">
-                            {bucket.items.length} Candidate{bucket.items.length !== 1 ? 's' : ''}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-extrabold">
-                            Marks Filled: {filled}/{bucket.items.length}
-                          </span>
-                        </div>
+                    <button
+                      key={bucket.groupKey}
+                      type="button"
+                      onClick={() => setSelectedMarksClass(bucket.groupKey)}
+                      className="text-left p-4 rounded-2xl border border-slate-200 bg-white hover:border-violet-300 hover:bg-violet-50/40 transition cursor-pointer group shadow-2xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#EC4899] text-white flex items-center justify-center shadow-xs">
+                          <GraduationCap className="w-5 h-5" />
+                        </span>
+                        <Eye className="w-4 h-4 text-slate-300 group-hover:text-violet-500 transition" />
                       </div>
-                      <table className="w-full text-left border-collapse min-w-[820px]">
+                      <div className="mt-2.5 text-sm font-black text-slate-900">{bucket.groupLabel}</div>
+                      <div className="text-[11px] font-bold text-slate-500">
+                        {bucket.items.length} Candidate{bucket.items.length !== 1 ? 's' : ''}
+                      </div>
+                      <span className="inline-flex mt-2 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-extrabold">
+                        Marks Filled: {filled}/{bucket.items.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              (() => {
+                const bucket = marksClassBuckets.find((b) => b.groupKey === selectedMarksClass);
+                if (!bucket) return null;
+                const filled = bucket.items.filter(
+                  (r) => draftTotal(marksDraft[r.id]) !== null
+                ).length;
+                return (
+                  <div>
+                    <div className="px-4 py-3 bg-gradient-to-r from-violet-50 via-slate-50 to-pink-50/60 border-y border-violet-100 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMarksClass(null)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold cursor-pointer transition"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                          Classes
+                        </button>
+                        <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#EC4899] text-white flex items-center justify-center shadow-xs">
+                          <GraduationCap className="w-4 h-4" />
+                        </span>
+                        <h4 className="text-sm font-black text-slate-900">{bucket.groupLabel}</h4>
+                        <span className="px-2.5 py-0.5 rounded-full bg-white border border-violet-200 text-violet-800 text-[11px] font-black">
+                          {bucket.items.length} Candidate{bucket.items.length !== 1 ? 's' : ''}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-extrabold">
+                          Marks Filled: {filled}/{bucket.items.length}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse min-w-[760px]">
                         <thead>
                           <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-500">
-                            <th className="px-4 py-3 text-center w-20">Rank</th>
                             <th className="px-4 py-3 w-32">{passLabel} No</th>
                             <th className="px-4 py-3">Candidate &amp; School</th>
                             <th className="px-4 py-3 text-center w-32">Maths /{subjectMax('maths')}</th>
@@ -2294,25 +2340,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
                             const total = draftTotal(entry);
                             return (
                               <tr key={reg.id} className="hover:bg-violet-50/35">
-                                <td className="px-4 py-3 text-center">
-                                  {reg.rank ? (
-                                    <span
-                                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black ${
-                                        reg.rank === 1
-                                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                          : reg.rank === 2
-                                            ? 'bg-sky-100 text-sky-800 border border-sky-200'
-                                            : reg.rank === 3
-                                              ? 'bg-orange-100 text-orange-800 border border-orange-200'
-                                              : 'bg-indigo-50 text-indigo-700'
-                                      }`}
-                                    >
-                                      #{reg.rank}
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-300 font-bold">—</span>
-                                  )}
-                                </td>
                                 <td className="px-4 py-3 font-mono font-bold text-[#5B21B6]">
                                   {reg.hallTicketNo}
                                 </td>
@@ -2370,9 +2397,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
                         </tbody>
                       </table>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })()
             )}
           </div>
         )}

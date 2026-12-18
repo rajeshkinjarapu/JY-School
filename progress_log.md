@@ -16,6 +16,10 @@
 ### Verification
 frontend `npm run build` విజయవంతం; backend `npx tsc --noEmit` → 0 errors.
 
+### Update (follow-up)
+- Page తెరవగానే ఇప్పుడు **classes grid (cards)** కనిపిస్తుంది (count + "Marks Filled: x/y"). ఒక class card click చేస్తే ఆ class మాత్రమే marks entry table తెరుచుకుంటుంది ("Classes" back button తో) — అన్ని classes ఒకేసారి కింద కనిపించవు.
+- Marks entry table నుండి **Rank column తొలగించారు** (Rank ఇప్పుడు Merit List లో మాత్రమే).
+
 
 ## 2026-12-18 — Talent Test Studio: Enroll tile add + Recent Registrations list తొలగింపు
 
