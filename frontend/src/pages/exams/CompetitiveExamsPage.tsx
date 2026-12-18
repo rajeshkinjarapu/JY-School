@@ -2526,9 +2526,17 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     api.get(`/api/competitive-exams/target-students?classIds=${encodeURIComponent(selectedClassKey)}`)
       .then(res => {
         if (cancelled) return;
-        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        // The axios interceptor already unwraps { success, data } to the bare array,
+        // so accept both shapes to stay safe.
+        const payload: any = res.data;
+        const list = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : [];
         setClassStudents(list);
         setSelectedStudentIds(list.map((s: any) => s.id));
+        if (list.length > 0) setStudentPanelOpen(true);
       })
       .catch(() => {
         if (cancelled) return;
