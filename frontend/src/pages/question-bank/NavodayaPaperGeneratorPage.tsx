@@ -4733,314 +4733,131 @@ export const QuestionPaperGeneratorPage = () => {
                 </div>
               )}
 
-              {/* Step 2: Clean Question Composer + Section Questions List */}
-              {sections.length > 0 && resolvedManualSection && (() => {
-                const secBlocks = splitSectionContentBlocks(resolvedManualSection.content);
-                const nextNum = secBlocks.length + 1;
-                const secType = resolvedManualSection.sectionType || 'MIXED';
-                return (
-                  <div className="flex-1 flex flex-col gap-3">
-                    {/* Step 2: Add Question Card (Main Focus) */}
-                    <div className="rounded-2xl p-3.5 bg-white border border-indigo-200 shadow-xs space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center">
-                            2
-                          </span>
-                          <span>
-                            Add Q#{nextNum} ({SECTION_TYPE_META[(secType as SectionTypeId)]?.shortLabel || secType})
-                          </span>
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <label
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10.5px] font-extrabold cursor-pointer transition-colors"
-                            title="Upload diagram or image into this question"
-                          >
-                            <ImagePlus className="w-3.5 h-3.5" />
-                            <span>+ Image</span>
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp,image/gif"
-                              className="hidden"
-                              onChange={async (e) => {
-                                const file = e.target.files?.[0];
-                                e.target.value = '';
-                                if (!file) return;
-                                const tid = toast.loading('Uploading question image...');
-                                try {
-                                  const optimized = await compressImageToWebp(file, 900, 600, 0.88, 'question-diagram');
-                                  const fd = new FormData();
-                                  fd.append('file', optimized);
-                                  const res: any = await api.post('/api/uploads/document', fd, {
-                                    headers: { 'Content-Type': 'multipart/form-data' },
-                                  });
-                                  const rawUrl = res?.data?.url || res?.url || '';
-                                  if (!rawUrl) throw new Error('No URL returned');
-                                  const finalUrl = getPhotoUrl(rawUrl) || rawUrl;
-                                  setManualQStem((prev) =>
-                                    prev.trim()
-                                      ? `${prev.trimEnd()}\n[IMAGE:${finalUrl}]`
-                                      : `[IMAGE:${finalUrl}]`
-                                  );
-                                  toast.success('Image added to question!', { id: tid });
-                                } catch {
-                                  toast.error('Failed to upload image', { id: tid });
-                                }
-                              }}
-                            />
-                          </label>
-                          {(secType === 'MCQ' || secType === 'ASSERTION_REASON') && (
-                            <div className="flex rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-[10px] font-bold">
-                            <button
-                              type="button"
-                              onClick={() => setManualInputMode('form')}
-                              className={`px-2.5 py-0.5 rounded-md cursor-pointer transition-colors ${
-                                manualInputMode === 'form'
-                                  ? 'bg-indigo-600 text-white shadow-2xs'
-                                  : 'text-slate-600 hover:text-slate-900'
-                              }`}
-                            >
-                              Form
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setManualInputMode('raw')}
-                              className={`px-2.5 py-0.5 rounded-md cursor-pointer transition-colors ${
-                                manualInputMode === 'raw'
-                                  ? 'bg-indigo-600 text-white shadow-2xs'
-                                  : 'text-slate-600 hover:text-slate-900'
-                              }`}
-                            >
-                              Text
-                            </button>
-                          </div>
-                          )}
-                        </div>
-                      </div>
+              {/* Step 2: Full Live Section Code Editor (like MCQ Paper Generator) */}
+              {sections.length > 0 && resolvedManualSection && (
+                <div className="flex-1 flex flex-col rounded-2xl p-3.5 bg-white border border-indigo-200 shadow-xs space-y-2.5 min-h-[360px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                      <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center">
+                        2
+                      </span>
+                      <span>
+                        {resolvedManualSection.name} — Live Code Editor
+                      </span>
+                    </span>
 
-                      {manualInputMode === 'form' && secType === 'MCQ' ? (
-                        <div className="space-y-2">
-                          <textarea
-                            rows={2}
-                            value={manualQStem}
-                            onChange={(e) => setManualQStem(e.target.value)}
-                            placeholder={`Type question #${nextNum} here (math uses $...$)...`}
-                            className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white p-2.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                          />
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <input
-                              type="text"
-                              value={manualOptA}
-                              onChange={(e) => setManualOptA(e.target.value)}
-                              placeholder="(A) Option 1"
-                              className="rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                            />
-                            <input
-                              type="text"
-                              value={manualOptB}
-                              onChange={(e) => setManualOptB(e.target.value)}
-                              placeholder="(B) Option 2"
-                              className="rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                            />
-                            <input
-                              type="text"
-                              value={manualOptC}
-                              onChange={(e) => setManualOptC(e.target.value)}
-                              placeholder="(C) Option 3"
-                              className="rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                            />
-                            <input
-                              type="text"
-                              value={manualOptD}
-                              onChange={(e) => setManualOptD(e.target.value)}
-                              placeholder="(D) Option 4"
-                              className="rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                        </div>
-                      ) : manualInputMode === 'form' && secType === 'ASSERTION_REASON' ? (
-                        <div className="space-y-1.5">
-                          <input
-                            type="text"
-                            value={manualQStem}
-                            onChange={(e) => setManualQStem(e.target.value)}
-                            placeholder="Assertion (A): Write statement..."
-                            className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                          />
-                          <input
-                            type="text"
-                            value={manualQReason}
-                            onChange={(e) => setManualQReason(e.target.value)}
-                            placeholder="Reason (R): Write reason..."
-                            className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                          />
-                          <p className="text-[10px] text-slate-500">
-                            Standard (A)-(D) options are added automatically.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="space-y-1.5">
-                          <div className="flex flex-wrap gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setManualQStem((p) => `${p} _____ `)}
-                              className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
-                            >
-                              + Blank
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setManualQStem((p) => `${p}\n[OR]\n(b) `)}
-                              className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
-                            >
-                              + [OR]
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setManualQStem((p) =>
-                                  `${p.trimEnd()}\nList - A | List - B\n1. Item 1 | (a) Match A\n2. Item 2 | (b) Match B\n3. Item 3 | (c) Match C\n4. Item 4 | (d) Match D`.trim(),
-                                )
-                              }
-                              className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-teal-700 hover:bg-teal-50 cursor-pointer"
-                            >
-                              + Match Table
-                            </button>
-                          </div>
-                          <textarea
-                            rows={3}
-                            value={manualQStem}
-                            onChange={(e) => setManualQStem(e.target.value)}
-                            placeholder={`Type or paste question #${nextNum} text manually...`}
-                            className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white p-2.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                          />
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={handleAddManualQuestionToSection}
-                          className="py-2 px-3 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Add Question #{nextNum}</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isGenerating}
-                          onClick={() => {
-                            if (isDemoSandbox) {
-                              toast.error('AI Question Generation is locked in the Live Demo Sandbox. It does not work in Demo mode.');
-                              return;
-                            }
-                            if (manualQStem.trim()) {
-                              runTargetedQuestionGeneration(
-                                resolvedManualSection.id,
-                                [nextNum],
-                                manualQStem,
-                                false,
-                              );
-                              setManualQStem('');
-                            } else {
-                              setSingleQAiPrompt('');
-                              setEditingTarget({
-                                sectionId: resolvedManualSection.id,
-                                originalBlock: '__NEW_QUESTION__',
-                                draftText: `${nextNum}. `,
-                                targetSlotNum: nextNum,
-                                focusAi: true,
+                    <div className="flex flex-wrap items-center gap-1">
+                      <label
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10.5px] font-extrabold cursor-pointer transition-colors"
+                        title="Upload diagram or image into this section"
+                      >
+                        <ImagePlus className="w-3.5 h-3.5" />
+                        <span>+ Image</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            const tid = toast.loading('Uploading image...');
+                            try {
+                              const optimized = await compressImageToWebp(file, 900, 600, 0.88, 'question-diagram');
+                              const fd = new FormData();
+                              fd.append('file', optimized);
+                              const res: any = await api.post('/api/uploads/document', fd, {
+                                headers: { 'Content-Type': 'multipart/form-data' },
                               });
+                              const rawUrl = res?.data?.url || res?.url || '';
+                              if (!rawUrl) throw new Error('No URL returned');
+                              const finalUrl = getPhotoUrl(rawUrl) || rawUrl;
+                              setSections((prev) =>
+                                prev.map((sec) =>
+                                  sec.id === resolvedManualSection.id
+                                    ? {
+                                        ...sec,
+                                        content: sec.content?.trim()
+                                          ? `${sec.content.trimEnd()}\n[IMAGE:${finalUrl}]`
+                                          : `[IMAGE:${finalUrl}]`,
+                                      }
+                                    : sec
+                                )
+                              );
+                              toast.success('Image added to section!', { id: tid });
+                            } catch {
+                              toast.error('Failed to upload image', { id: tid });
                             }
                           }}
-                          className="py-2 px-3 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
-                          title="Ask AI to write only this question"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>AI Write Q#{nextNum}</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Section Questions List */}
-                    <div className="rounded-2xl p-3 bg-white border border-slate-200 shadow-xs space-y-2 flex-1 flex flex-col min-h-0">
-                      <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
-                        <span>
-                          Questions in {resolvedManualSection.name} ({secBlocks.length})
-                        </span>
-                        <span className="text-[10px] font-semibold text-slate-400">
-                          Click Edit to modify any question
-                        </span>
-                      </div>
-                      {secBlocks.length === 0 ? (
-                        <div className="py-5 text-center text-xs text-slate-400 font-medium">
-                          No questions in this section yet. Use the form above to add Q#1!
-                        </div>
-                      ) : (
-                        <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1.5 pr-1 max-h-56">
-                          {secBlocks.map((blk, qIdx) => {
-                            const firstLine = blk.split('\n')[0] || blk;
-                            return (
-                              <div
-                                key={`${resolvedManualSection.id}-q-${qIdx}`}
-                                className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-indigo-300 transition-colors"
-                              >
-                                <span className="text-[11.5px] font-semibold text-slate-700 truncate flex-1">
-                                  {firstLine}
-                                </span>
-                                <div className="flex items-center gap-1 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSingleQAiPrompt('');
-                                      setEditingTarget({
-                                        sectionId: resolvedManualSection.id,
-                                        originalBlock: blk,
-                                        draftText: blk,
-                                        targetSlotNum: qIdx + 1,
-                                      });
-                                    }}
-                                    className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-700 hover:text-indigo-700 hover:border-indigo-300 cursor-pointer"
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSingleQAiPrompt('');
-                                      setEditingTarget({
-                                        sectionId: resolvedManualSection.id,
-                                        originalBlock: blk,
-                                        draftText: blk,
-                                        targetSlotNum: qIdx + 1,
-                                        focusAi: true,
-                                      });
-                                    }}
-                                    className="px-2 py-0.5 rounded-lg bg-violet-50 border border-violet-200 text-[10px] font-bold text-violet-700 hover:bg-violet-100 cursor-pointer"
-                                    title="Ask AI to replace only this question"
-                                  >
-                                    AI
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleDeleteSingleQuestion(resolvedManualSection.id, blk)
-                                    }
-                                    className="px-1.5 py-0.5 rounded-lg text-rose-500 hover:bg-rose-50 text-xs font-black cursor-pointer"
-                                    title="Delete question"
-                                  >
-                                    ×
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSections((prev) =>
+                            prev.map((sec) =>
+                              sec.id === resolvedManualSection.id
+                                ? { ...sec, content: `${sec.content || ''} _____ ` }
+                                : sec
+                            )
+                          )
+                        }
+                        className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[10.5px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
+                      >
+                        + Blank
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSections((prev) =>
+                            prev.map((sec) =>
+                              sec.id === resolvedManualSection.id
+                                ? { ...sec, content: `${sec.content || ''}\n[OR]\n(b) ` }
+                                : sec
+                            )
+                          )
+                        }
+                        className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[10.5px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
+                      >
+                        + [OR]
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSections((prev) =>
+                            prev.map((sec) =>
+                              sec.id === resolvedManualSection.id
+                                ? {
+                                    ...sec,
+                                    content: `${(sec.content || '').trimEnd()}\nList - A | List - B\n1. Item 1 | (a) Match A\n2. Item 2 | (b) Match B\n3. Item 3 | (c) Match C\n4. Item 4 | (d) Match D`.trim(),
+                                  }
+                                : sec
+                            )
+                          )
+                        }
+                        className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[10.5px] font-bold text-teal-700 hover:bg-teal-50 cursor-pointer"
+                      >
+                        + Match Table
+                      </button>
                     </div>
                   </div>
-                );
-              })()}
+
+                  <textarea
+                    value={resolvedManualSection.content || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPreviewSource('ai-sections');
+                      setSections((prev) =>
+                        prev.map((sec) =>
+                          sec.id === resolvedManualSection.id ? { ...sec, content: val } : sec
+                        )
+                      );
+                    }}
+                    placeholder={`Type or paste questions for ${resolvedManualSection.name}...\nExample:\n1. Question text ($x^2 + y^2 = r^2$)\n(A) Option 1   (B) Option 2\n(C) Option 3   (D) Option 4`}
+                    className="flex-1 w-full min-h-[290px] rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white p-3 text-xs font-mono text-slate-800 leading-relaxed focus:outline-none focus:border-indigo-500 resize-none custom-scrollbar"
+                  />
+                </div>
+              )}
             </div>
           )}
 
