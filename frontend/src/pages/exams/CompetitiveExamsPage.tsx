@@ -2391,7 +2391,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     subjectId: '',
     allowRetake: true,
     shuffleQuestions: true,
-    showResultImmediately: true,
+    showResultImmediately: false,
     strictLockMode: true,
   });
 
