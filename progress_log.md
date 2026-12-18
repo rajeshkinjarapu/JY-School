@@ -11,6 +11,7 @@
   - `exportClassWisePDF()` — ఎంచుకున్న class candidates ను `registrations` నుండి filter చేసి PDF generate చేస్తుంది (ఏదీ లేకపోతే toast error).
 
 ### టెక్నికల్ వివరాలు
+- Candidates **Hall Ticket No ascending (serial-wise, numeric-aware)** order లో sort అవుతారు — backend `createdAt DESC` order ను ignore చేసి `smartCompare(hallTicketNo)` తో re-sort.
 - ఎంచుకున్న class పేరు file name లో కూడా వస్తుంది (`{slug}_ClassWise_Class_10.pdf`); "All Classes" అయితే `_AllClasses`.
 - ఏ DB/schema మార్పు లేదు — ఇప్పటికే load అయిన registrations డేటాపైనే PDF తయారవుతుంది.
 

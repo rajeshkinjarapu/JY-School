@@ -462,6 +462,9 @@ export async function exportClassWiseCandidateListPDF(options: {
   const { registrations, config, school, passLabel, classLabel } = options;
   if (registrations.length === 0) return;
 
+  // Always list candidates hall-ticket-serial-wise (ascending, numeric aware).
+  const ordered = [...registrations].sort((a, b) => smartCompare(a.hallTicketNo, b.hallTicketNo));
+
   const jspdfModule: any = await import('jspdf');
   const jsPDF = jspdfModule.jsPDF || jspdfModule.default || jspdfModule;
   const autoTableModule: any = await import('jspdf-autotable');
@@ -504,7 +507,7 @@ export async function exportClassWiseCandidateListPDF(options: {
     { align: 'center', maxWidth: pageWidth - 24 }
   );
 
-  const body = registrations.map((r, i) => [
+  const body = ordered.map((r, i) => [
     i + 1,
     r.studentName,
     r.classStudying,
