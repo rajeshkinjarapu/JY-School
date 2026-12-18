@@ -125,7 +125,7 @@ export const EventRegistrationsPage: React.FC = () => {
   const [villageFilter, setVillageFilter] = useState('ALL');
   const [teacherFilter, setTeacherFilter] = useState('ALL');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState(initialFilter);
-  const [sortBy, setSortBy] = useState<RegistrationSortField>('HALL_TICKET');
+  const [sortBy, setSortBy] = useState<RegistrationSortField>('LATEST');
   const [groupBy, setGroupBy] = useState<RegistrationGroupMode>('NONE');
   const PAGE_SIZE = 50;
   const [currentPage, setCurrentPage] = useState(1);
@@ -261,7 +261,7 @@ export const EventRegistrationsPage: React.FC = () => {
     villageFilter !== 'ALL' ||
     teacherFilter !== 'ALL' ||
     paymentStatusFilter !== 'ALL' ||
-    sortBy !== 'HALL_TICKET' ||
+    sortBy !== 'LATEST' ||
     groupBy !== 'NONE';
 
   const resetAllFilters = () => {
@@ -270,7 +270,7 @@ export const EventRegistrationsPage: React.FC = () => {
     setVillageFilter('ALL');
     setTeacherFilter('ALL');
     setPaymentStatusFilter('ALL');
-    setSortBy('HALL_TICKET');
+    setSortBy('LATEST');
     setGroupBy('NONE');
   };
 

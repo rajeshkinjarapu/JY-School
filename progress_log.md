@@ -1,5 +1,24 @@
 # Progress Log
 
+## 2026-12-18 — Registered Candidates: Recent (Newest) Registrations Top లో
+
+యూజర్ అభ్యర్థన: "registration kuda recent ga ravali — recent ayina registrations top lo undali date wise."
+
+### మూల కారణం
+Backend query ఇప్పటికే `ORDER BY "createdAt" DESC` (newest first) గా పంపుతోంది ([talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts#L1460-L1466)), కానీ frontend default sort `HALL_TICKET` (A–Z) కావడం వల్ల పాతవి పైన కనిపిస్తున్నాయి.
+
+### Fix
+[EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx) — default sort ను **`LATEST` ("Newest Registered First")** గా మార్చాము:
+- line 128: `useState<RegistrationSortField>('LATEST')`
+- line 264: `sortBy !== 'LATEST'` (default లో "Reset filters" button trigger అవ్వకుండా)
+- line 273: `resetAllFilters` కూడా `LATEST` కే reset చేస్తుంది.
+- `LATEST` comparator ఇప్పటికే ఉంది ([talentTestFilterSort.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestFilterSort.ts#L208-L212)) — `createdAt` desc, tie-break hall ticket desc.
+
+User కి ఇతర sorts (Hall Ticket, Village, Teacher, Class...) dropdown లో అలాగే అందుబాటులో ఉన్నాయి.
+
+### Verification
+`GetDiagnostics` → **0 errors**; `npm run build` విజయవంతం.
+
 ## 2026-12-18 — Question Paper Studio: Image Size / Align / Move Controls (MCQ లాగా)
 
 యూజర్ అభ్యర్థన: "image add ayyindi — nachina place lo move chesukune laga, size increase/decrease chesukone laga, MCQ paper generator lo unnattu oka option kavali."
