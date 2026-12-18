@@ -1,5 +1,17 @@
 # Progress Log
 
+## 2026-12-18 — Examination: Results Print ఎన్ని students ఉన్నా ఒక్క A4 page లో
+
+యూజర్ అభ్యర్థన: "class lo enta mandi unna page ki fit ayyela ravali (maximum class ki 18-25 members)."
+
+### ఏమి మార్చాము
+- [ResultsTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ResultsTab.tsx#L278-L371) `handlePrint` — print sheet ను `#sheet` wrapper లో పెట్టి, అన్ని sizes ను **`em`** యూనిట్లలోకి మార్చారు (font-size మార్చితే మొత్తం scale అవుతుంది).
+- iframe ను ఇప్పుడు నిజమైన A4 width (210mm, hidden) లో render చేసి, print కి ముందు `#sheet.scrollHeight` ను printable height (297−20=277mm) తో పోల్చి **auto-shrink loop** run చేస్తారు (max 6 iterations) — ఎన్ని students ఉన్నా table ఒక్క page లో ఇమిడిపోతుంది.
+- CSS `transform` కాకుండా నిజమైన layout (font-size) shrink చేస్తున్నారు, కాబట్టి pagination సరిగ్గా ఉంటుంది, విడి blank page రాదు.
+
+### Verification
+`GetDiagnostics` → 0 errors; frontend `npm run build` విజయవంతం.
+
 ## 2026-12-18 — Talent Test Studio: Enter Marks పూర్తి పునర్నిర్మాణం (Class-wise + Excel Upload, Maths/Science /50)
 
 యూజర్ అభ్యర్థన: "enter marks lo top lo unna chetta mottam remove chesi — class wise ga marks entry chese option and excel dwara upload chese option — maths 50 marks, science 50 marks, total 100 marks — ila undali."

@@ -277,6 +277,8 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
 
     // FIXED, SELF-CONTAINED A4 SHEET — must NOT rely on app stylesheets so that
     // unrelated code/CSS changes can never alter this print preview.
+    // All sizes are in `em` so the whole sheet can be scaled down to fit ANY
+    // number of students on a single A4 page (see the fit loop below).
     const html = `<!DOCTYPE html>
 <html>
   <head>
@@ -286,43 +288,50 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
       @page { size: A4 portrait; margin: 10mm; }
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .head { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 14px; margin: 0 0 10px 0; }
-      .school { font-size: 18px; font-weight: 800; letter-spacing: .5px; }
-      .meta { font-size: 11px; color: #334155; margin-top: 3px; }
+      #sheet { width: 190mm; margin: 0 auto; font-size: 11px; }
+      .head { border: 1px solid #cbd5e1; border-radius: 0.55em; padding: 0.9em 1.3em; margin: 0 0 0.9em 0; }
+      .school { font-size: 1.6em; font-weight: 800; letter-spacing: .5px; }
+      .meta { font-size: 0.95em; color: #334155; margin-top: 0.25em; }
       .meta b { color: #0f172a; }
       table { width: 100%; border-collapse: collapse; table-layout: auto; }
-      th, td { border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 11px; text-align: center; white-space: nowrap; }
+      th, td { border: 1px solid #cbd5e1; padding: 0.36em 0.55em; font-size: 1em; text-align: center; white-space: nowrap; }
       th { background: #eef2ff; font-weight: 800; }
       th.name, td.name { text-align: left; }
       td.rank { font-weight: 700; }
-      thead { display: table-header-group; }
       tr { page-break-inside: avoid; }
-      .foot { display: flex; justify-content: space-between; margin-top: 8px; font-size: 9px; color: #94a3b8; }
+      .foot { display: flex; justify-content: space-between; margin-top: 0.7em; font-size: 0.8em; color: #94a3b8; }
     </style>
   </head>
   <body>
-    <div class="head">
-      <div class="school">${SCHOOL_SHORT_NAME}</div>
-      <div class="meta"><b>${escapeHtml(selectedExam?.name || '')}</b>${classNameLabel ? ' &nbsp;|&nbsp; Class: ' + escapeHtml(classNameLabel) : ''} &nbsp;|&nbsp; Students: ${printRows.length} &nbsp;|&nbsp; Date: ${new Date().toLocaleDateString('en-GB')}</div>
-    </div>
-    <table>
-      <thead><tr>${headHtml}</tr></thead>
-      <tbody>${rowsHtml}</tbody>
-    </table>
-    <div class="foot">
-      <span>${SCHOOL_SHORT_NAME} Management System • Exam Results Report</span>
-      <span>Generated ${new Date().toLocaleString('en-GB')}</span>
+    <div id="sheet">
+      <div class="head">
+        <div class="school">${SCHOOL_SHORT_NAME}</div>
+        <div class="meta"><b>${escapeHtml(selectedExam?.name || '')}</b>${classNameLabel ? ' &nbsp;|&nbsp; Class: ' + escapeHtml(classNameLabel) : ''} &nbsp;|&nbsp; Students: ${printRows.length} &nbsp;|&nbsp; Date: ${new Date().toLocaleDateString('en-GB')}</div>
+      </div>
+      <table>
+        <thead><tr>${headHtml}</tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="foot">
+        <span>${SCHOOL_SHORT_NAME} Management System • Exam Results Report</span>
+        <span>Generated ${new Date().toLocaleString('en-GB')}</span>
+      </div>
     </div>
   </body>
 </html>`;
 
     const iframe = document.createElement('iframe');
+    // Rendered at true A4 width (hidden) so we can measure the real layout
+    // height before printing — a 0-sized iframe would report wrong dimensions.
     iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
+    iframe.style.top = '0';
+    iframe.style.left = '0';
+    iframe.style.width = '210mm';
+    iframe.style.height = '297mm';
     iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.style.pointerEvents = 'none';
+    iframe.style.zIndex = '-9999';
     document.body.appendChild(iframe);
 
     const doc = iframe.contentWindow?.document;
@@ -335,8 +344,26 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
     doc.close();
 
     setTimeout(() => {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
+      const win = iframe.contentWindow;
+      const sheet = iframe.contentDocument?.getElementById('sheet');
+      if (sheet) {
+        // Printable height = A4 height (297mm) − top+bottom @page margins.
+        const pxPerMm = 96 / 25.4;
+        const targetHeight = (297 - 20) * pxPerMm;
+        let base = 11;
+        sheet.style.fontSize = `${base}px`;
+        // Shrink the whole sheet (real layout, not a CSS transform, so page
+        // pagination stays correct) until it fits on ONE page regardless of
+        // how many students the class has.
+        for (let i = 0; i < 6; i++) {
+          const h = sheet.scrollHeight;
+          if (h <= targetHeight || base <= 4) break;
+          base = Math.max(4, base * (targetHeight / h) * 0.985);
+          sheet.style.fontSize = `${base}px`;
+        }
+      }
+      win?.focus();
+      win?.print();
       setTimeout(() => {
         if (document.body.contains(iframe)) document.body.removeChild(iframe);
       }, 1500);
