@@ -12,6 +12,7 @@ import { Role } from '../types/enums';
 import { ensureSaasTables, computeTenantLifecycle } from '../utils/ensureSaasTables';
 import { ensureNonPrimaryTenantDb } from '../utils/tenantDbProvisioner';
 import { checkTenantAccess, invalidateTenantRoutingCache } from '../middlewares/tenantContext';
+import { syncTenantEntitlements, type RbacModuleKey } from '../utils/rbac';
 
 interface ResolvedTenantResult {
   userSchoolId: string | null;
@@ -29,6 +30,7 @@ interface ResolvedTenantResult {
     planCode: string;
     isPrimary: boolean;
     dbName: string | null;
+    enabledModules: string[] | null;
     trialEndsAt: string | null;
     subscriptionEndsAt: string | null;
     daysRemaining: number | null;
@@ -38,10 +40,27 @@ interface ResolvedTenantResult {
   } | null;
 }
 
+/**
+ * Parses the SaaS onboarding entitlements stored on the control-plane school row.
+ * Returns `null` (unrestricted) for the primary flagship tenant or when nothing valid is stored.
+ */
+export function parseTenantEntitlements(raw: any): string[] | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (Array.isArray(parsed)) {
+      const list = parsed.map(String).filter(Boolean);
+      return list.length > 0 ? list : null;
+    }
+  } catch {}
+  return null;
+}
+
 function formatTenantPayload(row: any): ResolvedTenantResult['tenant'] {
   if (!row || !row.id) return null;
   const lifecycle = computeTenantLifecycle(row);
   return {
+    enabledModules: row.isPrimary ? null : parseTenantEntitlements(row.entitlementsJson),
     id: row.id,
     schoolCode: row.schoolCode,
     schoolName: row.schoolName,
@@ -59,6 +78,20 @@ function formatTenantPayload(row: any): ResolvedTenantResult['tenant'] {
     subscriptionEndsAt: row.subscriptionEndsAt ? new Date(row.subscriptionEndsAt).toISOString() : null,
     ...lifecycle,
   };
+}
+
+/**
+ * Re-applies a school's purchased-module entitlements into its tenant database so the RBAC
+ * matrix (and therefore the API gate) always reflects the SaaS onboarding selection.
+ */
+async function enforceTenantEntitlements(
+  tenant: ResolvedTenantResult['tenant'],
+  dbName?: string | null
+): Promise<void> {
+  if (!tenant || tenant.isPrimary) return;
+  const targetDb = dbName || tenant.dbName || null;
+  if (!targetDb) return;
+  await syncTenantEntitlements(tenant.id, targetDb, (tenant.enabledModules || null) as RbacModuleKey[] | null);
 }
 
 function normalizeHostHeader(raw?: string | string[]): string {
@@ -81,7 +114,7 @@ async function resolveUserTenant(
     if (schoolIdHint) {
       const schoolRows = (await masterPrisma.$queryRawUnsafe(
         `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType",
-                "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName",
+                "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson",
                 "trialEndsAt", "subscriptionEndsAt"
          FROM "SaasSchool"
          WHERE "id" = $1
@@ -99,7 +132,7 @@ async function resolveUserTenant(
     const rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT u."schoolId" AS "userSchoolId",
               s."id", s."schoolCode", s."schoolName", s."tagline", s."boardType",
-              s."city", s."state", s."logoUrl", s."customDomain", s."status", s."planCode", s."isPrimary", s."dbName",
+              s."city", s."state", s."logoUrl", s."customDomain", s."status", s."planCode", s."isPrimary", s."dbName", s."entitlementsJson",
               s."trialEndsAt", s."subscriptionEndsAt"
        FROM "User" u
        LEFT JOIN "SaasSchool" s ON s."id" = u."schoolId"
@@ -123,7 +156,7 @@ async function findSchoolRecordByCodeOrDomain(rawCode: string, rawHost: string):
 
   if (rawCode) {
     const rows = (await masterPrisma.$queryRawUnsafe(
-      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "trialEndsAt", "subscriptionEndsAt"
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "trialEndsAt", "subscriptionEndsAt"
        FROM "SaasSchool"
        WHERE UPPER("schoolCode") = $1
        LIMIT 1`,
@@ -135,7 +168,7 @@ async function findSchoolRecordByCodeOrDomain(rawCode: string, rawHost: string):
   const host = normalizeHostHeader(rawHost);
   if (host && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
     const byDomain = (await masterPrisma.$queryRawUnsafe(
-      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "trialEndsAt", "subscriptionEndsAt"
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "trialEndsAt", "subscriptionEndsAt"
        FROM "SaasSchool"
        WHERE LOWER(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE("customDomain", ''), '^https?://', ''), '^www\\.', '')) = $1
        LIMIT 1`,
@@ -149,7 +182,7 @@ async function findSchoolRecordByCodeOrDomain(rawCode: string, rawHost: string):
         const subCode = parts[0].toUpperCase().replace(/[^A-Z0-9_-]/g, '');
         if (subCode.length >= 2) {
           const bySub = (await masterPrisma.$queryRawUnsafe(
-            `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "trialEndsAt", "subscriptionEndsAt"
+            `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "trialEndsAt", "subscriptionEndsAt"
              FROM "SaasSchool"
              WHERE UPPER("schoolCode") = $1
              LIMIT 1`,
@@ -412,6 +445,7 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
     }
 
     const activeTenant = formatTenantPayload(explicitTenant);
+    await enforceTenantEntitlements(activeTenant, targetDbName).catch(() => {});
     const tokenPayload = {
       id: matchedUser.id,
       email: matchedUser.email,
@@ -515,6 +549,7 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
 
     const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = masterUser as any;
     if (linkedTenant) safeUser.tenant = linkedTenant;
+    await enforceTenantEntitlements(linkedTenant, targetDbName).catch(() => {});
     successResponse(res, { accessToken, refreshToken, user: safeUser }, 'Login successful');
     return;
   }
@@ -522,7 +557,7 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
   // Search across provisioned isolated tenant databases
   await ensureSaasTables().catch(() => {});
   const tenantSchools = (await masterPrisma.$queryRawUnsafe(
-    `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "trialEndsAt", "subscriptionEndsAt"
+    `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "trialEndsAt", "subscriptionEndsAt"
      FROM "SaasSchool"
      WHERE "isPrimary" = false AND "dbName" IS NOT NULL AND "dbName" <> ''`
   )) as any[];
@@ -577,6 +612,7 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
   }
 
   const activeTenant = formatTenantPayload(matchedSchool);
+  await enforceTenantEntitlements(activeTenant, matchedSchool.dbName).catch(() => {});
   const tokenPayload = {
     id: tenantUser.id,
     email: tenantUser.email,
@@ -784,6 +820,7 @@ export const getMe = async (req: AuthRequest, res: Response, next: NextFunction)
   const { tenant } = await resolveUserTenant(user.id, req.user?.schoolId);
   if (tenant) {
     safeUser.tenant = tenant;
+    await enforceTenantEntitlements(tenant, req.user?.dbName || null).catch(() => {});
   }
   successResponse(res, safeUser, 'Profile fetched');
 };

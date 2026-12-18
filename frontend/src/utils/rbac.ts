@@ -80,15 +80,42 @@ export const syncRbacMatrixFromServer = async (): Promise<RbacMatrixMap> => {
 export const resolveModuleFromRoutePath = (pathname: string): RbacModuleKey | null => {
   const p = (pathname || '').toLowerCase();
   if (p.startsWith('/leave/gate-pass') || p.startsWith('/gate-pass')) return 'gatePass';
-  if (p.startsWith('/students') || p.startsWith('/admissions') || p.startsWith('/classes') || p.startsWith('/subjects') || p.startsWith('/address-collection')) return 'students';
+  if (p.startsWith('/students') || p.startsWith('/admissions') || p.startsWith('/classes') || p.startsWith('/subjects') || p.startsWith('/teachers') || p.startsWith('/address-collection')) return 'students';
   if (p.startsWith('/finance') || p.startsWith('/fee-payment') || p.startsWith('/collect-payment') || p.startsWith('/fee-reminder')) return 'finance';
   if (p.startsWith('/question-bank') || p.startsWith('/competitive-question-bank')) return 'questionBank';
   if (p.startsWith('/exams') || p.startsWith('/competitive-exams') || p.startsWith('/online-exams') || p.startsWith('/timetable') || p.startsWith('/answer-key') || p.startsWith('/reports')) return 'exams';
   if (p.startsWith('/attendance') || p.startsWith('/teacher-attendance') || p.startsWith('/homework') || p.startsWith('/holidays')) return 'attendance';
-  if (p.startsWith('/hr/salary') || p.startsWith('/salary') || p.startsWith('/leave')) return 'hrSalary';
+  if (p.startsWith('/hr') || p.startsWith('/salary') || p.startsWith('/leave')) return 'hrSalary';
   if (p.startsWith('/transport')) return 'transport';
   if (p.startsWith('/hostel')) return 'hostel';
   if (p.startsWith('/front-office')) return 'frontOffice';
   if (p.startsWith('/settings') || p.startsWith('/staff-management') || p.startsWith('/office-tools') || p.startsWith('/id-cards')) return 'settings';
   return null;
+};
+
+/**
+ * A school's SaaS onboarding entitlements decide which ERP modules appear in its portal.
+ * `enabledModules` === null means the tenant is unrestricted (primary flagship school or
+ * no entitlements configured). The settings module is always-on so an admin can never lock out.
+ */
+export const isModuleEntitled = (
+  enabledModules: string[] | null | undefined,
+  modKey: RbacModuleKey
+): boolean => {
+  if (!enabledModules) return true;
+  if (modKey === 'settings') return true;
+  return enabledModules.includes(modKey);
+};
+
+/**
+ * Normalises the entitlements carried on the authenticated user's tenant.
+ * Returns `null` when the tenant should be treated as unrestricted.
+ */
+export const resolveTenantEnabledModules = (
+  tenant?: { isPrimary?: boolean; enabledModules?: string[] | null } | null
+): string[] | null => {
+  if (!tenant || tenant.isPrimary) return null;
+  return Array.isArray(tenant.enabledModules) && tenant.enabledModules.length > 0
+    ? tenant.enabledModules
+    : null;
 };

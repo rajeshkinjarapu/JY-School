@@ -32,6 +32,7 @@ import {
   DEFAULT_DASHBOARD_MODULES,
   type DashboardModuleItem,
 } from '../../config/dashboardModulesCatalog';
+import { isModuleEntitled, resolveModuleFromRoutePath, resolveTenantEnabledModules } from '../../utils/rbac';
 import { DashboardModuleIconVisual } from '../../components/Dashboard/DashboardModuleIconVisual';
 
 /* ─────────────────────────────────────────────────────────── */
@@ -323,7 +324,13 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
   }, [modulesCacheKey]);
 
   const schoolModules: DashboardModuleItem[] = useMemo(() => {
-    const base = customModules && customModules.length > 0 ? customModules : DEFAULT_DASHBOARD_MODULES;
+    const enabledModules = resolveTenantEnabledModules(user?.tenant);
+    const source = customModules && customModules.length > 0 ? customModules : DEFAULT_DASHBOARD_MODULES;
+    // Hide modules the school did not purchase during SaaS onboarding
+    const base = source.filter((m) => {
+      const modKey = resolveModuleFromRoutePath(m.link);
+      return !modKey || isModuleEntitled(enabledModules, modKey);
+    });
     return base.map((m) => ({
       ...m,
       link:
@@ -331,7 +338,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
           ? '/question-bank/academic'
           : m.link,
     }));
-  }, [customModules, user?.role]);
+  }, [customModules, user?.role, user?.tenant]);
 
   const [viewportLayout, setViewportLayout] = useState<{
     scale: number;

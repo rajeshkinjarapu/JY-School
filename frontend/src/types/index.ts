@@ -11,6 +11,7 @@ export interface TenantBranding {
   status?: 'ACTIVE' | 'TRIAL' | 'SUSPENDED' | string;
   planCode?: string;
   isPrimary?: boolean;
+  enabledModules?: string[] | null;
   trialEndsAt?: string | null;
   subscriptionEndsAt?: string | null;
   daysRemaining?: number | null;

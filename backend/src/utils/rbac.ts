@@ -206,6 +206,30 @@ export const applyTenantEntitlements = async (
   invalidateRbacMatrixCache(dbName || 'MASTER');
 };
 
+const syncedTenantEntitlements = new Set<string>();
+
+/**
+ * Idempotently mirrors a school's onboarding entitlements into its tenant database so that
+ * pre-existing tenants (created before entitlements existed) are also enforced on the API layer.
+ * Memoised per process — repeated logins do not re-run the writes.
+ */
+export const syncTenantEntitlements = async (
+  schoolId: string | null | undefined,
+  dbName: string | null | undefined,
+  enabled: RbacModuleKey[] | null
+): Promise<void> => {
+  if (!enabled || !dbName) return;
+  const signature = `${schoolId || dbName}:${[...enabled].sort().join(',')}`;
+  if (syncedTenantEntitlements.has(signature)) return;
+  syncedTenantEntitlements.add(signature);
+  try {
+    await applyTenantEntitlements(dbName, enabled, schoolId);
+  } catch (err: any) {
+    syncedTenantEntitlements.delete(signature);
+    console.warn('Tenant entitlement sync notice:', err?.message);
+  }
+};
+
 export const resolveModuleFromBaseUrl = (baseUrl: string): RbacModuleKey | null => {
   const path = (baseUrl || '').toLowerCase();
   if (path.startsWith('/api/students') || path.startsWith('/api/admissions') || path.startsWith('/api/classes') || path.startsWith('/api/subjects') || path.startsWith('/api/address-collection') || path.startsWith('/api/promotion')) {

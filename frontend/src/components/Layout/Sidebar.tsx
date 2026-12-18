@@ -12,6 +12,9 @@ import { getPhotoUrl } from '../../utils/photo';
 import {
   getCachedRbacMatrix,
   syncRbacMatrixFromServer,
+  isModuleEntitled,
+  resolveModuleFromRoutePath,
+  resolveTenantEnabledModules,
   type RbacMatrixMap,
   type RbacRole,
   type RbacModuleKey,
@@ -87,17 +90,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   if (!user) return null;
 
   const role = (user.role || '').toUpperCase();
+  const enabledModules = resolveTenantEnabledModules(user?.tenant);
   const canAccessModule = (modKey: RbacModuleKey) => {
+    if (!isModuleEntitled(enabledModules, modKey)) return false;
     if (role === 'SUPER_ADMIN') return true;
     const lvl = rbacMatrix[modKey]?.[role as RbacRole];
     return lvl !== undefined && lvl !== 'None';
   };
+  // Drops any link whose owning module was not purchased during SaaS onboarding
+  const filterEntitled = (list: { to: string }[]) =>
+    list.filter((item) => {
+      const modKey = resolveModuleFromRoutePath(item.to);
+      return !modKey || isModuleEntitled(enabledModules, modKey);
+    });
 
   const getLinks = () => {
     const base = [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ];
-    if (role === 'GROUP_CHAIRMAN') return [
+    if (role === 'GROUP_CHAIRMAN') return filterEntitled([
       { to: '/chairman', label: 'Executive Dashboard', icon: Crown },
       { to: '/finance', label: 'Consolidated Finance', icon: CreditCard },
       { to: '/reports', label: 'Group Analytics', icon: BarChart3 },
@@ -105,8 +116,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       { to: '/students', label: 'Student Directory', icon: Users },
       { to: '/announcements', label: 'Group Broadcasts', icon: Megaphone },
       { to: '/university-demo', label: 'University View', icon: School },
-    ];
-    if (role === 'STUDENT') return [...base,
+    ]);
+    if (role === 'STUDENT') return filterEntitled([...base,
       { to: '/attendance',        label: 'Student Attendance', icon: CalendarCheck },
       { to: '/homework',          label: 'Homework',       icon: BookOpen },
       { to: '/timetable',         label: 'Timetable',      icon: Calendar },
@@ -116,8 +127,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       { to: '/leave',             label: 'Leave Request',  icon: UserCheck },
       { to: '/leave/gate-pass',   label: 'Gatepass',       icon: MapPin },
       { to: '/messages',          label: 'Messages',       icon: MessageSquare },
-    ];
-    if (role === 'ACCOUNTANT') return [...base,
+    ]);
+    if (role === 'ACCOUNTANT') return filterEntitled([...base,
       { to: '/collect-payment',           label: 'Collect Fees',   icon: Wallet },
       { to: '/fee-payment',               label: 'Fees Records',   icon: CreditCard },
       { to: '/fee-reminder',              label: 'Dues / Pending', icon: AlertCircle },
@@ -125,14 +136,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       { to: '/finance/pending-approvals', label: 'Receipts',       icon: Receipt },
       { to: '/reports',                   label: 'Reports',        icon: BarChart3 },
       { to: '/profile',                   label: 'Settings',       icon: Settings },
-    ];
-    if (role === 'SECURITY') return [
+    ]);
+    if (role === 'SECURITY') return filterEntitled([
       { to: '/gate-pass',        label: 'Gate Pass & Visitors', icon: MapPin },
       { to: '/hostel/gate-pass', label: 'Hostel Gate Pass',     icon: BedDouble },
       { to: '/announcements',    label: 'Announcements',        icon: Megaphone },
       { to: '/messages',         label: 'Messages',             icon: MessageSquare },
       { to: '/profile',          label: 'My Profile',           icon: UserCheck },
-    ];
+    ]);
 
     const items: any[] = [...base];
 
@@ -246,7 +257,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       );
     }
 
-    return items;
+    return filterEntitled(items);
   };
 
   const links = getLinks();

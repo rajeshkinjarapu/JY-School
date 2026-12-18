@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { LoadingSpinner } from '../components/UI/LoadingSpinner';
 import type { Role } from '../types';
-import { getCachedRbacMatrix, resolveModuleFromRoutePath, type RbacRole } from '../utils/rbac';
+import { getCachedRbacMatrix, resolveModuleFromRoutePath, isModuleEntitled, resolveTenantEnabledModules, type RbacRole } from '../utils/rbac';
 
 interface ProtectedRouteProps {
   children: React.ReactElement;
@@ -59,6 +59,13 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return children;
   }
 
+  // Modules the school did not purchase during SaaS onboarding are unreachable for every user
+  const modKey = resolveModuleFromRoutePath(location.pathname);
+  const enabledModules = resolveTenantEnabledModules(user.tenant);
+  if (modKey && !isModuleEntitled(enabledModules, modKey)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   if (user.role === 'SUPER_ADMIN') {
     return children;
   }
@@ -67,7 +74,6 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to="/dashboard" replace />;
   }
 
-  const modKey = resolveModuleFromRoutePath(location.pathname);
   if (modKey && MANAGED_STAFF_ROLES.includes(user.role as RbacRole)) {
     const level = matrix[modKey]?.[user.role as RbacRole];
     if (level === 'None') {
