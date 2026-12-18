@@ -3,7 +3,7 @@ import type {
   TalentTestConfigData,
   TalentTestRegistrationData,
 } from './talentTestPdf';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 export type RegistrationSortField =
   | 'HALL_TICKET'
@@ -575,13 +575,15 @@ export async function downloadEmptyMarksSheetPDF(options: {
 
   const jspdfModule: any = await import('jspdf');
   const jsPDF = jspdfModule.jsPDF || jspdfModule.default || jspdfModule;
+  const autoTableModule: any = await import('jspdf-autotable');
+  const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF('p', 'mm', 'a4');
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const centerX = pageWidth / 2;
 
-  // Compact header (no school name/address) — keeps the full class on ONE page.
+  // Compact header (no school name/address) so ~23-26 rows fit on each page.
   doc.setFontSize(12.5);
   doc.setTextColor(30, 27, 75);
   doc.setFont('helvetica', 'bold');
@@ -603,127 +605,74 @@ export async function downloadEmptyMarksSheetPDF(options: {
   doc.setLineWidth(0.5);
   doc.line(12, 20.5, pageWidth - 12, 20.5);
 
-  // ---- Column layout (widths sum to the printable width = 186mm) -----------
-  const cols: { label: string; width: number; align: 'left' | 'center' }[] = [
-    { label: 'S.No', width: 10, align: 'center' },
-    { label: `${passLabel} No`, width: 24, align: 'center' },
-    { label: 'Candidate Name', width: 52, align: 'left' },
-    { label: 'Father Name', width: 36, align: 'left' },
-    { label: 'Class', width: 16, align: 'center' },
-    ...subjectLabels.map((s) => ({ label: s, width: 16, align: 'center' as const })),
-    { label: totalLabel, width: 16, align: 'center' },
+  const head = [
+    [
+      'S.No',
+      `${passLabel} No`,
+      'Candidate Name',
+      'Father Name',
+      'Class',
+      ...subjectLabels,
+      totalLabel,
+    ],
   ];
+  const body = ordered.map((r, i) => [
+    i + 1,
+    r.hallTicketNo,
+    r.studentName,
+    r.fatherName || '-',
+    r.classStudying,
+    ...subjectLabels.map(() => ''),
+    '',
+  ]);
 
-  const marginLeft = 12;
-  const marginRight = 12;
-  const tableWidth = pageWidth - marginLeft - marginRight; // 186mm
-  const rawWidth = cols.reduce((a, c) => a + c.width, 0);
-  const widthScale = tableWidth / rawWidth;
-  cols.forEach((c) => (c.width = c.width * widthScale));
-
-  // ---- Fit the WHOLE class on ONE A4 page, no matter how many candidates ----
-  // Rows are drawn directly at an exact height derived from the usable space so
-  // the table always ends at the footer and never spills onto a second page.
-  const tableTop = 23;
-  const headerRowHeight = 8;
-  const footerReserve = 12;
-  const usableBottom = pageHeight - footerReserve;
-  const totalRows = ordered.length;
-  const rowHeight = Math.min(9, (usableBottom - tableTop - headerRowHeight) / Math.max(1, totalRows));
-
-  const headerFontSize = Math.max(4.6, Math.min(9, rowHeight * 1.6));
-  const bodyFontSize = Math.max(3.8, Math.min(9, rowHeight * 1.55));
-
-  const drawCell = (
-    text: string,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    align: 'left' | 'center',
-    fontSize: number,
-    bold: boolean,
-    color: [number, number, number]
-  ) => {
-    doc.setFontSize(fontSize);
-    doc.setFont('helvetica', bold ? 'bold' : 'normal');
-    doc.setTextColor(color[0], color[1], color[2]);
-    const label = String(text ?? '');
-    // Shrink only this cell's font when the text is wider than its column so
-    // every value always stays on a single line.
-    const available = width - 1.8;
-    const measured = doc.getTextWidth(label);
-    if (measured > available && measured > 0) {
-      doc.setFontSize(Math.max(3.2, fontSize * (available / measured)));
-    }
-    const tx = align === 'left' ? x + 0.9 : x + width / 2;
-    doc.text(label, tx, y + height / 2, {
-      align: align === 'left' ? 'left' : 'center',
-      baseline: 'middle',
-    });
-  };
-
-  // ---- Header row ----------------------------------------------------------
-  doc.setFillColor(67, 56, 202);
-  doc.rect(marginLeft, tableTop, tableWidth, headerRowHeight, 'F');
-  let cursorX = marginLeft;
-  cols.forEach((c) => {
-    drawCell(c.label, cursorX, tableTop, c.width, headerRowHeight, 'center', headerFontSize, true, [
-      255, 255, 255,
-    ]);
-    cursorX += c.width;
+  const subjectColStyle: Record<number, { halign: 'center'; cellWidth: number }> = {};
+  subjectLabels.forEach((_, idx) => {
+    subjectColStyle[5 + idx] = { halign: 'center', cellWidth: 17 };
   });
 
-  // ---- Body rows -----------------------------------------------------------
-  const headerBottom = tableTop + headerRowHeight;
-  let cursorY = headerBottom;
-  ordered.forEach((r, i) => {
-    if (i % 2 === 1) {
-      doc.setFillColor(248, 250, 252);
-      doc.rect(marginLeft, cursorY, tableWidth, rowHeight, 'F');
-    }
-    const cells = [
-      String(i + 1),
-      r.hallTicketNo,
-      r.studentName,
-      r.fatherName || '-',
-      r.classStudying,
-      ...subjectLabels.map(() => ''),
-      '',
-    ];
-    let cx = marginLeft;
-    cols.forEach((c, ci) => {
-      const isName = ci === 2;
-      const isMeta = ci === 0 || ci === 1;
-      const color: [number, number, number] = isMeta ? [71, 85, 105] : [15, 23, 42];
-      drawCell(cells[ci] ?? '', cx, cursorY, c.width, rowHeight, c.align, bodyFontSize, isName || isMeta, color);
-      cx += c.width;
-    });
-    cursorY += rowHeight;
+  autoTable(doc, {
+    head,
+    body,
+    startY: 23,
+    theme: 'grid',
+    // Fixed 10mm row height keeps a steady 23-26 candidates per page.
+    styles: {
+      fontSize: 7.6,
+      cellPadding: 1,
+      minCellHeight: 10,
+      overflow: 'linebreak',
+      valign: 'middle',
+    },
+    headStyles: {
+      fillColor: [67, 56, 202],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      halign: 'center',
+      fontSize: 8,
+      minCellHeight: 8,
+    },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    columnStyles: {
+      0: { cellWidth: 10, halign: 'center', fontStyle: 'bold', textColor: [100, 116, 139] },
+      1: { cellWidth: 24, font: 'courier', fontStyle: 'bold', textColor: [30, 27, 75] },
+      2: { cellWidth: 46, fontStyle: 'bold', textColor: [15, 23, 42] },
+      3: { cellWidth: 33 },
+      4: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
+      ...subjectColStyle,
+      [5 + subjectLabels.length]: { halign: 'center', cellWidth: 17, fontStyle: 'bold' },
+    },
+    didDrawPage: (data: any) => {
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(148, 163, 184);
+      const totalPages = doc.getNumberOfPages();
+      doc.text(`Generated on ${new Date().toLocaleDateString('en-IN')}`, 12, pageHeight - 6);
+      doc.text(`Page ${data.pageNumber} of ${totalPages}`, pageWidth - 12, pageHeight - 6, {
+        align: 'right',
+      });
+    },
   });
-
-  // ---- Grid lines ----------------------------------------------------------
-  doc.setDrawColor(203, 213, 225);
-  doc.setLineWidth(0.15);
-  let gridX = marginLeft;
-  doc.line(gridX, tableTop, gridX, cursorY);
-  cols.forEach((c) => {
-    gridX += c.width;
-    doc.line(gridX, tableTop, gridX, cursorY);
-  });
-  doc.line(marginLeft, tableTop, marginLeft + tableWidth, tableTop);
-  doc.line(marginLeft, headerBottom, marginLeft + tableWidth, headerBottom);
-  for (let ri = 1; ri <= totalRows; ri++) {
-    const ly = headerBottom + ri * rowHeight;
-    doc.line(marginLeft, ly, marginLeft + tableWidth, ly);
-  }
-
-  // ---- Footer --------------------------------------------------------------
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(148, 163, 184);
-  doc.text(`Generated on ${new Date().toLocaleDateString('en-IN')}`, marginLeft, pageHeight - 6);
-  doc.text('Page 1 of 1', pageWidth - marginRight, pageHeight - 6, { align: 'right' });
 
   const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
   const classSlug = classLabel ? `_${classLabel.replace(/[^a-z0-9-_]+/gi, '_')}` : '';
