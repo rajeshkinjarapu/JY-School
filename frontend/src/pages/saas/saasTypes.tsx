@@ -41,6 +41,8 @@ export interface SaasSchool {
   adminUserId: string | null;
   adminEmail: string;
   isPrimary: boolean;
+  /** ERP module keys entitled to this school. `null` means every module is entitled. */
+  enabledModules?: string[] | null;
   daysRemaining?: number | null;
   isExpired?: boolean;
   isExpiringSoon?: boolean;

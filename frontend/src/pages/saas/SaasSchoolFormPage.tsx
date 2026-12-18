@@ -22,11 +22,13 @@ import {
   Trash2,
   Upload,
   UserCheck,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { RBAC_MODULES, type RbacModuleKey } from '../../utils/rbac';
 import type {
   SaasOverviewResponse,
   SaasPlan,
@@ -37,6 +39,32 @@ import {
   getPlanBadge,
   getStatusPill,
 } from './saasTypes';
+
+const ALL_MODULE_KEYS: RbacModuleKey[] = RBAC_MODULES.map((m) => m.key);
+
+/** Default ERP modules bundled with each subscription tier. */
+const PLAN_MODULE_DEFAULTS: Record<string, RbacModuleKey[]> = {
+  BASIC: ['students', 'attendance', 'finance', 'frontOffice', 'settings'],
+  PRO: [
+    'students',
+    'attendance',
+    'finance',
+    'frontOffice',
+    'settings',
+    'exams',
+    'hrSalary',
+    'transport',
+    'hostel',
+    'gatePass',
+  ],
+  AI: ALL_MODULE_KEYS,
+};
+
+const getPlanModuleDefaults = (planCode?: string): RbacModuleKey[] =>
+  PLAN_MODULE_DEFAULTS[String(planCode || '').toUpperCase()] || ALL_MODULE_KEYS;
+
+/** Kept enabled on every tenant so a school can never lock itself out of its control panel. */
+const ALWAYS_ON_MODULES: RbacModuleKey[] = ['settings'];
 
 export const SaasSchoolFormPage: React.FC = () => {
   const navigate = useNavigate();
@@ -49,6 +77,18 @@ export const SaasSchoolFormPage: React.FC = () => {
   const [editingSchool, setEditingSchool] = useState<SaasSchool | null>(null);
   const [showAdminPass, setShowAdminPass] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [enabledModules, setEnabledModules] = useState<RbacModuleKey[]>(() =>
+    getPlanModuleDefaults('PRO')
+  );
+  const [entitlementsCustomized, setEntitlementsCustomized] = useState(false);
+
+  const toggleModule = (key: RbacModuleKey) => {
+    if (ALWAYS_ON_MODULES.includes(key)) return;
+    setEntitlementsCustomized(true);
+    setEnabledModules((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
 
   const [createdResult, setCreatedResult] = useState<{
     schoolId?: string;
@@ -99,6 +139,15 @@ export const SaasSchoolFormPage: React.FC = () => {
             return;
           }
           setEditingSchool(found);
+          const storedModules = Array.isArray(found.enabledModules)
+            ? (found.enabledModules.filter((k) => ALL_MODULE_KEYS.includes(k as RbacModuleKey)) as RbacModuleKey[])
+            : null;
+          if (storedModules) {
+            setEnabledModules(storedModules);
+            setEntitlementsCustomized(true);
+          } else {
+            setEnabledModules(ALL_MODULE_KEYS);
+          }
           setForm({
             schoolCode: found.schoolCode,
             schoolName: found.schoolName,
@@ -131,6 +180,7 @@ export const SaasSchoolFormPage: React.FC = () => {
               maxStudents: defaultPlan.maxStudents,
               monthlyFee: defaultPlan.monthlyPrice,
             }));
+            setEnabledModules(getPlanModuleDefaults(defaultPlan.code));
           }
         }
       } catch (err: any) {
@@ -237,6 +287,7 @@ export const SaasSchoolFormPage: React.FC = () => {
           billingCycle: form.billingCycle,
           maxStudents: Number(form.maxStudents),
           monthlyFee: Number(form.monthlyFee),
+          enabledModules,
         });
 
         const prevEmail = String(editingSchool.adminEmail || '').trim().toLowerCase();
@@ -252,7 +303,7 @@ export const SaasSchoolFormPage: React.FC = () => {
         window.dispatchEvent(new Event('saasOverviewUpdated'));
         navigate('/saas-admin');
       } else {
-        const res = await api.post('/api/saas/schools', form);
+        const res = await api.post('/api/saas/schools', { ...form, enabledModules });
         toast.success('New client school onboarded successfully');
         window.dispatchEvent(new Event('saasOverviewUpdated'));
         if (res.data?.adminCredentials) {
@@ -690,14 +741,17 @@ export const SaasSchoolFormPage: React.FC = () => {
                       <button
                         type="button"
                         key={p.code}
-                        onClick={() =>
+                        onClick={() => {
                           setForm({
                             ...form,
                             planCode: p.code,
                             maxStudents: p.maxStudents,
                             monthlyFee: p.monthlyPrice,
-                          })
-                        }
+                          });
+                          if (!entitlementsCustomized) {
+                            setEnabledModules(getPlanModuleDefaults(p.code));
+                          }
+                        }}
                         className={`relative p-4 rounded-2xl border text-left transition cursor-pointer ${
                           selected ? tierStyle.activeBg : tierStyle.idleBg
                         }`}
@@ -770,14 +824,101 @@ export const SaasSchoolFormPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Section 3: Contact & Portal Access */}
+            {/* Section 3: ERP Module Entitlements */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-extrabold">3. ERP Module Entitlements</h2>
+                    <p className="text-[11px] text-blue-200">
+                      Decide which ERP modules this school gets — unchecked modules stay hidden in their portal
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-lg text-[11px] font-black bg-white/15 border border-white/20 whitespace-nowrap">
+                    {enabledModules.length}/{ALL_MODULE_KEYS.length} ENABLED
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEntitlementsCustomized(true);
+                      setEnabledModules(ALL_MODULE_KEYS);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold transition cursor-pointer"
+                  >
+                    Select All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEntitlementsCustomized(true);
+                      setEnabledModules(getPlanModuleDefaults(form.planCode));
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold transition cursor-pointer"
+                  >
+                    Reset to Tier
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {RBAC_MODULES.map((mod) => {
+                    const enabled = enabledModules.includes(mod.key);
+                    const locked = ALWAYS_ON_MODULES.includes(mod.key);
+                    return (
+                      <button
+                        type="button"
+                        key={mod.key}
+                        onClick={() => toggleModule(mod.key)}
+                        disabled={locked}
+                        className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-left transition ${
+                          enabled
+                            ? 'bg-emerald-50/70 border-emerald-300 text-slate-900'
+                            : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300'
+                        } ${locked ? 'cursor-default' : 'cursor-pointer'}`}
+                      >
+                        <span
+                          className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+                            enabled
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-white border border-slate-300 text-transparent'
+                          }`}
+                        >
+                          <Check className="w-3 h-3" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-xs font-bold truncate">{mod.label}</span>
+                          {locked && (
+                            <span className="block text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                              Always included
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Unchecked modules are disabled for every staff role at this school and disappear from their
+                  ERP sidebar and mobile app. Website CMS &amp; Settings is always kept enabled so the school
+                  administrator can never lock themselves out.
+                </p>
+              </div>
+            </div>
+
+            {/* Section 4: Contact & Portal Access */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-extrabold">3. Primary Contact &amp; Portal Domain</h2>
+                  <h2 className="text-sm font-extrabold">4. Primary Contact &amp; Portal Domain</h2>
                   <p className="text-[11px] text-blue-200">School management contact details and optional subdomain</p>
                 </div>
               </div>
@@ -834,7 +975,7 @@ export const SaasSchoolFormPage: React.FC = () => {
                     <KeyRound className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-extrabold">4. Tenant School Admin Credentials</h2>
+                    <h2 className="text-sm font-extrabold">5. Tenant School Admin Credentials</h2>
                     <p className="text-[11px] text-blue-200">
                       {isEditing
                         ? 'Update admin login email / username or set a new password'
@@ -1033,22 +1174,35 @@ export const SaasSchoolFormPage: React.FC = () => {
                   </div>
                 </div>
 
-                {selectedPlan && (selectedPlan.features || []).length > 0 && (
-                  <div className="pt-2 border-t border-slate-100">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1">
-                      <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      Included Modules ({selectedPlan.name})
-                    </div>
-                    <ul className="space-y-1.5">
-                      {selectedPlan.features.slice(0, 5).map((f, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-xs text-slate-600">
-                          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{f}</span>
-                        </li>
-                      ))}
-                    </ul>
+                <div className="pt-2 border-t border-slate-100">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 flex items-center gap-1">
+                    <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    Entitled Modules ({enabledModules.length}/{ALL_MODULE_KEYS.length})
                   </div>
-                )}
+                  <p className="text-[11px] text-slate-500 mb-2">
+                    {selectedPlan?.name || form.planCode} tier • adjust in Section 3
+                  </p>
+                  <ul className="space-y-1.5">
+                    {RBAC_MODULES.map((mod) => {
+                      const enabled = enabledModules.includes(mod.key);
+                      return (
+                        <li
+                          key={mod.key}
+                          className={`flex items-start gap-2 text-xs ${
+                            enabled ? 'text-slate-600' : 'text-slate-400'
+                          }`}
+                        >
+                          {enabled ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          ) : (
+                            <X className="w-3.5 h-3.5 text-slate-300 shrink-0 mt-0.5" />
+                          )}
+                          <span className={enabled ? '' : 'line-through'}>{mod.label}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               </div>
             </div>
           </div>

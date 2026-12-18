@@ -1,4 +1,4 @@
-import { prisma, getCurrentDbKey } from './prisma';
+import { prisma, getCurrentDbKey, runWithTenantDb } from './prisma';
 
 export type AccessLevel = 'Full' | 'Manage' | 'View' | 'None';
 export type RbacRole = 'SUPER_ADMIN' | 'ADMIN' | 'ACCOUNTANT' | 'TEACHER' | 'TRANSPORT_MANAGER' | 'SECURITY' | 'FRONT_OFFICE';
@@ -147,6 +147,63 @@ export const resetRbacMatrix = async (): Promise<RbacMatrixMap> => {
   const fresh = cloneDefaults();
   cachedMatrixByDb.set(dbKey, fresh);
   return fresh;
+};
+
+export const invalidateRbacMatrixCache = (dbKey?: string): void => {
+  if (dbKey) {
+    cachedMatrixByDb.delete(dbKey);
+    return;
+  }
+  cachedMatrixByDb.clear();
+};
+
+export const ALL_RBAC_MODULE_KEYS: RbacModuleKey[] = RBAC_MODULES.map((m) => m.key);
+
+/**
+ * Applies the SaaS onboarding entitlements of a school to its isolated tenant database.
+ * Modules the school did not purchase get every managed role forced to `None`, which hides
+ * them in the tenant sidebar and blocks their APIs. Purchased modules have their entitlement
+ * lock released so the school administrator can configure roles normally.
+ * Pass `enabled = null` to leave the tenant unrestricted (all modules entitled).
+ */
+export const applyTenantEntitlements = async (
+  dbName: string | null,
+  enabled: RbacModuleKey[] | null,
+  schoolId?: string | null
+): Promise<void> => {
+  if (!enabled) return;
+
+  const enabledSet = new Set(enabled);
+  // The tenant admin control panel must always stay reachable, otherwise a school could lock itself out
+  enabledSet.add('settings');
+
+  await runWithTenantDb(
+    dbName,
+    async () => {
+      await ensureRbacTableExists();
+      for (const modKey of ALL_RBAC_MODULE_KEYS) {
+        if (enabledSet.has(modKey)) {
+          await prisma
+            .$executeRaw`DELETE FROM "RolePermission" WHERE "moduleKey" = ${modKey} AND "accessLevel" = 'None'`
+            .catch(() => {});
+          continue;
+        }
+        for (const role of EDITABLE_ROLES) {
+          const rowId = `${role}__${modKey}`;
+          await prisma.$executeRaw`
+            INSERT INTO "RolePermission" ("id", "role", "moduleKey", "accessLevel", "updatedAt")
+            VALUES (${rowId}, ${role}, ${modKey}, 'None', CURRENT_TIMESTAMP)
+            ON CONFLICT ("role", "moduleKey") DO UPDATE SET
+              "accessLevel" = 'None',
+              "updatedAt" = CURRENT_TIMESTAMP
+          `.catch(() => {});
+        }
+      }
+    },
+    schoolId
+  );
+
+  invalidateRbacMatrixCache(dbName || 'MASTER');
 };
 
 export const resolveModuleFromBaseUrl = (baseUrl: string): RbacModuleKey | null => {

@@ -12,6 +12,7 @@ import {
 } from '../utils/tenantDbProvisioner';
 import { invalidateTenantRoutingCache } from '../middlewares/tenantContext';
 import { seedDemoDataIntoTenant, ensureExtraDemoRoleAccounts } from '../utils/demoTenantSeed';
+import { ALL_RBAC_MODULE_KEYS, applyTenantEntitlements, RbacModuleKey } from '../utils/rbac';
 
 function parseFeatures(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(String);
@@ -24,6 +25,27 @@ function parseFeatures(raw: unknown): string[] {
     }
   }
   return [];
+}
+
+/**
+ * Reads the ERP module entitlements stored for a school. Returns `null` when the school
+ * has no restriction recorded, meaning every module is entitled.
+ */
+function parseEnabledModules(raw: unknown): RbacModuleKey[] | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  let list: unknown[] = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      list = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      list = [];
+    }
+  }
+  const wanted = list.map(String);
+  return ALL_RBAC_MODULE_KEYS.filter((key) => wanted.includes(key));
 }
 
 function getActorName(req: AuthRequest): string {
@@ -88,6 +110,7 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
         maxStudents: Number(s.maxStudents || 0),
         currentStudents: Number(s.currentStudents || 0),
         monthlyFee: Number(s.monthlyFee || 0),
+        enabledModules: parseEnabledModules(s.entitlementsJson),
         ...lifecycle,
       };
     });
@@ -177,6 +200,7 @@ export async function createSchool(req: AuthRequest, res: Response) {
       adminName,
       adminEmail,
       adminPassword,
+      enabledModules,
     } = req.body || {};
 
     const schoolCode = String(rawCode || '')
@@ -190,6 +214,16 @@ export async function createSchool(req: AuthRequest, res: Response) {
     if (!schoolName || !String(schoolName).trim()) {
       return res.status(400).json({ message: 'School name is required' });
     }
+
+    // Onboarding entitlements: which ERP modules this school may use. Undefined = all modules.
+    let schoolModules: RbacModuleKey[] | null = null;
+    if (enabledModules !== undefined) {
+      schoolModules = parseEnabledModules(enabledModules) || [];
+      if (schoolModules.length === 0) {
+        return res.status(400).json({ message: 'Select at least one ERP module to entitle this school' });
+      }
+    }
+    const entitlementsJson = schoolModules ? JSON.stringify(schoolModules) : null;
 
     const existing = (await masterPrisma.$queryRawUnsafe(
       `SELECT id FROM "SaasSchool" WHERE "schoolCode" = $1 LIMIT 1`,
@@ -294,12 +328,14 @@ export async function createSchool(req: AuthRequest, res: Response) {
         "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state",
         "contactName", "contactPhone", "contactEmail", "customDomain", "logoUrl",
         "planCode", "status", "maxStudents", "currentStudents", "monthlyFee", "billingCycle",
-        "trialEndsAt", "subscriptionEndsAt", "adminUserId", "adminEmail", "dbName", "isPrimary"
+        "trialEndsAt", "subscriptionEndsAt", "adminUserId", "adminEmail", "dbName", "isPrimary",
+        "entitlementsJson"
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12,
         $13, $14, $15, 0, $16, $17,
-        $18, $19, $20, $21, $22, false
+        $18, $19, $20, $21, $22, false,
+        $23
       )`,
       schoolId,
       schoolCode,
@@ -322,8 +358,16 @@ export async function createSchool(req: AuthRequest, res: Response) {
       subscriptionEndsAt,
       createdAdminUserId,
       finalAdminEmail,
-      provisionedDbName
+      provisionedDbName,
+      entitlementsJson
     );
+
+    // Step 4: Enforce onboarding entitlements inside the tenant's own database
+    if (schoolModules && provisionedDbName) {
+      await applyTenantEntitlements(provisionedDbName, schoolModules, schoolId).catch((err) =>
+        console.warn('Tenant entitlement notice:', err?.message)
+      );
+    }
 
     await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
@@ -332,7 +376,9 @@ export async function createSchool(req: AuthRequest, res: Response) {
       schoolId,
       String(schoolName).trim(),
       'SCHOOL_ONBOARDED',
-      `Onboarded [${schoolCode}] on ${plan.code} plan (${normalizedStatus}) with isolated DB ${provisionedDbName}`,
+      `Onboarded [${schoolCode}] on ${plan.code} plan (${normalizedStatus}) with isolated DB ${provisionedDbName} • Modules: ${
+        schoolModules ? `${schoolModules.length}/${ALL_RBAC_MODULE_KEYS.length}` : 'all'
+      }`,
       getActorName(req)
     );
 
@@ -393,7 +439,16 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       maxStudents,
       monthlyFee,
       subscriptionEndsAt,
+      enabledModules,
     } = req.body || {};
+
+    let nextModules: RbacModuleKey[] | null = null;
+    if (enabledModules !== undefined) {
+      nextModules = parseEnabledModules(enabledModules) || [];
+      if (nextModules.length === 0) {
+        return res.status(400).json({ message: 'Select at least one ERP module to entitle this school' });
+      }
+    }
 
     let nextMaxStudents = maxStudents !== undefined ? Math.max(1, Number(maxStudents)) : Number(existing.maxStudents);
     let nextMonthlyFee = monthlyFee !== undefined ? Math.max(0, Number(monthlyFee)) : Number(existing.monthlyFee);
@@ -432,6 +487,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
         "maxStudents" = $13,
         "monthlyFee" = $14,
         "subscriptionEndsAt" = $15,
+        "entitlementsJson" = $17,
         "updatedAt" = CURRENT_TIMESTAMP
       WHERE id = $16`,
       String(schoolName).trim(),
@@ -449,8 +505,19 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       nextMaxStudents,
       nextMonthlyFee,
       nextSubEnd,
-      id
+      id,
+      nextModules ? JSON.stringify(nextModules) : existing.entitlementsJson ?? null
     );
+
+    // Re-apply entitlements inside the tenant database when the SaaS owner changes modules
+    if (nextModules && !existing.isPrimary) {
+      const tenantDb = existing.dbName || (await ensureNonPrimaryTenantDb(existing).catch(() => null));
+      if (tenantDb) {
+        await applyTenantEntitlements(tenantDb, nextModules, id).catch((err) =>
+          console.warn('Tenant entitlement notice:', err?.message)
+        );
+      }
+    }
 
     const targetSyncDb = existing.isPrimary ? null : existing.dbName || null;
     if (existing.isPrimary || targetSyncDb) {
