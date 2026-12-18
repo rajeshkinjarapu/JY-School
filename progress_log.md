@@ -35,6 +35,11 @@ frontend `npm run build` విజయవంతం; backend `npx tsc --noEmit` �
 ### Update 4 (follow-up)
 - Action strip నుండి **"Compute Merit" tile తొలగించారు** (Enter Marks లోనే "Save Marks & Compute Ranks" ఉంది కాబట్టి duplicate); strip `xl:grid-cols-7` గా మార్చారు.
 
+### Update 5 (follow-up)
+- Blank marks sheet PDF ఇప్పుడు **class లో ఎంత మంది ఉన్నా (48 / 60 / 90 / 120 …) ఒక్క A4 page లోనే** వస్తుంది (Examination module SA-1 Results print లాగా).
+- `jspdf-autotable` వదిలేసి, rows ను నేరుగా `doc.rect` / `doc.text` తో గీస్తున్నారు ([talentTestFilterSort.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestFilterSort.ts#L606-L726)) — row height = `usable height ÷ total students`, కాబట్టి టేబుల్ ఎప్పుడూ footer దగ్గరే ముగుస్తుంది, రెండో page కి వెళ్లదు.
+- Font size row height ను బట్టి auto-shrink (చిన్న class కి 9pt, ~90 students కి ~4.4pt); పొడవైన పేరు ఒకే line లో ఇమిడేలా ఆ cell font మాత్రమే తగ్గుతుంది.
+
 
 ## 2026-12-18 — Talent Test Studio: Enroll tile add + Recent Registrations list తొలగింపు
 
