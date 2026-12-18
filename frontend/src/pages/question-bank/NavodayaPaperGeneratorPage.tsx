@@ -4853,7 +4853,50 @@ export const QuestionPaperGeneratorPage = () => {
                         )
                       );
                     }}
-                    placeholder={`Type or paste questions for ${resolvedManualSection.name}...\nExample:\n1. Question text ($x^2 + y^2 = r^2$)\n(A) Option 1   (B) Option 2\n(C) Option 3   (D) Option 4`}
+                    onPaste={async (e) => {
+                      const items = e.clipboardData?.items;
+                      if (!items) return;
+                      let imageFile: File | null = null;
+                      for (let i = 0; i < items.length; i++) {
+                        if (items[i].type.startsWith('image/')) {
+                          imageFile = items[i].getAsFile();
+                          break;
+                        }
+                      }
+                      if (!imageFile) return;
+
+                      e.preventDefault();
+                      const ta = e.currentTarget;
+                      const start = ta.selectionStart ?? (resolvedManualSection.content || '').length;
+                      const end = ta.selectionEnd ?? start;
+                      const secId = resolvedManualSection.id;
+                      const tid = toast.loading('Uploading pasted image...');
+                      try {
+                        const optimized = await compressImageToWebp(imageFile, 900, 600, 0.88, 'pasted-diagram');
+                        const fd = new FormData();
+                        fd.append('file', optimized);
+                        const res: any = await api.post('/api/uploads/document', fd, {
+                          headers: { 'Content-Type': 'multipart/form-data' },
+                        });
+                        const rawUrl = res?.data?.url || res?.url || '';
+                        if (!rawUrl) throw new Error('No URL returned');
+                        const finalUrl = getPhotoUrl(rawUrl) || rawUrl;
+                        const tag = `\n[IMAGE:${finalUrl}]\n`;
+                        setPreviewSource('ai-sections');
+                        setSections((prev) =>
+                          prev.map((sec) => {
+                            if (sec.id !== secId) return sec;
+                            const curr = sec.content || '';
+                            const updated = curr.slice(0, start) + tag + curr.slice(end);
+                            return { ...sec, content: updated };
+                          })
+                        );
+                        toast.success('Pasted image added!', { id: tid });
+                      } catch {
+                        toast.error('Failed to upload pasted image', { id: tid });
+                      }
+                    }}
+                    placeholder={`Type, paste text, or Ctrl+V an image for ${resolvedManualSection.name}...\nExample:\n1. Question text ($x^2 + y^2 = r^2$)\n(A) Option 1   (B) Option 2\n(C) Option 3   (D) Option 4`}
                     className="flex-1 w-full min-h-[290px] rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white p-3 text-xs font-mono text-slate-800 leading-relaxed focus:outline-none focus:border-indigo-500 resize-none custom-scrollbar"
                   />
                 </div>
