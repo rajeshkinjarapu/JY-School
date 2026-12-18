@@ -4761,32 +4761,32 @@ export const QuestionPaperGeneratorPage = () => {
                             const file = e.target.files?.[0];
                             e.target.value = '';
                             if (!file) return;
-                            const tid = toast.loading('Uploading image...');
+                            const tid = toast.loading('Adding image...');
                             try {
                               const optimized = await compressImageToWebp(file, 900, 600, 0.88, 'question-diagram');
-                              const fd = new FormData();
-                              fd.append('file', optimized);
-                              const res: any = await api.post('/api/uploads/document', fd, {
-                                headers: { 'Content-Type': 'multipart/form-data' },
+                              const dataUrl = await new Promise<string>((resolve, reject) => {
+                                const reader = new FileReader();
+                                reader.onload = () => resolve(String(reader.result || ''));
+                                reader.onerror = reject;
+                                reader.readAsDataURL(optimized);
                               });
-                              const rawUrl = res?.data?.url || res?.url || '';
-                              if (!rawUrl) throw new Error('No URL returned');
-                              const finalUrl = getPhotoUrl(rawUrl) || rawUrl;
+                              if (!dataUrl) throw new Error('Failed to read image');
+                              setPreviewSource('ai-sections');
                               setSections((prev) =>
                                 prev.map((sec) =>
                                   sec.id === resolvedManualSection.id
                                     ? {
                                         ...sec,
                                         content: sec.content?.trim()
-                                          ? `${sec.content.trimEnd()}\n[IMAGE:${finalUrl}]`
-                                          : `[IMAGE:${finalUrl}]`,
+                                          ? `${sec.content.trimEnd()}\n[IMAGE:${dataUrl}]`
+                                          : `[IMAGE:${dataUrl}]`,
                                       }
                                     : sec
                                 )
                               );
                               toast.success('Image added to section!', { id: tid });
                             } catch {
-                              toast.error('Failed to upload image', { id: tid });
+                              toast.error('Failed to add image', { id: tid });
                             }
                           }}
                         />
@@ -4870,18 +4870,17 @@ export const QuestionPaperGeneratorPage = () => {
                       const start = ta.selectionStart ?? (resolvedManualSection.content || '').length;
                       const end = ta.selectionEnd ?? start;
                       const secId = resolvedManualSection.id;
-                      const tid = toast.loading('Uploading pasted image...');
+                      const tid = toast.loading('Adding pasted image...');
                       try {
                         const optimized = await compressImageToWebp(imageFile, 900, 600, 0.88, 'pasted-diagram');
-                        const fd = new FormData();
-                        fd.append('file', optimized);
-                        const res: any = await api.post('/api/uploads/document', fd, {
-                          headers: { 'Content-Type': 'multipart/form-data' },
+                        const dataUrl = await new Promise<string>((resolve, reject) => {
+                          const reader = new FileReader();
+                          reader.onload = () => resolve(String(reader.result || ''));
+                          reader.onerror = reject;
+                          reader.readAsDataURL(optimized);
                         });
-                        const rawUrl = res?.data?.url || res?.url || '';
-                        if (!rawUrl) throw new Error('No URL returned');
-                        const finalUrl = getPhotoUrl(rawUrl) || rawUrl;
-                        const tag = `\n[IMAGE:${finalUrl}]\n`;
+                        if (!dataUrl) throw new Error('Failed to read image');
+                        const tag = `\n[IMAGE:${dataUrl}]\n`;
                         setPreviewSource('ai-sections');
                         setSections((prev) =>
                           prev.map((sec) => {
@@ -4893,7 +4892,7 @@ export const QuestionPaperGeneratorPage = () => {
                         );
                         toast.success('Pasted image added!', { id: tid });
                       } catch {
-                        toast.error('Failed to upload pasted image', { id: tid });
+                        toast.error('Failed to paste image', { id: tid });
                       }
                     }}
                     placeholder={`Type, paste text, or Ctrl+V an image for ${resolvedManualSection.name}...\nExample:\n1. Question text ($x^2 + y^2 = r^2$)\n(A) Option 1   (B) Option 2\n(C) Option 3   (D) Option 4`}
