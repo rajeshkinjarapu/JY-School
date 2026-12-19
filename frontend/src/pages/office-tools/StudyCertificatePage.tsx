@@ -14,10 +14,7 @@ import {
   Search,
   ZoomIn,
   ZoomOut,
-  CheckCircle2,
-  Building,
   User,
-  Award,
   Eye,
   SlidersHorizontal,
   AlertTriangle,
@@ -386,15 +383,6 @@ export const StudyCertificatePage: React.FC = () => {
       return name.includes(q) || roll.includes(q);
     });
   }, [classStudents, studentSearch]);
-
-  // KPI summary for selected class
-  const kpis = useMemo(() => {
-    const total = classStudents.length;
-    const withFather = classStudents.filter(s => Boolean(s.fatherName && s.fatherName.trim())).length;
-    const withDob = classStudents.filter(s => Boolean(s.dob)).length;
-    const incomplete = classStudents.filter(s => !s.fatherName?.trim() || !s.dob).length;
-    return { total, withFather, withDob, incomplete };
-  }, [classStudents]);
 
   const certHeading =
     certType === 'BONAFIDE'
@@ -1026,49 +1014,6 @@ export const StudyCertificatePage: React.FC = () => {
           </div>
         }
       />
-
-      {/* Top 4 Light Pastel KPI Cards */}
-      <div className="w-full px-4 sm:px-6 pt-4">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="bg-gradient-to-br from-[#EEF2FF] to-[#E0E7FF] border border-indigo-200 rounded-2xl p-3.5 flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-black uppercase text-indigo-700/80">Class Strength</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-0.5">{kpis.total}</h3>
-              <p className="text-[11px] font-bold text-indigo-700">{selectedClassObj ? `${selectedClassObj.name}-${selectedClassObj.section}` : 'Class'}</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center"><Building className="w-5 h-5" /></div>
-          </div>
-
-          <div className="bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-black uppercase text-emerald-700/80">Father / DOB Ready</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-0.5">{kpis.withFather} / {kpis.withDob}</h3>
-              <p className="text-[11px] font-bold text-emerald-800">Auto-Fill Verified</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center"><CheckCircle2 className="w-5 h-5" /></div>
-          </div>
-
-          <div className="bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-black uppercase text-amber-800/80">Incomplete Profiles</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-0.5">{kpis.incomplete}</h3>
-              <p className="text-[11px] font-bold text-amber-800">Missing Father or DOB</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center"><AlertTriangle className="w-5 h-5" /></div>
-          </div>
-
-          <div className="bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] border border-violet-200 rounded-2xl p-3.5 flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-black uppercase text-violet-700/80">Certificate Format</p>
-              <h3 className="text-base font-black text-slate-900 mt-0.5">
-                {certType === 'STUDY_CONDUCT' ? 'Study & Conduct' : certType === 'BONAFIDE' ? 'Bonafide Cert' : 'Character Cert'}
-              </h3>
-              <p className="text-[11px] font-bold text-violet-800">{activeTheme.name}</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center"><Award className="w-5 h-5" /></div>
-          </div>
-        </div>
-      </div>
 
       {/* Main Split Studio */}
       <div className="w-full px-4 sm:px-6 py-4 flex-1 flex flex-col lg:flex-row gap-5">
