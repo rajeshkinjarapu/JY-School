@@ -139,6 +139,11 @@ export const DashboardLayout: React.FC = () => {
   const isStudentMobile = user?.role === 'STUDENT' && isMobile;
   const hideSidebar = isTeacherMobile || isStudentMobile;
 
+  // Website Control Studio opens as a full-width workspace with the sidebar hidden on desktop.
+  // On mobile the sidebar stays available as a drawer via the header menu button.
+  const isWebsiteStudio = location.pathname.startsWith('/settings/website');
+  const hideSidebarForStudio = isWebsiteStudio && !isMobile;
+
   if (hideSidebar) {
     return (
       <div className="print:h-auto print:min-h-0 print:overflow-visible print:block" style={{ minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -168,7 +173,7 @@ export const DashboardLayout: React.FC = () => {
       style={{ minHeight: '100vh' }}
     >
       <MobileNotificationToast />
-      <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
+      {!hideSidebarForStudio && <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />}
       <div className="flex flex-col flex-1 overflow-hidden min-w-0 print:overflow-visible print:block">
         <Header onMenuClick={() => setSidebarOpen(true)} title={getPageTitle(location.pathname)} />
         <TenantSubscriptionBanner />
