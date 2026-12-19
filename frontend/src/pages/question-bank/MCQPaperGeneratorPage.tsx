@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, Sparkles, Upload, Save, Printer, Download, FileText, Settings, Maximize, X, Wand2, BookOpen, ImagePlus, HelpCircle, PenTool, Eye, ZoomIn, ZoomOut, Database, Square, Menu, CheckSquare, Sliders, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight, Move, Pin, Loader2, Plus, Check, Type, Lock } from 'lucide-react';
+import { ChevronLeft, Sparkles, Upload, Save, Printer, Download, FileText, Settings, Maximize, X, Wand2, BookOpen, ImagePlus, HelpCircle, PenTool, Eye, ZoomIn, ZoomOut, Database, Square, Menu, CheckSquare, Sliders, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight, Move, Pin, Loader2, Plus, Check, Type, Lock, Shuffle } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { LiveLatexPreview } from '../../components/QuestionBank/LiveLatexPreview';
@@ -14,6 +14,11 @@ import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 import { DEMO_MPC_75_PAPER, DEMO_MPC_75_SUBJECTS } from './demoMcqPaperData';
 
 const AVAILABLE_SUBJECTS = ['Telugu', 'Hindi', 'English', 'Maths', 'Science', 'Biology', 'Physics', 'Chemistry', 'Social'];
+
+// A line counts as a question start only when the live preview (LiveLatexPreview) treats it as one,
+// so a shuffled order and the A4 print preview can never disagree.
+const MCQ_QUESTION_START_RE = /^\s*(?:\d+|[IVXLCDM]+)[.)]\s+(?![^\n]*\|)/;
+const MCQ_LEADING_LAYOUT_TAG_RE = /^(?:[ \t]*\[(?:LAYOUT:)?(?:1x4|1\*4|4cols?|1x3|1\*3|3cols?|horizontal|2x2|2\*2|2cols?|1x1|1\*1|4x1|4\*1|vertical|1col)\][ \t]*\n?)+/i;
 
 export async function printPaper(id = 'a4-preview-paper') {
   const el = document.getElementById(id);
@@ -245,6 +250,8 @@ export const MCQPaperGeneratorPage = () => {
   const [isOptionLayoutModalOpen, setIsOptionLayoutModalOpen] = useState(false);
   const [optionLayoutSearch, setOptionLayoutSearch] = useState('');
   const [optionLayoutFilter, setOptionLayoutFilter] = useState<'all' | 'custom'>('all');
+  const [isShuffleModalOpen, setIsShuffleModalOpen] = useState(false);
+  const [shuffleTargets, setShuffleTargets] = useState<Record<string, boolean>>({});
   const isDemoSandbox = String(getSchoolBranding().schoolCode || '').toUpperCase() === 'DEMO';
 
   const [examName, setExamName] = useState<string>(() =>
@@ -739,6 +746,129 @@ export const MCQPaperGeneratorPage = () => {
       '1x1': '1x1 (Vertical)',
     };
     toast.success(`All ${mcqLayoutItems.length} MCQs set to ${labelMap[layout]}!`);
+  };
+
+  // ---------- Subject-wise Question Shuffle ----------
+  const shuffleArray = <T,>(items: T[]): T[] => {
+    const out = [...items];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+
+  // Split one subject's raw text into blocks. A new block starts at every numbered question line
+  // (same rule as the live preview), so passages, section headers and "Answer any 4" notes stay
+  // in place while only real questions are re-ordered.
+  const splitSubjectIntoBlocks = (rawText: string): string[] => {
+    const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const blocks: string[] = [];
+    let current: string[] = [];
+
+    normalized.split('\n').forEach((line) => {
+      if (MCQ_QUESTION_START_RE.test(line) && current.some((l) => l.trim() !== '')) {
+        blocks.push(current.join('\n'));
+        current = [line];
+        return;
+      }
+      current.push(line);
+    });
+    if (current.some((l) => l.trim() !== '')) blocks.push(current.join('\n'));
+    return blocks;
+  };
+
+  // Returns null for non-question blocks (passage, section header, instruction note)
+  const parseNumberedBlock = (block: string) => {
+    let rest = block.trim();
+    let leadTags = '';
+    const tagMatch = rest.match(MCQ_LEADING_LAYOUT_TAG_RE);
+    if (tagMatch) {
+      leadTags = tagMatch[0].trim();
+      rest = rest.slice(tagMatch[0].length).trim();
+    }
+    if (/^\(?[A-Da-d][.)]\s/.test(rest)) return null; // an option line is never a question start
+    const numMatch = rest.match(/^(\d+|[IVXLCDM]+)[.)]\s+/i);
+    if (!numMatch) return null;
+    return { body: rest.slice(numMatch[0].length).trim(), leadTags, number: numMatch[1] };
+  };
+
+  const countQuestionsInSubject = (subject: string): number =>
+    splitSubjectIntoBlocks(subjectContents[subject] || '').filter((block) => parseNumberedBlock(block) !== null).length;
+
+  // Shuffle the question order of ONE subject and re-number 1..N. Only the leading question number
+  // and the block position change — stem, options (A)-(D), LaTeX, [IMAGE:] and [LAYOUT:] tags all
+  // travel with their own question, so the A4 print output stays identical except for the order.
+  const shuffleSubjectQuestions = (subject: string): { total: number; shuffled: boolean } => {
+    const blocks = splitSubjectIntoBlocks(subjectContents[subject] || '');
+    const parsed = blocks.map((block) => parseNumberedBlock(block));
+    const questionSlots: number[] = [];
+    parsed.forEach((info, idx) => { if (info) questionSlots.push(idx); });
+
+    if (questionSlots.length < 2) return { total: questionSlots.length, shuffled: false };
+
+    const shuffledSlots = shuffleArray(questionSlots);
+    const oldKeys = answerKeys[subject] || {};
+    const nextKeys: Record<string, string> = {};
+    const nextBlocks = [...blocks];
+
+    questionSlots.forEach((slotIdx, order) => {
+      const sourceIdx = shuffledSlots[order];
+      const source = parsed[sourceIdx]!;
+      const oldKey = oldKeys[source.number] ?? oldKeys[String(sourceIdx + 1)];
+      if (oldKey) nextKeys[String(order + 1)] = oldKey;
+      nextBlocks[slotIdx] = `${order + 1}. ${source.body}${source.leadTags ? `\n${source.leadTags}` : ''}`;
+    });
+
+    setSubjectContents((prev) => ({
+      ...prev,
+      [subject]: nextBlocks.map((block) => block.trim()).join('\n\n'),
+    }));
+    if (Object.keys(nextKeys).length > 0) {
+      setAnswerKeys((prev) => ({ ...prev, [subject]: nextKeys }));
+    }
+    return { total: questionSlots.length, shuffled: true };
+  };
+
+  const openShuffleModal = () => {
+    const list = selectedSubjects.length > 0 ? selectedSubjects : [activeSubjectTab];
+    const initialTarget = list.includes(activeSubjectTab) ? activeSubjectTab : list[0];
+    const targets: Record<string, boolean> = {};
+    list.forEach((subj) => { targets[subj] = subj === initialTarget; });
+    setShuffleTargets(targets);
+    setIsShuffleModalOpen(true);
+  };
+
+  const handleApplyShuffle = () => {
+    const chosen = Object.keys(shuffleTargets).filter((subj) => shuffleTargets[subj]);
+    if (chosen.length === 0) {
+      toast.error('Select at least one subject to shuffle');
+      return;
+    }
+
+    let totalQuestions = 0;
+    const done: string[] = [];
+    const skipped: string[] = [];
+    chosen.forEach((subj) => {
+      const result = shuffleSubjectQuestions(subj);
+      if (result.shuffled) {
+        done.push(subj);
+        totalQuestions += result.total;
+      } else {
+        skipped.push(subj);
+      }
+    });
+
+    if (done.length === 0) {
+      toast.error('A subject needs at least 2 numbered questions to shuffle');
+      return;
+    }
+
+    setIsShuffleModalOpen(false);
+    toast.success(`Shuffled ${totalQuestions} questions in ${done.join(', ')}!`);
+    if (skipped.length > 0) {
+      toast(`Skipped (less than 2 questions): ${skipped.join(', ')}`, { icon: 'ℹ️' });
+    }
   };
 
   // Helper to parse image parameters (size & alignment)
@@ -2852,6 +2982,19 @@ export const MCQPaperGeneratorPage = () => {
                           </span>
                         )}
                       </button>
+
+                      {/* 5. Shuffle Questions Button (subject-wise) */}
+                      <button
+                        type="button"
+                        onClick={openShuffleModal}
+                        className="px-3.5 py-2 bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 shadow-sm shadow-fuchsia-500/25 hover:shadow-md hover:shadow-fuchsia-500/35 hover:scale-[1.02] active:scale-95 cursor-pointer border border-fuchsia-400/30"
+                        title="Shuffle question order subject-wise (options, LaTeX, images and answer key stay correct)"
+                      >
+                        <div className="w-5 h-5 rounded-lg bg-white/20 flex items-center justify-center">
+                          <Shuffle className="w-3.5 h-3.5 text-white" />
+                        </div>
+                        <span>Shuffle Questions</span>
+                      </button>
                     </div>
 
                     {/* Status / Question Count indicator */}
@@ -2900,6 +3043,13 @@ export const MCQPaperGeneratorPage = () => {
                         className="px-2.5 py-1.5 bg-gradient-to-r from-blue-600 to-teal-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1"
                       >
                         <Wand2 className="w-3 h-3" /> Align
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openShuffleModal}
+                        className="px-2.5 py-1.5 bg-gradient-to-r from-violet-600 to-pink-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1"
+                      >
+                        <Shuffle className="w-3 h-3" /> Shuffle
                       </button>
                     </div>
                   </div>
@@ -4073,6 +4223,140 @@ export const MCQPaperGeneratorPage = () => {
               </div>
             </div>
           )}
+
+          {/* Shuffle Questions Modal (subject-wise) */}
+          {isShuffleModalOpen && (() => {
+            const shuffleSubjectList = selectedSubjects.length > 0 ? selectedSubjects : [activeSubjectTab];
+            const selectedCount = shuffleSubjectList.filter((subj) => shuffleTargets[subj]).length;
+            const totalShuffleQuestions = shuffleSubjectList.reduce(
+              (sum, subj) => sum + (shuffleTargets[subj] ? countQuestionsInSubject(subj) : 0),
+              0,
+            );
+
+            return (
+              <div className="fixed inset-0 z-[200] bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
+                <div className="bg-white rounded-2xl w-full max-w-lg flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200">
+                  {/* Modal Header */}
+                  <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 text-white flex-shrink-0">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                        <Shuffle className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h2 className="font-bold text-base md:text-lg">Shuffle Questions</h2>
+                        <p className="text-xs text-fuchsia-50">Subject-wise random order • safe for print preview</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsShuffleModalOpen(false)}
+                      className="p-2 hover:bg-white/20 rounded-full transition-colors text-white cursor-pointer"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {/* Subject Picker */}
+                  <div className="p-5 space-y-3 overflow-y-auto flex-1 custom-scrollbar">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">Shuffle these subjects</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const all: Record<string, boolean> = {};
+                            shuffleSubjectList.forEach((subj) => { all[subj] = true; });
+                            setShuffleTargets(all);
+                          }}
+                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                        >
+                          Select All
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const none: Record<string, boolean> = {};
+                            shuffleSubjectList.forEach((subj) => { none[subj] = false; });
+                            setShuffleTargets(none);
+                          }}
+                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      {shuffleSubjectList.map((subj) => {
+                        const qCount = countQuestionsInSubject(subj);
+                        const checked = !!shuffleTargets[subj];
+                        const disabled = qCount < 2;
+                        return (
+                          <button
+                            key={subj}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => setShuffleTargets((prev) => ({ ...prev, [subj]: !prev[subj] }))}
+                            className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-all ${disabled
+                              ? 'bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed'
+                              : checked
+                                ? 'bg-fuchsia-50/70 border-fuchsia-300 shadow-2xs cursor-pointer'
+                                : 'bg-white border-slate-200 hover:border-fuchsia-200 cursor-pointer'
+                              }`}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <span className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${checked ? 'bg-fuchsia-600 border-fuchsia-600 text-white' : 'bg-white border-slate-300'
+                                }`}>
+                                {checked && <Check className="w-3.5 h-3.5" />}
+                              </span>
+                              <span className="font-bold text-sm text-slate-800 truncate">{subj}</span>
+                            </span>
+                            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full flex-shrink-0 ${disabled ? 'bg-slate-100 text-slate-400' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              }`}>
+                              {qCount} Qs
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-800 leading-relaxed">
+                      <p className="font-bold mb-0.5">What changes?</p>
+                      <p>
+                        Only the <strong>order</strong> of the numbered questions. Options (A)-(D), LaTeX, images and layout tags stay
+                        attached to their own question, and the answer key is re-numbered to match. Passages and section headings keep
+                        their position. Each subject is shuffled independently.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Modal Footer */}
+                  <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3 flex-shrink-0">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      {selectedCount} subject{selectedCount === 1 ? '' : 's'} • {totalShuffleQuestions} questions
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsShuffleModalOpen(false)}
+                        className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleApplyShuffle}
+                        disabled={selectedCount === 0}
+                        className="px-4 py-2 bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <Shuffle className="w-3.5 h-3.5" /> Shuffle Now
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Answer Key Modal */}
           {isAnswerKeyModalOpen && (
