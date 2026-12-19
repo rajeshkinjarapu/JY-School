@@ -2,10 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   CreditCard,
-  Users,
-  Camera,
-  HeartPulse,
-  ShieldCheck,
   RefreshCw,
   Sparkles,
   ArrowRight,
@@ -298,77 +294,6 @@ const IdCardDashboard: React.FC = () => {
       />
 
       <div className="px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
-
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* TOP 5 LIGHT PASTEL KPI CARDS                                    */}
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {/* KPI 1 */}
-          <div className="bg-gradient-to-br from-[#EEF2FF] to-[#E0E7FF] border border-indigo-200/80 rounded-[22px] p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-indigo-700/80">Student IDs</p>
-              <h3 className="text-3xl font-black text-slate-900 mt-1">{kpis.totalStudents}</h3>
-              <p className="text-[11px] font-bold text-indigo-700 mt-1">Across {classes.length} Classes</p>
-            </div>
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-          </div>
-
-          {/* KPI 2 */}
-          <div className="bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] border border-emerald-200/80 rounded-[22px] p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700/80">Photo Readiness</p>
-              <h3 className="text-3xl font-black text-slate-900 mt-1">{kpis.studentPhotoPct}%</h3>
-              <p className="text-[11px] font-bold text-emerald-800 mt-1">
-                {kpis.studentsWithPhoto} Ready • {kpis.missingStudentPhotos} Missing
-              </p>
-            </div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
-              <Camera className="w-5 h-5" />
-            </div>
-          </div>
-
-          {/* KPI 3 */}
-          <div className="bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] border border-violet-200/80 rounded-[22px] p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-violet-700/80">Staff &amp; Faculty</p>
-              <h3 className="text-3xl font-black text-slate-900 mt-1">{kpis.totalStaff}</h3>
-              <p className="text-[11px] font-bold text-violet-800 mt-1">{kpis.staffWithPhoto} Photo Ready</p>
-            </div>
-            <div className="w-11 h-11 rounded-2xl bg-violet-600 text-white flex items-center justify-center shadow-sm">
-              <Users className="w-5 h-5" />
-            </div>
-          </div>
-
-          {/* KPI 4 */}
-          <div className="bg-gradient-to-br from-[#FFF1F2] to-[#FFE4E6] border border-rose-200/80 rounded-[22px] p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-rose-700/80">Blood Group Data</p>
-              <h3 className="text-3xl font-black text-slate-900 mt-1">{kpis.bloodPct}%</h3>
-              <p className="text-[11px] font-bold text-rose-800 mt-1">
-                {kpis.withBloodGroup} / {kpis.totalStudents} Filled
-              </p>
-            </div>
-            <div className="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center shadow-sm">
-              <HeartPulse className="w-5 h-5" />
-            </div>
-          </div>
-
-          {/* KPI 5 */}
-          <div className="bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] border border-amber-200/80 rounded-[22px] p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-amber-800/80">Branding Sync</p>
-              <h3 className="text-3xl font-black text-slate-900 mt-1">{kpis.brandingScore}/3</h3>
-              <p className="text-[11px] font-bold text-amber-800 mt-1">
-                {kpis.hasLogo && kpis.hasSign ? 'Logo & Sign Ready' : 'Check Settings'}
-              </p>
-            </div>
-            <div className="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-sm">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
 
         {/* ═══════════════════════════════════════════════════════════════ */}
         {/* NAVIGATION PILL TABS                                            */}
