@@ -1183,7 +1183,19 @@ export const MCQPaperGeneratorPage = () => {
       const target = e.currentTarget;
       const start = target.selectionStart;
       const end = target.selectionEnd;
-      const tabCharacter = '    ';
+      if (e.shiftKey) {
+        // Outdent: remove one leading tab from the current line
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        if (value[lineStart] === '\t') {
+          const newValue = value.substring(0, lineStart) + value.substring(lineStart + 1);
+          setValue(newValue);
+          setTimeout(() => {
+            target.selectionStart = target.selectionEnd = lineStart;
+          }, 0);
+        }
+        return;
+      }
+      const tabCharacter = '\t';
       const newValue = value.substring(0, start) + tabCharacter + value.substring(end);
       setValue(newValue);
       setTimeout(() => {

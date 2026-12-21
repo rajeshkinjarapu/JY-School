@@ -3,6 +3,12 @@
 @import "tailwindcss";
 @custom-variant dark (&:is(.dark *));
 
+/* Tab-stop alignment: real tab characters align to fixed columns in pre-wrap text */
+.whitespace-pre-wrap {
+  tab-size: 5em;
+  -moz-tab-size: 5em;
+}
+
 @theme {
   --color-primary-50: #eef2ff;
   --color-primary-100: #e0e7ff;

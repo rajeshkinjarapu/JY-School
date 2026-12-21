@@ -4966,7 +4966,46 @@ export const QuestionPaperGeneratorPage = () => {
                     onKeyDown={(e) => {
                       const key = e.key.toLowerCase();
                       const isMod = e.ctrlKey || e.metaKey;
-                      if (!isMod || (key !== 'b' && key !== 'u')) return;
+                      if (!isMod || (key !== 'b' && key !== 'u')) {
+                        if (e.key === 'Tab') {
+                          e.preventDefault();
+                          const ta = e.currentTarget;
+                          const start = ta.selectionStart ?? 0;
+                          const end = ta.selectionEnd ?? 0;
+                          const curr = resolvedManualSection.content || '';
+                          if (e.shiftKey) {
+                            // Outdent: remove one leading tab from the current line
+                            const lineStart = curr.lastIndexOf('\n', start - 1) + 1;
+                            if (curr[lineStart] === '\t') {
+                              const updated = curr.slice(0, lineStart) + curr.slice(lineStart + 1);
+                              setSections((prev) =>
+                                prev.map((sec) =>
+                                  sec.id === resolvedManualSection.id ? { ...sec, content: updated } : sec
+                                )
+                              );
+                              const caret = lineStart;
+                              requestAnimationFrame(() => {
+                                ta.focus();
+                                ta.setSelectionRange(lineStart, lineStart);
+                              });
+                            }
+                            return;
+                          }
+                          const tabChar = '\t';
+                          const updated = curr.slice(0, start) + tabChar + curr.slice(end);
+                          setSections((prev) =>
+                            prev.map((sec) =>
+                              sec.id === resolvedManualSection.id ? { ...sec, content: updated } : sec
+                            )
+                          );
+                          const caret = start + tabChar.length;
+                          requestAnimationFrame(() => {
+                            ta.focus();
+                            ta.setSelectionRange(caret, caret);
+                          });
+                        }
+                        return;
+                      }
                       e.preventDefault();
                       const ta = e.currentTarget;
                       const start = ta.selectionStart ?? 0;

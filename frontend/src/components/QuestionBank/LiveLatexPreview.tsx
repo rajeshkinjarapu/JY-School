@@ -543,8 +543,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           // Render 3+ consecutive underscores as clean printable underline blanks
           textPart = textPart.replace(/_{3,}/g, '<span class="inline-block border-b border-black min-w-[68px] mx-0.5 align-baseline">&nbsp;</span>');
 
-          // Preserve tabs and multiple spaces 1:1
-          textPart = textPart.replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;');
+          // Preserve tabs as real tab characters so CSS `tab-size` can render true tab-stop alignment
+          textPart = textPart.replace(/\t/g, '&#9;');
           textPart = textPart.replace(/ {2,}/g, (match) => '&nbsp;'.repeat(match.length));
           // Prevent newlines adjacent to block <div> tags from turning into double <br/> gaps
           textPart = textPart.replace(/\n*(<div\b[^>]*>[\s\S]*?<\/div>)\n*/gi, '$1');
