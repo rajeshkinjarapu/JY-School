@@ -1280,7 +1280,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 const restText = cleanBlockNoOpt.substring(qNumMatch2[0].length);
                 return (
                   <div className={`question-item break-inside-avoid flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
-                    <strong className="flex-shrink-0 w-8 md:w-9 text-left font-bold">{numStr}.</strong>
+                    <strong className="flex-shrink-0 text-left font-bold mr-[0.35em]">{numStr}.</strong>
                     <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
                     {marksBadge && (
                       <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
@@ -1544,24 +1544,26 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
               return (
                 <div className={`question-item break-inside-avoid ${getFontSizeClass()} ${getSpacingClasses()}`}>
-                  <div className="question-text-wrapper mb-0.5 flex items-baseline whitespace-pre-wrap">
-                    {qNumStr ? (
-                      <strong className="flex-shrink-0 w-8 md:w-9 text-left font-bold">{qNumStr}.</strong>
-                    ) : (
-                      <div className="flex-shrink-0 w-8 md:w-9"></div>
+                  <div className="flex items-baseline">
+                    {qNumStr && (
+                      <strong className="flex-shrink-0 text-left font-bold mr-[0.35em]">{qNumStr}.</strong>
                     )}
-                    <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(qRest, true)}</div>
-                    {marksBadge && (
-                      <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
-                    )}
-                  </div>
-                  <div className={`question-options-container ml-8 md:ml-9 pr-2 ${optionsLayout}`}>
-                    <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(A)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optA) }} /></div>
-                    <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(B)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optB) }} /></div>
-                    <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(C)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optC) }} /></div>
-                    {hasOptionD && (
-                      <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(D)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optD) }} /></div>
-                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="question-text-wrapper mb-0.5 flex items-baseline whitespace-pre-wrap">
+                        <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(qRest, true)}</div>
+                        {marksBadge && (
+                          <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
+                        )}
+                      </div>
+                      <div className={`question-options-container pr-2 ${optionsLayout}`}>
+                        <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(A)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optA) }} /></div>
+                        <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(B)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optB) }} /></div>
+                        <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(C)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optC) }} /></div>
+                        {hasOptionD && (
+                          <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(D)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optD) }} /></div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
               );
@@ -1765,37 +1767,27 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   sectionInstructionRoman ? (
                     <div
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: showMarksOnRomanRow
-                          ? '1.9rem minmax(0, 1fr) auto'
-                          : '1.9rem minmax(0, 1fr)',
-                        alignItems: 'start',
                         marginTop: showSectionHeadings ? '6px' : '2px',
                         fontSize: `${sectionInstrPt}pt`,
                         fontWeight: 700,
                         lineHeight: 1.38,
                         color: '#000000',
+                        whiteSpace: 'pre-wrap',
                       }}
                     >
-                      <span style={{ gridColumn: 1, textAlign: 'left', fontWeight: 700 }}>
-                        {toRoman(secIdx + 1)}.
-                      </span>
-                      <div style={{ gridColumn: 2, minWidth: 0, whiteSpace: 'pre-wrap' }}>
-                        {cleanSectionInstr || 'Answer the following questions.'}
-                      </div>
+                      <strong style={{ fontWeight: 700 }}>{toRoman(secIdx + 1)}.</strong>{' '}
+                      {cleanSectionInstr || 'Answer the following questions.'}
                       {showMarksOnRomanRow && (
-                        <div
+                        <span
                           style={{
-                            gridColumn: 3,
-                            alignSelf: 'end',
+                            float: 'right',
                             whiteSpace: 'nowrap',
-                            textAlign: 'right',
                             paddingLeft: '8px',
                             fontWeight: 700,
                           }}
                         >
                           {marksText}
-                        </div>
+                        </span>
                       )}
                     </div>
                   ) : (
