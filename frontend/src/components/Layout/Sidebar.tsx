@@ -13,8 +13,10 @@ import {
   getCachedRbacMatrix,
   syncRbacMatrixFromServer,
   isModuleEntitled,
+  isSidebarOptionHidden,
   resolveModuleFromRoutePath,
   resolveTenantEnabledModules,
+  resolveTenantHiddenSidebarItems,
   type RbacMatrixMap,
   type RbacRole,
   type RbacModuleKey,
@@ -91,15 +93,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
 
   const role = (user.role || '').toUpperCase();
   const enabledModules = resolveTenantEnabledModules(user?.tenant);
+  const hiddenSidebarItems = resolveTenantHiddenSidebarItems(user?.tenant);
   const canAccessModule = (modKey: RbacModuleKey) => {
     if (!isModuleEntitled(enabledModules, modKey)) return false;
     if (role === 'SUPER_ADMIN') return true;
     const lvl = rbacMatrix[modKey]?.[role as RbacRole];
     return lvl !== undefined && lvl !== 'None';
   };
-  // Drops any link whose owning module was not purchased during SaaS onboarding
+  // Drops any link whose owning module was not purchased during SaaS onboarding,
+  // or that the SaaS owner explicitly hid for this tenant.
   const filterEntitled = (list: { to: string }[]) =>
     list.filter((item) => {
+      if (isSidebarOptionHidden(hiddenSidebarItems, item.to)) return false;
       const modKey = resolveModuleFromRoutePath(item.to);
       return !modKey || isModuleEntitled(enabledModules, modKey);
     });

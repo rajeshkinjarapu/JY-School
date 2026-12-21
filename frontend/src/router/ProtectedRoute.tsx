@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { LoadingSpinner } from '../components/UI/LoadingSpinner';
 import type { Role } from '../types';
-import { getCachedRbacMatrix, resolveModuleFromRoutePath, isModuleEntitled, resolveTenantEnabledModules, type RbacRole } from '../utils/rbac';
+import { getCachedRbacMatrix, resolveModuleFromRoutePath, isModuleEntitled, resolveTenantEnabledModules, resolveTenantHiddenSidebarItems, isSidebarOptionHidden, SIDEBAR_OPTION_CATALOG, type RbacRole } from '../utils/rbac';
 
 interface ProtectedRouteProps {
   children: React.ReactElement;
@@ -63,6 +63,15 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const modKey = resolveModuleFromRoutePath(location.pathname);
   const enabledModules = resolveTenantEnabledModules(user.tenant);
   if (modKey && !isModuleEntitled(enabledModules, modKey)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // Sidebar options the SaaS owner explicitly hid for this tenant are also unreachable by URL
+  const hiddenSidebarItems = resolveTenantHiddenSidebarItems(user.tenant);
+  if (
+    SIDEBAR_OPTION_CATALOG.some((o) => o.key === location.pathname) &&
+    isSidebarOptionHidden(hiddenSidebarItems, location.pathname)
+  ) {
     return <Navigate to="/dashboard" replace />;
   }
 

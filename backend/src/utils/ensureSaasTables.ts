@@ -78,6 +78,7 @@ export async function ensureSaasTables(): Promise<void> {
     `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "schoolId" TEXT`,
     `ALTER TABLE "SaasSchool" ADD COLUMN IF NOT EXISTS "dbName" TEXT`,
     `ALTER TABLE "SaasSchool" ADD COLUMN IF NOT EXISTS "entitlementsJson" TEXT`,
+    `ALTER TABLE "SaasSchool" ADD COLUMN IF NOT EXISTS "hiddenSidebarJson" TEXT`,
     `CREATE INDEX IF NOT EXISTS "SaasSchool_code_idx" ON "SaasSchool"("schoolCode")`,
     `CREATE INDEX IF NOT EXISTS "SaasSchool_status_idx" ON "SaasSchool"("status")`,
     `CREATE INDEX IF NOT EXISTS "SaasInvoice_school_idx" ON "SaasInvoice"("schoolId")`,

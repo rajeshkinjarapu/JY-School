@@ -12,6 +12,7 @@ export interface TenantBranding {
   planCode?: string;
   isPrimary?: boolean;
   enabledModules?: string[] | null;
+  hiddenSidebarItems?: string[] | null;
   trialEndsAt?: string | null;
   subscriptionEndsAt?: string | null;
   daysRemaining?: number | null;

@@ -28,7 +28,14 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
-import { RBAC_MODULES, type RbacModuleKey } from '../../utils/rbac';
+import {
+  RBAC_MODULES,
+  SIDEBAR_OPTION_CATALOG,
+  getSidebarOptionGroupLabel,
+  type RbacModuleKey,
+  type SidebarOptionDef,
+  type SidebarOptionGroupKey,
+} from '../../utils/rbac';
 import type {
   SaasOverviewResponse,
   SaasPlan,
@@ -90,6 +97,28 @@ export const SaasSchoolFormPage: React.FC = () => {
     );
   };
 
+  // Sidebar route paths the SaaS owner chose to hide from this tenant's portal
+  const [hiddenSidebarItems, setHiddenSidebarItems] = useState<string[]>([]);
+
+  const toggleSidebarItem = (key: string) => {
+    setHiddenSidebarItems((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  const sidebarGroups = useMemo(() => {
+    const groups: { group: SidebarOptionGroupKey; label: string; options: SidebarOptionDef[] }[] = [];
+    for (const opt of SIDEBAR_OPTION_CATALOG) {
+      let g = groups.find((x) => x.group === opt.group);
+      if (!g) {
+        g = { group: opt.group, label: getSidebarOptionGroupLabel(opt.group), options: [] };
+        groups.push(g);
+      }
+      g.options.push(opt);
+    }
+    return groups;
+  }, []);
+
   const [createdResult, setCreatedResult] = useState<{
     schoolId?: string;
     schoolName: string;
@@ -148,6 +177,11 @@ export const SaasSchoolFormPage: React.FC = () => {
           } else {
             setEnabledModules(ALL_MODULE_KEYS);
           }
+          setHiddenSidebarItems(
+            Array.isArray(found.hiddenSidebarItems)
+              ? found.hiddenSidebarItems.filter((k) => typeof k === 'string')
+              : []
+          );
           setForm({
             schoolCode: found.schoolCode,
             schoolName: found.schoolName,
@@ -288,6 +322,7 @@ export const SaasSchoolFormPage: React.FC = () => {
           maxStudents: Number(form.maxStudents),
           monthlyFee: Number(form.monthlyFee),
           enabledModules,
+          hiddenSidebarItems,
         });
 
         const prevEmail = String(editingSchool.adminEmail || '').trim().toLowerCase();
@@ -303,7 +338,7 @@ export const SaasSchoolFormPage: React.FC = () => {
         window.dispatchEvent(new Event('saasOverviewUpdated'));
         navigate('/saas-admin');
       } else {
-        const res = await api.post('/api/saas/schools', { ...form, enabledModules });
+        const res = await api.post('/api/saas/schools', { ...form, enabledModules, hiddenSidebarItems });
         toast.success('New client school onboarded successfully');
         window.dispatchEvent(new Event('saasOverviewUpdated'));
         if (res.data?.adminCredentials) {
@@ -911,14 +946,102 @@ export const SaasSchoolFormPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Section 4: Contact & Portal Access */}
+            {/* Section 4: Sidebar Menu Options */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
+                    <Layers className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-extrabold">4. Sidebar Menu Options</h2>
+                    <p className="text-[11px] text-blue-200">
+                      Choose exactly which menu options appear in this school's ERP sidebar
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-lg text-[11px] font-black bg-white/15 border border-white/20 whitespace-nowrap">
+                    {SIDEBAR_OPTION_CATALOG.length - hiddenSidebarItems.length}/{SIDEBAR_OPTION_CATALOG.length} VISIBLE
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setHiddenSidebarItems([])}
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold transition cursor-pointer"
+                  >
+                    Show All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHiddenSidebarItems(SIDEBAR_OPTION_CATALOG.map((o) => o.key))}
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold transition cursor-pointer"
+                  >
+                    Hide All
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-4">
+                {sidebarGroups.map((grp) => {
+                  const moduleOff = grp.group !== 'core' && !enabledModules.includes(grp.group as RbacModuleKey);
+                  return (
+                    <div key={grp.group} className="rounded-xl border border-slate-200 overflow-hidden">
+                      <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                        <span className="text-xs font-black text-[#0B1F54] uppercase tracking-wide">
+                          {grp.label}
+                        </span>
+                        {moduleOff && (
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full whitespace-nowrap">
+                            Module disabled
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                        {grp.options.map((opt) => {
+                          const visible = !hiddenSidebarItems.includes(opt.key);
+                          return (
+                            <button
+                              type="button"
+                              key={opt.key}
+                              onClick={() => toggleSidebarItem(opt.key)}
+                              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-left transition cursor-pointer ${
+                                visible
+                                  ? 'bg-emerald-50/70 border-emerald-300 text-slate-900'
+                                  : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-slate-300'
+                              }`}
+                            >
+                              <span
+                                className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+                                  visible
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-white border border-slate-300 text-transparent'
+                                }`}
+                              >
+                                <Check className="w-3 h-3" />
+                              </span>
+                              <span className="min-w-0 block text-xs font-bold truncate">{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Unchecked options are hidden from this school's ERP sidebar and blocked if opened by URL, for every
+                  role. Modules disabled in Section 3 hide all of their options automatically.
+                </p>
+              </div>
+            </div>
+
+            {/* Section 5: Contact & Portal Access */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-extrabold">4. Primary Contact &amp; Portal Domain</h2>
+                  <h2 className="text-sm font-extrabold">5. Primary Contact &amp; Portal Domain</h2>
                   <p className="text-[11px] text-blue-200">School management contact details and optional subdomain</p>
                 </div>
               </div>
@@ -967,7 +1090,7 @@ export const SaasSchoolFormPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Section 4: Admin Credentials (Create or Update) */}
+            {/* Section 6: Admin Credentials (Create or Update) */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -975,7 +1098,7 @@ export const SaasSchoolFormPage: React.FC = () => {
                     <KeyRound className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-extrabold">5. Tenant School Admin Credentials</h2>
+                    <h2 className="text-sm font-extrabold">6. Tenant School Admin Credentials</h2>
                     <p className="text-[11px] text-blue-200">
                       {isEditing
                         ? 'Update admin login email / username or set a new password'

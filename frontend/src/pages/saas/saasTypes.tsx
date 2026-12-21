@@ -43,6 +43,8 @@ export interface SaasSchool {
   isPrimary: boolean;
   /** ERP module keys entitled to this school. `null` means every module is entitled. */
   enabledModules?: string[] | null;
+  /** Sidebar route paths explicitly hidden from this school's portal. `null`/empty means nothing is hidden. */
+  hiddenSidebarItems?: string[] | null;
   daysRemaining?: number | null;
   isExpired?: boolean;
   isExpiringSoon?: boolean;

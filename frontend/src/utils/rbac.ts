@@ -31,6 +31,98 @@ export const RBAC_MODULES: { key: RbacModuleKey; label: string }[] = [
   { key: 'settings', label: 'Website CMS & Settings' },
 ];
 
+/**
+ * Fine-grained sidebar control: every selectable ERP portal sidebar entry, grouped by the
+ * module that owns it. `key` is the sidebar route path (`to`) so it maps 1:1 to a nav link.
+ * The SaaS owner can hide individual options per tenant on top of module-level entitlements.
+ */
+export type SidebarOptionGroupKey = RbacModuleKey | 'core';
+
+export interface SidebarOptionDef {
+  key: string;
+  label: string;
+  group: SidebarOptionGroupKey;
+}
+
+export const SIDEBAR_OPTION_CATALOG: SidebarOptionDef[] = [
+  // Core navigation (not tied to a purchasable module)
+  { key: '/dashboard', label: 'Dashboard', group: 'core' },
+  { key: '/announcements', label: 'Announcements', group: 'core' },
+  { key: '/messages', label: 'Messages', group: 'core' },
+  { key: '/profile', label: 'My Profile', group: 'core' },
+
+  // Students & Admissions
+  { key: '/students', label: 'Students', group: 'students' },
+  { key: '/students/birthdays', label: 'Birthdays', group: 'students' },
+  { key: '/students/promotion', label: 'Promotion', group: 'students' },
+  { key: '/admissions', label: 'Admissions', group: 'students' },
+  { key: '/admissions/register', label: 'New Admission (Register)', group: 'students' },
+  { key: '/teachers', label: 'Teachers', group: 'students' },
+  { key: '/teachers/classes', label: 'My Classes (Teacher)', group: 'students' },
+  { key: '/teachers/students', label: 'Students (Teacher)', group: 'students' },
+  { key: '/classes', label: 'Classes', group: 'students' },
+  { key: '/subjects', label: 'Subjects', group: 'students' },
+  { key: '/address-collection/admin', label: 'Address Data', group: 'students' },
+  { key: '/address-collection/teacher', label: 'Address Data (Teacher)', group: 'students' },
+  { key: '/student-feedback/admin', label: 'Student Feedback', group: 'students' },
+  { key: '/student-feedback/teacher', label: 'Student Feedback (Teacher)', group: 'students' },
+
+  // Attendance & Homework
+  { key: '/attendance', label: 'Student Attendance', group: 'attendance' },
+  { key: '/attendance/missing-dates', label: 'Attendance Audit', group: 'attendance' },
+  { key: '/homework', label: 'Homework', group: 'attendance' },
+
+  // Exams, Marks & OMR
+  { key: '/exams', label: 'Examination', group: 'exams' },
+  { key: '/competitive-exams', label: 'Online Exam Module', group: 'exams' },
+  { key: '/timetable', label: 'Timetable', group: 'exams' },
+  { key: '/reports', label: 'Reports', group: 'exams' },
+
+  // Finance & Fee Approvals
+  { key: '/finance', label: 'Finance', group: 'finance' },
+  { key: '/collect-payment', label: 'Collect Fees', group: 'finance' },
+  { key: '/fee-payment', label: 'Fees Records', group: 'finance' },
+  { key: '/fee-reminder', label: 'Dues / Pending', group: 'finance' },
+  { key: '/finance/pending-approvals', label: 'Receipts', group: 'finance' },
+
+  // HR Salary & Payroll
+  { key: '/hr', label: 'HR & Staff Hub', group: 'hrSalary' },
+  { key: '/leave', label: 'Leave', group: 'hrSalary' },
+  { key: '/salary', label: 'My Salary', group: 'hrSalary' },
+  { key: '/hr/salary', label: 'HR Salary', group: 'hrSalary' },
+
+  // Question Bank & AI Studio
+  { key: '/question-bank', label: 'Question Bank', group: 'questionBank' },
+
+  // Transport & Fleet
+  { key: '/transport', label: 'Transport', group: 'transport' },
+
+  // Hostel & Mess
+  { key: '/hostel', label: 'Hostel & Mess', group: 'hostel' },
+  { key: '/hostel/gate-pass', label: 'Hostel Gate Pass', group: 'hostel' },
+
+  // Gate Pass Verification
+  { key: '/leave/gate-pass', label: 'Gate Pass', group: 'gatePass' },
+  { key: '/gate-pass', label: 'Gate Pass & Visitors', group: 'gatePass' },
+
+  // Front Office & Reception
+  { key: '/front-office', label: 'Front Office', group: 'frontOffice' },
+
+  // Website CMS & Settings
+  { key: '/office-tools', label: 'Office Tools', group: 'settings' },
+  { key: '/id-cards', label: 'ID Cards', group: 'settings' },
+  { key: '/staff-management', label: 'Staff Roles', group: 'settings' },
+  { key: '/settings/app-permissions', label: 'App Controls', group: 'settings' },
+  { key: '/settings/ui-controls', label: 'Dashboard Controls', group: 'settings' },
+  { key: '/settings/app-module-icons', label: 'App Module Icons', group: 'settings' },
+  { key: '/app-installs', label: 'Mobile App Monitoring', group: 'settings' },
+  { key: '/settings/website', label: 'Website Admin', group: 'settings' },
+  { key: '/settings', label: 'Settings', group: 'settings' },
+];
+
+export const getSidebarOptionGroupLabel = (group: SidebarOptionGroupKey): string =>
+  group === 'core' ? 'Core Navigation' : RBAC_MODULES.find((m) => m.key === group)?.label || group;
+
 export const DEFAULT_RBAC_MATRIX: RbacMatrixMap = {
   students:     { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'View', SECURITY: 'None', FRONT_OFFICE: 'View' },
   finance:      { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'Full',   TEACHER: 'None',   TRANSPORT_MANAGER: 'None', SECURITY: 'None', FRONT_OFFICE: 'View' },
@@ -118,4 +210,26 @@ export const resolveTenantEnabledModules = (
   return Array.isArray(tenant.enabledModules) && tenant.enabledModules.length > 0
     ? tenant.enabledModules
     : null;
+};
+
+/**
+ * Per-tenant sidebar options the SaaS owner explicitly hid (list of sidebar route paths).
+ * Returns `null` when the tenant is unrestricted / nothing has been hidden.
+ */
+export const resolveTenantHiddenSidebarItems = (
+  tenant?: { isPrimary?: boolean; hiddenSidebarItems?: string[] | null } | null
+): string[] | null => {
+  if (!tenant || tenant.isPrimary) return null;
+  return Array.isArray(tenant.hiddenSidebarItems) && tenant.hiddenSidebarItems.length > 0
+    ? tenant.hiddenSidebarItems
+    : null;
+};
+
+/** True when a sidebar route path was hidden via SaaS offering / settings. */
+export const isSidebarOptionHidden = (
+  hidden: string[] | null | undefined,
+  route: string
+): boolean => {
+  if (!hidden || hidden.length === 0) return false;
+  return hidden.includes(route);
 };

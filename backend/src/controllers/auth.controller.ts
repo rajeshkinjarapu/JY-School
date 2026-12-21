@@ -31,6 +31,7 @@ interface ResolvedTenantResult {
     isPrimary: boolean;
     dbName: string | null;
     enabledModules: string[] | null;
+    hiddenSidebarItems: string[] | null;
     trialEndsAt: string | null;
     subscriptionEndsAt: string | null;
     daysRemaining: number | null;
@@ -61,6 +62,7 @@ function formatTenantPayload(row: any): ResolvedTenantResult['tenant'] {
   const lifecycle = computeTenantLifecycle(row);
   return {
     enabledModules: row.isPrimary ? null : parseTenantEntitlements(row.entitlementsJson),
+    hiddenSidebarItems: row.isPrimary ? null : parseTenantEntitlements(row.hiddenSidebarJson),
     id: row.id,
     schoolCode: row.schoolCode,
     schoolName: row.schoolName,
@@ -114,7 +116,7 @@ async function resolveUserTenant(
     if (schoolIdHint) {
       const schoolRows = (await masterPrisma.$queryRawUnsafe(
         `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType",
-                "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson",
+                "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "hiddenSidebarJson",
                 "trialEndsAt", "subscriptionEndsAt"
          FROM "SaasSchool"
          WHERE "id" = $1
@@ -132,7 +134,7 @@ async function resolveUserTenant(
     const rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT u."schoolId" AS "userSchoolId",
               s."id", s."schoolCode", s."schoolName", s."tagline", s."boardType",
-              s."city", s."state", s."logoUrl", s."customDomain", s."status", s."planCode", s."isPrimary", s."dbName", s."entitlementsJson",
+              s."city", s."state", s."logoUrl", s."customDomain", s."status", s."planCode", s."isPrimary", s."dbName", s."entitlementsJson", "hiddenSidebarJson",
               s."trialEndsAt", s."subscriptionEndsAt"
        FROM "User" u
        LEFT JOIN "SaasSchool" s ON s."id" = u."schoolId"
@@ -156,7 +158,7 @@ async function findSchoolRecordByCodeOrDomain(rawCode: string, rawHost: string):
 
   if (rawCode) {
     const rows = (await masterPrisma.$queryRawUnsafe(
-      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "trialEndsAt", "subscriptionEndsAt"
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "hiddenSidebarJson", "trialEndsAt", "subscriptionEndsAt"
        FROM "SaasSchool"
        WHERE UPPER("schoolCode") = $1
        LIMIT 1`,
@@ -168,7 +170,7 @@ async function findSchoolRecordByCodeOrDomain(rawCode: string, rawHost: string):
   const host = normalizeHostHeader(rawHost);
   if (host && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
     const byDomain = (await masterPrisma.$queryRawUnsafe(
-      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "trialEndsAt", "subscriptionEndsAt"
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "hiddenSidebarJson", "trialEndsAt", "subscriptionEndsAt"
        FROM "SaasSchool"
        WHERE LOWER(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE("customDomain", ''), '^https?://', ''), '^www\\.', '')) = $1
        LIMIT 1`,
@@ -182,7 +184,7 @@ async function findSchoolRecordByCodeOrDomain(rawCode: string, rawHost: string):
         const subCode = parts[0].toUpperCase().replace(/[^A-Z0-9_-]/g, '');
         if (subCode.length >= 2) {
           const bySub = (await masterPrisma.$queryRawUnsafe(
-            `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "trialEndsAt", "subscriptionEndsAt"
+            `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "hiddenSidebarJson", "trialEndsAt", "subscriptionEndsAt"
              FROM "SaasSchool"
              WHERE UPPER("schoolCode") = $1
              LIMIT 1`,
@@ -557,7 +559,7 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
   // Search across provisioned isolated tenant databases
   await ensureSaasTables().catch(() => {});
   const tenantSchools = (await masterPrisma.$queryRawUnsafe(
-    `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "trialEndsAt", "subscriptionEndsAt"
+    `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "entitlementsJson", "hiddenSidebarJson", "trialEndsAt", "subscriptionEndsAt"
      FROM "SaasSchool"
      WHERE "isPrimary" = false AND "dbName" IS NOT NULL AND "dbName" <> ''`
   )) as any[];

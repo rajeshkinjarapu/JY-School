@@ -48,6 +48,27 @@ function parseEnabledModules(raw: unknown): RbacModuleKey[] | null {
   return ALL_RBAC_MODULE_KEYS.filter((key) => wanted.includes(key));
 }
 
+/**
+ * Reads the sidebar route paths the SaaS owner explicitly hid for a school.
+ * Returns `null` when nothing has been hidden (i.e. every sidebar option is visible).
+ */
+function parseHiddenSidebarItems(raw: unknown): string[] | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  let list: unknown[] = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      list = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      list = [];
+    }
+  }
+  const paths = list.map((v) => String(v).trim()).filter((p) => p.startsWith('/'));
+  return paths.length > 0 ? Array.from(new Set(paths)) : null;
+}
+
 function getActorName(req: AuthRequest): string {
   return req.user?.email || req.user?.role || 'SaaS Owner';
 }
@@ -111,6 +132,7 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
         currentStudents: Number(s.currentStudents || 0),
         monthlyFee: Number(s.monthlyFee || 0),
         enabledModules: parseEnabledModules(s.entitlementsJson),
+        hiddenSidebarItems: parseHiddenSidebarItems(s.hiddenSidebarJson),
         ...lifecycle,
       };
     });
@@ -201,6 +223,7 @@ export async function createSchool(req: AuthRequest, res: Response) {
       adminEmail,
       adminPassword,
       enabledModules,
+      hiddenSidebarItems,
     } = req.body || {};
 
     const schoolCode = String(rawCode || '')
@@ -224,6 +247,10 @@ export async function createSchool(req: AuthRequest, res: Response) {
       }
     }
     const entitlementsJson = schoolModules ? JSON.stringify(schoolModules) : null;
+
+    // Fine-grained sidebar control: route paths the SaaS owner chose to hide for this school.
+    const hiddenSidebarList = parseHiddenSidebarItems(hiddenSidebarItems);
+    const hiddenSidebarJson = hiddenSidebarList ? JSON.stringify(hiddenSidebarList) : null;
 
     const existing = (await masterPrisma.$queryRawUnsafe(
       `SELECT id FROM "SaasSchool" WHERE "schoolCode" = $1 LIMIT 1`,
@@ -329,13 +356,13 @@ export async function createSchool(req: AuthRequest, res: Response) {
         "contactName", "contactPhone", "contactEmail", "customDomain", "logoUrl",
         "planCode", "status", "maxStudents", "currentStudents", "monthlyFee", "billingCycle",
         "trialEndsAt", "subscriptionEndsAt", "adminUserId", "adminEmail", "dbName", "isPrimary",
-        "entitlementsJson"
+        "entitlementsJson", "hiddenSidebarJson"
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12,
         $13, $14, $15, 0, $16, $17,
         $18, $19, $20, $21, $22, false,
-        $23
+        $23, $24
       )`,
       schoolId,
       schoolCode,
@@ -359,7 +386,8 @@ export async function createSchool(req: AuthRequest, res: Response) {
       createdAdminUserId,
       finalAdminEmail,
       provisionedDbName,
-      entitlementsJson
+      entitlementsJson,
+      hiddenSidebarJson
     );
 
     // Step 4: Enforce onboarding entitlements inside the tenant's own database
@@ -440,6 +468,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       monthlyFee,
       subscriptionEndsAt,
       enabledModules,
+      hiddenSidebarItems,
     } = req.body || {};
 
     let nextModules: RbacModuleKey[] | null = null;
@@ -449,6 +478,14 @@ export async function updateSchool(req: AuthRequest, res: Response) {
         return res.status(400).json({ message: 'Select at least one ERP module to entitle this school' });
       }
     }
+
+    const nextHiddenJson =
+      hiddenSidebarItems !== undefined
+        ? (() => {
+            const list = parseHiddenSidebarItems(hiddenSidebarItems);
+            return list ? JSON.stringify(list) : null;
+          })()
+        : existing.hiddenSidebarJson ?? null;
 
     let nextMaxStudents = maxStudents !== undefined ? Math.max(1, Number(maxStudents)) : Number(existing.maxStudents);
     let nextMonthlyFee = monthlyFee !== undefined ? Math.max(0, Number(monthlyFee)) : Number(existing.monthlyFee);
@@ -488,6 +525,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
         "monthlyFee" = $14,
         "subscriptionEndsAt" = $15,
         "entitlementsJson" = $17,
+        "hiddenSidebarJson" = $18,
         "updatedAt" = CURRENT_TIMESTAMP
       WHERE id = $16`,
       String(schoolName).trim(),
@@ -506,7 +544,8 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       nextMonthlyFee,
       nextSubEnd,
       id,
-      nextModules ? JSON.stringify(nextModules) : existing.entitlementsJson ?? null
+      nextModules ? JSON.stringify(nextModules) : existing.entitlementsJson ?? null,
+      nextHiddenJson
     );
 
     // Re-apply entitlements inside the tenant database when the SaaS owner changes modules
