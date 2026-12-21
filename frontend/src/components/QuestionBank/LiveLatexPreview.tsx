@@ -1319,8 +1319,22 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 const numStr = continueCounter ? String(++continueCounter.current) : qNumMatch2[1];
                 const restText = cleanBlockNoOpt.substring(qNumMatch2[0].length);
                 const allowBreakBetweenSubParts = restText.includes('\n') && restText.length > 140;
+                if (allowBreakBetweenSubParts) {
+                  return (
+                    <div
+                      className={`question-item block whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
+                      style={{ breakInside: 'auto', pageBreakInside: 'auto' }}
+                    >
+                      <strong className="inline-block w-8 md:w-9 text-left font-bold align-baseline">{numStr}.</strong>
+                      <div className="inline whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
+                      {marksBadge && (
+                        <span className="font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
+                      )}
+                    </div>
+                  );
+                }
                 return (
-                  <div className={`question-item ${allowBreakBetweenSubParts ? '' : 'break-inside-avoid'} flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
+                  <div className={`question-item break-inside-avoid flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
                     <strong className="flex-shrink-0 w-8 md:w-9 text-left font-bold">{numStr}.</strong>
                     <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
                     {marksBadge && (
@@ -1392,8 +1406,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
               const allowPlainBreak = cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 140;
               return (
-                <div className={`question-item ${allowPlainBreak ? '' : 'break-inside-avoid'} flex items-baseline min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
-                  <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(cleanBlockNoOpt)}</div>
+                <div
+                  className={`question-item ${allowPlainBreak ? 'block' : 'break-inside-avoid flex items-baseline'} min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
+                  style={allowPlainBreak ? { breakInside: 'auto', pageBreakInside: 'auto' } : undefined}
+                >
+                  <div className={allowPlainBreak ? 'min-w-0 whitespace-pre-wrap' : 'flex-1 min-w-0 whitespace-pre-wrap'}>{renderRichQuestionBody(cleanBlockNoOpt)}</div>
                   {marksBadge && (
                     <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
                   )}
@@ -1642,7 +1659,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             ? 'group rounded-md px-1 -mx-1 transition-all hover:bg-indigo-50/45 hover:ring-1 hover:ring-indigo-300/70'
             : ''
             }`}
-          style={{ marginBottom }}
+          style={{
+            marginBottom,
+            ...(allowOuterBlockBreak ? { breakInside: 'auto', pageBreakInside: 'auto' } : {}),
+          }}
         >
           {interactiveMode && sectionId && (
             <div className="print:hidden opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2.5 right-1 z-20 flex items-center gap-1 bg-white/95 border border-indigo-200 shadow-sm rounded-full px-1.5 py-0.5 text-[9.5px] font-sans font-bold">
