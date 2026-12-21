@@ -13,6 +13,23 @@ import {
 import { invalidateTenantRoutingCache } from '../middlewares/tenantContext';
 import { seedDemoDataIntoTenant, ensureExtraDemoRoleAccounts } from '../utils/demoTenantSeed';
 import { ALL_RBAC_MODULE_KEYS, applyTenantEntitlements, RbacModuleKey } from '../utils/rbac';
+import { getAppFeatureCatalog, applyTenantAppLayout } from '../routes/appPermissions.routes';
+
+/** Roles whose mobile app layout the SaaS owner can control. */
+const APP_LAYOUT_ROLES = [
+  'TEACHER',
+  'STUDENT',
+  'ADMIN',
+  'ACCOUNTANT',
+  'TRANSPORT_MANAGER',
+  'SECURITY',
+  'FRONT_OFFICE',
+] as const;
+
+/** Where a mobile app feature can be placed. */
+const APP_PLACEMENTS = ['DASHBOARD', 'BOTTOM_NAV', 'MORE', 'HIDDEN'] as const;
+
+type AppPlacementMap = Record<string, Record<string, { placement: string; order: number }>>;
 
 function parseFeatures(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(String);
@@ -67,6 +84,39 @@ function parseHiddenSidebarItems(raw: unknown): string[] | null {
   }
   const paths = list.map((v) => String(v).trim()).filter((p) => p.startsWith('/'));
   return paths.length > 0 ? Array.from(new Set(paths)) : null;
+}
+
+/**
+ * Reads the per-role mobile app layout (placement + order per feature) stored for a school.
+ * Returns `null` when nothing has been configured, meaning the app falls back to its defaults.
+ */
+function parseAppLayout(raw: unknown): AppPlacementMap | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  let obj: any = raw;
+  if (typeof raw === 'string') {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+
+  const out: AppPlacementMap = {};
+  for (const role of APP_LAYOUT_ROLES) {
+    const roleMap = obj[role];
+    if (!roleMap || typeof roleMap !== 'object') continue;
+    const clean: Record<string, { placement: string; order: number }> = {};
+    for (const [key, val] of Object.entries(roleMap)) {
+      if (!val || typeof val !== 'object') continue;
+      const placement = String((val as any).placement || '').toUpperCase();
+      if (!APP_PLACEMENTS.includes(placement as any)) continue;
+      const order = Number((val as any).order ?? 999);
+      clean[key] = { placement, order: Number.isFinite(order) ? order : 999 };
+    }
+    if (Object.keys(clean).length > 0) out[role] = clean;
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 function getActorName(req: AuthRequest): string {
@@ -133,6 +183,7 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
         monthlyFee: Number(s.monthlyFee || 0),
         enabledModules: parseEnabledModules(s.entitlementsJson),
         hiddenSidebarItems: parseHiddenSidebarItems(s.hiddenSidebarJson),
+        appLayout: parseAppLayout(s.appLayoutJson),
         ...lifecycle,
       };
     });
@@ -224,6 +275,7 @@ export async function createSchool(req: AuthRequest, res: Response) {
       adminPassword,
       enabledModules,
       hiddenSidebarItems,
+      appLayout,
     } = req.body || {};
 
     const schoolCode = String(rawCode || '')
@@ -251,6 +303,10 @@ export async function createSchool(req: AuthRequest, res: Response) {
     // Fine-grained sidebar control: route paths the SaaS owner chose to hide for this school.
     const hiddenSidebarList = parseHiddenSidebarItems(hiddenSidebarItems);
     const hiddenSidebarJson = hiddenSidebarList ? JSON.stringify(hiddenSidebarList) : null;
+
+    // Per-role mobile app layout (what appears on the Flutter app dashboard / nav / more menu).
+    const parsedAppLayout = parseAppLayout(appLayout);
+    const appLayoutJson = parsedAppLayout ? JSON.stringify(parsedAppLayout) : null;
 
     const existing = (await masterPrisma.$queryRawUnsafe(
       `SELECT id FROM "SaasSchool" WHERE "schoolCode" = $1 LIMIT 1`,
@@ -356,13 +412,13 @@ export async function createSchool(req: AuthRequest, res: Response) {
         "contactName", "contactPhone", "contactEmail", "customDomain", "logoUrl",
         "planCode", "status", "maxStudents", "currentStudents", "monthlyFee", "billingCycle",
         "trialEndsAt", "subscriptionEndsAt", "adminUserId", "adminEmail", "dbName", "isPrimary",
-        "entitlementsJson", "hiddenSidebarJson"
+        "entitlementsJson", "hiddenSidebarJson", "appLayoutJson"
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12,
         $13, $14, $15, 0, $16, $17,
         $18, $19, $20, $21, $22, false,
-        $23, $24
+        $23, $24, $25
       )`,
       schoolId,
       schoolCode,
@@ -387,7 +443,8 @@ export async function createSchool(req: AuthRequest, res: Response) {
       finalAdminEmail,
       provisionedDbName,
       entitlementsJson,
-      hiddenSidebarJson
+      hiddenSidebarJson,
+      appLayoutJson
     );
 
     // Step 4: Enforce onboarding entitlements inside the tenant's own database
@@ -395,6 +452,17 @@ export async function createSchool(req: AuthRequest, res: Response) {
       await applyTenantEntitlements(provisionedDbName, schoolModules, schoolId).catch((err) =>
         console.warn('Tenant entitlement notice:', err?.message)
       );
+    }
+
+    // Step 4b: Push the SaaS-defined mobile app layout into the tenant's app-permissions store
+    if (parsedAppLayout && provisionedDbName) {
+      await runWithTenantDb(
+        provisionedDbName,
+        async () => {
+          applyTenantAppLayout(parsedAppLayout);
+        },
+        schoolId
+      ).catch((err) => console.warn('Tenant app layout notice:', err?.message));
     }
 
     await masterPrisma.$executeRawUnsafe(
@@ -469,6 +537,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       subscriptionEndsAt,
       enabledModules,
       hiddenSidebarItems,
+      appLayout,
     } = req.body || {};
 
     let nextModules: RbacModuleKey[] | null = null;
@@ -486,6 +555,14 @@ export async function updateSchool(req: AuthRequest, res: Response) {
             return list ? JSON.stringify(list) : null;
           })()
         : existing.hiddenSidebarJson ?? null;
+
+    const parsedAppLayout = appLayout !== undefined ? parseAppLayout(appLayout) : null;
+    const nextAppLayoutJson =
+      appLayout !== undefined
+        ? parsedAppLayout
+          ? JSON.stringify(parsedAppLayout)
+          : null
+        : existing.appLayoutJson ?? null;
 
     let nextMaxStudents = maxStudents !== undefined ? Math.max(1, Number(maxStudents)) : Number(existing.maxStudents);
     let nextMonthlyFee = monthlyFee !== undefined ? Math.max(0, Number(monthlyFee)) : Number(existing.monthlyFee);
@@ -526,6 +603,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
         "subscriptionEndsAt" = $15,
         "entitlementsJson" = $17,
         "hiddenSidebarJson" = $18,
+        "appLayoutJson" = $19,
         "updatedAt" = CURRENT_TIMESTAMP
       WHERE id = $16`,
       String(schoolName).trim(),
@@ -545,7 +623,8 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       nextSubEnd,
       id,
       nextModules ? JSON.stringify(nextModules) : existing.entitlementsJson ?? null,
-      nextHiddenJson
+      nextHiddenJson,
+      nextAppLayoutJson
     );
 
     // Re-apply entitlements inside the tenant database when the SaaS owner changes modules
@@ -555,6 +634,21 @@ export async function updateSchool(req: AuthRequest, res: Response) {
         await applyTenantEntitlements(tenantDb, nextModules, id).catch((err) =>
           console.warn('Tenant entitlement notice:', err?.message)
         );
+      }
+    }
+
+    // Push the SaaS-defined mobile app layout into the tenant's app-permissions store so the
+    // Flutter app immediately reflects what the platform owner hid / placed.
+    if (appLayout !== undefined && parsedAppLayout) {
+      const layoutDb = existing.isPrimary ? null : existing.dbName || (await ensureNonPrimaryTenantDb(existing).catch(() => null));
+      if (existing.isPrimary || layoutDb) {
+        await runWithTenantDb(
+          layoutDb,
+          async () => {
+            applyTenantAppLayout(parsedAppLayout);
+          },
+          existing.id
+        ).catch((err) => console.warn('Tenant app layout notice:', err?.message));
       }
     }
 
@@ -1448,5 +1542,23 @@ export async function getPublicSaasPlans(_req: Request, res: Response) {
   } catch (error: any) {
     console.error('Public SaaS plans error:', error);
     return res.status(500).json({ message: error?.message || 'Failed to load plans' });
+  }
+}
+
+/**
+ * GET /api/saas/app-layout-catalog
+ * Returns the mobile app feature catalog (per role) so the SaaS owner can decide what appears
+ * on the Flutter app dashboard / bottom nav / more menu for each tenant.
+ */
+export async function getAppLayoutCatalog(_req: AuthRequest, res: Response) {
+  try {
+    return res.json({
+      catalog: getAppFeatureCatalog(),
+      roles: APP_LAYOUT_ROLES,
+      placements: APP_PLACEMENTS,
+    });
+  } catch (error: any) {
+    console.error('App layout catalog error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to load app layout catalog' });
   }
 }

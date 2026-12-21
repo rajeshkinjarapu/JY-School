@@ -18,6 +18,7 @@ import {
   Phone,
   Save,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Trash2,
   Upload,
@@ -37,6 +38,11 @@ import {
   type SidebarOptionGroupKey,
 } from '../../utils/rbac';
 import type {
+  AppFeatureCatalogItem,
+  AppLayoutMap,
+  AppLayoutRole,
+  AppPlacement,
+  AppPlacementZone,
   SaasOverviewResponse,
   SaasPlan,
   SaasSchool,
@@ -72,6 +78,28 @@ const getPlanModuleDefaults = (planCode?: string): RbacModuleKey[] =>
 
 /** Kept enabled on every tenant so a school can never lock itself out of its control panel. */
 const ALWAYS_ON_MODULES: RbacModuleKey[] = ['settings'];
+
+/** Display names for the roles whose Flutter app layout the SaaS owner can control. */
+const APP_ROLE_LABELS: Record<string, string> = {
+  TEACHER: 'Teacher',
+  STUDENT: 'Student',
+  ADMIN: 'Principal / Admin',
+  ACCOUNTANT: 'Accountant',
+  TRANSPORT_MANAGER: 'Transport',
+  SECURITY: 'Security',
+  FRONT_OFFICE: 'Front Office',
+};
+
+/** Where a mobile app feature can be placed. */
+const APP_PLACEMENT_LABELS: Record<AppPlacementZone, string> = {
+  DASHBOARD: 'Dashboard',
+  BOTTOM_NAV: 'Bottom Nav',
+  MORE: 'More Menu',
+  HIDDEN: 'Hidden',
+};
+
+/** The order the layout categories are shown in. */
+const APP_LAYOUT_CATEGORIES = ['Dashboard Grid', 'Bottom Navigation', 'More & Hubs'];
 
 export const SaasSchoolFormPage: React.FC = () => {
   const navigate = useNavigate();
@@ -118,6 +146,43 @@ export const SaasSchoolFormPage: React.FC = () => {
     }
     return groups;
   }, []);
+
+  // ---- Mobile App Layout: per-role placement of each Flutter app feature ----
+  const [appLayout, setAppLayout] = useState<AppLayoutMap>({});
+  const [appCatalog, setAppCatalog] = useState<Record<string, AppFeatureCatalogItem[]>>({});
+  const [appLayoutRoles, setAppLayoutRoles] = useState<AppLayoutRole[]>([]);
+  const [activeAppRole, setActiveAppRole] = useState<AppLayoutRole>('TEACHER');
+
+  const roleFeatures = useMemo(
+    () => appCatalog[activeAppRole] || [],
+    [appCatalog, activeAppRole]
+  );
+
+  /** Placement shown for a feature: the school's override, or the app default. */
+  const effectivePlacement = (role: AppLayoutRole, feature: AppFeatureCatalogItem): AppPlacementZone =>
+    appLayout[role]?.[feature.key]?.placement || feature.defaultPlacement;
+
+  const setFeaturePlacement = (
+    role: AppLayoutRole,
+    feature: AppFeatureCatalogItem,
+    placement: AppPlacementZone
+  ) => {
+    setAppLayout((prev) => ({
+      ...prev,
+      [role]: {
+        ...(prev[role] || {}),
+        [feature.key]: { placement, order: feature.defaultOrder } as AppPlacement,
+      },
+    }));
+  };
+
+  const resetRoleLayout = (role: AppLayoutRole) => {
+    setAppLayout((prev) => {
+      const next = { ...prev };
+      delete next[role];
+      return next;
+    });
+  };
 
   const [createdResult, setCreatedResult] = useState<{
     schoolId?: string;
@@ -182,6 +247,9 @@ export const SaasSchoolFormPage: React.FC = () => {
               ? found.hiddenSidebarItems.filter((k) => typeof k === 'string')
               : []
           );
+          setAppLayout(
+            found.appLayout && typeof found.appLayout === 'object' ? found.appLayout : {}
+          );
           setForm({
             schoolCode: found.schoolCode,
             schoolName: found.schoolName,
@@ -225,6 +293,25 @@ export const SaasSchoolFormPage: React.FC = () => {
     };
     load();
   }, [id, navigate]);
+
+  // Load the role → feature catalog once so the Mobile App Layout section can render options.
+  useEffect(() => {
+    const loadAppLayoutCatalog = async () => {
+      try {
+        const res: any = await api.get('/api/saas/app-layout-catalog');
+        const catalog = res?.data?.catalog || {};
+        setAppCatalog(catalog);
+        const roles: AppLayoutRole[] = Array.isArray(res?.data?.roles) ? res.data.roles : [];
+        if (roles.length) {
+          setAppLayoutRoles(roles);
+          setActiveAppRole((prev) => (roles.includes(prev) ? prev : roles[0]));
+        }
+      } catch {
+        // Catalog is optional; the layout section simply shows nothing when unavailable.
+      }
+    };
+    loadAppLayoutCatalog();
+  }, []);
 
   const selectedPlan = useMemo(
     () => plans.find((p) => p.code === form.planCode) || plans[0],
@@ -323,6 +410,7 @@ export const SaasSchoolFormPage: React.FC = () => {
           monthlyFee: Number(form.monthlyFee),
           enabledModules,
           hiddenSidebarItems,
+          appLayout,
         });
 
         const prevEmail = String(editingSchool.adminEmail || '').trim().toLowerCase();
@@ -338,7 +426,12 @@ export const SaasSchoolFormPage: React.FC = () => {
         window.dispatchEvent(new Event('saasOverviewUpdated'));
         navigate('/saas-admin');
       } else {
-        const res = await api.post('/api/saas/schools', { ...form, enabledModules, hiddenSidebarItems });
+        const res = await api.post('/api/saas/schools', {
+          ...form,
+          enabledModules,
+          hiddenSidebarItems,
+          appLayout,
+        });
         toast.success('New client school onboarded successfully');
         window.dispatchEvent(new Event('saasOverviewUpdated'));
         if (res.data?.adminCredentials) {
@@ -1034,14 +1127,122 @@ export const SaasSchoolFormPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Section 5: Contact & Portal Access */}
+            {/* Section 5: Mobile App Layout */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
+                    <Smartphone className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-extrabold">5. Mobile App Layout</h2>
+                    <p className="text-[11px] text-blue-200">
+                      Decide what each role sees on the app dashboard, bottom bar and More menu
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-lg text-[11px] font-black bg-white/15 border border-white/20 whitespace-nowrap">
+                    {Object.keys(appLayout[activeAppRole] || {}).length} CHANGES
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => resetRoleLayout(activeAppRole)}
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold transition cursor-pointer"
+                  >
+                    Reset Role
+                  </button>
+                </div>
+              </div>
+
+              <div className="px-4 sm:px-5 pt-4 flex flex-wrap gap-2">
+                {appLayoutRoles.map((role) => {
+                  const active = role === activeAppRole;
+                  return (
+                    <button
+                      type="button"
+                      key={role}
+                      onClick={() => setActiveAppRole(role)}
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                        active
+                          ? 'bg-[#0B2B5E] border-[#0B2B5E] text-white'
+                          : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                      }`}
+                    >
+                      {APP_ROLE_LABELS[role] || role}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-4">
+                {roleFeatures.length === 0 ? (
+                  <p className="text-xs text-slate-500">Loading app features…</p>
+                ) : (
+                  APP_LAYOUT_CATEGORIES.map((cat) => {
+                    const items = roleFeatures.filter((f) => f.category === cat);
+                    if (items.length === 0) return null;
+                    return (
+                      <div key={cat} className="rounded-xl border border-slate-200 overflow-hidden">
+                        <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-xs font-black text-[#0B1F54] uppercase tracking-wide">
+                          {cat}
+                        </div>
+                        <div className="divide-y divide-slate-100">
+                          {items.map((f) => {
+                            const current = effectivePlacement(activeAppRole, f);
+                            return (
+                              <div
+                                key={f.key}
+                                className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                              >
+                                <span className="text-xs font-bold text-slate-700">{f.label}</span>
+                                <div className="flex items-center gap-1">
+                                  {(['DASHBOARD', 'BOTTOM_NAV', 'MORE', 'HIDDEN'] as AppPlacementZone[]).map(
+                                    (p) => {
+                                      const selected = current === p;
+                                      return (
+                                        <button
+                                          type="button"
+                                          key={p}
+                                          onClick={() => setFeaturePlacement(activeAppRole, f, p)}
+                                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                                            selected
+                                              ? p === 'HIDDEN'
+                                                ? 'bg-rose-50 border-rose-300 text-rose-700'
+                                                : 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                              : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300'
+                                          }`}
+                                        >
+                                          {APP_PLACEMENT_LABELS[p]}
+                                        </button>
+                                      );
+                                    }
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Dashboard shows the feature as a tile on the app home screen, Bottom Nav pins it to the app's
+                  bottom bar, More Menu lists it under “More”, and Hidden removes it completely. Changes apply the
+                  next time the school signs into the mobile app.
+                </p>
+              </div>
+            </div>
+
+            {/* Section 6: Contact & Portal Access */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-extrabold">5. Primary Contact &amp; Portal Domain</h2>
+                  <h2 className="text-sm font-extrabold">6. Primary Contact &amp; Portal Domain</h2>
                   <p className="text-[11px] text-blue-200">School management contact details and optional subdomain</p>
                 </div>
               </div>
@@ -1090,7 +1291,7 @@ export const SaasSchoolFormPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Section 6: Admin Credentials (Create or Update) */}
+            {/* Section 7: Admin Credentials (Create or Update) */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -1098,7 +1299,7 @@ export const SaasSchoolFormPage: React.FC = () => {
                     <KeyRound className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-extrabold">6. Tenant School Admin Credentials</h2>
+                    <h2 className="text-sm font-extrabold">7. Tenant School Admin Credentials</h2>
                     <p className="text-[11px] text-blue-200">
                       {isEditing
                         ? 'Update admin login email / username or set a new password'

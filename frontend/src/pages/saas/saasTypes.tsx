@@ -17,6 +17,36 @@ export interface SaasPlan {
   isActive: boolean;
 }
 
+/** Roles whose mobile app layout the SaaS owner can control. */
+export type AppLayoutRole =
+  | 'TEACHER'
+  | 'STUDENT'
+  | 'ADMIN'
+  | 'ACCOUNTANT'
+  | 'TRANSPORT_MANAGER'
+  | 'SECURITY'
+  | 'FRONT_OFFICE';
+
+/** Where a mobile app feature can be placed. */
+export type AppPlacementZone = 'DASHBOARD' | 'BOTTOM_NAV' | 'MORE' | 'HIDDEN';
+
+export interface AppPlacement {
+  placement: AppPlacementZone;
+  order: number;
+}
+
+export interface AppFeatureCatalogItem {
+  key: string;
+  label: string;
+  category: string;
+  defaultEnabled: boolean;
+  defaultPlacement: AppPlacementZone;
+  defaultOrder: number;
+}
+
+/** Per-role app layout: role → feature key → placement. */
+export type AppLayoutMap = Partial<Record<AppLayoutRole, Record<string, AppPlacement>>>;
+
 export interface SaasSchool {
   id: string;
   schoolCode: string;
@@ -45,6 +75,8 @@ export interface SaasSchool {
   enabledModules?: string[] | null;
   /** Sidebar route paths explicitly hidden from this school's portal. `null`/empty means nothing is hidden. */
   hiddenSidebarItems?: string[] | null;
+  /** Per-role mobile app layout (what appears on the Flutter app dashboard / nav / more menu). */
+  appLayout?: AppLayoutMap | null;
   daysRemaining?: number | null;
   isExpired?: boolean;
   isExpiringSoon?: boolean;

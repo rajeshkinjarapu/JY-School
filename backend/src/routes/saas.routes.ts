@@ -14,6 +14,7 @@ import {
   extendSchoolTrial,
   setupOrResetDemoTenant,
   getPublicSaasPlans,
+  getAppLayoutCatalog,
 } from '../controllers/saas.controller';
 
 const router = Router();
@@ -26,6 +27,7 @@ router.get('/public-plans', getPublicSaasPlans);
 router.use(authenticate, requirePlatformOwner);
 
 router.get('/overview', getSaasOverview);
+router.get('/app-layout-catalog', getAppLayoutCatalog);
 router.post('/schools', createSchool);
 router.put('/schools/:id', updateSchool);
 router.patch('/schools/:id/status', updateSchoolStatus);

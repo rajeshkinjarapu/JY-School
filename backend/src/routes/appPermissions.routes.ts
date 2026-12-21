@@ -324,6 +324,34 @@ function writeStore(store: AppPermissionsStore): void {
   fs.writeFileSync(getStorePath(), JSON.stringify(store, null, 2), 'utf8');
 }
 
+/**
+ * Role → feature catalog. Used by the SaaS control-plane to render the per-tenant
+ * "Mobile App Layout" editor so the platform owner can decide what appears where.
+ */
+export function getAppFeatureCatalog(): Record<AppPermissionRole, FeatureCatalogItem[]> {
+  return ROLE_CATALOG_MAP;
+}
+
+/**
+ * Merges SaaS-controlled per-role placement/order into the CURRENT tenant's app-permissions
+ * store. Must be invoked inside runWithTenantDb(tenantDb) so getStorePath() resolves to that
+ * school's file. The Flutter app reads the result via GET /api/app-permissions/my.
+ */
+export function applyTenantAppLayout(perRole: Record<string, Record<string, any>>): void {
+  if (!perRole || typeof perRole !== 'object') return;
+  const store = readStore();
+  for (const role of SUPPORTED_ROLES) {
+    const roleLayout = perRole[role];
+    if (roleLayout && typeof roleLayout === 'object') {
+      store.layoutDefaults[role] = {
+        ...store.layoutDefaults[role],
+        ...sanitizeLayoutMap(roleLayout),
+      };
+    }
+  }
+  writeStore(store);
+}
+
 router.use(authenticate);
 
 // Current logged-in user's effective app permissions + layout placement/order
