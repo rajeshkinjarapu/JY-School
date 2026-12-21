@@ -497,7 +497,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
           // Auto-render any bare LaTeX expressions outside $ (e.g. \sqrt{2}, \frac{a}{b}, \vec{a}, \ln, \Delta)
           if (/\\(?:sqrt|frac|vec|hat|mathbf|mathrm|text|operatorname|alpha|beta|theta|pi|times|pm|le|ge|in|ln|log|sin|cos|tan|cot|sec|csc|dots|cdots|ldots|Delta|neq|ne)\b/.test(textPart)) {
-            textPart = textPart.replace(/(\\(?:sqrt|frac|vec|hat|mathbf|mathrm|text|operatorname)\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|\\[a-zA-Z]+(?:\^\{[^{}]*\}|_\{[^{}]*\})*)/g, (match) => {
+            textPart = textPart.replace(/(\\(?:sqrt|frac|vec|hat|mathbf|mathrm|text|operatorname)\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|\\(?!(?:textbf|textit|emph|underline)\b)[a-zA-Z]+(?:\^\{[^{}]*\}|_\{[^{}]*\})*)/g, (match) => {
               try {
                 return katex.renderToString(match, { displayMode: false, throwOnError: false });
               } catch {
@@ -506,13 +506,15 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             });
           }
 
+          // Inline text markup (bold / italic / underline) — supported in every paper style
+          for (let i = 0; i < 3; i++) {
+            textPart = textPart.replace(/\\textbf{([^{}]*)}/g, '<b>$1</b>');
+            textPart = textPart.replace(/\\textit{([^{}]*)}/g, '<i>$1</i>');
+            textPart = textPart.replace(/\\emph{([^{}]*)}/g, '<i>$1</i>');
+            textPart = textPart.replace(/\\underline{([^{}]*)}/g, '<u>$1</u>');
+          }
+
           if (parseMode === 'raw' || paperStyle === 'academic') {
-            for (let i = 0; i < 3; i++) {
-              textPart = textPart.replace(/\\textbf{([^{}]*)}/g, '<b>$1</b>');
-              textPart = textPart.replace(/\\textit{([^{}]*)}/g, '<i>$1</i>');
-              textPart = textPart.replace(/\\emph{([^{}]*)}/g, '<i>$1</i>');
-              textPart = textPart.replace(/\\underline{([^{}]*)}/g, '<u>$1</u>');
-            }
             if (paperStyle === 'academic') {
               textPart = textPart.replace(/\\hrule|\\hline/g, '<hr class="my-1.5 border-black/40"/>');
               textPart = textPart.replace(/\\\\/g, '\n');

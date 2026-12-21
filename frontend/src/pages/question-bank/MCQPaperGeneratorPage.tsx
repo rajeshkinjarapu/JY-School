@@ -1161,6 +1161,23 @@ export const MCQPaperGeneratorPage = () => {
     value: string,
     setValue: (val: string) => void
   ) => {
+    const key = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && (key === 'b' || key === 'u')) {
+      e.preventDefault();
+      const target = e.currentTarget;
+      const start = target.selectionStart;
+      const end = target.selectionEnd;
+      const open = key === 'b' ? '\\textbf{' : '\\underline{';
+      const selected = value.substring(start, end);
+      const newValue = value.substring(0, start) + open + selected + '}' + value.substring(end);
+      setValue(newValue);
+      const caretStart = start + open.length;
+      setTimeout(() => {
+        target.focus();
+        target.setSelectionRange(caretStart, caretStart + selected.length);
+      }, 0);
+      return;
+    }
     if (e.key === 'Tab') {
       e.preventDefault();
       const target = e.currentTarget;

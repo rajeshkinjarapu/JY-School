@@ -4963,6 +4963,31 @@ export const QuestionPaperGeneratorPage = () => {
                         )
                       );
                     }}
+                    onKeyDown={(e) => {
+                      const key = e.key.toLowerCase();
+                      const isMod = e.ctrlKey || e.metaKey;
+                      if (!isMod || (key !== 'b' && key !== 'u')) return;
+                      e.preventDefault();
+                      const ta = e.currentTarget;
+                      const start = ta.selectionStart ?? 0;
+                      const end = ta.selectionEnd ?? 0;
+                      const curr = resolvedManualSection.content || '';
+                      const open = key === 'b' ? '\\textbf{' : '\\underline{';
+                      const selected = curr.slice(start, end);
+                      const updated = curr.slice(0, start) + open + selected + '}' + curr.slice(end);
+                      setPreviewSource('ai-sections');
+                      setSections((prev) =>
+                        prev.map((sec) =>
+                          sec.id === resolvedManualSection.id ? { ...sec, content: updated } : sec
+                        )
+                      );
+                      const caretStart = start + open.length;
+                      const caretEnd = caretStart + selected.length;
+                      requestAnimationFrame(() => {
+                        ta.focus();
+                        ta.setSelectionRange(caretStart, caretEnd);
+                      });
+                    }}
                     onPaste={async (e) => {
                       const items = e.clipboardData?.items;
                       if (!items) return;
