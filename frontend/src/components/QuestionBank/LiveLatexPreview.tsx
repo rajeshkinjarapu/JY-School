@@ -1317,8 +1317,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               if (qNumMatch2) {
                 const numStr = continueCounter ? String(++continueCounter.current) : qNumMatch2[1];
                 const restText = cleanBlockNoOpt.substring(qNumMatch2[0].length);
+                const allowBreakBetweenSubParts = restText.includes('\n') && restText.length > 140;
                 return (
-                  <div className={`question-item break-inside-avoid flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
+                  <div className={`question-item ${allowBreakBetweenSubParts ? '' : 'break-inside-avoid'} flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
                     <strong className="flex-shrink-0 w-8 md:w-9 text-left font-bold">{numStr}.</strong>
                     <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
                     {marksBadge && (

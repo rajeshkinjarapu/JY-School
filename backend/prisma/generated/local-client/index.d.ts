@@ -855,6 +855,7 @@ export namespace Prisma {
 
   export type QuestionPaperMinAggregateOutputType = {
     id: string | null
+    dbKey: string | null
     classId: string | null
     subjectId: string | null
     examId: string | null
@@ -873,6 +874,7 @@ export namespace Prisma {
 
   export type QuestionPaperMaxAggregateOutputType = {
     id: string | null
+    dbKey: string | null
     classId: string | null
     subjectId: string | null
     examId: string | null
@@ -891,6 +893,7 @@ export namespace Prisma {
 
   export type QuestionPaperCountAggregateOutputType = {
     id: number
+    dbKey: number
     classId: number
     subjectId: number
     examId: number
@@ -911,6 +914,7 @@ export namespace Prisma {
 
   export type QuestionPaperMinAggregateInputType = {
     id?: true
+    dbKey?: true
     classId?: true
     subjectId?: true
     examId?: true
@@ -929,6 +933,7 @@ export namespace Prisma {
 
   export type QuestionPaperMaxAggregateInputType = {
     id?: true
+    dbKey?: true
     classId?: true
     subjectId?: true
     examId?: true
@@ -947,6 +952,7 @@ export namespace Prisma {
 
   export type QuestionPaperCountAggregateInputType = {
     id?: true
+    dbKey?: true
     classId?: true
     subjectId?: true
     examId?: true
@@ -1038,6 +1044,7 @@ export namespace Prisma {
 
   export type QuestionPaperGroupByOutputType = {
     id: string
+    dbKey: string | null
     classId: string
     subjectId: string | null
     examId: string | null
@@ -1073,6 +1080,7 @@ export namespace Prisma {
 
   export type QuestionPaperSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
+    dbKey?: boolean
     classId?: boolean
     subjectId?: boolean
     examId?: boolean
@@ -1091,6 +1099,7 @@ export namespace Prisma {
 
   export type QuestionPaperSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
+    dbKey?: boolean
     classId?: boolean
     subjectId?: boolean
     examId?: boolean
@@ -1109,6 +1118,7 @@ export namespace Prisma {
 
   export type QuestionPaperSelectScalar = {
     id?: boolean
+    dbKey?: boolean
     classId?: boolean
     subjectId?: boolean
     examId?: boolean
@@ -1131,6 +1141,7 @@ export namespace Prisma {
     objects: {}
     scalars: $Extensions.GetPayloadResult<{
       id: string
+      dbKey: string | null
       classId: string
       subjectId: string | null
       examId: string | null
@@ -1539,6 +1550,7 @@ export namespace Prisma {
    */ 
   interface QuestionPaperFieldRefs {
     readonly id: FieldRef<"QuestionPaper", 'String'>
+    readonly dbKey: FieldRef<"QuestionPaper", 'String'>
     readonly classId: FieldRef<"QuestionPaper", 'String'>
     readonly subjectId: FieldRef<"QuestionPaper", 'String'>
     readonly examId: FieldRef<"QuestionPaper", 'String'>
@@ -1857,6 +1869,7 @@ export namespace Prisma {
 
   export const QuestionPaperScalarFieldEnum: {
     id: 'id',
+    dbKey: 'dbKey',
     classId: 'classId',
     subjectId: 'subjectId',
     examId: 'examId',
@@ -1962,6 +1975,7 @@ export namespace Prisma {
     OR?: QuestionPaperWhereInput[]
     NOT?: QuestionPaperWhereInput | QuestionPaperWhereInput[]
     id?: StringFilter<"QuestionPaper"> | string
+    dbKey?: StringNullableFilter<"QuestionPaper"> | string | null
     classId?: StringFilter<"QuestionPaper"> | string
     subjectId?: StringNullableFilter<"QuestionPaper"> | string | null
     examId?: StringNullableFilter<"QuestionPaper"> | string | null
@@ -1980,6 +1994,7 @@ export namespace Prisma {
 
   export type QuestionPaperOrderByWithRelationInput = {
     id?: SortOrder
+    dbKey?: SortOrderInput | SortOrder
     classId?: SortOrder
     subjectId?: SortOrderInput | SortOrder
     examId?: SortOrderInput | SortOrder
@@ -2001,6 +2016,7 @@ export namespace Prisma {
     AND?: QuestionPaperWhereInput | QuestionPaperWhereInput[]
     OR?: QuestionPaperWhereInput[]
     NOT?: QuestionPaperWhereInput | QuestionPaperWhereInput[]
+    dbKey?: StringNullableFilter<"QuestionPaper"> | string | null
     classId?: StringFilter<"QuestionPaper"> | string
     subjectId?: StringNullableFilter<"QuestionPaper"> | string | null
     examId?: StringNullableFilter<"QuestionPaper"> | string | null
@@ -2019,6 +2035,7 @@ export namespace Prisma {
 
   export type QuestionPaperOrderByWithAggregationInput = {
     id?: SortOrder
+    dbKey?: SortOrderInput | SortOrder
     classId?: SortOrder
     subjectId?: SortOrderInput | SortOrder
     examId?: SortOrderInput | SortOrder
@@ -2043,6 +2060,7 @@ export namespace Prisma {
     OR?: QuestionPaperScalarWhereWithAggregatesInput[]
     NOT?: QuestionPaperScalarWhereWithAggregatesInput | QuestionPaperScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"QuestionPaper"> | string
+    dbKey?: StringNullableWithAggregatesFilter<"QuestionPaper"> | string | null
     classId?: StringWithAggregatesFilter<"QuestionPaper"> | string
     subjectId?: StringNullableWithAggregatesFilter<"QuestionPaper"> | string | null
     examId?: StringNullableWithAggregatesFilter<"QuestionPaper"> | string | null
@@ -2061,6 +2079,7 @@ export namespace Prisma {
 
   export type QuestionPaperCreateInput = {
     id?: string
+    dbKey?: string | null
     classId: string
     subjectId?: string | null
     examId?: string | null
@@ -2079,6 +2098,7 @@ export namespace Prisma {
 
   export type QuestionPaperUncheckedCreateInput = {
     id?: string
+    dbKey?: string | null
     classId: string
     subjectId?: string | null
     examId?: string | null
@@ -2097,6 +2117,7 @@ export namespace Prisma {
 
   export type QuestionPaperUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
+    dbKey?: NullableStringFieldUpdateOperationsInput | string | null
     classId?: StringFieldUpdateOperationsInput | string
     subjectId?: NullableStringFieldUpdateOperationsInput | string | null
     examId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -2115,6 +2136,7 @@ export namespace Prisma {
 
   export type QuestionPaperUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
+    dbKey?: NullableStringFieldUpdateOperationsInput | string | null
     classId?: StringFieldUpdateOperationsInput | string
     subjectId?: NullableStringFieldUpdateOperationsInput | string | null
     examId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -2133,6 +2155,7 @@ export namespace Prisma {
 
   export type QuestionPaperCreateManyInput = {
     id?: string
+    dbKey?: string | null
     classId: string
     subjectId?: string | null
     examId?: string | null
@@ -2151,6 +2174,7 @@ export namespace Prisma {
 
   export type QuestionPaperUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
+    dbKey?: NullableStringFieldUpdateOperationsInput | string | null
     classId?: StringFieldUpdateOperationsInput | string
     subjectId?: NullableStringFieldUpdateOperationsInput | string | null
     examId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -2169,6 +2193,7 @@ export namespace Prisma {
 
   export type QuestionPaperUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
+    dbKey?: NullableStringFieldUpdateOperationsInput | string | null
     classId?: StringFieldUpdateOperationsInput | string
     subjectId?: NullableStringFieldUpdateOperationsInput | string | null
     examId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -2249,6 +2274,7 @@ export namespace Prisma {
 
   export type QuestionPaperCountOrderByAggregateInput = {
     id?: SortOrder
+    dbKey?: SortOrder
     classId?: SortOrder
     subjectId?: SortOrder
     examId?: SortOrder
@@ -2267,6 +2293,7 @@ export namespace Prisma {
 
   export type QuestionPaperMaxOrderByAggregateInput = {
     id?: SortOrder
+    dbKey?: SortOrder
     classId?: SortOrder
     subjectId?: SortOrder
     examId?: SortOrder
@@ -2285,6 +2312,7 @@ export namespace Prisma {
 
   export type QuestionPaperMinOrderByAggregateInput = {
     id?: SortOrder
+    dbKey?: SortOrder
     classId?: SortOrder
     subjectId?: SortOrder
     examId?: SortOrder

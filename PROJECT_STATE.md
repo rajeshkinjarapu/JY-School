@@ -50,6 +50,8 @@
 >   - [GlobalVisualsContext.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/contexts/GlobalVisualsContext.tsx) లో `getScopeMap(scope)` కస్టమ్ ఐటమ్స్ లేని మాడ్యూల్స్‌కి ప్రతి రెండర్‌లో కొత్త `{}` ఇవ్వడం వల్ల [ScopeVisualCustomizer.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Settings/ScopeVisualCustomizer.tsx) `useEffect` లూప్‌లో చిక్కుకొని Sidebar నావిగేషన్ ఫ్రీజ్ అయ్యింది. స్థిరమైన `EMPTY_SCOPE_MAP` మరియు `serverScopeSignature` తో ఈ బగ్ పూర్తిగా ఫిక్స్ చేశాము.
 > - **Question Paper Studio (`NavodayaPaperGeneratorPage.tsx`) — 2-Tab Editor & `+ Image` Upload (December 18, 2026):**
 >   - ఎడిటర్‌లో ఉన్న 5 ట్యాబ్‌లను తొలగించి **Manual & Sections** (సెక్షన్లు మాన్యువల్‌గా/AI ద్వారా జోడించడం + **Live Code Editor Box**) మరియు **Full AI Generator** అనే 2 క్లీన్ ట్యాబ్‌లుగా మార్చాము, అలాగే **`+ Image`** & **`Ctrl + V` Image Paste** (ఇన్‌స్టంట్ WebP `data:image/webp;base64` `[IMAGE:...]` రూపంలో బ్రోకెన్ ఇమేజ్ లేకుండా) సపోర్ట్ జతచేశాము.
+> - **Live Print Pagination Fix (`LiveLatexPreview.tsx` — December 21, 2026):**
+>   - ఒకే ప్రధాన ప్రశ్న కింద ఎక్కువ ఉప-ప్రశ్నలు (`అ)`, `ఆ)` మొదలైనవి) ఉన్నప్పుడు, మొత్తం బ్లాక్‌పై ఉన్న `break-inside-avoid` వల్ల పేజీ చివర `అ)` కి సరిపోయే స్థలం ఉన్నా రెండూ తర్వాతి పేజీకి వెళ్తున్న సమస్యను ఫిక్స్ చేశాము (`allowBreakBetweenSubParts` ద్వారా).
 > - ఇంతకుముందు చేసిన `MCQPaperGeneratorPage.tsx` Paper Settings 2-కాలమ్ లేఅవుట్ ఫిక్స్ (Live Print & `LiveLatexPreview` 100% సేఫ్) మరియు Backend `/api/settings/dashboard-modules` & `/api/settings/exam-cards` API లు సిద్ధంగా ఉన్నాయి.
 
 > ✅ **DONE (User Request — December 17, 2026): Flutter Admin Staff Attendance Bug Fix & Live API Sync (Shorebird Patch)**

@@ -124,6 +124,7 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 
 exports.Prisma.QuestionPaperScalarFieldEnum = {
   id: 'id',
+  dbKey: 'dbKey',
   classId: 'classId',
   subjectId: 'subjectId',
   examId: 'examId',
