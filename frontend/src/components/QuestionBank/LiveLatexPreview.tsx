@@ -769,7 +769,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
   const renderRichQuestionBodyWithoutSvg = (rawText: string, isMcqWithOptions = false) => {
     const lines = normalizeStackedMatchLines(rawText.split('\n'));
-    const hasPipeTable = lines.filter((l) => splitPipeCellsOutsideMath(l) !== null).length >= 2;
+    const pipeRows = lines
+      .map((l) => splitPipeCellsOutsideMath(l))
+      .filter((c): c is string[] => c !== null);
+    // A single pipe row with 2+ cells is a one-line box table (e.g. "कृपा | क्रिपा | कृपा"
+    // used by fill-in / tatse-roop questions), so render it as boxes too.
+    const hasPipeTable =
+      pipeRows.length >= 2 ||
+      (pipeRows.length === 1 && pipeRows[0].filter((c) => c.trim().length > 0).length >= 2);
     if (!hasPipeTable) {
       return <span dangerouslySetInnerHTML={{ __html: renderLatex(rawText) }} />;
     }
