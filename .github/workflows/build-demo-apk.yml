@@ -1,0 +1,68 @@
+name: Build Rajesh Demo School APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      school_code:
+        description: "School Code"
+        required: true
+        default: "DEMO"
+      school_name:
+        description: "School Full Name"
+        required: true
+        default: "RAJESH EDUCATIONAL INSTITUTE"
+      school_short_name:
+        description: "School Short Name"
+        required: true
+        default: "RAJESH DEMO"
+
+jobs:
+  build-demo-apk:
+    name: Build Demo Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Prepare Demo Logo Asset
+        run: |
+          mkdir -p flutter_mobile/assets/images
+          cp -f frontend/public/saas-logo.jpg flutter_mobile/assets/images/demo_logo.jpg
+
+      - name: Install Flutter Dependencies
+        working-directory: flutter_mobile
+        run: flutter pub get
+
+      - name: Generate Demo Launcher Icons
+        working-directory: flutter_mobile
+        run: dart run flutter_launcher_icons -f flutter_launcher_icons-demo.yaml
+
+      - name: Build Demo Release APK
+        working-directory: flutter_mobile
+        run: |
+          flutter build apk --release --flavor demo -t lib/main.dart \
+            --android-skip-build-dependency-validation \
+            --dart-define=SCHOOL_CODE="${{ inputs.school_code }}" \
+            --dart-define=SCHOOL_NAME="${{ inputs.school_name }}" \
+            --dart-define=SCHOOL_SHORT_NAME="${{ inputs.school_short_name }}"
+
+      - name: Upload Demo Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-demo-release-apk
+          path: flutter_mobile/build/app/outputs/flutter-apk/app-demo-release.apk
+          retention-days: 30
