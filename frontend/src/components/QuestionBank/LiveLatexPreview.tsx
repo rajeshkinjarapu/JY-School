@@ -1294,9 +1294,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               if (qNumMatch2 && /^[IVXLCDM]+$/i.test(qNumMatch2[1])) {
                 // Roman sub-part row inside a section (II., III., IV. ...) - aligns with the section's roman column
                 const romanRest = cleanBlockNoOpt.substring(qNumMatch2[0].length);
+                const allowRomanBreak = romanRest.includes('\n') && romanRest.length > 140;
                 return (
                   <div
-                    className={`question-item roman-sub-row break-inside-avoid ${getFontSizeClass()} ${getSpacingClasses()}`}
+                    className={`question-item roman-sub-row ${allowRomanBreak ? '' : 'break-inside-avoid'} ${getFontSizeClass()} ${getSpacingClasses()}`}
                     style={{
                       display: 'grid',
                       gridTemplateColumns: marksBadge ? '1.9rem minmax(0, 1fr) auto' : '1.9rem minmax(0, 1fr)',
@@ -1389,8 +1390,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 }
               }
 
+              const allowPlainBreak = cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 140;
               return (
-                <div className={`question-item break-inside-avoid flex items-baseline min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
+                <div className={`question-item ${allowPlainBreak ? '' : 'break-inside-avoid'} flex items-baseline min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
                   <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(cleanBlockNoOpt)}</div>
                   {marksBadge && (
                     <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
