@@ -416,3 +416,8 @@
   - `backend/src/controllers/settings.controller.ts` & `backend/src/routes/settings.ts`: ప్రతీ టెనంట్ DB లో `ExamHubCardConfig` టేబుల్ ద్వారా `GET / PUT / DELETE /api/settings/exam-cards` APIలు నిర్మించాము.
   - `frontend/src/config/examHubCardsCatalog.ts`, `frontend/src/pages/exams/CustomizeExamCardsPage.tsx`, `frontend/src/router/index.tsx`: 9 Examination Hub కార్డులకు full-bleed custom image (`900×440` aspect-preserving PNG -> `/api/uploads/document`) అప్‌లోడ్, `Reset`, `Show Badge` టోగుల్ తో ప్రత్యేక `/exams/customize-cards` స్టూడియో పేజీ నిర్మించాము.
   - `frontend/src/pages/exams/ExamListPage.tsx` & `ExamSettingsTab.tsx`: పాత కట్-అవుట్ ముక్కలు తొలగించి క్లీన్ పాస్టెల్ డిఫాల్ట్ + కస్టమ్ ఇమేజ్ ఉన్న కార్డులకు 100% full-card `object-cover` (టెక్స్ట్ ఓవర్‌లే లేకుండా) మరియు `Customize Cards` బటన్లు హెడర్ & `Exam Settings` లో పెట్టాము.
+
+
+## 2026-12-21 — LiveLatexPreview పేరాగ్రాఫ్ Orphan Line ఫిక్స్
+- `frontend/src/components/QuestionBank/LiveLatexPreview.tsx` (`L786-L799`) లో `ప్రశ్నలు:` / `Questions:` / `प्रश्न:` హెడ్డింగ్ ముందున్న పేరాగ్రాఫ్ (`beforePart`) భాగాన్ని `<span>` బదులు `div` (`break-inside-avoid`, `pageBreakInside: 'avoid'`, `orphans: 2`, `widows: 2`) లో ఉంచాము.
+- ప్రింట్‌లో పేరాగ్రాఫ్ చివరి ఒక్క లైన్ తదుపరి పేజీకి విడిగా వెళ్లకుండా పరిష్కరించబడింది. `printPaper` ఫంక్షన్ మరియు దాని CSS రూల్స్‌కు ఎలాంటి మార్పు చేయలేదు.

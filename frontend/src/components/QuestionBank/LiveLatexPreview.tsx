@@ -784,7 +784,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         const questionsPart = qHeadingMatch[1].replace(/^\n+/, '');
         return (
           <>
-            <span dangerouslySetInnerHTML={{ __html: renderLatex(beforePart) }} />
+            <div
+              className="break-inside-avoid"
+              style={{ breakInside: 'avoid', pageBreakInside: 'avoid', orphans: 2, widows: 2 }}
+              dangerouslySetInnerHTML={{ __html: renderLatex(beforePart) }}
+            />
             <div
               className="break-inside-avoid mt-1"
               style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
