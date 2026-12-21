@@ -1138,7 +1138,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     subject: string,
     elements: JSX.Element[],
     continueCounter?: { current: number },
-    sectionId?: string
+    sectionId?: string,
+    alignRomanSubRows = false
   ) => {
     if (!text || text.trim() === '') return;
     // Regex to match option layout tags e.g. [2x2], [1x1], [1x4], [1x3], [vertical], [horizontal]
@@ -1275,6 +1276,29 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             (() => {
               const cleanBlockNoOpt = block.replace(layoutTagRegex, '');
               const qNumMatch2 = cleanBlockNoOpt.match(/^(\d+|[IVXLCDM]+)\.\s+/i);
+              if (qNumMatch2 && /^[IVXLCDM]+$/i.test(qNumMatch2[1])) {
+                // Roman sub-part row inside a section (II., III., IV. ...) - aligns with the section's roman column
+                const romanRest = cleanBlockNoOpt.substring(qNumMatch2[0].length);
+                return (
+                  <div
+                    className={`question-item roman-sub-row break-inside-avoid ${getFontSizeClass()} ${getSpacingClasses()}`}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: marksBadge ? '1.9rem minmax(0, 1fr) auto' : '1.9rem minmax(0, 1fr)',
+                      alignItems: 'start',
+                      fontWeight: 700,
+                      marginTop: '6px',
+                      ...(alignRomanSubRows ? { marginLeft: '-1.9rem', width: 'calc(100% + 1.9rem)' } : {}),
+                    }}
+                  >
+                    <span className="font-bold">{qNumMatch2[1].toUpperCase()}.</span>
+                    <div className="min-w-0 whitespace-pre-wrap font-bold">{renderRichQuestionBody(romanRest.trimEnd())}</div>
+                    {marksBadge && (
+                      <span className="font-bold ml-2 whitespace-nowrap">{marksBadge}</span>
+                    )}
+                  </div>
+                );
+              }
               if (qNumMatch2) {
                 const numStr = continueCounter ? String(++continueCounter.current) : qNumMatch2[1];
                 const restText = cleanBlockNoOpt.substring(qNumMatch2[0].length);
@@ -1537,24 +1561,44 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }
 
               const qMatch = questionText.match(/^(\d+|[IVXLCDM]+)\.\s+/i);
+              const isRomanQ = Boolean(qMatch && /^[IVXLCDM]+$/i.test(qMatch![1]));
               const qNumStr = qMatch
-                ? (continueCounter ? String(++continueCounter.current) : qMatch[1])
+                ? (isRomanQ ? qMatch[1].toUpperCase() : (continueCounter ? String(++continueCounter.current) : qMatch[1]))
                 : '';
               const qRest = qMatch ? questionText.substring(qMatch[0].length) : questionText;
 
               return (
                 <div className={`question-item break-inside-avoid ${getFontSizeClass()} ${getSpacingClasses()}`}>
-                  <div className="question-text-wrapper mb-0.5 flex items-baseline whitespace-pre-wrap">
-                    {qNumStr ? (
-                      <strong className="flex-shrink-0 w-8 md:w-9 text-left font-bold">{qNumStr}.</strong>
-                    ) : (
-                      <div className="flex-shrink-0 w-8 md:w-9"></div>
-                    )}
-                    <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(qRest, true)}</div>
-                    {marksBadge && (
-                      <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
-                    )}
-                  </div>
+                  {isRomanQ ? (
+                    <div
+                      className="question-text-wrapper mb-0.5"
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: marksBadge ? '1.9rem minmax(0, 1fr) auto' : '1.9rem minmax(0, 1fr)',
+                        alignItems: 'start',
+                        fontWeight: 700,
+                        ...(alignRomanSubRows ? { marginLeft: '-1.9rem', width: 'calc(100% + 1.9rem)' } : {}),
+                      }}
+                    >
+                      <span className="font-bold">{qNumStr}.</span>
+                      <div className="min-w-0 whitespace-pre-wrap font-bold">{renderRichQuestionBody(qRest, true)}</div>
+                      {marksBadge && (
+                        <span className="font-bold ml-2 whitespace-nowrap">{marksBadge}</span>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="question-text-wrapper mb-0.5 flex items-baseline whitespace-pre-wrap">
+                      {qNumStr ? (
+                        <strong className="flex-shrink-0 w-8 md:w-9 text-left font-bold">{qNumStr}.</strong>
+                      ) : (
+                        <div className="flex-shrink-0 w-8 md:w-9"></div>
+                      )}
+                      <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(qRest, true)}</div>
+                      {marksBadge && (
+                        <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
+                      )}
+                    </div>
+                  )}
                   <div className={`question-options-container ml-8 md:ml-9 pr-2 ${optionsLayout}`}>
                     <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(A)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optA) }} /></div>
                     <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(B)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optB) }} /></div>
@@ -1639,7 +1683,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         const useContinue = section.numberingMode === 'continue';
         const sectionCounter = { current: useContinue ? runningCounter.current : 0 };
         const sectionBlocks: JSX.Element[] = [];
-        parseTextToBlocks(section.content, `section-${section.id}`, sectionBlocks, useContinue ? sectionCounter : undefined, section.id);
+        parseTextToBlocks(section.content, `section-${section.id}`, sectionBlocks, useContinue ? sectionCounter : undefined, section.id, paperStyle === 'academic' && sectionInstructionRoman);
 
         if (useContinue) {
           runningCounter.current = sectionCounter.current;
