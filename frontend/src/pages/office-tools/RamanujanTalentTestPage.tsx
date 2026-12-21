@@ -44,7 +44,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
-import { getSchoolBranding } from '../../config/branding';
+import { getSchoolBranding, SCHOOL_NAME } from '../../config/branding';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { CreateEventModal } from './CreateEventModal';
 import { EventStudioSettingsTab } from './EventStudioSettingsTab';
@@ -57,6 +57,7 @@ import {
 import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
 import {
   buildActiveFilterSummary,
+  buildClassWiseMeritRows,
   buildRegistrationFacets,
   downloadEmptyMarksSheetPDF,
   exportStructuredRegisterPDF,
@@ -396,6 +397,17 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const groupedBuckets = useMemo(
     () => groupRegistrationsByMode(filteredRegistrations, groupBy, Number(config.registrationFee || 0)),
     [filteredRegistrations, groupBy, config.registrationFee]
+  );
+
+  // Merit list is always class-wise (each class keeps its own rank 1..n).
+  const meritBuckets = useMemo(
+    () => buildClassWiseMeritRows(filteredRegistrations),
+    [filteredRegistrations]
+  );
+
+  const meritCount = useMemo(
+    () => meritBuckets.reduce((acc, bucket) => acc + bucket.items.length, 0),
+    [meritBuckets]
   );
 
   // Marks entry is always class-wise (independent of the report filters/grouping).
@@ -917,7 +929,11 @@ export const RamanujanTalentTestPage: React.FC = () => {
           'Registered On',
         ];
 
-      const rows = filteredRegistrations.map((r, i) =>
+      const orderedRegistrations = includeMarks
+        ? meritBuckets.flatMap((bucket) => bucket.items)
+        : filteredRegistrations;
+
+      const rows = orderedRegistrations.map((r, i) =>
         includeMarks
           ? [
             r.rank || '-',
@@ -982,11 +998,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
   };
 
   const exportMeritListPDF = async () => {
-    const ranked = filteredRegistrations
-      .filter((r) => r.marksObtained !== null && r.marksObtained !== undefined)
-      .sort((a, b) => (b.marksObtained || 0) - (a.marksObtained || 0));
+    const rankedBuckets = meritBuckets;
+    const totalRanked = meritCount;
 
-    if (ranked.length === 0) {
+    if (totalRanked === 0) {
       toast.error('Enter marks first to export Merit List PDF');
       return;
     }
@@ -997,32 +1012,121 @@ export const RamanujanTalentTestPage: React.FC = () => {
     const autoTable = autoTableModule.default || autoTableModule;
 
     const doc = new jsPDF('p', 'mm', 'a4');
-    doc.setFontSize(16);
-    doc.setTextColor(79, 70, 229);
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const centerX = pageWidth / 2;
+    const classLabel = classFilter === 'ALL' ? '' : classFilter;
+
+    doc.setFontSize(14);
+    doc.setTextColor(30, 27, 75);
     doc.setFont('helvetica', 'bold');
-    doc.text(config.title || 'EVENT MERIT LIST', 105, 14, { align: 'center' });
-    doc.setFontSize(10.5);
+    doc.text((school.schoolName || SCHOOL_NAME).toUpperCase(), centerX, 13, {
+      align: 'center',
+      maxWidth: pageWidth - 24,
+    });
+
+    const schoolAddr = school.schoolAddress || school.address || '';
+    if (schoolAddr) {
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
+      doc.text(schoolAddr, centerX, 18, { align: 'center', maxWidth: pageWidth - 24 });
+    }
+
+    doc.setDrawColor(67, 56, 202);
+    doc.setLineWidth(0.5);
+    doc.line(12, 22, pageWidth - 12, 22);
+
+    doc.setFontSize(11.5);
+    doc.setFont('helvetica', 'bold');
     doc.setTextColor(30, 41, 59);
-    doc.text('OFFICIAL MERIT RANK LIST', 105, 21, { align: 'center' });
+    doc.text('OFFICIAL MERIT RANK LIST', centerX, 28.5, { align: 'center', maxWidth: pageWidth - 24 });
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(67, 56, 202);
+    doc.text(
+      `${classLabel ? `${classLabel} — ` : ''}${(config.title || 'EVENT').toUpperCase()} (${totalRanked} Candidates · ${rankedBuckets.length} ${rankedBuckets.length === 1 ? 'Class' : 'Classes'})`,
+      centerX,
+      34,
+      { align: 'center', maxWidth: pageWidth - 24 }
+    );
+
+    const body: any[] = [];
+    rankedBuckets.forEach((bucket) => {
+      const avgMarks = bucket.items.length
+        ? bucket.items.reduce((acc, r) => acc + Number(r.marksObtained || 0), 0) / bucket.items.length
+        : 0;
+      body.push([
+        {
+          content: `${bucket.groupLabel.toUpperCase()} — ${bucket.items.length} Candidates · Avg ${avgMarks.toFixed(1)}`,
+          colSpan: 6,
+          styles: {
+            fillColor: [30, 27, 75],
+            textColor: [255, 255, 255],
+            fontStyle: 'bold',
+            fontSize: 8.5,
+            halign: 'left',
+            cellPadding: 2,
+          },
+        },
+      ]);
+      bucket.items.forEach((r) => {
+        body.push([
+          r.rank ? `#${r.rank}` : '-',
+          r.hallTicketNo,
+          r.studentName,
+          r.classStudying,
+          r.schoolName,
+          `${r.marksObtained}/${r.maxMarks || 100}`,
+        ]);
+      });
+    });
 
     autoTable(doc, {
       head: [['Rank', `${passLabel} No`, 'Candidate Name', 'Class', 'School Name', 'Marks']],
-      body: ranked.map((r) => [
-        r.rank ? `#${r.rank}` : '-',
-        r.hallTicketNo,
-        r.studentName,
-        r.classStudying,
-        r.schoolName,
-        `${r.marksObtained} / ${r.maxMarks || 100}`,
-      ]),
-      startY: 28,
+      body,
+      startY: 38,
       theme: 'grid',
-      styles: { fontSize: 8.5, cellPadding: 2 },
-      headStyles: { fillColor: [79, 70, 229], textColor: [255, 255, 255], fontStyle: 'bold' },
+      margin: { left: 12, right: 12, top: 12, bottom: 16 },
+      styles: {
+        fontSize: 8.5,
+        cellPadding: 2.2,
+        overflow: 'linebreak',
+        valign: 'middle',
+        lineColor: [226, 232, 240],
+        lineWidth: 0.15,
+      },
+      headStyles: {
+        fillColor: [67, 56, 202],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        halign: 'center',
+        fontSize: 8.5,
+      },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      columnStyles: {
+        0: { cellWidth: 15, halign: 'center', fontStyle: 'bold', textColor: [100, 116, 139] },
+        1: { cellWidth: 31, font: 'courier', fontStyle: 'bold', textColor: [30, 27, 75] },
+        2: { cellWidth: 51, fontStyle: 'bold', textColor: [15, 23, 42] },
+        3: { cellWidth: 20, halign: 'center', fontStyle: 'bold' },
+        4: { cellWidth: 45, textColor: [71, 85, 105] },
+        5: { cellWidth: 24, halign: 'center', fontStyle: 'bold', textColor: [4, 120, 87] },
+      },
+      didDrawPage: (data: any) => {
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(148, 163, 184);
+        doc.text(`Generated on ${new Date().toLocaleDateString('en-IN')}`, 12, pageHeight - 6);
+        doc.text(`Page ${data.pageNumber} of ${doc.getNumberOfPages()}`, pageWidth - 12, pageHeight - 6, {
+          align: 'right',
+        });
+      },
     });
 
     const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
-    doc.save(`${fileSlug}_Merit_List.pdf`);
+    const classSlug = classLabel ? `_${classLabel.replace(/[^a-z0-9-_]+/gi, '_')}` : '_AllClasses';
+    doc.save(`${fileSlug}_Merit_List${classSlug}.pdf`);
     toast.success('Merit List PDF downloaded!');
   };
 
@@ -1358,6 +1462,22 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 </h3>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
+                  <GraduationCap className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <select
+                    value={classFilter}
+                    onChange={(e) => setClassFilter(e.target.value)}
+                    className="bg-transparent text-xs font-bold text-slate-700 cursor-pointer outline-none"
+                    title="Filter merit list by class"
+                  >
+                    <option value="ALL">All Classes ({meritBuckets.length})</option>
+                    {facets.classes.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label} ({c.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('MARKS')}
@@ -1386,10 +1506,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
             </div>
 
             {(() => {
-              const rankedRows = registrations
-                .filter((r) => r.marksObtained !== null && r.marksObtained !== undefined)
-                .sort((a, b) => (a.rank || 9999) - (b.rank || 9999) || (b.marksObtained || 0) - (a.marksObtained || 0));
-              if (rankedRows.length === 0) {
+              if (meritCount === 0) {
                 return (
                   <div className="p-14 text-center space-y-3">
                     <Trophy className="w-10 h-10 text-amber-400 mx-auto" />
@@ -1420,25 +1537,47 @@ export const RamanujanTalentTestPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
-                      {rankedRows.map((reg) => (
-                        <tr key={reg.id} className="hover:bg-slate-50">
-                          <td className="py-3 px-4 text-center font-black">
-                            <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-xs">
-                              #{reg.rank || '-'}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 font-mono font-bold text-[#0B63CE]">{reg.hallTicketNo}</td>
-                          <td className="py-3 px-4 font-black text-slate-900">{reg.studentName}</td>
-                          <td className="py-3 px-4 font-bold text-slate-700">{reg.classStudying}</td>
-                          <td className="py-3 px-4 text-slate-600">
-                            {reg.schoolName}
-                            {reg.village ? ` · ${reg.village}` : ''}
-                          </td>
-                          <td className="py-3 px-4 text-right font-black text-emerald-700">
-                            {reg.marksObtained} / {reg.maxMarks || 100}
-                          </td>
-                        </tr>
-                      ))}
+                      {meritBuckets.map((bucket) => {
+                        const bucketAvg = bucket.items.length
+                          ? bucket.items.reduce((acc, r) => acc + Number(r.marksObtained || 0), 0) /
+                            bucket.items.length
+                          : 0;
+                        return (
+                          <React.Fragment key={bucket.groupKey}>
+                            <tr className="bg-[#1E1B4B]">
+                              <td colSpan={6} className="py-2.5 px-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-[11px] font-black uppercase tracking-wider text-white">
+                                    {bucket.groupLabel} — {bucket.items.length} Candidates
+                                  </span>
+                                  <span className="text-[11px] font-bold text-indigo-200">
+                                    Class Average: {bucketAvg.toFixed(1)}
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                            {bucket.items.map((reg) => (
+                              <tr key={reg.id} className="hover:bg-slate-50">
+                                <td className="py-3 px-4 text-center font-black">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-xs">
+                                    #{reg.rank || '-'}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-4 font-mono font-bold text-[#0B63CE]">{reg.hallTicketNo}</td>
+                                <td className="py-3 px-4 font-black text-slate-900">{reg.studentName}</td>
+                                <td className="py-3 px-4 font-bold text-slate-700">{reg.classStudying}</td>
+                                <td className="py-3 px-4 text-slate-600">
+                                  {reg.schoolName}
+                                  {reg.village ? ` · ${reg.village}` : ''}
+                                </td>
+                                <td className="py-3 px-4 text-right font-black text-emerald-700">
+                                  {reg.marksObtained} / {reg.maxMarks || 100}
+                                </td>
+                              </tr>
+                            ))}
+                          </React.Fragment>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

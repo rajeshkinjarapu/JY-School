@@ -290,6 +290,27 @@ export const groupRegistrationsByMode = (
     });
 };
 
+/**
+ * Merit rows (only candidates with marks entered) grouped class-wise, where each
+ * class group is sorted by class rank then marks descending — so the merit list
+ * never mixes different classes together.
+ */
+export const buildClassWiseMeritRows = (
+  registrations: TalentTestRegistrationData[]
+): RegistrationGroupBucket[] =>
+  groupRegistrationsByMode(
+    registrations.filter((r) => r.marksObtained !== null && r.marksObtained !== undefined),
+    'CLASS'
+  ).map((bucket) => ({
+    ...bucket,
+    items: [...bucket.items].sort(
+      (a, b) =>
+        (a.rank || 9999) - (b.rank || 9999) ||
+        (b.marksObtained || 0) - (a.marksObtained || 0) ||
+        smartCompare(a.hallTicketNo, b.hallTicketNo)
+    ),
+  }));
+
 export const buildActiveFilterSummary = (params: RegistrationFilterParams, groupBy: RegistrationGroupMode): string => {
   const parts: string[] = [];
   if (params.villageFilter !== 'ALL') {
