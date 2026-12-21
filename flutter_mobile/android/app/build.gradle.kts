@@ -63,6 +63,11 @@ android {
             applicationIdSuffix = ".frontoffice"
             resValue("string", "app_name", "JY Front Office")
         }
+        create("demo") {
+            dimension = "default"
+            applicationIdSuffix = ".demo"
+            resValue("string", "app_name", "Rajesh Demo School")
+        }
     }
 
     buildTypes {

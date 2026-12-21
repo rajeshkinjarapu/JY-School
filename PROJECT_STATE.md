@@ -428,3 +428,8 @@
 - `flutter_mobile/lib/services/api_service.dart`: `getTenantInfo(schoolCode)`, `loadCachedTenantBranding()`, `clearTenantBranding()`, `X-Tenant-Code` ప్రీ-లాగిన్ హెడర్, మరియు `login(..., schoolCode: ...)` సపోర్ట్ యాడ్ చేశాము.
 - `flutter_mobile/lib/screens/login_screen.dart`: `SCHOOL_CODE` ఉన్న Flavor బిల్డ్స్‌లో ఆటోమేటిక్‌గా ఆ స్కూల్ లోగో, పేరు & ట్యాగ్‌లైన్ లోడ్ అయ్యేలా అప్‌డేట్ చేశాము (పాత JY School యాప్‌లకు మరియు DB డేటాకు ఎలాంటి మార్పు లేదు).
 - **Shorebird స్థితి:** ఈ Dart కోడ్ మార్పులు ఇప్పటికే ఉన్న యాప్‌లకు **Shorebird Patch (OTA)** ద్వారా (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చకుండా) వెళ్తాయి; కొత్త స్కూల్‌కు వేరే లాంచర్ ఐకాన్/యాప్ పేరు/`applicationId` కావాలంటే మాత్రం `android/app/build.gradle.kts` లో కొత్త flavor యాడ్ చేసి **కొత్త APK Release** బిల్డ్ చేయాలి.
+
+## 2026-12-21 — DEMO White-Label Flutter Flavor (`com.jyschool.erp.demo`)
+- `flutter_mobile/android/app/build.gradle.kts`: కొత్త `demo` flavor (`applicationIdSuffix = ".demo"`, `app_name = "Rajesh Demo School"`) యాడ్ చేశాము.
+- `flutter_mobile/flutter_launcher_icons-demo.yaml`: `saas-logo.jpg` (`assets/images/demo_logo.jpg`) నుండి `demo` ఐకాన్ల జనరేషన్ కోసం క్రియేట్ చేశాము.
+- `codemagic.yaml`: `demo-release-workflow` (`build/app/outputs/flutter-apk/app-demo-release.apk`, `--dart-define=SCHOOL_CODE=DEMO`) యాడ్ చేశాము.
