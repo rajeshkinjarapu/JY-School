@@ -1197,11 +1197,19 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       }
 
       const separator = i + 1 < rawBlocks.length ? rawBlocks[i + 1] : '';
+      // Blocks are split on "\n\n+" so every separator contains at least one blank line
+      // ("\n\n" == Enter pressed twice). Count blank lines beyond the mandatory one so the
+      // preview reflects the blank lines the author typed, just like MS Word paragraph gaps.
       const newlineCount = (separator.match(/\n/g) || []).length;
-      const extraNewlines = Math.max(0, newlineCount - 2);
+      const blankLines = Math.max(0, newlineCount - 1);
+      const nextBlockText = i + 1 < rawBlocks.length ? (rawBlocks[i + 1] || '').trim() : '';
+      const nextIsQuestion = /^(?:\d+|[IVXLCDM]+)\.\s/i.test(nextBlockText.replace(layoutTagRegex, ''));
       const baseGap = getBlockGap();
-      const marginBottom = extraNewlines > 0
-        ? `calc(${baseGap}rem + ${Math.min(extraNewlines, 2) * 0.25}rem)`
+      // Only blank lines that start a paragraph (not a new numbered question) expand the gap,
+      // so question-to-question spacing keeps using the configured questionSpacing value.
+      const paragraphGapEm = questionSpacing === 'tight' ? 0.5 : questionSpacing === 'compact' ? 0.7 : questionSpacing === 'relaxed' ? 1.05 : 0.85;
+      const marginBottom = blankLines > 0 && !nextIsQuestion
+        ? `calc(${baseGap}rem + ${Math.min(blankLines, 2) * paragraphGapEm}em)`
         : `${baseGap}rem`;
 
       // Ensure single-line options (A), (B), (C), (D) or (a), (b), (c), (d) are cleanly split to newlines
