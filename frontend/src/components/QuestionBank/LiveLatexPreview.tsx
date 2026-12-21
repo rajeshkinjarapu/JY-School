@@ -778,6 +778,21 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       pipeRows.length >= 2 ||
       (pipeRows.length === 1 && pipeRows[0].filter((c) => c.trim().length > 0).length >= 2);
     if (!hasPipeTable) {
+      const qHeadingMatch = rawText.match(/(?:^|\n)([ \t]*(?:\\textbf\{)?(?:ప్రశ్నలు|Questions?|प्रश्न)\s*:?\s*\}?[ \t]*\n[\s\S]*)$/i);
+      if (qHeadingMatch && qHeadingMatch.index !== undefined && qHeadingMatch.index > 0) {
+        const beforePart = rawText.slice(0, qHeadingMatch.index).trimEnd();
+        const questionsPart = qHeadingMatch[1].replace(/^\n+/, '');
+        return (
+          <>
+            <span dangerouslySetInnerHTML={{ __html: renderLatex(beforePart) }} />
+            <div
+              className="break-inside-avoid mt-1"
+              style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+              dangerouslySetInnerHTML={{ __html: renderLatex(questionsPart) }}
+            />
+          </>
+        );
+      }
       return <span dangerouslySetInnerHTML={{ __html: renderLatex(rawText) }} />;
     }
 
