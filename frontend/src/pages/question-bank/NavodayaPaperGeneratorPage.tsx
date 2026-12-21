@@ -2552,6 +2552,102 @@ export const QuestionPaperGeneratorPage = () => {
     }
   };
 
+  // Continue / append next questions to the last existing section WITHOUT regenerating from Q1
+  const runContinueFromExistingPaper = async () => {
+    if (isGenerating) return;
+    if (isDemoSandbox) {
+      toast.error('AI Paper Generation is locked in the Live Demo Sandbox. It does not work in Demo mode.');
+      return;
+    }
+    const promptVal = aiPrompt.trim();
+    if (!promptVal && aiAttachments.length === 0) {
+      toast.error('Please enter the next question(s) topic or attach a photo/PDF to continue.');
+      return;
+    }
+    const lastSec = sections[sections.length - 1];
+    if (!lastSec) {
+      runParallelPaperBuilder();
+      return;
+    }
+    const existingQuestionsTotal = sections.reduce((acc, s) => {
+      const cnt = (s.content || '')
+        .split(/\n{2,}/)
+        .map((b) => b.trim())
+        .filter((b) => /^\d+\.\s+/.test(b)).length;
+      return acc + cnt;
+    }, 0);
+    const startNum = existingQuestionsTotal + 1;
+
+    setIsGenerating(true);
+    setGenerationStatus(`Continuing from Q#${startNum} in ${lastSec.name}...`);
+    setGeneratingSectionIds([lastSec.id]);
+    const toastId = toast.loading(`Continuing paper from Q#${startNum}...`, { id: 'continue-ai' });
+
+    try {
+      const attachmentPayload =
+        aiAttachments.length > 0
+          ? aiAttachments.map(({ base64, mimeType, name }) => ({ base64, mimeType, name }))
+          : undefined;
+      const combinedPrompt = [
+        `CONTINUE the existing paper starting strictly at Question #${startNum} in ${lastSec.name}.`,
+        `Do NOT repeat or regenerate previous questions (Q1 to Q${existingQuestionsTotal}).`,
+        `Paper Language / Medium: ${paperLanguage}. Difficulty Level: ${difficultyLevel}.`,
+        promptVal ? `Teacher Instructions / Next Questions:\n${promptVal}` : 'Extract and continue the next questions from the attached file(s).',
+      ].join('\n\n');
+
+      const res = await api.post(
+        '/api/questions/generate-academic-paper',
+        {
+          mode: 'active-section',
+          activeSection: lastSec,
+          questionStartNumber: startNum,
+          promptText: combinedPrompt,
+          subject: examSubject,
+          examClass,
+          totalMarks: String(lastSec.marksPerQuestion || 1),
+          paperLanguage,
+          provider: activeAiModel,
+          apiKey: getSelectedApiKey(),
+          imageBase64: attachmentPayload?.[0]?.base64 || undefined,
+          imageMimeType: attachmentPayload?.[0]?.mimeType || undefined,
+          attachments: attachmentPayload,
+        },
+        { timeout: 120000 },
+      );
+
+      const newContent = (res.data?.content || '').trim();
+      const newKey = res.data?.answerKey || '';
+      if (!newContent) throw new Error('AI returned no continuation questions.');
+
+      setPreviewSource('ai-sections');
+      setSections((prev) =>
+        renumberPaperSections(
+          prev.map((sec) => {
+            if (sec.id !== lastSec.id) return sec;
+            const merged = sec.content?.trim()
+              ? `${sec.content.trim()}\n\n${newContent}`
+              : newContent;
+            return { ...sec, content: merged };
+          }),
+        ),
+      );
+      if (newKey) {
+        setAnswerKeyText((prev) => (prev ? `${prev}\n${newKey}` : newKey));
+      }
+      setAiPrompt('');
+      setAiAttachments([]);
+      toast.success(`Appended next questions starting at Q#${startNum}!`, { id: toastId });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to continue paper with AI.', {
+        id: toastId,
+      });
+    } finally {
+      setIsGenerating(false);
+      setGenerationStatus('');
+      setGeneratingSectionIds([]);
+    }
+  };
+
   // Handle Unified Bottom Bar Submit
   const handleCommandBarSubmit = () => {
     if (isGenerating || commandMode === 'manual') return;
@@ -2560,6 +2656,10 @@ export const QuestionPaperGeneratorPage = () => {
       return;
     }
     if (commandMode === 'new') {
+      if (sections.some((s) => (s.content || '').trim().length > 0)) {
+        runContinueFromExistingPaper();
+        return;
+      }
       runParallelPaperBuilder();
       return;
     }
