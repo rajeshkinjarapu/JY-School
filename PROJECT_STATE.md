@@ -416,6 +416,7 @@
   - `backend/src/controllers/settings.controller.ts` & `backend/src/routes/settings.ts`: ప్రతీ టెనంట్ DB లో `ExamHubCardConfig` టేబుల్ ద్వారా `GET / PUT / DELETE /api/settings/exam-cards` APIలు నిర్మించాము.
   - `frontend/src/config/examHubCardsCatalog.ts`, `frontend/src/pages/exams/CustomizeExamCardsPage.tsx`, `frontend/src/router/index.tsx`: 9 Examination Hub కార్డులకు full-bleed custom image (`900×440` aspect-preserving PNG -> `/api/uploads/document`) అప్‌లోడ్, `Reset`, `Show Badge` టోగుల్ తో ప్రత్యేక `/exams/customize-cards` స్టూడియో పేజీ నిర్మించాము.
   - `frontend/src/pages/exams/ExamListPage.tsx` & `ExamSettingsTab.tsx`: పాత కట్-అవుట్ ముక్కలు తొలగించి క్లీన్ పాస్టెల్ డిఫాల్ట్ + కస్టమ్ ఇమేజ్ ఉన్న కార్డులకు 100% full-card `object-cover` (టెక్స్ట్ ఓవర్‌లే లేకుండా) మరియు `Customize Cards` బటన్లు హెడర్ & `Exam Settings` లో పెట్టాము.
+  - `frontend/src/pages/question-bank/QuestionBankDashboard.tsx`: 4 కార్డులు డెస్క్‌టాప్‌లో ఒకే వరుసలో (`lg:grid-cols-4`, `min-h-[152px]`, compact padding & icons) కనిపించేలా రీ-డిజైన్ చేశాము.
 
 
 ## 2026-12-21 — LiveLatexPreview పేరాగ్రాఫ్ Orphan Line ఫిక్స్

@@ -81,7 +81,7 @@ export const QuestionBankDashboard = () => {
       />
 
       <div className="px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {tools.map((tool) => {
             const Icon = tool.icon;
             const customUrl = getCustomUrl(tool.visualKey);
@@ -92,7 +92,7 @@ export const QuestionBankDashboard = () => {
                   type="button"
                   title={tool.title}
                   onClick={() => navigate(tool.route)}
-                  className="group relative rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden min-h-[180px] text-left bg-white"
+                  className="group relative rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden min-h-[152px] text-left bg-white"
                 >
                   <img
                     src={customUrl}
@@ -108,29 +108,29 @@ export const QuestionBankDashboard = () => {
                 key={tool.title}
                 type="button"
                 onClick={() => navigate(tool.route)}
-                className={`group text-left rounded-2xl p-6 bg-gradient-to-br ${tool.cardBg} border shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[180px]`}
+                className={`group text-left rounded-2xl p-4 sm:p-5 bg-gradient-to-br ${tool.cardBg} border shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[152px]`}
               >
-                <div className="flex items-start justify-between w-full gap-3">
+                <div className="flex items-start justify-between w-full gap-2.5">
                   <div
-                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${tool.iconBg} text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform`}
+                    className={`w-10 h-10 rounded-xl bg-gradient-to-br ${tool.iconBg} text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform shrink-0`}
                   >
-                    <Icon className="w-6 h-6" />
+                    <Icon className="w-5 h-5" />
                   </div>
                   <span
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${tool.badgeCls}`}
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${tool.badgeCls}`}
                   >
                     {tool.badge}
                   </span>
                 </div>
 
-                <div className="mt-5 w-full">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-extrabold text-slate-800 text-lg tracking-tight group-hover:text-[#5B21B6] transition-colors">
+                <div className="mt-4 w-full">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <h3 className="font-extrabold text-slate-800 text-sm sm:text-base tracking-tight group-hover:text-[#5B21B6] transition-colors truncate">
                       {tool.title}
                     </h3>
                     <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#5B21B6] group-hover:translate-x-0.5 transition-all shrink-0" />
                   </div>
-                  <p className="text-slate-600 text-xs sm:text-sm font-medium leading-relaxed mt-1.5">
+                  <p className="text-slate-600 text-xs font-medium leading-relaxed mt-1 line-clamp-3">
                     {tool.description}
                   </p>
                 </div>
