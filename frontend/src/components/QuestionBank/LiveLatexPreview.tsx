@@ -1322,7 +1322,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 if (allowBreakBetweenSubParts) {
                   return (
                     <div
-                      className={`question-item block whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
+                      className={`question-item allow-print-break block whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
                       style={{ breakInside: 'auto', pageBreakInside: 'auto' }}
                     >
                       <strong className="inline-block w-8 md:w-9 text-left font-bold align-baseline">{numStr}.</strong>
@@ -1407,7 +1407,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               const allowPlainBreak = cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 140;
               return (
                 <div
-                  className={`question-item ${allowPlainBreak ? 'block' : 'break-inside-avoid flex items-baseline'} min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
+                  className={`question-item ${allowPlainBreak ? 'allow-print-break block' : 'break-inside-avoid flex items-baseline'} min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
                   style={allowPlainBreak ? { breakInside: 'auto', pageBreakInside: 'auto' } : undefined}
                 >
                   <div className={allowPlainBreak ? 'min-w-0 whitespace-pre-wrap' : 'flex-1 min-w-0 whitespace-pre-wrap'}>{renderRichQuestionBody(cleanBlockNoOpt)}</div>
@@ -1655,7 +1655,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         <div
           key={`${subject}-block-${i}`}
           data-mcq-block="true"
-          className={`question-block w-full ${allowOuterBlockBreak ? '' : 'break-inside-avoid'} relative ${interactiveMode && sectionId
+          className={`question-block w-full ${allowOuterBlockBreak ? 'allow-print-break' : 'break-inside-avoid'} relative ${interactiveMode && sectionId
             ? 'group rounded-md px-1 -mx-1 transition-all hover:bg-indigo-50/45 hover:ring-1 hover:ring-indigo-300/70'
             : ''
             }`}
@@ -2369,6 +2369,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         )}
 
         {/* Questions Section - Support Double Column (or per-section columns when sections are provided) */}
+        <style>{`@media print { .allow-print-break, .question-block.allow-print-break, .question-item.allow-print-break { break-inside: auto !important; page-break-inside: auto !important; } }`}</style>
         <div className={!(sections && sections.length > 0) && isDoubleColumn ? "mcq-double-column" : ""}>
           {parseBlocks()}
         </div>
