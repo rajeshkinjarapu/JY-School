@@ -1376,25 +1376,34 @@ export const StudentReportPrintPage: React.FC = () => {
                         {catCols.map((col) => {
                           const isChecked = selectedColIds.includes(col.id);
                           return (
-                            <label
+                            <div
                               key={col.id}
-                              className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all border ${
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => toggleColumn(col.id)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  toggleColumn(col.id);
+                                }
+                              }}
+                              className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all border select-none ${
                                 isChecked
                                   ? 'bg-indigo-50/80 border-indigo-300 text-indigo-950'
                                   : 'bg-slate-50/60 border-transparent text-slate-600 hover:bg-slate-100/70'
                               }`}
                             >
-                              <div className="flex items-center gap-2 min-w-0">
+                              <div className="flex items-center gap-2 min-w-0 pointer-events-none">
                                 <input
                                   type="checkbox"
                                   checked={isChecked}
-                                  onChange={() => toggleColumn(col.id)}
+                                  onChange={() => {}}
                                   className="w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0"
                                 />
                                 <span className="truncate">{col.label}</span>
                               </div>
                               <span className="text-[10px] font-mono text-slate-400 shrink-0">{col.widthPt}pt</span>
-                            </label>
+                            </div>
                           );
                         })}
 
