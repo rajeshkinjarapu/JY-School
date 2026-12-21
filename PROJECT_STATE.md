@@ -422,3 +422,9 @@
 ## 2026-12-21 — LiveLatexPreview పేరాగ్రాఫ్ Orphan Line ఫిక్స్
 - `frontend/src/components/QuestionBank/LiveLatexPreview.tsx` (`L786-L799`) లో `ప్రశ్నలు:` / `Questions:` / `प्रश्न:` హెడ్డింగ్ ముందున్న పేరాగ్రాఫ్ (`beforePart`) భాగాన్ని `<span>` బదులు `div` (`break-inside-avoid`, `pageBreakInside: 'avoid'`, `orphans: 2`, `widows: 2`) లో ఉంచాము.
 - ప్రింట్‌లో పేరాగ్రాఫ్ చివరి ఒక్క లైన్ తదుపరి పేజీకి విడిగా వెళ్లకుండా పరిష్కరించబడింది. `printPaper` ఫంక్షన్ మరియు దాని CSS రూల్స్‌కు ఎలాంటి మార్పు చేయలేదు.
+
+## 2026-12-21 — Flutter White-Label Flavor & Dynamic Tenant Branding (SaaS Phase 4 Core)
+- `flutter_mobile/lib/config/branding.dart`: `--dart-define=SCHOOL_CODE=...` బిల్డ్-టైమ్ ఫ్లాగ్ మరియు రన్‌టైమ్ టెనంట్ బ్రాండింగ్ క్యాష్ (`activeSchoolCode`, `activeSchoolName`, `activeLogoUrl`, `activeTagline`, `activeCity`, `applyTenant`, `resetToDefaults`) యాడ్ చేశాము.
+- `flutter_mobile/lib/services/api_service.dart`: `getTenantInfo(schoolCode)`, `loadCachedTenantBranding()`, `clearTenantBranding()`, `X-Tenant-Code` ప్రీ-లాగిన్ హెడర్, మరియు `login(..., schoolCode: ...)` సపోర్ట్ యాడ్ చేశాము.
+- `flutter_mobile/lib/screens/login_screen.dart`: `SCHOOL_CODE` ఉన్న Flavor బిల్డ్స్‌లో ఆటోమేటిక్‌గా ఆ స్కూల్ లోగో, పేరు & ట్యాగ్‌లైన్ లోడ్ అయ్యేలా అప్‌డేట్ చేశాము (పాత JY School యాప్‌లకు మరియు DB డేటాకు ఎలాంటి మార్పు లేదు).
+- **Shorebird స్థితి:** ఈ Dart కోడ్ మార్పులు ఇప్పటికే ఉన్న యాప్‌లకు **Shorebird Patch (OTA)** ద్వారా (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చకుండా) వెళ్తాయి; కొత్త స్కూల్‌కు వేరే లాంచర్ ఐకాన్/యాప్ పేరు/`applicationId` కావాలంటే మాత్రం `android/app/build.gradle.kts` లో కొత్త flavor యాడ్ చేసి **కొత్త APK Release** బిల్డ్ చేయాలి.

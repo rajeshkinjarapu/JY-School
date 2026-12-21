@@ -3,6 +3,7 @@ import 'package:dio/dio.dart' as dio;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'offline_sync_service.dart';
+import '../config/branding.dart';
 import '../main.dart';
 
 class ApiService {
@@ -44,6 +45,8 @@ class ApiService {
     }
     if (token != null) {
       headers['Authorization'] = 'Bearer $token';
+    } else if (Branding.activeSchoolCode != null && Branding.activeSchoolCode!.isNotEmpty) {
+      headers['X-Tenant-Code'] = Branding.activeSchoolCode!;
     }
     return headers;
   }
@@ -124,17 +127,72 @@ class ApiService {
     return prefs.getString('accessToken');
   }
 
-  // Login method
-  static Future<Map<String, dynamic>> login(String email, String password) async {
+  // Load cached tenant branding from SharedPreferences on app startup
+  static Future<Map<String, dynamic>?> loadCachedTenantBranding() async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('tenant_branding');
+      if (raw != null && raw.isNotEmpty) {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        Branding.applyTenant(map);
+        return map;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  // Fetch public school branding by School Code (used by White-Label flavors & School Code login)
+  static Future<Map<String, dynamic>> getTenantInfo(String schoolCode) async {
+    final cleanCode = schoolCode.trim().toUpperCase();
+    if (cleanCode.isEmpty) {
+      return {'success': false, 'message': 'School code is required'};
+    }
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/saas/tenant-info/$cleanCode'),
+        headers: {'ngrok-skip-browser-warning': '69420'},
+      );
+      final Map<String, dynamic> data = jsonDecode(response.body);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final tenant = (data['tenant'] ?? data['data']?['tenant']) as Map<String, dynamic>?;
+        if (tenant != null) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('tenant_branding', jsonEncode(tenant));
+          Branding.applyTenant(tenant);
+          return {'success': true, 'tenant': tenant};
+        }
+      }
+      return {'success': false, 'message': data['message'] ?? 'School code not found'};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  static Future<void> clearTenantBranding() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('tenant_branding');
+    } catch (_) {}
+    Branding.resetToDefaults();
+  }
+
+  // Login method
+  static Future<Map<String, dynamic>> login(String email, String password, {String? schoolCode}) async {
+    try {
+      final effectiveCode = (schoolCode ?? Branding.activeSchoolCode ?? '').trim().toUpperCase();
+      final body = <String, dynamic>{
+        'email': email,
+        'password': password,
+        'client': 'mobile',
+      };
+      if (effectiveCode.isNotEmpty) {
+        body['schoolCode'] = effectiveCode;
+      }
+
       final response = await http.post(
         Uri.parse('$baseUrl/api/auth/login'),
         headers: _getHeaders(),
-        body: jsonEncode({
-          'email': email,
-          'password': password,
-          'client': 'mobile',
-        }),
+        body: jsonEncode(body),
       );
 
       final Map<String, dynamic> data = jsonDecode(response.body);

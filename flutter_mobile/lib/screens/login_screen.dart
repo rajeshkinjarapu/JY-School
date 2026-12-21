@@ -109,6 +109,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   @override
   void initState() {
     super.initState();
+    _loadTenantBranding();
     _checkBiometrics();
     _bgCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat(reverse: true);
     _bgAnim = Tween(begin: 0.0, end: 1.0).animate(CurvedAnimation(parent: _bgCtrl, curve: Curves.easeInOut));
@@ -291,30 +292,72 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     );
   }
 
+  Future<void> _loadTenantBranding() async {
+    await ApiService.loadCachedTenantBranding();
+    if (mounted) setState(() {});
+    if (Branding.hasFixedSchoolCode) {
+      final res = await ApiService.getTenantInfo(Branding.schoolCode);
+      if (res['success'] == true && mounted) {
+        setState(() {});
+      }
+    }
+  }
+
   // ── Hero Section ──────────────────────────────────────────────────────────
   Widget _buildHero(AppConfig config) {
+    final logoUrl = ApiService.getImageUrl(Branding.activeLogoUrl);
+    final hasCustomLogo = logoUrl.isNotEmpty;
+    final displayName = Branding.activeSchoolCode != null && Branding.activeSchoolName.isNotEmpty
+        ? Branding.activeSchoolName.toUpperCase()
+        : config.appName.toUpperCase();
+    final badgeText = (Branding.activeTagline != null && Branding.activeTagline!.isNotEmpty)
+        ? Branding.activeTagline!.toUpperCase()
+        : ((Branding.activeCity != null && Branding.activeCity!.isNotEmpty)
+            ? Branding.activeCity!.toUpperCase()
+            : 'EXCELLENCE IN EDUCATION');
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 0),
       child: Column(children: [
         AnimatedBuilder(
           animation: _pulseAnim,
           builder: (_, child) => Transform.scale(scale: _pulseAnim.value, child: child),
-          child: Image.asset(
-            'assets/images/logo.png',
-            width: 100,
-            height: 100,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Icon(config.roleIcon, size: 75, color: Colors.white),
-          ),
+          child: hasCustomLogo
+              ? ClipOval(
+                  child: Container(
+                    width: 100,
+                    height: 100,
+                    color: Colors.white,
+                    padding: const EdgeInsets.all(4),
+                    child: ClipOval(
+                      child: Image.network(
+                        logoUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Icon(config.roleIcon, size: 75, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              : Image.asset(
+                  'assets/images/logo.png',
+                  width: 100,
+                  height: 100,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => Icon(config.roleIcon, size: 75, color: Colors.white),
+                ),
         ),
         const SizedBox(height: 16),
         Text(
-          config.appName.toUpperCase(),
+          displayName,
           style: GoogleFonts.outfit(
-            fontSize: 26,
+            fontSize: displayName.length > 18 ? 20 : 26,
             fontWeight: FontWeight.w900,
             color: Colors.white,
-            letterSpacing: 3,
+            letterSpacing: displayName.length > 18 ? 1.5 : 3,
             shadows: [Shadow(color: Colors.black.withOpacity(0.35), offset: const Offset(0, 3), blurRadius: 10)],
           ),
           textAlign: TextAlign.center,
@@ -328,12 +371,14 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
             border: Border.all(color: Colors.white.withOpacity(0.3)),
           ),
           child: Text(
-            'EXCELLENCE IN EDUCATION',
+            badgeText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
               fontSize: 10,
               fontWeight: FontWeight.w700,
               color: Colors.white,
-              letterSpacing: 2,
+              letterSpacing: 1.6,
             ),
           ),
         ),

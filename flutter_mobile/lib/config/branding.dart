@@ -16,4 +16,63 @@ class Branding {
     'SCHOOL_SHORT_NAME',
     defaultValue: 'JY SCHOOL',
   );
+
+  /// Optional fixed school code injected at build time for White-Label Flavor builds:
+  ///   --dart-define=SCHOOL_CODE=RK0305
+  /// Leave empty for the primary/universal app.
+  static const String schoolCode = String.fromEnvironment(
+    'SCHOOL_CODE',
+    defaultValue: '',
+  );
+
+  static bool get hasFixedSchoolCode => schoolCode.trim().isNotEmpty;
+
+  // Runtime dynamic tenant branding (loaded from /api/saas/tenant-info/:code or cache)
+  static String? _tenantCode;
+  static String? _tenantName;
+  static String? _tenantLogoUrl;
+  static String? _tenantTagline;
+  static String? _tenantCity;
+  static String? _tenantStatus;
+
+  static String? get activeSchoolCode =>
+      (_tenantCode != null && _tenantCode!.isNotEmpty)
+          ? _tenantCode
+          : (hasFixedSchoolCode ? schoolCode.trim().toUpperCase() : null);
+
+  static String get activeSchoolName =>
+      (_tenantName != null && _tenantName!.isNotEmpty) ? _tenantName! : schoolName;
+
+  static String get activeSchoolShortName =>
+      (_tenantName != null && _tenantName!.isNotEmpty) ? _tenantName! : schoolShortName;
+
+  static String? get activeLogoUrl => _tenantLogoUrl;
+  static String? get activeTagline => _tenantTagline;
+  static String? get activeCity => _tenantCity;
+  static String? get activeStatus => _tenantStatus;
+
+  static void applyTenant(Map<String, dynamic> tenant) {
+    final code = tenant['schoolCode']?.toString().trim().toUpperCase();
+    final name = tenant['schoolName']?.toString().trim();
+    final logo = tenant['logoUrl']?.toString().trim();
+    final tag = tenant['tagline']?.toString().trim();
+    final city = tenant['city']?.toString().trim();
+    final status = tenant['status']?.toString().trim().toUpperCase();
+
+    _tenantCode = (code != null && code.isNotEmpty) ? code : _tenantCode;
+    _tenantName = (name != null && name.isNotEmpty) ? name : _tenantName;
+    _tenantLogoUrl = (logo != null && logo.isNotEmpty) ? logo : _tenantLogoUrl;
+    _tenantTagline = (tag != null && tag.isNotEmpty) ? tag : _tenantTagline;
+    _tenantCity = (city != null && city.isNotEmpty) ? city : _tenantCity;
+    _tenantStatus = (status != null && status.isNotEmpty) ? status : _tenantStatus;
+  }
+
+  static void resetToDefaults() {
+    _tenantCode = null;
+    _tenantName = null;
+    _tenantLogoUrl = null;
+    _tenantTagline = null;
+    _tenantCity = null;
+    _tenantStatus = null;
+  }
 }
