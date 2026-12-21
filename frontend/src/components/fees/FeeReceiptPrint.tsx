@@ -87,27 +87,35 @@ export function printFeeReceipt(payment: any, schoolName?: string): void {
   if (!payment || typeof window === 'undefined' || typeof document === 'undefined') return;
   const meta = resolveReceiptMeta(payment, schoolName);
 
-  const buildCopyHtml = (copyType: string, showCutLine: boolean) => `
-    <div class="copy-wrap ${showCutLine ? 'copy-divider' : ''}">
-      ${showCutLine ? '<div class="cut-badge">&#9986; CUT HERE &#9986;</div>' : ''}
+  const buildCopyHtml = (copyType: string) => `
+    <div class="copy-wrap">
       <div class="receipt-card">
         <img class="watermark" src="${escapeHtml(meta.logoSrc)}" alt="" onerror="this.style.display='none'" />
+        <div class="accent-bar"></div>
+
         <div class="banner">
-          <div class="banner-left">
+          <div class="brand-row">
             <div class="logo-box">
               <img src="${escapeHtml(meta.logoSrc)}" alt="Logo" onerror="this.style.display='none'" />
             </div>
-            <div>
+            <div class="brand-text">
               <h1>${escapeHtml(meta.effectiveSchoolName)}</h1>
-              <div class="sub">OFFICIAL FEE PAYMENT RECEIPT</div>
-              ${meta.schoolAddress ? `<div class="addr">${escapeHtml(meta.schoolAddress)}${meta.schoolPhone ? ` • Ph: ${escapeHtml(meta.schoolPhone)}` : ''}</div>` : ''}
+              <div class="sub">Official Fee Payment Receipt</div>
             </div>
           </div>
-          <div class="banner-right">
-            <span class="copy-pill">${escapeHtml(copyType)}</span>
-            <div class="rcp-no">Receipt No: <strong>${escapeHtml(meta.receiptNumber)}</strong></div>
-            <div class="rcp-dt">Date: <strong>${escapeHtml(meta.formattedDate)}</strong></div>
+          ${meta.schoolAddress ? `<div class="addr">${escapeHtml(meta.schoolAddress)}${meta.schoolPhone ? ` &nbsp;•&nbsp; Ph: ${escapeHtml(meta.schoolPhone)}` : ''}</div>` : ''}
+        </div>
+
+        <div class="meta-bar">
+          <div class="meta-item">
+            <span class="meta-lbl">Receipt No</span>
+            <span class="meta-val">${escapeHtml(meta.receiptNumber)}</span>
           </div>
+          <div class="meta-item">
+            <span class="meta-lbl">Date</span>
+            <span class="meta-val">${escapeHtml(meta.formattedDate)}</span>
+          </div>
+          <span class="copy-pill">${escapeHtml(copyType)}</span>
         </div>
 
         <div class="card-body">
@@ -151,7 +159,7 @@ export function printFeeReceipt(payment: any, schoolName?: string): void {
                 <tr>
                   <td style="font-weight:700;">${escapeHtml(meta.description)}</td>
                   <td style="text-align:center;font-weight:800;text-transform:uppercase;">${escapeHtml(meta.method)}</td>
-                  <td style="text-align:right;font-weight:800;font-size:13px;">&#8377;${meta.amountPaid.toLocaleString('en-IN')}</td>
+                  <td style="text-align:right;font-weight:800;font-size:14px;">&#8377;${meta.amountPaid.toLocaleString('en-IN')}</td>
                 </tr>
                 ${meta.remarks ? `
                 <tr class="remarks-row">
@@ -159,7 +167,7 @@ export function printFeeReceipt(payment: any, schoolName?: string): void {
                 </tr>` : ''}
                 <tr class="total-row">
                   <td colspan="2" style="text-align:right;text-transform:uppercase;letter-spacing:1px;">Total Paid</td>
-                  <td style="text-align:right;font-size:15px;color:#312e81;">&#8377;${meta.amountPaid.toLocaleString('en-IN')}</td>
+                  <td style="text-align:right;font-size:16px;color:#312e81;">&#8377;${meta.amountPaid.toLocaleString('en-IN')}</td>
                 </tr>
               </tbody>
             </table>
@@ -193,47 +201,55 @@ export function printFeeReceipt(payment: any, schoolName?: string): void {
     @page { size: A4 portrait; margin: 4mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     html, body { width: 202mm; background: #ffffff; font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; }
-    .sheet { width: 100%; display: flex; flex-direction: column; gap: 3mm; }
-    .copy-wrap { position: relative; height: 141mm; display: flex; align-items: stretch; padding: 2mm 0; }
-    .copy-divider { border-top: 1.5px dashed #818cf8; padding-top: 4mm; margin-top: 1mm; }
-    .cut-badge { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #ffffff; padding: 0 10px; font-size: 9px; font-weight: 800; letter-spacing: 2px; color: #6366f1; }
-    .receipt-card { position: relative; width: 100%; border: 1.5px solid #cbd5e1; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; background: #ffffff; }
-    .watermark { position: absolute; top: 54%; left: 50%; transform: translate(-50%, -50%); width: 145px; height: 145px; object-fit: contain; opacity: 0.045; filter: grayscale(100%); pointer-events: none; z-index: 0; }
-    .banner { position: relative; z-index: 1; background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #4f46e5 100%); color: #ffffff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .banner-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .logo-box { width: 42px; height: 42px; border-radius: 8px; background: #ffffff; padding: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .sheet { width: 100%; display: flex; flex-direction: column; }
+    .copy-wrap { position: relative; height: 139mm; display: flex; align-items: stretch; page-break-inside: avoid; }
+    .receipt-card { position: relative; width: 100%; border: 1.5px solid #c7d2fe; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; background: #ffffff; }
+    .accent-bar { height: 4px; background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 45%, #db2777 100%); }
+    .watermark { position: absolute; top: 56%; left: 50%; transform: translate(-50%, -50%); width: 150px; height: 150px; object-fit: contain; opacity: 0.05; filter: grayscale(100%); pointer-events: none; z-index: 0; }
+    .banner { position: relative; z-index: 1; background: linear-gradient(135deg, #ffffff 0%, #f5f7ff 55%, #eef2ff 100%); padding: 7px 16px 6px; text-align: center; border-bottom: 1px solid #dbe2fe; }
+    .brand-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .logo-box { width: 44px; height: 44px; border-radius: 12px; background: #ffffff; border: 1.5px solid #c7d2fe; box-shadow: 0 2px 6px rgba(49, 46, 129, 0.12); padding: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
     .logo-box img { width: 100%; height: 100%; object-fit: contain; }
-    .banner h1 { font-size: 16px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px; line-height: 1.15; }
-    .banner .sub { font-size: 8.5px; font-weight: 800; letter-spacing: 2px; color: #fde68a; margin-top: 2px; }
-    .banner .addr { font-size: 8.5px; color: #e0e7ff; margin-top: 2px; }
-    .banner-right { text-align: right; flex-shrink: 0; }
-    .copy-pill { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); padding: 2px 8px; border-radius: 5px; font-size: 9px; font-weight: 900; letter-spacing: 1.2px; margin-bottom: 3px; }
-    .rcp-no { font-size: 10.5px; color: #e0e7ff; }
-    .rcp-no strong { color: #ffffff; font-size: 12px; }
-    .rcp-dt { font-size: 9.5px; color: #e0e7ff; margin-top: 1px; }
-    .card-body { position: relative; z-index: 1; padding: 10px 14px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
-    .student-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
-    .lbl { font-size: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; }
-    .val { font-size: 11px; font-weight: 800; color: #0f172a; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-text { text-align: left; }
+    .banner h1 { font-size: 20px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.1px; line-height: 1.1; color: #1e1b4b; }
+    .banner .sub { font-size: 10px; font-weight: 800; letter-spacing: 2.6px; text-transform: uppercase; color: #4f46e5; margin-top: 2px; }
+    .banner .addr { font-size: 10px; color: #475569; margin-top: 4px; letter-spacing: 0.2px; }
+    .meta-bar { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+    .meta-item { display: flex; align-items: baseline; gap: 6px; }
+    .meta-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #64748b; }
+    .meta-val { font-size: 12.5px; font-weight: 900; color: #1e293b; letter-spacing: 0.3px; }
+    .copy-pill { display: inline-block; background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; padding: 3px 10px; border-radius: 6px; font-size: 9.5px; font-weight: 900; letter-spacing: 1.2px; }
+    .card-body { position: relative; z-index: 1; padding: 9px 14px 6px; display: flex; flex-direction: column; flex: 1; gap: 7px; }
+    .student-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 12px; }
+    .lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; color: #64748b; }
+    .val { font-size: 12.5px; font-weight: 800; color: #0f172a; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .status-ok { color: #059669; }
-    .table-box { border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-    table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    thead th { background: #f1f5f9; border-bottom: 1px solid #cbd5e1; padding: 6px 10px; text-align: left; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px; color: #475569; }
-    tbody td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; }
-    .remarks-row td { background: #fffbeb; font-size: 10px; color: #475569; padding: 5px 10px; }
-    .total-row td { background: #eef2ff; font-weight: 900; font-size: 11px; border-top: 1px solid #c7d2fe; border-bottom: none; padding: 7px 10px; }
-    .balance-bar { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 700; color: #475569; }
-    .balance-bar strong { font-size: 12px; }
-    .sigs { display: flex; justify-content: space-between; align-items: flex-end; padding: 10px 18px 2px; margin-top: auto; }
-    .sig { text-align: center; width: 150px; }
-    .sig-line { border-bottom: 1.5px dashed #94a3b8; height: 14px; margin-bottom: 3px; }
-    .sig-lbl { font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; }
+    .table-box { border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; flex: 1; display: flex; flex-direction: column; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    thead th { background: #eef2ff; border-bottom: 1px solid #c7d2fe; padding: 6px 12px; text-align: left; font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.9px; color: #3730a3; }
+    tbody td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; }
+    .remarks-row td { background: #fffbeb; font-size: 11.5px; color: #475569; padding: 6px 12px; }
+    .total-row td { background: #eef2ff; font-weight: 900; font-size: 12.5px; border-top: 1px solid #c7d2fe; border-bottom: none; padding: 8px 12px; }
+    .balance-bar { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; color: #475569; }
+    .balance-bar strong { font-size: 14px; }
+    .sigs { display: flex; justify-content: space-between; align-items: flex-end; padding: 8px 22px 0; margin-top: auto; }
+    .sig { text-align: center; width: 155px; }
+    .sig-line { border-bottom: 1.5px dashed #94a3b8; height: 13px; margin-bottom: 3px; }
+    .sig-lbl { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; }
+    .cut-band { display: flex; align-items: center; gap: 10px; height: 7mm; padding: 0 4px; }
+    .cut-line { flex: 1; border-top: 1.5px dashed #94a3b8; }
+    .cut-text { font-size: 9px; font-weight: 900; letter-spacing: 2.2px; text-transform: uppercase; color: #64748b; white-space: nowrap; }
   </style>
 </head>
 <body>
   <div class="sheet">
-    ${buildCopyHtml('OFFICE COPY', false)}
-    ${buildCopyHtml('PARENT COPY', true)}
+    ${buildCopyHtml('OFFICE COPY')}
+    <div class="cut-band">
+      <span class="cut-line"></span>
+      <span class="cut-text">&#9986; Cut Here &#9986;</span>
+      <span class="cut-line"></span>
+    </div>
+    ${buildCopyHtml('PARENT COPY')}
   </div>
 </body>
 </html>`;
