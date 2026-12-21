@@ -1763,38 +1763,29 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   sectionInstructionRoman ? (
                     <div
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: showMarksOnRomanRow
-                          ? '1.9rem minmax(0, 1fr) auto'
-                          : '1.9rem minmax(0, 1fr)',
-                        alignItems: 'start',
                         marginTop: showSectionHeadings ? '6px' : '2px',
                         fontSize: `${sectionInstrPt}pt`,
                         fontWeight: 700,
                         lineHeight: 1.38,
                         color: '#000000',
+                        textAlign: 'left',
+                        whiteSpace: 'pre-wrap',
                       }}
                     >
-                      <span style={{ gridColumn: 1, textAlign: 'left', fontWeight: 700 }}>
-                        {toRoman(secIdx + 1)}.
-                      </span>
-                      <div style={{ gridColumn: 2, minWidth: 0, whiteSpace: 'pre-wrap' }}>
-                        {cleanSectionInstr || 'Answer the following questions.'}
-                      </div>
-                      {showMarksOnRomanRow && (
-                        <div
+                      {showMarksOnRomanRow && marksText && (
+                        <span
                           style={{
-                            gridColumn: 3,
-                            alignSelf: 'end',
+                            float: 'right',
+                            marginLeft: '8px',
                             whiteSpace: 'nowrap',
-                            textAlign: 'right',
-                            paddingLeft: '8px',
                             fontWeight: 700,
                           }}
                         >
                           {marksText}
-                        </div>
+                        </span>
                       )}
+                      {`${toRoman(secIdx + 1)}. `}
+                      {cleanSectionInstr || 'Answer the following questions.'}
                     </div>
                   ) : (
                     <div
@@ -1851,14 +1842,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 </div>
               )
             )}
-            <div
-              className={sectionIsDouble ? 'mcq-section-double-column' : undefined}
-              style={
-                paperStyle === 'academic' && sectionInstructionRoman && hasRomanOrInstrBlock
-                  ? { marginLeft: '1.9rem' }
-                  : undefined
-              }
-            >
+            <div className={sectionIsDouble ? 'mcq-section-double-column' : undefined}>
               {sectionBlocks}
               {interactiveMode && (onAddQuestionToSection || onAiAddQuestionToSection) && !generatingSectionIds.includes(section.id) && (
                 <div className="print:hidden mt-2 mb-1 flex flex-wrap items-center gap-2">
