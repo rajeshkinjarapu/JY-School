@@ -419,36 +419,21 @@ class _StudentsScreenState extends State<StudentsScreen> {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                // Better visibility Serial Number
-                Container(
-                  width: 32,
-                  height: 32,
-                  margin: const EdgeInsets.only(right: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9), // Light grayish blue
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '${index + 1}',
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFF64748B), // Clearer darker gray
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
                 _buildAvatar(name, photoUrl),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         name,
-                        style: GoogleFonts.poppins(color: const Color(0xFF1E293B), fontSize: 15, fontWeight: FontWeight.bold),
-                        maxLines: 1,
+                        style: GoogleFonts.poppins(
+                          color: const Color(0xFF1E293B),
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.bold,
+                          height: 1.2,
+                        ),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
@@ -479,7 +464,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                 ),
                 // Normal Phone Button at the end (replacing arrow)
                 Padding(
-                  padding: const EdgeInsets.only(left: 16),
+                  padding: const EdgeInsets.only(left: 4),
                   child: IconButton(
                     icon: const Icon(Icons.phone_rounded, color: Color(0xFF22C55E), size: 26),
                     onPressed: () async {

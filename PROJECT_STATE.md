@@ -504,3 +504,7 @@
 - `flutter_mobile/lib/screens/question_bank/saved_papers_screen.dart`: రియల్ `/api/generated-papers` list, search/filters, duplicate, delete, auto-route Open/Edit.
 - `flutter_mobile/lib/screens/question_bank/question_paper_generator_screen.dart`: Top Editor + Bottom Live Preview (`Split/Editor/Preview`), 2 tabs (`Manual & Sections` | `Full AI Generator`), sections, `+ Image`, AI blueprint + continue/append, `BOARD_EXAM_JSON` Save/Load/Update.
 - `flutter_mobile/lib/screens/question_bank/mcq_paper_generator_screen.dart`: Top Editor + Bottom Live Preview, subject tabs, AI MCQ append (`import-ai`), AI Answer Key (`solve-ai`), 1/2 col toggle, `MCQ_DATA_V2` Save/Load/Update.
+
+
+## 2026-12-22 — Students Directory: Remove Serial Box & Show Full Name
+- `flutter_mobile/lib/screens/students_screen.dart`: సీరియల్ నంబర్ బాక్స్ తొలగించి, `maxLines: 2` & టైట్ ఫోన్ బటన్ ప్యాడింగ్‌తో పూర్తి విద్యార్థి పేరు కనిపించేలా చేశాము.
