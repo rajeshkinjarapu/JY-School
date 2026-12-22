@@ -220,68 +220,57 @@ class _TeachersScreenState extends State<TeachersScreen> {
               ],
             ),
             
-            // Floating Search Box
-            SliverAppBar(
-              primary: false,
-              floating: true,
-              snap: true,
-              pinned: false,
-              automaticallyImplyLeading: false,
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              toolbarHeight: 0,
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(115), // Reduced since no classes dropdown
-                child: Stack(
-                  children: [
-                    Container(
-                      height: 57,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF00114F), Color(0xFF000A30)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
-                        borderRadius: BorderRadius.only(
-                          bottomLeft: Radius.circular(32),
-                          bottomRight: Radius.circular(32),
-                        ),
+            // Search Box directly below pinned header (no gap)
+            SliverToBoxAdapter(
+              child: Stack(
+                children: [
+                  Container(
+                    height: 57,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0xFF00114F), Color(0xFF000A30)],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(32),
+                        bottomRight: Radius.circular(32),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.15), blurRadius: 24, offset: const Offset(0, 8)),
+                        ],
+                      ),
                       child: Container(
-                        padding: const EdgeInsets.all(16),
+                        height: 50,
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [
-                            BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.15), blurRadius: 24, offset: const Offset(0, 8)),
-                          ],
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
-                        child: Container(
-                          height: 50,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                        child: TextField(
+                          style: GoogleFonts.poppins(color: const Color(0xFF1E293B)),
+                          decoration: InputDecoration(
+                            hintText: 'Search by name or ID...',
+                            hintStyle: GoogleFonts.poppins(color: const Color(0xFF94A3B8)),
+                            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF94A3B8)),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 15),
                           ),
-                          child: TextField(
-                            style: GoogleFonts.poppins(color: const Color(0xFF1E293B)),
-                            decoration: InputDecoration(
-                              hintText: 'Search by name or ID...',
-                              hintStyle: GoogleFonts.poppins(color: const Color(0xFF94A3B8)),
-                              prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF94A3B8)),
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                            ),
-                            onChanged: _runSearch,
-                          ),
+                          onChanged: _runSearch,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
 
