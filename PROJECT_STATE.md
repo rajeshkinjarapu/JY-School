@@ -586,3 +586,8 @@
 
 ## 2026-12-22 — Gate Pass Desk Header Unified
 - `flutter_mobile/lib/screens/teacher_gate_pass_screen.dart`: `#00114F → #000A30` (`62px`, `19` title, subtitle removed).
+
+
+## 2026-12-22 — Student Gate Pass Role-Routing Fix
+- `flutter_mobile/lib/screens/student_gate_pass_screen.dart`: కొత్త Student-only `My Gate Passes` స్క్రీన్ (unified navy header, no class/section/other-student dropdowns).
+- `flutter_mobile/lib/services/feature_registry.dart`: `STUDENT` రోల్ `gate_pass` ను `StudentGatePassScreen` కు రూట్ చేశాము.

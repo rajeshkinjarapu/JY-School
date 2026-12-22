@@ -23,6 +23,7 @@ import '../screens/leave_screen.dart';
 import '../screens/leave_dashboard_screen.dart';
 import '../screens/timetable_screen.dart';
 import '../screens/gate_pass_screen.dart';
+import '../screens/student_gate_pass_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
 import '../screens/events_screen.dart';
 import '../screens/salary_screen.dart';
@@ -361,7 +362,9 @@ class FeatureRegistry {
           icon: Icons.exit_to_app_rounded,
           assetIcon: 'app icons/gate pass.png',
           color: const Color(0xFF8B5CF6),
-          pageBuilder: (_, __) => isTeacher ? const TeacherGatePassScreen() : const GatePassScreen(),
+          pageBuilder: (_, __) => isStudent
+              ? const StudentGatePassScreen()
+              : (isTeacher ? const TeacherGatePassScreen() : const GatePassScreen()),
         );
       case 'school_events':
         return AppFeatureMeta(
