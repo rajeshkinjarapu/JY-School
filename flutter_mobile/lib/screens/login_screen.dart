@@ -183,7 +183,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
       _loading = true;
       _error = null;
     });
-    final res = await ApiService.login(email, 'Demo@123');
+    final res = await ApiService.login(email, 'Demo@123', schoolCode: 'DEMO');
     if (!mounted) return;
     setState(() => _loading = false);
 

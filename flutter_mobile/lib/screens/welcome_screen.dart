@@ -122,28 +122,69 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                         ),
                                       ],
                                     ),
-                                    child: Image.asset(
-                                      'assets/images/logo.png',
-                                      height: 90,
-                                      width: 90,
-                                      fit: BoxFit.contain,
-                                      errorBuilder: (context, error, stackTrace) =>
-                                          const Icon(Icons.school_rounded, size: 70, color: Color(0xFF6366F1)),
-                                    ),
+                                    child: Branding.isDemoMode
+                                        ? ClipOval(
+                                            child: Image.asset(
+                                              'assets/images/demo_logo.jpg',
+                                              height: 90,
+                                              width: 90,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (context, error, stackTrace) =>
+                                                  const Icon(Icons.school_rounded, size: 70, color: Color(0xFF6366F1)),
+                                            ),
+                                          )
+                                        : Image.asset(
+                                            'assets/images/logo.png',
+                                            height: 90,
+                                            width: 90,
+                                            fit: BoxFit.contain,
+                                            errorBuilder: (context, error, stackTrace) =>
+                                                const Icon(Icons.school_rounded, size: 70, color: Color(0xFF6366F1)),
+                                          ),
                                   ),
                                   const SizedBox(height: 20),
                                   // School Name
-                                  Text(
-                                    Branding.schoolName,
-                                    textAlign: TextAlign.center,
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w900,
-                                      color: const Color(0xFF1E293B),
-                                      letterSpacing: 1.2,
-                                      height: 1.2,
+                                  if (Branding.isDemoMode)
+                                    Text(
+                                      Branding.activeSchoolName.toUpperCase(),
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w900,
+                                        color: const Color(0xFF0F172A),
+                                        letterSpacing: 1.2,
+                                        height: 1.2,
+                                      ),
+                                    )
+                                  else
+                                    Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'SRI VENKATESWARA',
+                                          textAlign: TextAlign.center,
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                            color: const Color(0xFF334155),
+                                            letterSpacing: 1.8,
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          Branding.schoolShortName.toUpperCase(),
+                                          textAlign: TextAlign.center,
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.w900,
+                                            color: const Color(0xFF0F172A),
+                                            letterSpacing: 1.6,
+                                            height: 1.05,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
                                   const SizedBox(height: 10),
                                   // Tagline
                                   Container(

@@ -261,58 +261,48 @@ class _SingleSubjectMarksEntryScreenState extends State<SingleSubjectMarksEntryS
         bottom: false,
         child: Column(
           children: [
-            // Custom Premium Header
+            // Unified Navy Header
             Container(
-              padding: const EdgeInsets.only(top: 16, bottom: 24, left: 16, right: 16),
+              padding: const EdgeInsets.only(top: 10, bottom: 14, left: 16, right: 16),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
+                  colors: [Color(0xFF00114F), Color(0xFF000A30)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
                 ),
                 boxShadow: [
-                  BoxShadow(color: Color(0x330F2027), blurRadius: 20, offset: Offset(0, 10))
+                  BoxShadow(color: Color(0x22000A30), blurRadius: 8, offset: Offset(0, 3))
                 ],
               ),
               child: Column(
                 children: [
                   Row(
                     children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-                          onPressed: () => Navigator.pop(context),
-                        ),
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                        onPressed: () => Navigator.pop(context),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               '$_subjectName Marks',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.bold, 
-                                fontSize: 24, 
+                                fontWeight: FontWeight.bold,
+                                fontSize: 19,
                                 color: Colors.white,
-                                letterSpacing: 0.5
                               ),
                             ),
-                            const SizedBox(height: 4),
                             Text(
                               'Enter marks for ${filteredStudents.length} students',
-                              style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.w400, 
-                                fontSize: 13, 
-                                color: Colors.white.withOpacity(0.8)
+                              style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w400,
+                                fontSize: 11.5,
+                                color: Colors.white.withOpacity(0.8),
                               ),
                             ),
                           ],

@@ -528,3 +528,9 @@
 
 ## 2026-12-22 — Finance Sub-Screens Header Unification (All 9 Screens)
 - అన్ని 9 Finance సబ్-స్క్రీన్‌ల హెడర్‌లను ఒకే `#00114F → #000A30` (`62px`, సబ్‌టైటిల్ లేకుండా) గా ఏకీకృతం చేశాము (`daily_collection_teacher_screen` సబ్‌టైటిల్ & `fee_receipts_screen` నీలం సెర్చ్ బ్యాక్‌గ్రౌండ్‌తో సహా).
+
+
+## 2026-12-22 — Demo App Full Parity & Isolation Check
+- `flutter_mobile/lib/screens/welcome_screen.dart`: Demo మోడ్‌లో `demo_logo.jpg` లోగో చూపించేలా ఫిక్స్ చేశాము.
+- `flutter_mobile/lib/screens/login_screen.dart`: `_quickDemoLogin()` లో explicit `schoolCode: 'DEMO'` జోడించి 100% `jy_tenant_demo` isolation నిర్ధారించాము.
+- Main Flutter App మరియు Demo App రెండూ ఒకే `flutter_mobile/lib/` కోడ్‌బేస్‌ను పంచుకుంటాయి; కాబట్టి Git push తర్వాత Demo APK బిల్డ్ చేస్తే అన్ని UI/UX అప్‌డేట్స్ + పూర్తి dummy డేటాతో వస్తుంది.

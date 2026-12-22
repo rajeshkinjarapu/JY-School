@@ -399,33 +399,6 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                                             Row(
                                               crossAxisAlignment: CrossAxisAlignment.center,
                                               children: [
-                                                // Prominent S.No Badge
-                                                Container(
-                                                  width: 36,
-                                                  height: 36,
-                                                  decoration: BoxDecoration(
-                                                    gradient: const LinearGradient(
-                                                      colors: [Color(0xFF6366F1), Color(0xFF4F46E5)],
-                                                      begin: Alignment.topLeft,
-                                                      end: Alignment.bottomRight,
-                                                    ),
-                                                    shape: BoxShape.circle,
-                                                    boxShadow: [
-                                                      BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))
-                                                    ],
-                                                  ),
-                                                  alignment: Alignment.center,
-                                                  child: Text(
-                                                    '${index + 1}',
-                                                    style: GoogleFonts.outfit(
-                                                      color: Colors.white,
-                                                      fontSize: 16,
-                                                      fontWeight: FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 14),
-                                                
                                                 // Student Image or Initial
                                                 Container(
                                                   width: 56,
@@ -477,10 +450,11 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                                                         name,
                                                         style: GoogleFonts.outfit(
                                                           color: const Color(0xFF1E293B),
-                                                          fontSize: 17,
+                                                          fontSize: 16,
                                                           fontWeight: FontWeight.bold,
+                                                          height: 1.2,
                                                         ),
-                                                        maxLines: 1,
+                                                        maxLines: 2,
                                                         overflow: TextOverflow.ellipsis,
                                                       ),
                                                       const SizedBox(height: 4),
