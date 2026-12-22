@@ -546,3 +546,7 @@
 
 ## 2026-12-22 — Student Hero Banner Trailing Image Removed
 - `flutter_mobile/lib/screens/dashboard_screen.dart`: స్టూడెంట్ హీరో కార్డ్ కుడివైపు ఇమేజ్ (`school_building.jpg`) తొలగించాము.
+
+
+## 2026-12-22 — Student Quick Access Uniform Icon Badges
+- `flutter_mobile/lib/screens/dashboard_screen.dart` (`_buildFavouriteCard`): అన్ని 9 Quick Access ఐకాన్లకు ఒకే `44×44` rounded-square badge (`radius: 14`, icon `23`) సెట్ చేశాము.

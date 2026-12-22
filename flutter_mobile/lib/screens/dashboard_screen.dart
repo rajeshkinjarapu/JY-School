@@ -1123,48 +1123,39 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   errorBuilder: (c, e, s) => _favIconTile(color, icon, iconColor),
                 ),
               )
-            : Column(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 7, left: 7, right: 7, bottom: 4),
+            : Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
                         color: color,
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: iconColor.withOpacity(0.18)),
                       ),
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: FittedBox(
-                            fit: BoxFit.contain,
-                            child: Icon(icon, color: iconColor, size: 34),
-                          ),
+                      alignment: Alignment.center,
+                      child: Icon(icon, color: iconColor, size: 23),
+                    ),
+                    const SizedBox(height: 6),
+                    Flexible(
+                      child: Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          color: const Color(0xFF1E293B),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.15,
                         ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3.0),
-                        child: Text(
-                          title,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            color: const Color(0xFF334155),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            height: 1.1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
       ),
     );
