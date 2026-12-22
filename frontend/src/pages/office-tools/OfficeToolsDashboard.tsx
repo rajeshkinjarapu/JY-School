@@ -1,6 +1,12 @@
 import React from 'react';
-import { Briefcase, FileText, Database, Server, ChevronRight, Award } from 'lucide-react';
-
+import {
+  Briefcase,
+  FileCheck2,
+  ClipboardList,
+  FileOutput,
+  Trophy,
+  ArrowUpRight,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
@@ -20,50 +26,75 @@ const routeMap: Record<ToolKey, string> = {
 
 interface Tool {
   title: ToolKey;
-  shortTitle: string;
+  displayTitle: string;
+  badge: string;
   description: string;
+  actionLabel: string;
   icon: React.ElementType;
-  gradient: string;
-  shadow: string;
-  pattern: string;
+  cardSurface: string;
+  topAccent: string;
+  iconBg: string;
+  badgeClass: string;
+  actionClass: string;
+  glowClass: string;
 }
 
 const tools: Tool[] = [
   {
     title: 'STUDY CERTIFICATE',
-    shortTitle: 'Study Certificate',
-    description: 'Generate study certificates for students',
-    icon: FileText,
-    gradient: 'from-sky-500 via-blue-500 to-cyan-400',
-    shadow: 'shadow-blue-500/30',
-    pattern: 'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.35) 0%, transparent 45%)',
+    displayTitle: 'Study Certificate',
+    badge: 'Certificate',
+    description: 'Generate bonafide & study certificates with instant A4 print preview.',
+    actionLabel: 'Generate Certificate',
+    icon: FileCheck2,
+    cardSurface: 'from-sky-50/95 via-white to-white border-sky-200/80 hover:border-sky-400',
+    topAccent: 'from-sky-400 via-blue-500 to-cyan-400',
+    iconBg: 'from-sky-500 to-blue-600 shadow-sky-500/30',
+    badgeClass: 'bg-sky-100/90 text-sky-700 border-sky-200/80',
+    actionClass: 'text-sky-700 group-hover:text-sky-800',
+    glowClass: 'bg-sky-400/15',
   },
   {
     title: 'ACADEMIC PROGRESS CARD',
-    shortTitle: 'Academic Progress Card',
-    description: 'Annual CCE Progress Card (FA1-FA4, SA1-SA2)',
-    icon: Database,
-    gradient: 'from-violet-600 via-purple-600 to-indigo-500',
-    shadow: 'shadow-purple-500/30',
-    pattern: 'radial-gradient(circle at 80% 15%, rgba(255,255,255,0.3) 0%, transparent 50%)',
+    displayTitle: 'Academic Progress Card',
+    badge: 'CCE Report',
+    description: 'Annual CCE progress cards covering FA1–FA4 and SA1–SA2 assessments.',
+    actionLabel: 'Open Progress Cards',
+    icon: ClipboardList,
+    cardSurface: 'from-violet-50/95 via-white to-white border-violet-200/80 hover:border-violet-400',
+    topAccent: 'from-violet-500 via-purple-500 to-indigo-500',
+    iconBg: 'from-violet-500 to-purple-600 shadow-violet-500/30',
+    badgeClass: 'bg-violet-100/90 text-violet-700 border-violet-200/80',
+    actionClass: 'text-violet-700 group-hover:text-violet-800',
+    glowClass: 'bg-violet-400/15',
   },
   {
     title: 'TRANSFER CERTIFICATE',
-    shortTitle: 'Transfer Certificate',
-    description: 'Nur–V: A4 Sheet · VI–X: Legal Transfer Certificate',
-    icon: Server,
-    gradient: 'from-rose-500 via-orange-500 to-amber-400',
-    shadow: 'shadow-orange-500/30',
-    pattern: 'radial-gradient(circle at 30% 80%, rgba(255,255,255,0.3) 0%, transparent 50%)',
+    displayTitle: 'Transfer Certificate',
+    badge: 'Official TC',
+    description: 'Nursery–V A4 sheets and VI–X legal format transfer certificates.',
+    actionLabel: 'Issue Certificate',
+    icon: FileOutput,
+    cardSurface: 'from-amber-50/95 via-white to-white border-amber-200/80 hover:border-amber-400',
+    topAccent: 'from-amber-400 via-orange-500 to-rose-400',
+    iconBg: 'from-amber-500 to-orange-500 shadow-orange-500/30',
+    badgeClass: 'bg-amber-100/90 text-amber-800 border-amber-200/80',
+    actionClass: 'text-amber-700 group-hover:text-amber-800',
+    glowClass: 'bg-amber-400/20',
   },
   {
     title: 'SRINIVASA RAMANUJAN TALENT TEST',
-    shortTitle: 'Ramanujan Talent Test',
-    description: 'Registrations, Hall Tickets & Merit ranks',
-    icon: Award,
-    gradient: 'from-indigo-600 via-blue-600 to-violet-500',
-    shadow: 'shadow-indigo-500/30',
-    pattern: 'radial-gradient(circle at 70% 70%, rgba(255,255,255,0.3) 0%, transparent 50%)',
+    displayTitle: 'Ramanujan Talent Test',
+    badge: 'Exam Event',
+    description: 'Manage candidate registrations, hall tickets, exams & merit ranks.',
+    actionLabel: 'Open Test Studio',
+    icon: Trophy,
+    cardSurface: 'from-emerald-50/95 via-white to-white border-emerald-200/80 hover:border-emerald-400',
+    topAccent: 'from-emerald-400 via-teal-500 to-cyan-500',
+    iconBg: 'from-emerald-500 to-teal-600 shadow-emerald-500/30',
+    badgeClass: 'bg-emerald-100/90 text-emerald-700 border-emerald-200/80',
+    actionClass: 'text-emerald-700 group-hover:text-emerald-800',
+    glowClass: 'bg-emerald-400/15',
   },
 ];
 
@@ -81,99 +112,88 @@ export const OfficeToolsDashboard = () => {
   return (
     <div className="flex-1 overflow-auto bg-[#F4F7FC]" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <PageHeader title="Office Tools" icon={<Briefcase className="w-5 h-5" />} />
-      <div className="p-4 md:p-6 lg:p-8">
-        <div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {tools.map((tool, index) => {
-              const Icon = tool.icon;
-              const customUrl = getCustomUrl(visualKeyMap[tool.title]);
-              if (customUrl) {
-                return (
-                  <button
-                    key={tool.title}
-                    type="button"
-                    title={tool.title}
-                    onClick={() => navigate(routeMap[tool.title])}
-                    className="group relative bg-white rounded-3xl shadow-sm hover:shadow-2xl border border-slate-200/80 transition-all duration-300 hover:-translate-y-1.5 cursor-pointer overflow-hidden text-left min-h-[205px]"
-                    style={{ animationDelay: `${index * 60}ms` }}
-                  >
-                    <img
-                      src={customUrl}
-                      alt={tool.title}
-                      decoding="async"
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </button>
-                );
-              }
+
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
+          {tools.map((tool, index) => {
+            const Icon = tool.icon;
+            const customUrl = getCustomUrl(visualKeyMap[tool.title]);
+            if (customUrl) {
               return (
                 <button
                   key={tool.title}
+                  type="button"
+                  title={tool.displayTitle}
                   onClick={() => navigate(routeMap[tool.title])}
-                  className="group relative bg-white rounded-3xl border border-slate-200/70 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.12)] hover:shadow-2xl hover:border-transparent transition-all duration-300 hover:-translate-y-1.5 cursor-pointer overflow-hidden text-left flex flex-col"
+                  className="group relative bg-white rounded-2xl shadow-sm hover:shadow-xl border border-slate-200/80 transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden text-left min-h-[210px]"
                   style={{ animationDelay: `${index * 60}ms` }}
                 >
-                  {/* Gradient banner header */}
-                  <div
-                    className={`relative h-28 md:h-32 bg-gradient-to-br ${tool.gradient} overflow-hidden`}
-                  >
-                    {/* Soft colour blobs */}
-                    <div className="absolute -top-10 -left-8 w-32 h-32 rounded-full bg-white/25 blur-2xl" />
-                    <div className="absolute -bottom-12 -right-6 w-36 h-36 rounded-full bg-white/20 blur-2xl" />
-                    {/* Decorative light pattern */}
-                    <div className="absolute inset-0" style={{ background: tool.pattern }} />
-                    {/* Dot grid texture */}
-                    <div
-                      className="absolute inset-0 opacity-20"
-                      style={{
-                        backgroundImage:
-                          'radial-gradient(circle, rgba(255,255,255,0.6) 1px, transparent 1px)',
-                        backgroundSize: '12px 12px',
-                      }}
-                    />
-                    {/* Icon badge */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div
-                        className={`relative p-4 rounded-[22px] bg-white/20 backdrop-blur-md border border-white/40 shadow-lg ${tool.shadow} group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300`}
-                      >
-                        <div className="absolute inset-0 rounded-[22px] ring-1 ring-inset ring-white/30" />
-                        <Icon
-                          className="w-8 h-8 md:w-9 md:h-9 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.25)]"
-                          strokeWidth={1.9}
-                        />
-                      </div>
-                    </div>
-                    {/* Chevron pill */}
-                    <div className="absolute top-3 right-3 w-7 h-7 rounded-full bg-white/20 backdrop-blur border border-white/40 flex items-center justify-center group-hover:bg-white transition-colors duration-300">
-                      <ChevronRight className="w-4 h-4 text-white group-hover:text-slate-700 group-hover:translate-x-px transition-all" />
-                    </div>
-                  </div>
-
-                  {/* Body */}
-                  <div className="p-4 flex-1 flex flex-col">
-                    {/* Title — never wraps, single line with ellipsis */}
-                    <h3
-                      className="font-bold text-slate-800 text-[13px] leading-tight tracking-tight whitespace-nowrap overflow-hidden text-ellipsis"
-                      title={tool.title}
-                    >
-                      {tool.title}
-                    </h3>
-                    {/* Description */}
-                    <p className="mt-1.5 text-slate-500 text-[11px] font-medium leading-snug line-clamp-2 flex-1">
-                      {tool.description}
-                    </p>
-                    {/* Footer accent + Open hint */}
-                    <div className="mt-3.5 flex items-center justify-between">
-                      <div className={`h-1 w-12 rounded-full bg-gradient-to-r ${tool.gradient}`} />
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 group-hover:text-slate-600 transition-colors">
-                        Open
-                      </span>
-                    </div>
-                  </div>
+                  <img
+                    src={customUrl}
+                    alt={tool.displayTitle}
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
                 </button>
               );
-            })}
-          </div>
+            }
+            return (
+              <button
+                key={tool.title}
+                type="button"
+                onClick={() => navigate(routeMap[tool.title])}
+                className={`group relative bg-gradient-to-br ${tool.cardSurface} rounded-2xl border shadow-[0_4px_20px_-10px_rgba(15,23,42,0.14)] hover:shadow-[0_18px_36px_-14px_rgba(15,23,42,0.22)] transition-all duration-300 hover:-translate-y-1.5 cursor-pointer overflow-hidden text-left flex flex-col min-h-[218px]`}
+                style={{ animationDelay: `${index * 60}ms` }}
+              >
+                {/* Top Vibrant Accent Strip */}
+                <div className={`h-1.5 w-full bg-gradient-to-r ${tool.topAccent}`} />
+
+                {/* Subtle Ambient Corner Glow */}
+                <div
+                  className={`pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full blur-2xl transition-opacity duration-300 opacity-70 group-hover:opacity-100 ${tool.glowClass}`}
+                />
+
+                <div className="relative p-5 flex-1 flex flex-col">
+                  {/* Top Row: Icon Badge + Category Pill */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div
+                      className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${tool.iconBg} text-white flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 shrink-0`}
+                    >
+                      <Icon className="w-6 h-6" strokeWidth={2.1} />
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full border text-[10px] font-black uppercase tracking-wider whitespace-nowrap ${tool.badgeClass}`}
+                    >
+                      {tool.badge}
+                    </span>
+                  </div>
+
+                  {/* Title & Description */}
+                  <div className="mt-4 flex-1">
+                    <h3
+                      className="text-[15px] sm:text-base font-black text-slate-900 leading-snug tracking-tight"
+                      title={tool.title}
+                    >
+                      {tool.displayTitle}
+                    </h3>
+                    <p className="mt-1.5 text-xs font-medium text-slate-500 leading-relaxed line-clamp-2">
+                      {tool.description}
+                    </p>
+                  </div>
+
+                  {/* Clean Action Footer */}
+                  <div className="mt-5 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                    <span className={`text-xs font-extrabold tracking-tight ${tool.actionClass}`}>
+                      {tool.actionLabel}
+                    </span>
+                    <span className="w-7 h-7 rounded-full bg-white border border-slate-200/90 text-slate-500 flex items-center justify-center shadow-2xs group-hover:bg-slate-900 group-hover:border-slate-900 group-hover:text-white transition-all duration-300">
+                      <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
