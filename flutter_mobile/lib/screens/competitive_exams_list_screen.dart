@@ -247,29 +247,21 @@ class _CompetitiveExamsListScreenState
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
+        toolbarHeight: 62,
         elevation: 0,
         foregroundColor: Colors.white,
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [Color(0xFF00114F), Color(0xFF000A30)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
           ),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.isStaff ? 'Online Exam Control' : 'Online Exams',
-              style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
-            ),
-            Text(
-              widget.isStaff ? 'Live Monitor, Ranks & Analytics' : 'JEE / NEET / Practice Tests',
-              style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white.withOpacity(0.85)),
-            ),
-          ],
+        title: Text(
+          widget.isStaff ? 'Online Exam Control' : 'Online Exams',
+          style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         actions: [
           IconButton(

@@ -608,3 +608,11 @@
 
 ## 2026-12-22 — Student Sidebar My Fees Route Fix & Transport Added
 - `flutter_mobile/lib/widgets/app_drawer.dart`: `My Fees` now uses `routeName: 'my_fees'` to open `FeesScreen()` directly instead of jumping to bottom-nav tab index 2 (`Transport`), and added a dedicated `Transport` sidebar item.
+
+
+## 2026-12-22 — Online Exams Header Subtitle Removed
+- `flutter_mobile/lib/screens/competitive_exams_list_screen.dart`: Removed header subtitle; standardized `toolbarHeight: 62` and `19` title.
+
+
+## 2026-12-22 — Student Hero Portrait Avatar Shape
+- `flutter_mobile/lib/screens/dashboard_screen.dart`: Changed student hero avatar from circle to `62×76` rounded-rectangle (`borderRadius: 16`) portrait frame with gradient border.
