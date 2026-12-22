@@ -432,22 +432,10 @@ class _TransportScreenState extends State<TransportScreen> {
         'icon': Icons.map_rounded,
         'color': const Color(0xFF059669),
       },
-      {
-        'label': 'Fuel',
-        'value': _formatCompactCurrency(_stats['monthlyFuelCost']),
-        'icon': Icons.local_gas_station_rounded,
-        'color': const Color(0xFFE11D48),
-      },
-      {
-        'label': 'Service',
-        'value': _formatCompactCurrency(_stats['monthlyMaintenanceCost']),
-        'icon': Icons.build_rounded,
-        'color': const Color(0xFFD97706),
-      },
     ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -474,7 +462,7 @@ class _TransportScreenState extends State<TransportScreen> {
             if (i != items.length - 1)
               Container(
                 width: 1,
-                height: 44,
+                height: 48,
                 color: const Color(0xFFE2E8F0),
               ),
           ],
@@ -485,43 +473,46 @@ class _TransportScreenState extends State<TransportScreen> {
 
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               color: color.withOpacity(0.11),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: color, size: 18),
+            child: Icon(icon, color: color, size: 22),
           ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: GoogleFonts.outfit(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: color,
-                height: 1.1,
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                maxLines: 1,
+                style: GoogleFonts.outfit(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                  height: 1.05,
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF64748B),
-            ),
+              const SizedBox(height: 2),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF64748B),
+                ),
+              ),
+            ],
           ),
         ],
       ),

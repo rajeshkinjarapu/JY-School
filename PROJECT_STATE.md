@@ -485,3 +485,11 @@
 
 ## 2026-12-22 — Complete Flutter App Global Navy Header Unification (100+ Screens)
 - `flutter_mobile/lib/screens/` లోని దాదాపు అన్ని ప్రధాన మరియు సబ్-స్క్రీన్‌ల (Students, Teachers, Classes, Subjects, Attendance, Fees, Finance, Results, Marks, Progress Cards, Admit Cards, Transport sub-screens, HR, Reports, Office Tools, Timetable, Question Bank, ID Cards, Leave, Admissions, Homework, Events, Messages, Slip Tests, Study Materials, Announcements, Competitive Exams, Staff Attendance, Settings మొదలైనవి — మొత్తం 100+ స్క్రీన్‌లు) హెడర్‌లను ఒకే ప్రీమియం నేవీ గ్రేడియంట్ (`#00114F → #000A30`, తెల్లని టెక్స్ట్ & ఐకాన్‌లు) గా ఏకీకృతం చేశాము.
+
+
+## 2026-12-22 — Welcome Screen Title Layout
+- `flutter_mobile/lib/screens/welcome_screen.dart`: `SRI VENKATESWARA` (18px, w800) మరియు `JY SCHOOL` (32px, w900) వేరు వేరు లైన్లలో ప్రీమియంగా సెట్ చేశాము.
+
+
+## 2026-12-22 — Transport Dashboard: 2 KPI Cards Only (Vehicles & Routes)
+- `flutter_mobile/lib/screens/transport_screen.dart`: `Fuel` & `Service` KPI కార్డులు తొలగించి `Vehicles` & `Routes` మాత్రమే సొగసైన horizontal layout లో ఉంచాము.
