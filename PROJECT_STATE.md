@@ -582,3 +582,7 @@
 
 ## 2026-12-22 — Student Exams Dashboard: Removed Quiz & Centered Cards
 - `flutter_mobile/lib/screens/student_exams_dashboard_screen.dart`: `Quiz` card removed and wrapped card content in `Positioned.fill` for exact center alignment.
+
+
+## 2026-12-22 — Gate Pass Desk Header Unified
+- `flutter_mobile/lib/screens/teacher_gate_pass_screen.dart`: `#00114F → #000A30` (`62px`, `19` title, subtitle removed).
