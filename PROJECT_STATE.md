@@ -447,3 +447,8 @@
 - `flutter_mobile/lib/screens/login_screen.dart`: Demo లో `demo_logo.jpg`, `LIVE INTERACTIVE DEMO` బ్యాడ్జ్, `Interactive Demo Sandbox` టైటిల్ మరియు `activeSchoolShortName` ఫూటర్ సెట్ చేశాము.
 - `flutter_mobile/pubspec.yaml`: `assets/images/demo_logo.jpg` చేర్చాము.
 - `flutter_mobile/lib/services/api_service.dart`: `loadCachedTenantBranding()` లో fixed `schoolCode` mismatch గార్డ్ చేర్చాము.
+
+
+## 2026-12-22 — Demo Flutter App: Dashboard & Drawer Header Fix
+- `flutter_mobile/lib/screens/dashboard_screen.dart`: హార్డ్‌కోడ్ చేసిన `'SRI VENKATESWARA'`, `'Narasannapeta'`, `logo.png` ను Demo/Tenant బ్రాండింగ్‌తో డైనమిక్‌గా మార్చాము.
+- `flutter_mobile/lib/widgets/app_drawer.dart`: Demo కోసం `RA` మరియు `Branding.activeSchoolShortName` సెట్ చేశాము.

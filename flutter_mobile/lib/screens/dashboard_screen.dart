@@ -455,36 +455,118 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           onPressed: () => _scaffoldKey.currentState?.openDrawer(),
         ),
         titleSpacing: 0,
-        title: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Image.asset('assets/images/logo.png', height: (42 * s).clamp(34.0, 46.0), fit: BoxFit.contain),
-            SizedBox(width: 8 * s),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'SRI VENKATESWARA',
-                      style: GoogleFonts.poppins(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+        title: Builder(
+          builder: (context) {
+            final isCustomTenant = Branding.isDemoMode ||
+                (Branding.activeSchoolCode != null &&
+                    Branding.activeSchoolCode!.isNotEmpty &&
+                    Branding.activeSchoolCode!.toUpperCase() != 'SVJY');
+            final topLabel = isCustomTenant
+                ? (Branding.isDemoMode
+                    ? 'DEMO SANDBOX'
+                    : (Branding.activeTagline ?? '').trim().toUpperCase())
+                : 'SRI VENKATESWARA';
+            final mainTitle = isCustomTenant
+                ? Branding.activeSchoolShortName
+                : Branding.schoolShortName;
+            final bottomCity = isCustomTenant
+                ? ((Branding.activeCity ?? '').trim().isNotEmpty
+                    ? Branding.activeCity!.trim()
+                    : (Branding.isDemoMode ? 'Hyderabad' : ''))
+                : 'Narasannapeta';
+            final fallbackLogo = Branding.isDemoMode
+                ? 'assets/images/demo_logo.jpg'
+                : 'assets/images/logo.png';
+            final logoUrl = ApiService.getImageUrl(Branding.activeLogoUrl);
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (isCustomTenant && logoUrl.isNotEmpty)
+                  ClipOval(
+                    child: Container(
+                      width: (40 * s).clamp(32.0, 44.0),
+                      height: (40 * s).clamp(32.0, 44.0),
+                      color: Colors.white,
+                      padding: const EdgeInsets.all(2),
+                      child: ClipOval(
+                        child: Image.network(
+                          logoUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Image.asset(
+                            fallbackLogo,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
                     ),
-                    Text(
-                      Branding.schoolShortName,
-                      style: GoogleFonts.outfit(color: const Color(0xFFFFD12A), fontSize: 21, fontWeight: FontWeight.w900, height: 1.1, letterSpacing: 0.5),
+                  )
+                else if (Branding.isDemoMode)
+                  ClipOval(
+                    child: Container(
+                      width: (40 * s).clamp(32.0, 44.0),
+                      height: (40 * s).clamp(32.0, 44.0),
+                      color: Colors.white,
+                      padding: const EdgeInsets.all(2),
+                      child: ClipOval(
+                        child: Image.asset(
+                          fallbackLogo,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
                     ),
-                    Text(
-                      'Narasannapeta',
-                      style: GoogleFonts.poppins(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500),
+                  )
+                else
+                  Image.asset(
+                    fallbackLogo,
+                    height: (42 * s).clamp(34.0, 46.0),
+                    fit: BoxFit.contain,
+                  ),
+                SizedBox(width: 8 * s),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (topLabel.isNotEmpty)
+                          Text(
+                            topLabel,
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        Text(
+                          mainTitle,
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFFFFD12A),
+                            fontSize: 21,
+                            fontWeight: FontWeight.w900,
+                            height: 1.1,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        if (bottomCity.isNotEmpty)
+                          Text(
+                            bottomCity,
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
         actions: [
           Padding(

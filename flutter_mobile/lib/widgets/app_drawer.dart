@@ -157,19 +157,25 @@ class _AppDrawerState extends State<AppDrawer> {
                       shape: BoxShape.circle,
                     ),
                     child: Center(
-                      child: Text('JY', style: GoogleFonts.outfit(color: const Color(0xFF2E2A66), fontWeight: FontWeight.bold)),
+                      child: Text(
+                        Branding.isDemoMode ? 'RA' : 'JY',
+                        style: GoogleFonts.outfit(color: const Color(0xFF2E2A66), fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text(
-                    Branding.schoolShortName,
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      Branding.activeSchoolShortName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.close, color: textInactive, size: 20),
                     onPressed: () => Navigator.of(context).pop(),
