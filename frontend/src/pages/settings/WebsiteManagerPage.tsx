@@ -5,19 +5,15 @@ import { toast } from 'react-hot-toast';
 import {
   Award,
   BookOpen,
-  CheckCircle2,
-  ChevronRight,
   Download,
   Edit2,
   ExternalLink,
   FileText,
   Globe,
   Layout,
-  LayoutDashboard,
   Link2,
   MessageSquareQuote,
   Newspaper,
-  PanelBottom,
   Phone,
   RefreshCw,
   Save,
@@ -43,7 +39,7 @@ import {
   type WebsitePagesConfig,
   type WebsiteThemeConfig,
 } from './websiteCmsTypes';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 import { WebsiteFooterEditor, WebsiteHeaderEditor } from './WebsiteHeaderFooterEditor';
 import { WebsiteBuiltInPagesEditor, WebsiteHomeEditor } from './WebsiteHomeAndPagesEditor';
 
@@ -51,13 +47,10 @@ import { WebsiteBuiltInPagesEditor, WebsiteHomeEditor } from './WebsiteHomeAndPa
 const CMS_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 type WebsiteTab =
-  | 'overview'
   | 'header'
-  | 'footer'
   | 'home_studio'
   | 'builtin_pages'
   | 'pages'
-  | 'results'
   | 'media'
   | 'content'
   | 'contact';
@@ -163,7 +156,7 @@ function buildTenantCmsFallbacks(profile?: any) {
 
 export const WebsiteManagerPage: React.FC = () => {
   const initialFb = buildTenantCmsFallbacks();
-  const [activeTab, setActiveTab] = useState<WebsiteTab>('overview');
+  const [activeTab, setActiveTab] = useState<WebsiteTab>('header');
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
   const [schoolProfile, setSchoolProfile] = useState<any>(null);
@@ -342,6 +335,8 @@ export const WebsiteManagerPage: React.FC = () => {
 
           if (s.homeConfig) {
             setHomeConfig({ ...DEFAULT_HOME_CONFIG, ...s.homeConfig });
+          } else {
+            setHomeConfig(DEFAULT_HOME_CONFIG);
           }
 
           const pc = s.pagesConfig ? { ...fb.pages, ...s.pagesConfig } : fb.pages;
@@ -461,9 +456,13 @@ export const WebsiteManagerPage: React.FC = () => {
   };
 
   const handleDeleteProgram = async (id: string) => {
-    await api.delete(`/api/website/programs/${id}`);
-    setPrograms((prev) => prev.filter((p) => p.id !== id));
-    toast.success('Removed');
+    try {
+      await api.delete(`/api/website/programs/${id}`);
+      setPrograms((prev) => prev.filter((p) => p.id !== id));
+      toast.success('Removed');
+    } catch {
+      toast.error('Failed to remove program');
+    }
   };
 
   // TESTIMONIALS CRUD
@@ -496,9 +495,13 @@ export const WebsiteManagerPage: React.FC = () => {
   };
 
   const handleDeleteTestimonial = async (id: string) => {
-    await api.delete(`/api/website/testimonials/${id}`);
-    setTestimonials((prev) => prev.filter((t) => t.id !== id));
-    toast.success('Deleted');
+    try {
+      await api.delete(`/api/website/testimonials/${id}`);
+      setTestimonials((prev) => prev.filter((t) => t.id !== id));
+      toast.success('Deleted');
+    } catch {
+      toast.error('Failed to delete review');
+    }
   };
 
   // NEWS CRUD
@@ -532,9 +535,13 @@ export const WebsiteManagerPage: React.FC = () => {
   };
 
   const handleDeleteNews = async (id: string) => {
-    await api.delete(`/api/website/news/${id}`);
-    setNews((prev) => prev.filter((n) => n.id !== id));
-    toast.success('Deleted');
+    try {
+      await api.delete(`/api/website/news/${id}`);
+      setNews((prev) => prev.filter((n) => n.id !== id));
+      toast.success('Deleted');
+    } catch {
+      toast.error('Failed to delete news item');
+    }
   };
 
   // EXTRA LINKS CRUD
@@ -552,9 +559,13 @@ export const WebsiteManagerPage: React.FC = () => {
   };
 
   const handleDeleteNavLink = async (id: string) => {
-    await api.delete(`/api/website/nav-links/${id}`);
-    setNavLinks((prev) => prev.filter((n) => n.id !== id));
-    toast.success('Link removed');
+    try {
+      await api.delete(`/api/website/nav-links/${id}`);
+      setNavLinks((prev) => prev.filter((n) => n.id !== id));
+      toast.success('Link removed');
+    } catch {
+      toast.error('Failed to remove link');
+    }
   };
 
   // CUSTOM PAGES CRUD (+ 1-Click Auto Menu Link)
@@ -597,9 +608,13 @@ export const WebsiteManagerPage: React.FC = () => {
   };
 
   const handleDeleteCustomPage = async (id: string) => {
-    await api.delete(`/api/website/custom-pages/${id}`);
-    setCustomPages((prev) => prev.filter((p) => p.id !== id));
-    toast.success('Page deleted');
+    try {
+      await api.delete(`/api/website/custom-pages/${id}`);
+      setCustomPages((prev) => prev.filter((p) => p.id !== id));
+      toast.success('Page deleted');
+    } catch {
+      toast.error('Failed to delete custom page');
+    }
   };
 
   // MEDIA CRUD
@@ -625,9 +640,13 @@ export const WebsiteManagerPage: React.FC = () => {
   };
 
   const handleDeleteMedia = async (id: string) => {
-    await api.delete(`/api/website/media/${id}`);
-    setMedia((prev) => prev.filter((m) => m.id !== id));
-    toast.success('Media removed');
+    try {
+      await api.delete(`/api/website/media/${id}`);
+      setMedia((prev) => prev.filter((m) => m.id !== id));
+      toast.success('Media removed');
+    } catch {
+      toast.error('Failed to remove media');
+    }
   };
 
   // DOWNLOADS & TICKER CRUD
@@ -651,9 +670,13 @@ export const WebsiteManagerPage: React.FC = () => {
   };
 
   const handleDeleteDownload = async (id: string) => {
-    await api.delete(`/api/website/downloads/${id}`);
-    setDownloads((prev) => prev.filter((d) => d.id !== id));
-    toast.success('Removed');
+    try {
+      await api.delete(`/api/website/downloads/${id}`);
+      setDownloads((prev) => prev.filter((d) => d.id !== id));
+      toast.success('Removed');
+    } catch {
+      toast.error('Failed to remove circular');
+    }
   };
 
   // TOPPERS CRUD
@@ -678,9 +701,13 @@ export const WebsiteManagerPage: React.FC = () => {
   };
 
   const handleDeleteTopper = async (id: string) => {
-    await api.delete(`/api/website/toppers/${id}`);
-    setToppers((prev) => prev.filter((t) => t.id !== id));
-    toast.success('Removed');
+    try {
+      await api.delete(`/api/website/toppers/${id}`);
+      setToppers((prev) => prev.filter((t) => t.id !== id));
+      toast.success('Removed');
+    } catch {
+      toast.error('Failed to remove topper');
+    }
   };
 
   if (loading) return <LoadingSpinner size="lg" className="h-[70vh]" />;
@@ -700,21 +727,11 @@ export const WebsiteManagerPage: React.FC = () => {
     }[];
   }[] = [
     {
-      groupTitle: 'Design & Structure',
+      groupTitle: 'Structure & Branding',
       items: [
         {
-          id: 'overview',
-          label: 'Visual Blueprint',
-          shortLabel: 'Blueprint',
-          icon: LayoutDashboard,
-          tone: 'text-indigo-600',
-          iconBg: 'bg-indigo-100/80 border-indigo-200',
-          activeGrad: 'from-indigo-600 via-violet-600 to-purple-600',
-          idleChip: 'hover:bg-indigo-50/90 hover:border-indigo-300 hover:text-indigo-700',
-        },
-        {
           id: 'header',
-          label: 'Header & Menus',
+          label: 'Header & Navigation',
           shortLabel: 'Header',
           icon: Layout,
           badge: `${headerConfig.navItems.filter((n) => n.visible !== false).length}`,
@@ -724,41 +741,31 @@ export const WebsiteManagerPage: React.FC = () => {
           idleChip: 'hover:bg-blue-50/90 hover:border-blue-300 hover:text-blue-700',
         },
         {
-          id: 'footer',
-          label: 'Footer Studio',
-          shortLabel: 'Footer',
-          icon: PanelBottom,
-          badge: `${footerConfig.columns.filter((c) => c.visible !== false).length}`,
-          tone: 'text-sky-600',
-          iconBg: 'bg-sky-100/80 border-sky-200',
-          activeGrad: 'from-sky-500 to-cyan-600',
-          idleChip: 'hover:bg-sky-50/90 hover:border-sky-300 hover:text-sky-700',
-        },
-        {
           id: 'home_studio',
-          label: 'Hero, Principal & Cards',
+          label: 'Home (Hero & Cards)',
           shortLabel: 'Hero & Cards',
           icon: Sparkles,
+          badge: `${homeConfig.slides.filter((s) => s.visible !== false).length}`,
           tone: 'text-amber-600',
           iconBg: 'bg-amber-100/80 border-amber-200',
           activeGrad: 'from-amber-500 to-orange-600',
           idleChip: 'hover:bg-amber-50/90 hover:border-amber-300 hover:text-amber-800',
         },
-      ],
-    },
-    {
-      groupTitle: 'Pages & Content',
-      items: [
         {
           id: 'builtin_pages',
-          label: 'Built-In Pages & FAQs',
-          shortLabel: 'Built-In',
+          label: 'About, Pages & FAQs',
+          shortLabel: 'About & FAQs',
           icon: BookOpen,
           tone: 'text-emerald-600',
           iconBg: 'bg-emerald-100/80 border-emerald-200',
           activeGrad: 'from-emerald-500 to-teal-600',
           idleChip: 'hover:bg-emerald-50/90 hover:border-emerald-300 hover:text-emerald-700',
         },
+      ],
+    },
+    {
+      groupTitle: 'Content & Media',
+      items: [
         {
           id: 'pages',
           label: 'Custom Pages',
@@ -783,9 +790,10 @@ export const WebsiteManagerPage: React.FC = () => {
         },
         {
           id: 'content',
-          label: 'News, Programs & Reviews',
-          shortLabel: 'News & Info',
+          label: 'News, Programs & Toppers',
+          shortLabel: 'News & Toppers',
           icon: Newspaper,
+          badge: news.length + toppers.length ? `${news.length + toppers.length}` : undefined,
           tone: 'text-teal-600',
           iconBg: 'bg-teal-100/80 border-teal-200',
           activeGrad: 'from-teal-500 to-emerald-600',
@@ -794,22 +802,12 @@ export const WebsiteManagerPage: React.FC = () => {
       ],
     },
     {
-      groupTitle: 'Exams & Contact',
+      groupTitle: 'Contact & Footer',
       items: [
         {
-          id: 'results',
-          label: 'Results & Toppers',
-          shortLabel: 'Toppers',
-          icon: Award,
-          tone: 'text-orange-600',
-          iconBg: 'bg-orange-100/80 border-orange-200',
-          activeGrad: 'from-orange-500 to-amber-600',
-          idleChip: 'hover:bg-orange-50/90 hover:border-orange-300 hover:text-orange-700',
-        },
-        {
           id: 'contact',
-          label: 'Contact, Map & WhatsApp',
-          shortLabel: 'Contact',
+          label: 'Contact, Footer & WhatsApp',
+          shortLabel: 'Contact & Footer',
           icon: Phone,
           tone: 'text-green-600',
           iconBg: 'bg-green-100/80 border-green-200',
@@ -919,7 +917,9 @@ export const WebsiteManagerPage: React.FC = () => {
                 Live
               </span>
             </div>
-            <p className="relative mt-2 text-sm font-black leading-tight truncate">{SCHOOL_NAME}</p>
+            <p className="relative mt-2 text-sm font-black leading-tight truncate">
+              {schoolProfile?.schoolName || currentBranding.schoolName || SCHOOL_NAME}
+            </p>
             <p className="relative mt-1 text-[11px] font-semibold text-white/80">
               School Code <span className="ml-1 px-1.5 py-0.5 rounded-md bg-white/20 font-black">{activeSchoolCode}</span>
             </p>
@@ -983,7 +983,7 @@ export const WebsiteManagerPage: React.FC = () => {
 
         {/* ── ACTIVE SECTION EDITOR CANVAS ── */}
         <main className="min-w-0 flex flex-col gap-4">
-          {activeTab !== 'overview' && activeNavMeta && (
+          {activeNavMeta && (
             <motion.div
               key={`head-${activeTab}`}
               initial={{ opacity: 0, y: -8 }}
@@ -1007,17 +1007,14 @@ export const WebsiteManagerPage: React.FC = () => {
                   </p>
                 </div>
               </div>
-              {(
-                <motion.button
-                  type="button"
-                  whileHover={{ x: -2 }}
-                  whileTap={{ scale: 0.97 }}
-                  onClick={() => setActiveTab('overview')}
-                  className="relative bg-white/20 hover:bg-white/30 ring-1 ring-white/30 backdrop-blur-sm rounded-xl text-[11px] font-extrabold text-white inline-flex items-center gap-1.5 px-3 py-2 cursor-pointer transition-colors"
-                >
-                  <LayoutDashboard className="w-3.5 h-3.5" /> Back to Blueprint
-                </motion.button>
-              )}
+              <a
+                href={effectiveLiveWebsiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative bg-white/20 hover:bg-white/30 ring-1 ring-white/30 backdrop-blur-sm rounded-xl text-[11px] font-extrabold text-white inline-flex items-center gap-1.5 px-3.5 py-2 transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" /> View Live Site
+              </a>
             </motion.div>
           )}
 
@@ -1031,274 +1028,7 @@ export const WebsiteManagerPage: React.FC = () => {
             className="flex-1 flex flex-col gap-4"
           >
 
-          {/* TAB 1: VISUAL BLUEPRINT OVERVIEW */}
-          {activeTab === 'overview' && (
-            <div className="flex flex-col gap-4">
-              {/* Interactive Live Website Visual Skeleton Map */}
-              <div className="flex flex-col bg-white/90 backdrop-blur rounded-[22px] border border-slate-200/70 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] p-5 sm:p-6 gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                      <span>Interactive Website Blueprint</span>
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">
-                        Click Any Block to Edit
-                      </span>
-                    </h2>
-                    <p className="text-xs font-medium text-slate-500">
-                      Preview and customize your live header, hero banner, 6 shortcut dock cards, pages, and footer.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('header')}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] text-white text-xs font-black cursor-pointer shadow-sm hover:opacity-95 transition flex items-center gap-1.5"
-                  >
-                    <span>Customize Header &amp; Menus</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* Block 1: Header Blueprint (Realistic Navy School Navbar Preview) */}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('header')}
-                  className="w-full text-left rounded-2xl border-2 border-indigo-200/80 hover:border-indigo-500 bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] p-4 sm:p-5 transition hover:shadow-lg cursor-pointer group space-y-3 text-white"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white text-[10px] font-black uppercase">
-                        1. Header &amp; Navbar
-                      </span>
-                      <span className="text-xs font-black text-white truncate max-w-xl">
-                        {headerConfig.schoolSuperTitle} {headerConfig.schoolMainTitle} — {headerConfig.schoolSubTitle}
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-amber-300 group-hover:underline">
-                      <span>Edit Header &amp; Dropdowns</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    {headerConfig.navItems
-                      .filter((n) => n.visible !== false)
-                      .map((n) => (
-                        <span
-                          key={n.id}
-                          className="px-2.5 py-1 rounded-lg bg-white/12 border border-white/15 text-white text-[10.5px] font-bold"
-                        >
-                          {n.label}
-                        </span>
-                      ))}
-                    {headerConfig.showPayFeesBtn && (
-                      <span className="px-3 py-1 rounded-full bg-emerald-500 text-white text-[10.5px] font-black ml-auto shadow-xs">
-                        {headerConfig.payFeesLabel}
-                      </span>
-                    )}
-                    {headerConfig.showApplyNowBtn && (
-                      <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[10.5px] font-black shadow-xs">
-                        {headerConfig.applyNowLabel}
-                      </span>
-                    )}
-                  </div>
-                </button>
-
-                {/* Block 2: Home Hero + 6 Cards Blueprint */}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('home_studio')}
-                  className="w-full text-left rounded-2xl border-2 border-amber-200 hover:border-amber-500 bg-gradient-to-br from-[#EEF6FF] via-[#FFFDF7] to-[#FEF3C7]/60 p-4 sm:p-5 transition hover:shadow-md cursor-pointer group space-y-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black uppercase shadow-2xs">
-                        2. Home Hero Slides &amp; 6 Dock Cards
-                      </span>
-                      <span className="text-xs font-extrabold text-slate-700">
-                        {homeConfig.slides.filter((s) => s.visible !== false).length} Active Hero Slides •{' '}
-                        {homeConfig.dockCards.filter((c) => c.visible !== false).length} Shortcut Cards
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-amber-800 group-hover:underline">
-                      <span>Edit Slides, Photos &amp; Cards</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                    {homeConfig.dockCards
-                      .filter((c) => c.visible !== false)
-                      .slice(0, 6)
-                      .map((c, idx) => {
-                        const dockColors = [
-                          'border-indigo-200 bg-indigo-50/70 text-indigo-800',
-                          'border-blue-200 bg-blue-50/70 text-blue-800',
-                          'border-emerald-200 bg-emerald-50/70 text-emerald-800',
-                          'border-amber-200 bg-amber-50/70 text-amber-800',
-                          'border-purple-200 bg-purple-50/70 text-purple-800',
-                          'border-rose-200 bg-rose-50/70 text-rose-800',
-                        ];
-                        return (
-                          <div
-                            key={c.id}
-                            className={`px-3 py-2.5 rounded-xl border text-center text-[11px] font-extrabold truncate shadow-2xs ${dockColors[idx % dockColors.length]}`}
-                          >
-                            {c.title}
-                          </div>
-                        );
-                      })}
-                  </div>
-                </button>
-
-                {/* Block 3, 4 & 5: Built-In Pages + Footer + Gallery/Results Row */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('builtin_pages')}
-                    className="text-left rounded-2xl border-2 border-emerald-200 hover:border-emerald-500 bg-gradient-to-br from-white to-[#ECFDF5]/80 p-3.5 transition hover:shadow-md cursor-pointer group space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase">
-                        3. Built-In Pages
-                      </span>
-                      <span className="text-[11px] font-black text-emerald-700 group-hover:underline">
-                        Edit Content →
-                      </span>
-                    </div>
-                    <div className="text-xs font-extrabold text-slate-800 pt-0.5 leading-snug">
-                      Vision, Mission, History, {pagesConfig.feeCards.length} Fee Wings &amp; {pagesConfig.faqs.length} FAQs
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('footer')}
-                    className="text-left rounded-2xl border-2 border-sky-200 hover:border-sky-500 bg-gradient-to-br from-white to-[#EFF6FF]/85 p-3.5 transition hover:shadow-md cursor-pointer group space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black uppercase">
-                        4. Institutional Footer
-                      </span>
-                      <span className="text-[11px] font-black text-sky-700 group-hover:underline">
-                        Customize →
-                      </span>
-                    </div>
-                    <div className="text-xs font-extrabold text-slate-800 pt-0.5 leading-snug truncate">
-                      {footerConfig.columns.filter((c) => c.visible !== false).length} Columns • {footerConfig.phoneText} • {footerConfig.locationBadgeText}
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('media')}
-                    className="text-left rounded-2xl border-2 border-rose-200 hover:border-rose-500 bg-gradient-to-br from-white to-[#FFF1F2]/80 p-3.5 transition hover:shadow-md cursor-pointer group space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase">
-                        5. Media &amp; Circulars
-                      </span>
-                      <span className="text-[11px] font-black text-rose-700 group-hover:underline">
-                        Manage →
-                      </span>
-                    </div>
-                    <div className="text-xs font-extrabold text-slate-800 pt-0.5 leading-snug">
-                      {media.length} Gallery Items • {downloads.length} Circulars • {customPages.length} Custom Pages
-                    </div>
-                  </button>
-                </div>
-
-                {/* Quick Direct Jump Row: Remaining Content, Toppers & Contact */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('content')}
-                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-teal-200 bg-teal-50/60 hover:bg-teal-100/70 text-teal-900 transition cursor-pointer group"
-                  >
-                    <span className="inline-flex items-center gap-2 text-xs font-extrabold">
-                      <Newspaper className="w-3.5 h-3.5 text-teal-600" />
-                      <span>6. News, Programs &amp; Reviews</span>
-                    </span>
-                    <span className="text-[11px] font-black text-teal-700 group-hover:translate-x-0.5 transition-transform">
-                      {news.length} Items →
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('results')}
-                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-orange-200 bg-orange-50/60 hover:bg-orange-100/70 text-orange-900 transition cursor-pointer group"
-                  >
-                    <span className="inline-flex items-center gap-2 text-xs font-extrabold">
-                      <Award className="w-3.5 h-3.5 text-orange-600" />
-                      <span>7. Results &amp; Hall of Fame</span>
-                    </span>
-                    <span className="text-[11px] font-black text-orange-700 group-hover:translate-x-0.5 transition-transform">
-                      {toppers.length} Toppers →
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('contact')}
-                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-green-200 bg-green-50/60 hover:bg-green-100/70 text-green-900 transition cursor-pointer group"
-                  >
-                    <span className="inline-flex items-center gap-2 text-xs font-extrabold">
-                      <Phone className="w-3.5 h-3.5 text-green-600" />
-                      <span>8. Contact, Map &amp; WhatsApp</span>
-                    </span>
-                    <span className="text-[11px] font-black text-green-700 group-hover:translate-x-0.5 transition-transform">
-                      Edit →
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Site URL & Floating WhatsApp Config */}
-              <div className="shrink-0 bg-white/90 backdrop-blur rounded-[20px] border border-slate-200/70 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
-                <div className="md:col-span-5">
-                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
-                    Public Website URL (Live Link)
-                  </label>
-                  <input
-                    type="text"
-                    value={themeConfig.publicSiteUrl}
-                    onChange={(e) => setThemeConfig({ ...themeConfig, publicSiteUrl: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-mono text-[11px] font-bold text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
-                  />
-                </div>
-                <div className="md:col-span-5 space-y-1">
-                  <label className="inline-flex items-center gap-2 font-black text-emerald-800 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={themeConfig.showFloatingWhatsApp}
-                      onChange={(e) =>
-                        setThemeConfig({ ...themeConfig, showFloatingWhatsApp: e.target.checked })
-                      }
-                      className="w-4 h-4 accent-emerald-600"
-                    />
-                    <span>Show Floating WhatsApp Helpdesk Button</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Default WhatsApp greeting..."
-                    value={themeConfig.whatsAppGreeting}
-                    onChange={(e) => setThemeConfig({ ...themeConfig, whatsAppGreeting: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <button
-                    type="button"
-                    onClick={() => persistAllSettings({}, 'Website theme settings saved!')}
-                    disabled={savingSettings}
-                    className="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white font-black cursor-pointer shadow-sm hover:opacity-95 transition flex items-center justify-center gap-1.5"
-                  >
-                    <Save className="w-4 h-4" /> Save
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: FULL HEADER & MENUS STUDIO + QUICK LINKS */}
+          {/* TAB 1: HEADER & NAVIGATION + QUICK EXTRA LINKS */}
           {activeTab === 'header' && (
             <div className="space-y-5">
               <WebsiteHeaderEditor
@@ -1308,9 +1038,11 @@ export const WebsiteManagerPage: React.FC = () => {
                 onSave={() =>
                   persistAllSettings({ headerConfig }, 'Header & Menus saved live to Website!')
                 }
-                onReset={() =>
-                  persistAllSettings({ headerConfig: null }, 'Header reset to factory defaults!')
-                }
+                onReset={async () => {
+                  const fb = buildTenantCmsFallbacks(schoolProfile);
+                  setHeaderConfig(fb.header);
+                  await persistAllSettings({ headerConfig: null }, 'Header reset to school defaults!');
+                }}
               />
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
@@ -1408,22 +1140,7 @@ export const WebsiteManagerPage: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 3: FULL FOOTER STUDIO */}
-          {activeTab === 'footer' && (
-            <WebsiteFooterEditor
-              footerConfig={footerConfig}
-              setFooterConfig={setFooterConfig}
-              saving={savingSettings}
-              onSave={() =>
-                persistAllSettings({ footerConfig }, 'Footer layout & links saved live!')
-              }
-              onReset={() =>
-                persistAllSettings({ footerConfig: null }, 'Footer reset to factory defaults!')
-              }
-            />
-          )}
-
-          {/* TAB 4: HOME HERO, CAROUSEL SLIDES, DOCK CARDS & PRINCIPAL */}
+          {/* TAB 2: HOME HERO, CAROUSEL SLIDES, DOCK CARDS & PRINCIPAL */}
           {activeTab === 'home_studio' && (
             <div className="space-y-5">
               <WebsiteHomeEditor
@@ -1627,9 +1344,11 @@ export const WebsiteManagerPage: React.FC = () => {
                   'Built-In Website Pages updated live!'
                 )
               }
-              onReset={() =>
-                persistAllSettings({ pagesConfig: null }, 'Built-In Pages reset to defaults!')
-              }
+              onReset={async () => {
+                const fb = buildTenantCmsFallbacks(schoolProfile);
+                setPagesConfig(fb.pages);
+                await persistAllSettings({ pagesConfig: null }, 'Built-In Pages reset to school defaults!');
+              }}
             />
           )}
 
@@ -1823,216 +1542,7 @@ export const WebsiteManagerPage: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 7: RESULTS, HALL TICKETS & TOPPERS */}
-          {activeTab === 'results' && (
-            <div className="space-y-6">
-              <div className="bg-white/90 backdrop-blur rounded-2xl border border-slate-200/70 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] hover:shadow-[0_20px_50px_-24px_rgba(79,70,229,0.35)] hover:border-indigo-200/70 transition-all duration-300 overflow-hidden">
-                <div className="flex items-center gap-3 px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/90 via-white to-white">
-                  <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-md shadow-amber-500/30 flex items-center justify-center shrink-0">
-                    <Award className="w-5 h-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
-                      Public Exam Results &amp; Hall Ticket Controls
-                    </h3>
-                    <p className="text-[11px] font-semibold text-slate-500 truncate">
-                      Toggle which ERP examinations students/parents can verify via Roll No + DOB on the public school website.
-                    </p>
-                  </div>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="custom-report-table w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white font-black uppercase text-[10.5px]">
-                        <th className="!text-white py-3.5 px-5">Examination</th>
-                        <th className="!text-white py-3.5 px-4">Term</th>
-                        <th className="!text-white py-3.5 px-4 text-center">Entered Marks</th>
-                        <th className="!text-white py-3.5 px-4 text-center">Public Results Portal</th>
-                        <th className="!text-white py-3.5 px-5 text-center">Hall Ticket Download</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {adminExams.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="py-10 text-center text-slate-400 font-bold">
-                            No exams found in ERP.
-                          </td>
-                        </tr>
-                      ) : (
-                        adminExams.map((ex) => (
-                          <tr key={ex.id} className="hover:bg-[#FAFBFD]">
-                            <td className="py-3.5 px-5 font-black text-slate-900">{ex.name}</td>
-                            <td className="py-3.5 px-4 font-bold text-slate-600">{ex.term}</td>
-                            <td className="py-3.5 px-4 text-center font-extrabold text-indigo-700">
-                              {ex.marksCount} entries
-                            </td>
-                            <td className="py-3.5 px-4 text-center">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleToggleExamPublish(
-                                    ex.id,
-                                    'publicResultPublished',
-                                    !ex.publicResultPublished
-                                  )
-                                }
-                                className={`px-3.5 py-1.5 rounded-full text-[11px] font-black border cursor-pointer transition ${
-                                  ex.publicResultPublished
-                                    ? 'bg-emerald-600 text-white border-emerald-600'
-                                    : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
-                                }`}
-                              >
-                                {ex.publicResultPublished ? 'Published Live ✓' : 'Hidden'}
-                              </button>
-                            </td>
-                            <td className="py-3.5 px-5 text-center">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleToggleExamPublish(
-                                    ex.id,
-                                    'admitCardPublished',
-                                    !ex.admitCardPublished
-                                  )
-                                }
-                                className={`px-3.5 py-1.5 rounded-full text-[11px] font-black border cursor-pointer transition ${
-                                  ex.admitCardPublished
-                                    ? 'bg-indigo-600 text-white border-indigo-600'
-                                    : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
-                                }`}
-                              >
-                                {ex.admitCardPublished ? 'Admit Card Open ✓' : 'Closed'}
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
-                <form
-                  onSubmit={handleAddTopper}
-                  className="bg-white/90 backdrop-blur rounded-2xl border border-slate-200/70 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] hover:shadow-[0_20px_50px_-24px_rgba(79,70,229,0.35)] hover:border-indigo-200/70 transition-all duration-300 overflow-hidden"
-                >
-                  <div className="flex items-center gap-3 px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/90 via-white to-white">
-                    <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-md shadow-amber-500/30 flex items-center justify-center shrink-0">
-                      <Trophy className="w-5 h-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
-                        Add School Topper
-                      </h3>
-                    </div>
-                  </div>
-                  <div className="p-5 space-y-3">
-                  <input
-                    required
-                    type="text"
-                    placeholder="Student Name"
-                    value={topperForm.studentName}
-                    onChange={(e) => setTopperForm({ ...topperForm, studentName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
-                  />
-                  <input
-                    required
-                    type="text"
-                    placeholder="Class (e.g. Class 10)"
-                    value={topperForm.className}
-                    onChange={(e) => setTopperForm({ ...topperForm, className: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
-                  />
-                  <input
-                    required
-                    type="text"
-                    placeholder="Score / Rank (e.g. 592/600 • Rank #1)"
-                    value={topperForm.scoreOrRank}
-                    onChange={(e) => setTopperForm({ ...topperForm, scoreOrRank: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Exam Title"
-                    value={topperForm.examTitle}
-                    onChange={(e) => setTopperForm({ ...topperForm, examTitle: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
-                  />
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Photo URL or Upload"
-                      value={topperForm.photoUrl}
-                      onChange={(e) => setTopperForm({ ...topperForm, photoUrl: e.target.value })}
-                      className="flex-1 px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
-                    />
-                    <label className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-100 text-amber-900 font-black cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const url = await uploadFileToServer(f);
-                          if (url) setTopperForm((p) => ({ ...p, photoUrl: url }));
-                        }}
-                      />
-                    </label>
-                  </div>
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 rounded-xl bg-amber-500 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
-                  >
-                    Add Topper
-                  </button>
-                  </div>
-                </form>
-
-                <div className="lg:col-span-2 bg-white/90 backdrop-blur rounded-2xl border border-slate-200/70 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] hover:shadow-[0_20px_50px_-24px_rgba(79,70,229,0.35)] hover:border-indigo-200/70 transition-all duration-300 overflow-hidden">
-                  <div className="flex items-center gap-3 px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/90 via-white to-white">
-                    <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-md shadow-amber-500/30 flex items-center justify-center shrink-0">
-                      <Trophy className="w-5 h-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
-                        Published Toppers &amp; Rank Holders ({toppers.length})
-                      </h3>
-                    </div>
-                  </div>
-                  <div className="p-5 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {toppers.map((tp) => (
-                      <div
-                        key={tp.id}
-                        className="p-3.5 rounded-2xl bg-[#FFFBEB] border border-amber-200 flex items-center justify-between gap-3"
-                      >
-                        <div>
-                          <p className="font-black text-slate-900 text-sm">{tp.studentName}</p>
-                          <p className="text-[11px] font-bold text-amber-800">{tp.scoreOrRank}</p>
-                          <p className="text-[10px] font-semibold text-slate-500">
-                            {tp.className} • {tp.examTitle}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteTopper(tp.id)}
-                          className="p-2 rounded-xl bg-white text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 8: GALLERY (PHOTOS/VIDEOS) & CIRCULARS / TICKER */}
+          {/* TAB 5: GALLERY (PHOTOS/VIDEOS) & CIRCULARS / TICKER */}
           {activeTab === 'media' && (
             <div className="space-y-6 text-xs">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -2410,31 +1920,72 @@ export const WebsiteManagerPage: React.FC = () => {
                         onChange={(e) => setNewsForm({ ...newsForm, tag: e.target.value })}
                         className="px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
                       />
-                      <button
-                        type="submit"
-                        className="py-2 rounded-xl bg-emerald-600 text-white font-black cursor-pointer"
-                      >
-                        {editingNewsId ? 'Update News' : 'Publish News'}
-                      </button>
+                      <div className="flex gap-1.5">
+                        <button
+                          type="submit"
+                          className="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-black cursor-pointer"
+                        >
+                          {editingNewsId ? 'Update' : 'Publish'}
+                        </button>
+                        {editingNewsId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingNewsId(null);
+                              setNewsForm({
+                                title: '',
+                                description: '',
+                                tag: 'Announcement',
+                                date: new Date().toISOString().slice(0, 10),
+                                order: 0,
+                              });
+                            }}
+                            className="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 font-black cursor-pointer"
+                            title="Cancel Edit"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </form>
                   <div className="space-y-2 max-h-60 overflow-y-auto">
                     {news.map((n) => (
                       <div
                         key={n.id}
-                        className="p-3 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:bg-white hover:border-indigo-200 hover:shadow-sm transition-all duration-200 flex items-start justify-between"
+                        className="p-3 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:bg-white hover:border-indigo-200 hover:shadow-sm transition-all duration-200 flex items-start justify-between gap-2"
                       >
-                        <div>
+                        <div className="min-w-0">
                           <strong className="text-slate-900">{n.title}</strong>
                           <p className="text-slate-600 mt-0.5">{n.description}</p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteNews(n.id)}
-                          className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 hover:scale-110 transition-all cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingNewsId(n.id);
+                              setNewsForm({
+                                title: n.title || '',
+                                description: n.description || '',
+                                tag: n.tag || 'Announcement',
+                                date: n.date ? String(n.date).slice(0, 10) : new Date().toISOString().slice(0, 10),
+                                order: n.order || 0,
+                              });
+                            }}
+                            className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 hover:scale-110 transition-all cursor-pointer"
+                            title="Edit News"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteNews(n.id)}
+                            className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 hover:scale-110 transition-all cursor-pointer"
+                            title="Delete News"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -2489,20 +2040,35 @@ export const WebsiteManagerPage: React.FC = () => {
                       }
                       className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
                     />
-                    <button
-                      type="submit"
-                      className="w-full py-2 rounded-xl bg-amber-500 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
-                    >
-                      {editingTestimonialId ? 'Update Review' : 'Save Review'}
-                    </button>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="submit"
+                        className="flex-1 py-2 rounded-xl bg-amber-500 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
+                      >
+                        {editingTestimonialId ? 'Update Review' : 'Save Review'}
+                      </button>
+                      {editingTestimonialId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingTestimonialId(null);
+                            setTestimonialForm({ name: '', role: '', text: '', rating: 5, order: 0 });
+                          }}
+                          className="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 font-black cursor-pointer"
+                          title="Cancel Edit"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </form>
                   <div className="space-y-2 max-h-60 overflow-y-auto">
                     {testimonials.map((t) => (
                       <div
                         key={t.id}
-                        className="p-3 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:bg-white hover:border-indigo-200 hover:shadow-sm transition-all duration-200 flex items-start justify-between"
+                        className="p-3 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:bg-white hover:border-indigo-200 hover:shadow-sm transition-all duration-200 flex items-start justify-between gap-2"
                       >
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1 text-amber-500">
                             {Array.from({ length: t.rating || 5 }).map((_, i) => (
                               <Star key={i} className="w-3 h-3 fill-amber-400" />
@@ -2511,12 +2077,237 @@ export const WebsiteManagerPage: React.FC = () => {
                           <strong className="text-slate-900">{t.name}</strong> ({t.role})
                           <p className="text-slate-600 italic mt-0.5">&ldquo;{t.text}&rdquo;</p>
                         </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTestimonialId(t.id);
+                              setTestimonialForm({
+                                name: t.name || '',
+                                role: t.role || '',
+                                text: t.text || '',
+                                rating: t.rating || 5,
+                                order: t.order || 0,
+                              });
+                            }}
+                            className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 hover:scale-110 transition-all cursor-pointer"
+                            title="Edit Review"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTestimonial(t.id)}
+                            className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 hover:scale-110 transition-all cursor-pointer"
+                            title="Delete Review"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* MERGED: Public Exam Results, Hall Ticket Controls & Toppers */}
+              <div className="bg-white/90 backdrop-blur rounded-2xl border border-slate-200/70 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] hover:shadow-[0_20px_50px_-24px_rgba(79,70,229,0.35)] hover:border-indigo-200/70 transition-all duration-300 overflow-hidden">
+                <div className="flex items-center gap-3 px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/90 via-white to-white">
+                  <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-md shadow-amber-500/30 flex items-center justify-center shrink-0">
+                    <Award className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                      Public Exam Results &amp; Hall Ticket Controls
+                    </h3>
+                    <p className="text-[11px] font-semibold text-slate-500 truncate">
+                      Toggle which ERP examinations students/parents can verify via Roll No + DOB on the public school website.
+                    </p>
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="custom-report-table w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white font-black uppercase text-[10.5px]">
+                        <th className="!text-white py-3.5 px-5">Examination</th>
+                        <th className="!text-white py-3.5 px-4">Term</th>
+                        <th className="!text-white py-3.5 px-4 text-center">Entered Marks</th>
+                        <th className="!text-white py-3.5 px-4 text-center">Public Results Portal</th>
+                        <th className="!text-white py-3.5 px-5 text-center">Hall Ticket Download</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {adminExams.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-10 text-center text-slate-400 font-bold">
+                            No exams found in ERP.
+                          </td>
+                        </tr>
+                      ) : (
+                        adminExams.map((ex) => (
+                          <tr key={ex.id} className="hover:bg-[#FAFBFD]">
+                            <td className="py-3.5 px-5 font-black text-slate-900">{ex.name}</td>
+                            <td className="py-3.5 px-4 font-bold text-slate-600">{ex.term}</td>
+                            <td className="py-3.5 px-4 text-center font-extrabold text-indigo-700">
+                              {ex.marksCount} entries
+                            </td>
+                            <td className="py-3.5 px-4 text-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleToggleExamPublish(
+                                    ex.id,
+                                    'publicResultPublished',
+                                    !ex.publicResultPublished
+                                  )
+                                }
+                                className={`px-3.5 py-1.5 rounded-full text-[11px] font-black border cursor-pointer transition ${
+                                  ex.publicResultPublished
+                                    ? 'bg-emerald-600 text-white border-emerald-600'
+                                    : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                                }`}
+                              >
+                                {ex.publicResultPublished ? 'Published Live ✓' : 'Hidden'}
+                              </button>
+                            </td>
+                            <td className="py-3.5 px-5 text-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleToggleExamPublish(
+                                    ex.id,
+                                    'admitCardPublished',
+                                    !ex.admitCardPublished
+                                  )
+                                }
+                                className={`px-3.5 py-1.5 rounded-full text-[11px] font-black border cursor-pointer transition ${
+                                  ex.admitCardPublished
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                                }`}
+                              >
+                                {ex.admitCardPublished ? 'Admit Card Open ✓' : 'Closed'}
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
+                <form
+                  onSubmit={handleAddTopper}
+                  className="bg-white/90 backdrop-blur rounded-2xl border border-slate-200/70 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] hover:shadow-[0_20px_50px_-24px_rgba(79,70,229,0.35)] hover:border-indigo-200/70 transition-all duration-300 overflow-hidden"
+                >
+                  <div className="flex items-center gap-3 px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/90 via-white to-white">
+                    <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-md shadow-amber-500/30 flex items-center justify-center shrink-0">
+                      <Trophy className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Add School Topper
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
+                  <input
+                    required
+                    type="text"
+                    placeholder="Student Name"
+                    value={topperForm.studentName}
+                    onChange={(e) => setTopperForm({ ...topperForm, studentName: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
+                  />
+                  <input
+                    required
+                    type="text"
+                    placeholder="Class (e.g. Class 10)"
+                    value={topperForm.className}
+                    onChange={(e) => setTopperForm({ ...topperForm, className: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
+                  />
+                  <input
+                    required
+                    type="text"
+                    placeholder="Score / Rank (e.g. 592/600 • Rank #1)"
+                    value={topperForm.scoreOrRank}
+                    onChange={(e) => setTopperForm({ ...topperForm, scoreOrRank: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Exam Title"
+                    value={topperForm.examTitle}
+                    onChange={(e) => setTopperForm({ ...topperForm, examTitle: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Photo URL or Upload"
+                      value={topperForm.photoUrl}
+                      onChange={(e) => setTopperForm({ ...topperForm, photoUrl: e.target.value })}
+                      className="flex-1 px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none hover:border-indigo-200 focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200"
+                    />
+                    <label className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-100 text-amber-900 font-black cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const url = await uploadFileToServer(f);
+                          if (url) setTopperForm((p) => ({ ...p, photoUrl: url }));
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 rounded-xl bg-amber-500 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
+                  >
+                    Add Topper
+                  </button>
+                  </div>
+                </form>
+
+                <div className="lg:col-span-2 bg-white/90 backdrop-blur rounded-2xl border border-slate-200/70 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] hover:shadow-[0_20px_50px_-24px_rgba(79,70,229,0.35)] hover:border-indigo-200/70 transition-all duration-300 overflow-hidden">
+                  <div className="flex items-center gap-3 px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/90 via-white to-white">
+                    <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-md shadow-amber-500/30 flex items-center justify-center shrink-0">
+                      <Trophy className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Published Toppers &amp; Rank Holders ({toppers.length})
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {toppers.map((tp) => (
+                      <div
+                        key={tp.id}
+                        className="p-3.5 rounded-2xl bg-[#FFFBEB] border border-amber-200 flex items-center justify-between gap-3"
+                      >
+                        <div>
+                          <p className="font-black text-slate-900 text-sm">{tp.studentName}</p>
+                          <p className="text-[11px] font-bold text-amber-800">{tp.scoreOrRank}</p>
+                          <p className="text-[10px] font-semibold text-slate-500">
+                            {tp.className} • {tp.examTitle}
+                          </p>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => handleDeleteTestimonial(t.id)}
-                          className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 hover:scale-110 transition-all cursor-pointer"
+                          onClick={() => handleDeleteTopper(tp.id)}
+                          className="p-2 rounded-xl bg-white text-rose-600 hover:bg-rose-50 cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     ))}
@@ -2527,8 +2318,54 @@ export const WebsiteManagerPage: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 10: CONTACT, WHATSAPP, MAP & SOCIALS */}
+          {/* TAB 7: CONTACT, FOOTER, WHATSAPP, MAP & SOCIALS */}
           {activeTab === 'contact' && (
+            <div className="space-y-6">
+              {/* Public Website URL & Floating WhatsApp Config */}
+              <div className="bg-white/90 backdrop-blur rounded-2xl border border-slate-200/70 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.35)] p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
+                <div className="md:col-span-5">
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                    Public Website URL (Live Link)
+                  </label>
+                  <input
+                    type="text"
+                    value={themeConfig.publicSiteUrl}
+                    onChange={(e) => setThemeConfig({ ...themeConfig, publicSiteUrl: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-mono text-[11px] font-bold text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
+                  />
+                </div>
+                <div className="md:col-span-5 space-y-1.5">
+                  <label className="inline-flex items-center gap-2 font-black text-emerald-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={themeConfig.showFloatingWhatsApp}
+                      onChange={(e) =>
+                        setThemeConfig({ ...themeConfig, showFloatingWhatsApp: e.target.checked })
+                      }
+                      className="w-4 h-4 accent-emerald-600"
+                    />
+                    <span>Show Floating WhatsApp Helpdesk Button</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Default WhatsApp greeting..."
+                    value={themeConfig.whatsAppGreeting}
+                    onChange={(e) => setThemeConfig({ ...themeConfig, whatsAppGreeting: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => persistAllSettings({}, 'Website URL & WhatsApp settings saved!')}
+                    disabled={savingSettings}
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black cursor-pointer shadow-sm hover:opacity-95 transition flex items-center justify-center gap-1.5"
+                  >
+                    <Save className="w-4 h-4" /> Save
+                  </button>
+                </div>
+              </div>
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -2640,6 +2477,22 @@ export const WebsiteManagerPage: React.FC = () => {
               </button>
               </div>
             </form>
+
+            {/* Merged Institutional Footer Studio */}
+            <WebsiteFooterEditor
+              footerConfig={footerConfig}
+              setFooterConfig={setFooterConfig}
+              saving={savingSettings}
+              onSave={() =>
+                persistAllSettings({ footerConfig }, 'Footer layout & links saved live!')
+              }
+              onReset={async () => {
+                const fb = buildTenantCmsFallbacks(schoolProfile);
+                setFooterConfig(fb.footer);
+                await persistAllSettings({ footerConfig: null }, 'Footer reset to school defaults!');
+              }}
+            />
+            </div>
           )}
           </motion.div>
           </AnimatePresence>

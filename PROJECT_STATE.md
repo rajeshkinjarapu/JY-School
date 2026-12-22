@@ -704,3 +704,20 @@
   - నాలుగు స్టెప్స్ (`Student Details`, `Parents & Demographics`, `Address & Siblings`, `Fee & Confirmation` + డార్క్ నేవీ `Scan to Pay UPI` QR కార్డ్) మరియు **Registration Confirmed** సక్సెస్ కార్డును ప్రీమియం ERP లుక్‌తో అప్‌గ్రేడ్ చేశాము.
   - `handleResetForm()` లో `subCaste`, `customSubCaste`, `selectedVillage` రీసెట్ బగ్‌లను ఫిక్స్ చేశాము; పాత API పేలోడ్స్, అప్‌లోడ్స్, క్యాస్కేడింగ్ డ్రాప్‌డౌన్లు, Terms & Print Modal 100% యథాతథంగా ఉన్నాయి.
   - `AdmissionRegistrationPageNew.tsx` (అన్‌ట్రాక్డ్ ఫైల్) ను తాకలేదు; `git push` చేసేటప్పుడు కేవలం మార్చిన ఫైళ్లను మాత్రమే స్టేజ్ చేయాలి.
+
+
+## చివరి సంభాషణ - Admission Registration Live Card Size, Screen-Fit & Fresh Tab Colors (December 22, 2026)
+- **మార్పు ([AdmissionRegistrationPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionRegistrationPage.tsx)):**
+  - **డార్క్ ట్యాబ్ కలర్స్ తొలగింపు:** స్టెప్ ట్యాబ్‌లలో డార్క్ నేవీ తొలగించి 4 స్టెప్స్‌కి ఫ్రెష్ లైట్ పాస్టెల్ కలర్స్ (`Sky/Blue`, `Indigo/Violet`, `Teal/Cyan`, `Amber/Orange`) మరియు పూర్తయిన ట్యాబ్‌లకు `Emerald` ఇచ్చాము. అలాగే Gender టోగుల్, Step Next బటన్లు, Live Card హెడర్‌ను కూడా బ్రైట్ రాయల్-బ్లూ/స్కై థీమ్‌లోకి మార్చాము (`PageHeader` డార్క్ నేవీ యథాతథంగా ఉంచాము).
+  - **Live Application Card సైజ్ పెంపు:** వెడల్పు `xl:grid-cols-[minmax(0,1fr)_390px] 2xl:grid-cols-[minmax(0,1fr)_430px]` గా, ఎత్తు `h-full flex flex-col` గా పెంచి, పెద్ద ఫోటో ప్రివ్యూ, `Date of Birth` & `Mother Tongue` చిప్స్, కట్ అవ్వని `Location` టెక్స్ట్, మరియు స్పేషియస్ చెక్‌లిస్ట్ కార్డులు జోడించాము.
+  - **Screen-Fit లేఅవుట్:** పేజీకి `min-h-screen flex flex-col`, గ్రిడ్‌కు `flex-1 items-stretch`, మరియు ప్రతి స్టెప్ కార్డుకు `flex-1 flex flex-col` + ఫుటర్ `mt-auto` జతచేశాము; Step 1 ఫోటో టైల్ పెంచి 3-పిల్ గైడ్‌లైన్స్ స్ట్రిప్ యాడ్ చేశాము.
+
+
+## చివరి సంభాషణ - Website Control Studio (7 Tabs) & Full Live Public Website (Option B) (December 22, 2026)
+- **Website Admin ([WebsiteManagerPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/WebsiteManagerPage.tsx)):**
+  - `Visual Blueprint` (`overview`) ట్యాబ్‌ను తొలగించి **7 క్లీన్ ట్యాబ్‌లుగా** (`Header & Navigation`, `Home (Hero & Cards)`, `About, Pages & FAQs`, `Custom Pages`, `Gallery & Circulars`, `News, Programs & Toppers`, `Contact, Footer & WhatsApp`) పునర్నిర్మించాము.
+  - `Results & Toppers` ను `content` (`News, Programs & Toppers`) లో, `Public URL + WhatsApp + Footer Studio` ను `contact` లో కలిపాము.
+  - **బగ్ ఫిక్స్‌లు:** `News` & `Parent Reviews` కు మిస్ అయిన **Edit/Cancel** బటన్లు, అన్ని 8 delete handlers కి `try/catch`, డైనమిక్ సైడ్‌బార్ స్కూల్ పేరు, `homeConfig` రీసెట్ ఫిక్స్, మల్టీ-టెనంట్ సేఫ్ `onReset` (`buildTenantCmsFallbacks(schoolProfile)`), వాడని ఇంపోర్ట్స్ తొలగింపు.
+- **Live Public Website ([PublicSchoolWebsitePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/website/PublicSchoolWebsitePage.tsx)):**
+  - `lg:h-screen lg:overflow-hidden` లాక్ తీసివేసి, మొత్తం CMS డేటాను లైవ్‌గా కనెక్ట్ చేశాము (Dynamic Header/Dropdowns/Extra Links, Hero Slides + CTAs, Dynamic 6 Dock Cards, Circulars Ticker, Key Stats, About/Vision/Mission/Pillars/Principal Desk, Programs & Fee Wings, Self-Service Portal [Results/Hall Ticket/Fees/Attendance/Admission Status], Toppers, Gallery + Lightbox + Downloads, News & Reviews, FAQs Accordion, Contact + Google Map iframe + Socials, Institutional Footer + Privacy Policy Modal, Custom Page Reader Modal `#page/<slug>`, మరియు `themeConfig.showFloatingWhatsApp` + `whatsAppGreeting`).
+  - బ్రోకెన్ యాంకర్ లింకులను `handleSmartRoute()` తో పూర్తిగా ఫిక్స్ చేశాము; మల్టీ-టెనంట్ సేఫ్టీ (`SVJY`, `DEMO`, మరియు క్లయింట్ స్కూల్స్) కాపాడాము.
