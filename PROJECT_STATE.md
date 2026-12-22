@@ -738,3 +738,11 @@
   - ఫిక్స్‌డ్ ఫ్లేవర్ యాప్‌లు (`DEMO`, `Student`, `Teacher`, `Admin`, `Security`, `Front Office`) పై **0% ప్రభావం**.
 - **Delivery:** **Shorebird Patch (OTA)** (`pubspec.yaml` `1.0.4+5` మార్చాల్సిన అవసరం లేదు).
 - **గమనిక:** `SaaS Phase 4` **PENDING** ఐటమ్ ఇప్పుడు పూర్తయింది!
+
+
+## చివరి సంభాషణ - Universal SaaS App Direct Login (No Mandatory School Code) (December 22, 2026)
+- **మార్పులు:** [api_service.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/services/api_service.dart) & [login_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/login_screen.dart)
+  - Universal యాప్‌లో ఇకపై School Code టైప్ చేయాల్సిన అవసరం లేదు — యూజర్ నేరుగా **Phone / Email / ID + Password** తో లాగిన్ అయితే బ్యాకెండ్ CASE 3 Auto-Discovery ద్వారా ఆ స్కూల్‌లోకే లాగిన్ చేసి `user.tenant` ను ఆటోమేటిక్‌గా `Branding` & `SharedPreferences` లో సేవ్ చేస్తుంది.
+  - కింద చిన్న ఆప్షనల్ **`Have a School Code? (Optional)`** లింక్ మరియు వెనక్కి రావడానికి **`Back to Direct Login`** లింక్ ఉంచాము.
+  - కోడ్ లోడ్ కాకముందు న్యూట్రల్ **`SCHOOL ERP CLOUD`** బ్రాండింగ్ చూపిస్తుంది.
+- **Delivery:** **Shorebird Patch (OTA)**.

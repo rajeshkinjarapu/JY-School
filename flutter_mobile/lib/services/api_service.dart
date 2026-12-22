@@ -217,6 +217,15 @@ class ApiService {
           }
           if (user != null) {
             await prefs.setString('user', jsonEncode(user));
+            final tenantRaw = user['tenant'];
+            if (tenantRaw is Map<String, dynamic>) {
+              final tenantCode = tenantRaw['schoolCode']?.toString().trim().toUpperCase() ?? '';
+              final fixedCode = Branding.schoolCode.trim().toUpperCase();
+              if (!Branding.hasFixedSchoolCode || tenantCode == fixedCode) {
+                await prefs.setString('tenant_branding', jsonEncode(tenantRaw));
+                Branding.applyTenant(tenantRaw);
+              }
+            }
           }
           return {'success': true, 'user': user};
         }

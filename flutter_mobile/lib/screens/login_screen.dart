@@ -187,12 +187,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     if (mounted) {
       setState(() {
         _brandingReady = true;
-        if (_canSwitchSchool) {
-          final hasCachedCode = Branding.activeSchoolCode != null && Branding.activeSchoolCode!.isNotEmpty;
-          _showSchoolCodeStep = !hasCachedCode;
-          if (hasCachedCode) {
-            _schoolCodeCtrl.text = Branding.activeSchoolCode!;
-          }
+        // Direct login by default (NO mandatory School Code entry!)
+        _showSchoolCodeStep = false;
+        if (Branding.activeSchoolCode != null && Branding.activeSchoolCode!.isNotEmpty) {
+          _schoolCodeCtrl.text = Branding.activeSchoolCode!;
         }
       });
     }
@@ -342,7 +340,25 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                   ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+        TextButton.icon(
+          onPressed: _lookingUpSchool
+              ? null
+              : () => setState(() {
+                    _error = null;
+                    _showSchoolCodeStep = false;
+                  }),
+          icon: Icon(Icons.arrow_back_rounded, size: 16, color: accentColor),
+          label: Text(
+            'Back to Direct Login (Phone / Email)',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: accentColor,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
@@ -647,18 +663,19 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
   // ── Hero Section ──────────────────────────────────────────────────────────
   Widget _buildHero(AppConfig config) {
-    final isSchoolPicker = _canSwitchSchool && _showSchoolCodeStep;
-    final logoUrl = isSchoolPicker ? '' : ApiService.getImageUrl(Branding.activeLogoUrl);
+    final hasLoadedTenant = Branding.activeSchoolCode != null && Branding.activeSchoolCode!.isNotEmpty;
+    final isNeutralCloud = _canSwitchSchool && (_showSchoolCodeStep || !hasLoadedTenant);
+    final logoUrl = isNeutralCloud ? '' : ApiService.getImageUrl(Branding.activeLogoUrl);
     final hasCustomLogo = logoUrl.isNotEmpty;
     final fallbackLogoAsset = _isDemoSandbox ? 'assets/images/demo_logo.jpg' : 'assets/images/logo.png';
-    final displayName = isSchoolPicker
+    final displayName = isNeutralCloud
         ? 'SCHOOL ERP CLOUD'
         : _isDemoSandbox
             ? Branding.activeSchoolName.toUpperCase()
-            : (Branding.activeSchoolCode != null && Branding.activeSchoolName.isNotEmpty
+            : (hasLoadedTenant
                 ? Branding.activeSchoolName.toUpperCase()
                 : config.appName.toUpperCase());
-    final badgeText = isSchoolPicker
+    final badgeText = isNeutralCloud
         ? 'UNIVERSAL SCHOOL APP'
         : (Branding.activeTagline != null && Branding.activeTagline!.isNotEmpty)
             ? Branding.activeTagline!.toUpperCase()
@@ -667,7 +684,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                 : (_isDemoSandbox ? 'LIVE INTERACTIVE DEMO' : 'EXCELLENCE IN EDUCATION'));
 
     Widget buildLocalLogo() {
-      if (isSchoolPicker) {
+      if (isNeutralCloud) {
         return Container(
           width: 100,
           height: 100,
@@ -966,7 +983,28 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                           ),
                         ],
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 12),
+                      if (_canSwitchSchool)
+                        Center(
+                          child: TextButton.icon(
+                            onPressed: _loading
+                                ? null
+                                : () => setState(() {
+                                      _error = null;
+                                      _showSchoolCodeStep = true;
+                                    }),
+                            icon: Icon(Icons.apartment_rounded, size: 15, color: accentColor),
+                            label: Text(
+                              'Have a School Code? (Optional)',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: accentColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 6),
                     ],
                     // SSL note
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -1011,7 +1049,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         const SizedBox(height: 10),
         Text(
-          '© ${DateTime.now().year} ${(_canSwitchSchool && _showSchoolCodeStep) ? 'SCHOOL ERP CLOUD' : Branding.activeSchoolShortName} · All Rights Reserved',
+          '© ${DateTime.now().year} ${(_canSwitchSchool && (_showSchoolCodeStep || Branding.activeSchoolCode == null)) ? 'SCHOOL ERP CLOUD' : Branding.activeSchoolShortName} · All Rights Reserved',
           style: GoogleFonts.poppins(fontSize: 11, color: Colors.white.withOpacity(0.7)),
         ),
       ]),
