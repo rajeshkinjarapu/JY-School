@@ -44,7 +44,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
   double _pendingDues = 0.0;
   double _totalExpected = 0.0;
 
-  final NumberFormat _inr = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+  String _formatInr(double value) =>
+      NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0).format(value);
 
   @override
   void initState() {
@@ -289,7 +290,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              _inr.format(_totalCollected),
+              _formatInr(_totalCollected),
               style: GoogleFonts.outfit(
                 color: Colors.white,
                 fontSize: 31,
@@ -311,7 +312,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'of ${_inr.format(_totalExpected)} total expected',
+            'of ${_formatInr(_totalExpected)} total expected',
             style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11),
           ),
           const SizedBox(height: 16),
@@ -330,7 +331,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                     icon: Icons.warning_amber_rounded,
                     iconColor: const Color(0xFFFDA4AF),
                     label: 'Pending Dues',
-                    value: _inr.format(_pendingDues),
+                    value: _formatInr(_pendingDues),
                     valueColor: const Color(0xFFFFE4E6),
                   ),
                 ),
@@ -347,7 +348,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       icon: Icons.today_rounded,
                       iconColor: _sky,
                       label: "Today's Collection",
-                      value: _inr.format(_todayCollected),
+                      value: _formatInr(_todayCollected),
                       valueColor: Colors.white,
                     ),
                   ),
