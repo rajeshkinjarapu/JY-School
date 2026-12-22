@@ -22,6 +22,7 @@ import '../screens/fee_reminder_search_screen.dart';
 import '../screens/leave_screen.dart';
 import '../screens/leave_dashboard_screen.dart';
 import '../screens/timetable_screen.dart';
+import '../screens/student_timetable_screen.dart';
 import '../screens/gate_pass_screen.dart';
 import '../screens/student_gate_pass_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
@@ -169,7 +170,7 @@ class FeatureRegistry {
           icon: Icons.schedule_rounded,
           assetIcon: 'app icons/timetable.png',
           color: const Color(0xFF6366F1),
-          pageBuilder: (_, __) => const TimetableScreen(),
+          pageBuilder: (_, __) => isStudent ? const StudentTimetableScreen() : const TimetableScreen(),
         );
       case 'marks_entry':
         return AppFeatureMeta(
