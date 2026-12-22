@@ -542,3 +542,7 @@
 
 ## 2026-12-22 — LatexPreviewWidget Math & 2-Column Grouping Fix
 - `flutter_mobile/lib/widgets/latex_preview_widget.dart`: `\( ... \)`, `\[ ... \]`, nested `\frac{\sqrt{3}}{2}`, trig/geometry symbols (`°`, `△`, `∠`), మరియు 2-Col లో ప్రశ్నలు విరగకుండా `_groupIntoQuestionBlocks()` జోడించాము.
+
+
+## 2026-12-22 — Student Hero Banner Trailing Image Removed
+- `flutter_mobile/lib/screens/dashboard_screen.dart`: స్టూడెంట్ హీరో కార్డ్ కుడివైపు ఇమేజ్ (`school_building.jpg`) తొలగించాము.

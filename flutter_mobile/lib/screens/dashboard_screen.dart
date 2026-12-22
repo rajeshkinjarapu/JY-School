@@ -813,27 +813,6 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                // School building (light, faded into the card)
-                SizedBox(
-                  width: 74,
-                  child: ShaderMask(
-                    shaderCallback: (rect) => const LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [Colors.transparent, Colors.white],
-                      stops: [0.0, 0.6],
-                    ).createShader(rect),
-                    blendMode: BlendMode.dstIn,
-                    child: Image.asset(
-                      'assets/images/school_building.jpg',
-                      height: 74,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.centerRight,
-                      errorBuilder: (c, e, s) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
