@@ -440,3 +440,10 @@
 ## 2026-12-22 — Demo Flutter App: LIVE SANDBOX QUICK LOGIN
 - `flutter_mobile/lib/screens/login_screen.dart` లో `DEMO` flavor కోసం ఇమెయిల్/పాస్‌వర్డ్ లేకుండా **LIVE SANDBOX QUICK LOGIN** (`1-Click Access`) 2×4 గ్రిడ్ (Admin, Principal, Teacher, Student, Accountant, Transport, Security, Chairman — Password: `Demo@123`) జోడించబడింది.
 - సాధారణ స్కూల్ ఫ్లేవర్‌లలో ఇది కనిపించదు. GitHub Actions (`build-demo-apk.yml`) ద్వారా కొత్త Demo APK రీబిల్డ్ చేయాలి.
+
+
+## 2026-12-22 — Demo Flutter App: హెడర్ పేరు & లోగో ఫిక్స్
+- `flutter_mobile/lib/config/branding.dart`: `isDemoMode` గెట్టర్ + Demo డీఫాల్ట్ పేరు (`RAJESH EDUCATIONAL INSTITUTE` / `RAJESH DEMO`) జోడించాము (`SRI VENKATESWARA JY SCHOOL` రాకుండా).
+- `flutter_mobile/lib/screens/login_screen.dart`: Demo లో `demo_logo.jpg`, `LIVE INTERACTIVE DEMO` బ్యాడ్జ్, `Interactive Demo Sandbox` టైటిల్ మరియు `activeSchoolShortName` ఫూటర్ సెట్ చేశాము.
+- `flutter_mobile/pubspec.yaml`: `assets/images/demo_logo.jpg` చేర్చాము.
+- `flutter_mobile/lib/services/api_service.dart`: `loadCachedTenantBranding()` లో fixed `schoolCode` mismatch గార్డ్ చేర్చాము.

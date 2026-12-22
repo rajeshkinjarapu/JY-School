@@ -7,14 +7,19 @@
 // notification channel id (jyschool_alerts_v3) through here — those are
 // operational identity values and changing them breaks app updates / push.
 class Branding {
+  static const String _defaultSchoolName = 'SRI VENKATESWARA JY SCHOOL';
+  static const String _defaultSchoolShortName = 'JY SCHOOL';
+  static const String _defaultDemoSchoolName = 'RAJESH EDUCATIONAL INSTITUTE';
+  static const String _defaultDemoSchoolShortName = 'RAJESH DEMO';
+
   static const String schoolName = String.fromEnvironment(
     'SCHOOL_NAME',
-    defaultValue: 'SRI VENKATESWARA JY SCHOOL',
+    defaultValue: _defaultSchoolName,
   );
 
   static const String schoolShortName = String.fromEnvironment(
     'SCHOOL_SHORT_NAME',
-    defaultValue: 'JY SCHOOL',
+    defaultValue: _defaultSchoolShortName,
   );
 
   /// Optional fixed school code injected at build time for White-Label Flavor builds:
@@ -26,6 +31,10 @@ class Branding {
   );
 
   static bool get hasFixedSchoolCode => schoolCode.trim().isNotEmpty;
+
+  static bool get isDemoMode =>
+      schoolCode.trim().toUpperCase() == 'DEMO' ||
+      (_tenantCode != null && _tenantCode!.toUpperCase() == 'DEMO');
 
   // Runtime dynamic tenant branding (loaded from /api/saas/tenant-info/:code or cache)
   static String? _tenantCode;
@@ -40,11 +49,22 @@ class Branding {
           ? _tenantCode
           : (hasFixedSchoolCode ? schoolCode.trim().toUpperCase() : null);
 
-  static String get activeSchoolName =>
-      (_tenantName != null && _tenantName!.isNotEmpty) ? _tenantName! : schoolName;
+  static String get activeSchoolName {
+    if (_tenantName != null && _tenantName!.isNotEmpty) return _tenantName!;
+    if (isDemoMode && (schoolName.trim().isEmpty || schoolName == _defaultSchoolName)) {
+      return _defaultDemoSchoolName;
+    }
+    return schoolName;
+  }
 
-  static String get activeSchoolShortName =>
-      (_tenantName != null && _tenantName!.isNotEmpty) ? _tenantName! : schoolShortName;
+  static String get activeSchoolShortName {
+    if (_tenantName != null && _tenantName!.isNotEmpty) return _tenantName!;
+    if (isDemoMode &&
+        (schoolShortName.trim().isEmpty || schoolShortName == _defaultSchoolShortName)) {
+      return _defaultDemoSchoolShortName;
+    }
+    return schoolShortName;
+  }
 
   static String? get activeLogoUrl => _tenantLogoUrl;
   static String? get activeTagline => _tenantTagline;

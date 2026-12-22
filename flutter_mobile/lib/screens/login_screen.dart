@@ -173,9 +173,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     }
   }
 
-  bool get _isDemoSandbox =>
-      Branding.schoolCode.trim().toUpperCase() == 'DEMO' ||
-      (Branding.activeSchoolCode ?? '').trim().toUpperCase() == 'DEMO';
+  bool get _isDemoSandbox => Branding.isDemoMode;
 
   Future<void> _quickDemoLogin(String email) async {
     if (_loading) return;
@@ -470,14 +468,44 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   Widget _buildHero(AppConfig config) {
     final logoUrl = ApiService.getImageUrl(Branding.activeLogoUrl);
     final hasCustomLogo = logoUrl.isNotEmpty;
-    final displayName = Branding.activeSchoolCode != null && Branding.activeSchoolName.isNotEmpty
+    final fallbackLogoAsset = _isDemoSandbox ? 'assets/images/demo_logo.jpg' : 'assets/images/logo.png';
+    final displayName = _isDemoSandbox
         ? Branding.activeSchoolName.toUpperCase()
-        : config.appName.toUpperCase();
+        : (Branding.activeSchoolCode != null && Branding.activeSchoolName.isNotEmpty
+            ? Branding.activeSchoolName.toUpperCase()
+            : config.appName.toUpperCase());
     final badgeText = (Branding.activeTagline != null && Branding.activeTagline!.isNotEmpty)
         ? Branding.activeTagline!.toUpperCase()
         : ((Branding.activeCity != null && Branding.activeCity!.isNotEmpty)
             ? Branding.activeCity!.toUpperCase()
-            : 'EXCELLENCE IN EDUCATION');
+            : (_isDemoSandbox ? 'LIVE INTERACTIVE DEMO' : 'EXCELLENCE IN EDUCATION'));
+
+    Widget buildLocalLogo() {
+      if (_isDemoSandbox) {
+        return ClipOval(
+          child: Container(
+            width: 100,
+            height: 100,
+            color: Colors.white,
+            padding: const EdgeInsets.all(4),
+            child: ClipOval(
+              child: Image.asset(
+                fallbackLogoAsset,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Icon(config.roleIcon, size: 60, color: config.primaryColor),
+              ),
+            ),
+          ),
+        );
+      }
+      return Image.asset(
+        fallbackLogoAsset,
+        width: 100,
+        height: 100,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Icon(config.roleIcon, size: 75, color: Colors.white),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 0),
@@ -497,21 +525,15 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                         logoUrl,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Image.asset(
-                          'assets/images/logo.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Icon(config.roleIcon, size: 75, color: Colors.white),
+                          fallbackLogoAsset,
+                          fit: _isDemoSandbox ? BoxFit.cover : BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Icon(config.roleIcon, size: 60, color: config.primaryColor),
                         ),
                       ),
                     ),
                   ),
                 )
-              : Image.asset(
-                  'assets/images/logo.png',
-                  width: 100,
-                  height: 100,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Icon(config.roleIcon, size: 75, color: Colors.white),
-                ),
+              : buildLocalLogo(),
         ),
         const SizedBox(height: 16),
         Text(
@@ -586,13 +608,15 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(
-                            config.welcomeTitle,
+                            _isDemoSandbox ? 'Interactive Demo Sandbox' : config.welcomeTitle,
                             style: GoogleFonts.poppins(fontSize: 17, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
-                            config.welcomeSubtitle,
+                            _isDemoSandbox
+                                ? 'Tap any role below to explore all modules with live sample data.'
+                                : config.welcomeSubtitle,
                             style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B)),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -751,7 +775,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         const SizedBox(height: 10),
         Text(
-          '© ${DateTime.now().year} ${Branding.schoolShortName} · All Rights Reserved',
+          '© ${DateTime.now().year} ${Branding.activeSchoolShortName} · All Rights Reserved',
           style: GoogleFonts.poppins(fontSize: 11, color: Colors.white.withOpacity(0.7)),
         ),
       ]),

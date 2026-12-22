@@ -60,6 +60,7 @@ flutter:
   assets:
     - shorebird.yaml
     - assets/images/logo.png
+    - assets/images/demo_logo.jpg
     - assets/images/app_icon.jpg
     - assets/images/school_building.jpg
     - assets/illustrations/students.jpg

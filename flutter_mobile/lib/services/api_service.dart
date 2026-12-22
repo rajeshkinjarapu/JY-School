@@ -134,6 +134,12 @@ class ApiService {
       final raw = prefs.getString('tenant_branding');
       if (raw != null && raw.isNotEmpty) {
         final map = jsonDecode(raw) as Map<String, dynamic>;
+        if (Branding.hasFixedSchoolCode) {
+          final cachedCode = map['schoolCode']?.toString().trim().toUpperCase() ?? '';
+          if (cachedCode != Branding.schoolCode.trim().toUpperCase()) {
+            return null;
+          }
+        }
         Branding.applyTenant(map);
         return map;
       }
