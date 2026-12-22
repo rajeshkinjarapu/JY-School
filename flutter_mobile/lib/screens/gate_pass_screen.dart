@@ -154,76 +154,44 @@ class _GatePassScreenState extends State<GatePassScreen> {
       backgroundColor: security ? AppColors.bg : const Color(0xFFF4F7FC),
       drawer: widget.showInternalNav ? const AppDrawer(currentRoute: 'gatepass') : null,
       appBar: AppBar(
-        backgroundColor: security ? AppColors.navy : Colors.white,
-        surfaceTintColor: security ? AppColors.navy : Colors.white,
+        toolbarHeight: 62,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         elevation: 0,
         automaticallyImplyLeading: false,
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
         leading: widget.showInternalNav
             ? IconButton(
-                icon: Icon(Icons.arrow_back_ios_new_rounded,
-                    color: security ? Colors.white : const Color(0xFF0F172A), size: 20),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white, size: 20),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Security Gate Pass',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.w800,
-                color: security ? Colors.white : const Color(0xFF0F172A),
-                fontSize: 18,
-              ),
-            ),
-            Text(
-              subtitleText,
-              style: GoogleFonts.poppins(
-                color: security ? AppColors.onNavyMuted : const Color(0xFF64748B),
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
+        title: Text(
+          'Security Gate Pass',
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+            fontSize: 19,
+          ),
         ),
         actions: [
-          if (canScan && _currentIndex != 4)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: TextButton.icon(
-                onPressed: () => _switchTab(4),
-                icon: Icon(Icons.qr_code_scanner_rounded, size: 17,
-                    color: security ? Colors.white : const Color(0xFF4F46E5)),
-                label: Text(
-                  'Scan',
-                  style: GoogleFonts.outfit(
-                    color: security ? Colors.white : const Color(0xFF4F46E5),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-                style: TextButton.styleFrom(
-                  backgroundColor: security
-                      ? Colors.white.withOpacity(0.14)
-                      : const Color(0xFFEEF2FF),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-            ),
-          if (!security)
-            IconButton(
-              onPressed: _triggerRefresh,
-              icon: const Icon(Icons.refresh_rounded, color: Color(0xFF475569)),
-              tooltip: 'Refresh',
-            ),
+          IconButton(
+            onPressed: _triggerRefresh,
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+            tooltip: 'Refresh',
+          ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-              height: 1,
-              color: security ? AppColors.navyDeep : const Color(0xFFE2E8F0)),
-        ),
       ),
       body: hasAccess
           ? _buildBody()

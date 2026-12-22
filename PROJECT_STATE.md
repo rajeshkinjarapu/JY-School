@@ -520,3 +520,7 @@
 
 ## 2026-12-22 — Timetable Requests Tab Bug Fixes
 - `flutter_mobile/lib/screens/timetable_screen.dart`: Status badge colors (`APPROVED`=Green, `PENDING`=Amber, `REJECTED`=Red), white text on `Approve Sub`, real `PUT /api/leave/:id/status` actions, show buttons only for `PENDING`, and `Expanded` overflow fix.
+
+
+## 2026-12-22 — Security Gate Pass Header Cleanup
+- `flutter_mobile/lib/screens/gate_pass_screen.dart`: `#00114F → #000A30` నేవీ హెడర్ (`62px`), సబ్‌టైటిల్ & `Scan` బటన్ తొలగింపు, తెల్లని రీఫ్రెష్ ఐకాన్ సెట్ చేశాము.
