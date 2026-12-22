@@ -30,47 +30,39 @@ class _HubHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: gradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(28),
-          bottomRight: Radius.circular(28),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF00114F), Color(0xFF000A30)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
         ),
       ),
       child: SafeArea(
         bottom: false,
-        child: Row(
-          children: [
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-            ),
-            const SizedBox(width: 4),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.18),
-                borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          height: 62,
+          child: Row(
+            children: [
+              const SizedBox(width: 4),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
               ),
-              child: Icon(icon, color: Colors.white, size: 24),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      style: GoogleFonts.outfit(
-                          color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 2),
-                  Text(subtitle,
-                      style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.85), fontSize: 12)),
-                ],
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -159,7 +151,18 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
       } else if (data is Map && data['subjects'] is List) {
         list = data['subjects'];
       }
-      if (mounted) setState(() => _subjects = list);
+      // Deduplicate subjects by normalized name (backend returns one row per class/section)
+      final seen = <String>{};
+      final uniqueList = <dynamic>[];
+      for (final item in list) {
+        if (item is Map) {
+          final key = (item['name'] ?? '').toString().trim().toUpperCase();
+          if (key.isEmpty || seen.add(key)) {
+            uniqueList.add(item);
+          }
+        }
+      }
+      if (mounted) setState(() => _subjects = uniqueList);
     } catch (_) {
       if (mounted) setState(() => _subjects = []);
     } finally {

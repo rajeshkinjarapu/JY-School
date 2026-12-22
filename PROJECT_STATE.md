@@ -562,3 +562,7 @@
 
 ## 2026-12-22 — Rename Quiz Hub to CBT Exams & Announcements to Notices
 - `flutter_mobile/lib/services/feature_registry.dart`: `Quiz Hub` → `CBT Exams`, `Announcements` → `Notices`.
+
+
+## 2026-12-22 — Student Hub Header & Syllabus Deduplication Fix
+- `flutter_mobile/lib/screens/student_app_hub_screens.dart`: `_HubHeader` ను `#00114F → #000A30` (`62px`, no subtitle) గా ఏకీకృతం చేసి, `SyllabusScreen` లో duplicate subjects రాకుండా deduplicate చేశాము.
