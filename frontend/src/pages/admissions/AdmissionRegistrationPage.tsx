@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   UserPlus, Camera, Trash2, CheckCircle2, 
-  Printer, Phone, User, 
-  CreditCard, RefreshCw, QrCode, Copy, Check, UserCheck, Calendar,
-  Upload, FileText, Eye, AlertCircle, Users, Home, BookOpen,
-  CheckSquare, Square, Plus, ShieldCheck, MapPin, Sparkles, ChevronRight,
-  Info, Award, Building2, IdCard, Wallet
+  Printer, Phone, User, ArrowLeft,
+  CreditCard, RefreshCw, QrCode, Copy, Check, Calendar,
+  Upload, Users, Home, BookOpen,
+  CheckSquare, Square, Plus, ShieldCheck, MapPin, ChevronRight,
+  ChevronLeft, Wallet, GraduationCap, Clock, FileCheck2
 } from 'lucide-react';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
@@ -463,13 +464,14 @@ export const AdmissionRegistrationPage: React.FC = () => {
     setNationality('Indian');
     setReligion('Hindu');
     setCaste('BC-A');
-    setSubCaste('');
+    setSubCaste(AP_CASTES.subCastes['BC-A']?.[0] || '');
+    setCustomSubCaste('');
     setPreviousSchool('');
 
     setSelectedState('Andhra Pradesh');
     setSelectedDistrict('Srikakulam');
     setSelectedMandal(defaultCity);
-    setSelectedVillage(defaultCity === 'Narasannapeta' ? 'Narasannapeta Main (Ward 1)' : '');
+    setSelectedVillage(defaultCity === 'Narasannapeta' ? 'Narasannapeta 1 (Ward 1)' : '');
     setCustomVillage('');
     setDoorNo('');
 
@@ -487,288 +489,323 @@ export const AdmissionRegistrationPage: React.FC = () => {
 
   // Step configuration
   const steps = [
-    { num: 1, label: 'Student Details', icon: User, color: 'indigo' },
-    { num: 2, label: 'Parents & Demographics', icon: Users, color: 'blue' },
-    { num: 3, label: 'Address & Siblings', icon: Home, color: 'teal' },
-    { num: 4, label: 'Fee & Confirmation', icon: Wallet, color: 'purple' }
+    { num: 1, label: 'Student Details', sub: 'Photo & profile', icon: User },
+    { num: 2, label: 'Parents & Demographics', sub: 'Guardians & caste', icon: Users },
+    { num: 3, label: 'Address & Siblings', sub: 'Location & family', icon: Home },
+    { num: 4, label: 'Fee & Confirmation', sub: 'Payment & terms', icon: Wallet }
   ];
 
+  // Live completion checklist for right-side preview card
+  const hasPhoto = Boolean(studentImage);
+  const hasName = studentName.trim().length > 0;
+  const hasParentPhone = (fatherPhone || motherPhone).replace(/\D/g, '').length >= 10;
+  const hasPaymentReady =
+    paymentMethod === 'LATER' ||
+    (paymentMethod === 'CASH' && Boolean(cashReceivedTeacherName)) ||
+    (paymentMethod === 'UPI' && Boolean(paymentReceipt));
+  const checkItems = [
+    { label: 'Student Name & Class', done: hasName && Boolean(classApplied) },
+    { label: 'Passport Photo', done: hasPhoto },
+    { label: 'Parent Mobile (10 digits)', done: hasParentPhone },
+    { label: 'Payment Details Ready', done: hasPaymentReady },
+    { label: 'Terms & Conditions', done: termsAccepted },
+  ];
+  const completionPct = Math.round((checkItems.filter((c) => c.done).length / checkItems.length) * 100);
+  const isStaffAdmin = currentUser.role === 'SUPER_ADMIN' || currentUser.role === 'ADMIN';
+  const primaryContact = (fatherPhone || motherPhone || '').trim();
+  const displayVillage = selectedVillage === 'Other Village/Sachivalayam' ? customVillage : selectedVillage;
+  const previewAddress = [displayVillage, selectedMandal, selectedDistrict].filter(Boolean).join(', ');
+  const initials = (studentName || 'NS')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase();
+
+  // Reusable refined form input styles
+  const labelCls = 'block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5';
+  const inputCls =
+    'w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0E2666]/10 focus:border-[#0E2666] transition-all';
+  const inputUpperCls = `${inputCls} uppercase`;
+  const inputMonoCls = `${inputCls} font-mono tracking-wide`;
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/20 to-blue-50/30 pb-20">
-      {/* Modern Header with Gradient */}
-      <div className="bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 text-white shadow-xl shadow-indigo-500/20">
-        <div className="px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center ring-4 ring-white/20">
-                <UserPlus className="w-7 h-7 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl md:text-3xl font-black tracking-tight">Student Admission Registration</h1>
-                <p className="text-indigo-100 font-medium mt-1 text-sm">Academic Year {academicYear}</p>
-              </div>
+    <div className="min-h-screen bg-[#F4F7FC] text-slate-800 pb-12">
+      {/* Unified Dark Navy ERP Page Header */}
+      <PageHeader
+        title="Student Admission Registration"
+        icon={<UserPlus className="w-5 h-5" />}
+        action={
+          <div className="flex items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold backdrop-blur-sm">
+              <Calendar className="w-3.5 h-3.5 text-amber-300" />
+              <span>Session {academicYear}</span>
             </div>
-            <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/20">
-              <Calendar className="w-5 h-5 text-indigo-200" />
-              <div>
-                <p className="text-xs font-semibold text-indigo-200">Session</p>
-                <p className="text-sm font-black text-white">{academicYear}</p>
-              </div>
+            {isStaffAdmin && (
+              <Link
+                to="/admissions"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-[#0E2666] hover:bg-blue-50 text-xs font-extrabold shadow-sm transition-all"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Applications</span>
+              </Link>
+            )}
+          </div>
+        }
+      />
+
+      {/* Sleek Compact Interactive Stepper Bar */}
+      {!submittedAdmission && (
+        <div className="bg-white border-b border-slate-200/80 shadow-xs sticky top-0 z-30">
+          <div className="w-full px-4 sm:px-6 lg:px-8 py-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
+              {steps.map((step) => {
+                const Icon = step.icon;
+                const isActive = currentStep === step.num;
+                const isComplete = currentStep > step.num;
+                return (
+                  <button
+                    key={step.num}
+                    type="button"
+                    onClick={() => setCurrentStep(step.num)}
+                    className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0E2666] border-[#0E2666] text-white shadow-md shadow-[#0E2666]/20'
+                        : isComplete
+                        ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900 hover:bg-emerald-50'
+                        : 'bg-slate-50/60 border-slate-200/80 text-slate-500 hover:bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+                        isActive
+                          ? 'bg-white/15 text-amber-300 border border-white/20'
+                          : isComplete
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-white text-slate-400 border border-slate-200'
+                      }`}
+                    >
+                      {isComplete ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-[10px] font-black uppercase tracking-wider leading-none ${
+                          isActive ? 'text-amber-300' : isComplete ? 'text-emerald-600' : 'text-slate-400'
+                        }`}
+                      >
+                        Step {step.num}
+                      </p>
+                      <p
+                        className={`text-xs sm:text-[13px] font-extrabold truncate mt-0.5 ${
+                          isActive ? 'text-white' : isComplete ? 'text-slate-800' : 'text-slate-600'
+                        }`}
+                      >
+                        {step.label}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Step Progress Indicator - Separate Section Below Header */}
-      {!submittedAdmission && (
-        <div className="bg-white border-b-2 border-indigo-100 shadow-sm sticky top-0 z-50">
-          <div className="px-4 sm:px-6 lg:px-8 py-6">
-            <div className="max-w-5xl mx-auto">
-              <div className="grid grid-cols-4 gap-2 md:gap-4">
-                {steps.map((step, idx) => {
-                  const Icon = step.icon;
-                  const isActive = currentStep === step.num;
-                  const isComplete = currentStep > step.num;
-                  return (
-                    <div key={step.num} className="relative">
-                      {/* Connecting Line */}
-                      {idx < steps.length - 1 && (
-                        <div className="hidden md:block absolute top-6 left-[60%] w-full h-0.5 z-0">
-                          <div className={`h-full transition-all duration-500 ${
-                            currentStep > step.num ? 'bg-emerald-400' : 'bg-slate-200'
-                          }`}></div>
-                        </div>
-                      )}
-                      
-                      {/* Step Card */}
-                      <div className={`relative z-10 flex flex-col items-center text-center transition-all duration-300 cursor-pointer ${
-                        isActive ? 'scale-105' : 'scale-100 hover:scale-102'
-                      }`}>
-                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 mb-3 ${
-                          isComplete ? 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-lg shadow-emerald-500/30 ring-4 ring-emerald-100' :
-                          isActive ? 'bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-lg shadow-indigo-500/30 ring-4 ring-indigo-100' :
-                          'bg-slate-100 text-slate-400 border-2 border-slate-200'
-                        }`}>
-                          {isComplete ? <CheckCircle2 className="w-7 h-7" /> : <Icon className="w-6 h-6" />}
-                        </div>
-                        <div>
-                          <p className={`text-xs font-black uppercase tracking-wider mb-1 ${
-                            isActive ? 'text-indigo-600' : isComplete ? 'text-emerald-600' : 'text-slate-400'
-                          }`}>
-                            Step {step.num}
-                          </p>
-                          <p className={`text-xs md:text-sm font-bold ${
-                            isActive ? 'text-slate-900' : isComplete ? 'text-slate-700' : 'text-slate-500'
-                          }`}>
-                            {step.label}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          {/* Thin animated step progress bar */}
+          <div className="h-0.5 w-full bg-slate-100">
+            <div
+              className="h-full bg-gradient-to-r from-[#0E2666] via-indigo-500 to-emerald-500 transition-all duration-500"
+              style={{ width: `${(currentStep / steps.length) * 100}%` }}
+            />
           </div>
         </div>
       )}
 
-      <div className="px-4 sm:px-6 lg:px-8 py-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-5">
         {submittedAdmission ? (
           // SUCCESS SCREEN
-          <div className="max-w-3xl mx-auto">
-            <div className="bg-white rounded-3xl p-8 md:p-12 border-2 border-emerald-100 shadow-2xl shadow-emerald-500/10 text-center relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-500"></div>
-              <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-100 rounded-full blur-3xl opacity-50 translate-x-1/2 -translate-y-1/2"></div>
-              
-              <div className="relative z-10">
-                <div className="w-24 h-24 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-500/30 ring-8 ring-emerald-50">
-                  <CheckCircle2 className="w-12 h-12 text-white" />
+          <div className="max-w-2xl mx-auto py-4">
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-900/5 overflow-hidden text-center">
+              <div className="bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] px-6 py-8 text-white relative overflow-hidden">
+                <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none" />
+                <div className="relative z-10 flex flex-col items-center">
+                  <div className="w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 ring-4 ring-white/15 mb-4">
+                    <CheckCircle2 className="w-9 h-9" />
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-black uppercase tracking-wider">
+                    <FileCheck2 className="w-3.5 h-3.5" /> Registration Confirmed
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-3">
+                    {submittedAdmission.studentName}
+                  </h2>
+                  <p className="text-blue-200 text-sm font-medium mt-1">
+                    Applied for <strong className="text-white">{submittedAdmission.classApplied}</strong> • Session{' '}
+                    <strong className="text-amber-300">{submittedAdmission.academicYear || academicYear}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-6 sm:p-8 space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Application No</p>
+                    <p className="font-mono font-black text-[#0E2666] text-sm mt-1">
+                      ADM-{new Date().getFullYear()}-{submittedAdmission.id?.slice(0, 6).toUpperCase()}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Primary Contact</p>
+                    <p className="font-bold text-slate-800 text-sm mt-1">{submittedAdmission.phone}</p>
+                  </div>
+                  <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600">Application Fee</p>
+                    <p className="font-black text-emerald-700 text-sm mt-1">
+                      ₹ {submittedAdmission.admissionFee || '0'} • {submittedAdmission.paymentMethod || 'CASH'}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="inline-block px-4 py-1.5 bg-emerald-100 text-emerald-800 rounded-full text-xs font-black uppercase tracking-wider mb-4">
-                  Registration Successful
-                </div>
-
-                <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-2">
-                  {submittedAdmission.studentName}
-                </h2>
-
-                <p className="text-slate-500 font-semibold mb-8">
-                  Applied for <strong className="text-indigo-600">{submittedAdmission.classApplied}</strong> • Academic Year <strong className="text-indigo-600">{submittedAdmission.academicYear || academicYear}</strong>
-                </p>
-
-                <div className="bg-gradient-to-br from-slate-50 to-indigo-50/30 border-2 border-indigo-100 rounded-2xl p-6 max-w-md mx-auto text-left space-y-4 mb-8">
-                  <div className="flex justify-between items-center pb-4 border-b border-slate-200">
-                    <span className="text-sm font-bold text-slate-500">Application No</span>
-                    <span className="font-mono font-black text-indigo-600 text-lg">ADM-{new Date().getFullYear()}-{submittedAdmission.id?.slice(0, 6).toUpperCase()}</span>
-                  </div>
-                  <div className="flex justify-between items-center pb-4 border-b border-slate-200">
-                    <span className="text-sm font-bold text-slate-500">Primary Contact</span>
-                    <span className="font-bold text-slate-800">{submittedAdmission.phone}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-bold text-slate-500">Application Fee</span>
-                    <span className="font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-lg">₹ {submittedAdmission.admissionFee || '0'} ({submittedAdmission.paymentMethod || 'CASH'})</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => setShowPrintModal(true)}
-                    className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200 transition-all flex items-center justify-center gap-2 group"
+                    className="w-full sm:w-auto px-7 py-3 bg-[#0E2666] hover:bg-[#081742] text-white rounded-xl text-sm font-extrabold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Printer className="w-5 h-5 group-hover:scale-110 transition-transform" /> Print Official Form
+                    <Printer className="w-4 h-4 text-amber-300" /> Print Official Form
                   </button>
                   <button
                     type="button"
                     onClick={handleResetForm}
-                    className="w-full sm:w-auto px-8 py-4 bg-white border-2 border-slate-200 hover:border-slate-300 text-slate-700 rounded-2xl font-bold transition-all flex items-center justify-center gap-2"
+                    className="w-full sm:w-auto px-7 py-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <UserPlus className="w-5 h-5" /> Register Another
+                    <UserPlus className="w-4 h-4" /> Register Another Student
                   </button>
                 </div>
               </div>
             </div>
           </div>
         ) : (
-          // REGISTRATION FORM
-          <div className="flex flex-col lg:flex-row gap-8 max-w-7xl mx-auto">
-            {/* Left Sidebar - Quick Tips */}
-            <div className="lg:w-80 shrink-0 space-y-6">
-              <div className="bg-gradient-to-br from-amber-50 to-orange-50/50 rounded-3xl p-6 border-2 border-amber-100 shadow-lg shadow-amber-500/10 sticky top-8">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center text-white">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-black text-lg text-slate-800">Quick Tips</h3>
-                </div>
-                <ul className="space-y-3 text-sm text-slate-700">
-                  <li className="flex items-start gap-2">
-                    <div className="w-1.5 h-1.5 bg-amber-500 rounded-full mt-2 shrink-0"></div>
-                    <span className="font-medium"><strong className="font-black">Student Photo:</strong> Clear passport-size photo recommended</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <div className="w-1.5 h-1.5 bg-amber-500 rounded-full mt-2 shrink-0"></div>
-                    <span className="font-medium"><strong className="font-black">Mobile:</strong> At least one parent's mobile is mandatory</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <div className="w-1.5 h-1.5 bg-amber-500 rounded-full mt-2 shrink-0"></div>
-                    <span className="font-medium"><strong className="font-black">UPI Payment:</strong> Screenshot is mandatory for UPI</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <div className="w-1.5 h-1.5 bg-amber-500 rounded-full mt-2 shrink-0"></div>
-                    <span className="font-medium"><strong className="font-black">Terms:</strong> Read & accept before submitting</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Main Form */}
-            <div className="flex-1">
-              <form onSubmit={handleSubmit} className="space-y-6">
+          // FULL-WIDTH 12-COLUMN PREMIUM BENTO LAYOUT
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            {/* Main Registration Form (9 Columns) */}
+            <div className="xl:col-span-9 min-w-0">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 
                 {/* STEP 1: STUDENT DETAILS */}
                 {currentStep === 1 && (
-                  <div className="bg-white rounded-3xl shadow-xl shadow-indigo-500/5 border-2 border-indigo-100 overflow-hidden animate-fadeIn">
-                    <div className="bg-gradient-to-r from-indigo-500 to-blue-500 p-6">
-                      <div className="flex items-center gap-3 text-white">
-                        <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn">
+                    <div className="h-1 bg-gradient-to-r from-[#0E2666] via-indigo-500 to-blue-500" />
+                    <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-[#0E2666]/10 text-[#0E2666] flex items-center justify-center shrink-0">
                           <User className="w-5 h-5" />
                         </div>
                         <div>
-                          <h3 className="font-black text-xl">Student Details</h3>
-                          <p className="text-indigo-100 text-sm font-medium">Basic information and passport photo</p>
+                          <h3 className="font-black text-base sm:text-lg text-slate-900 leading-tight">Student Details</h3>
+                          <p className="text-xs text-slate-500 font-medium">Applicant profile, academic class & passport photo</p>
                         </div>
                       </div>
+                      <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[11px] font-black">
+                        STEP 1 OF 4
+                      </span>
                     </div>
 
-                    <div className="p-6 md:p-8 space-y-8">
-                      {/* Photo Upload Section */}
-                      <div className="flex flex-col md:flex-row gap-8 items-start">
-                        <div className="flex flex-col items-center w-full md:w-auto">
-                          <div 
+                    <div className="p-5 sm:p-6">
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                        {/* Photo Upload Tile */}
+                        <div className="md:col-span-3 flex flex-col items-center">
+                          <div
                             onClick={() => fileInputRef.current?.click()}
-                            className={`w-48 h-56 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden relative group ${
-                              studentImage ? 'border-indigo-400 bg-indigo-50' : 'border-slate-300 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50/30'
+                            className={`w-full max-w-[180px] aspect-[4/5] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden relative group ${
+                              studentImage
+                                ? 'border-[#0E2666]/40 bg-slate-50 shadow-sm'
+                                : 'border-slate-300 hover:border-[#0E2666] bg-slate-50/70 hover:bg-indigo-50/30'
                             }`}
                           >
                             {studentImage ? (
                               <>
                                 <img src={resolveFileUrl(studentImage)} alt="Student" className="w-full h-full object-cover" />
-                                <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white backdrop-blur-sm">
-                                  <Camera className="w-7 h-7 mb-2" />
-                                  <span className="text-sm font-bold">Change Photo</span>
+                                <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white backdrop-blur-[2px]">
+                                  <Camera className="w-6 h-6 mb-1.5" />
+                                  <span className="text-xs font-bold">Change Photo</span>
                                 </div>
                               </>
                             ) : isUploadingPhoto ? (
-                              <div className="flex flex-col items-center text-indigo-500 gap-3">
-                                <RefreshCw className="w-8 h-8 animate-spin" />
-                                <span className="text-sm font-bold">Uploading...</span>
+                              <div className="flex flex-col items-center text-[#0E2666] gap-2">
+                                <RefreshCw className="w-7 h-7 animate-spin" />
+                                <span className="text-xs font-bold">Uploading...</span>
                               </div>
                             ) : (
-                              <div className="flex flex-col items-center text-slate-400 gap-3 p-6 text-center group-hover:text-indigo-500 transition-colors">
-                                <div className="w-16 h-16 rounded-full bg-white shadow-md border border-slate-200 flex items-center justify-center group-hover:scale-110 group-hover:border-indigo-300 transition-all duration-300">
-                                  <Camera className="w-7 h-7" />
+                              <div className="flex flex-col items-center text-slate-400 gap-2.5 p-4 text-center group-hover:text-[#0E2666] transition-colors">
+                                <div className="w-13 h-13 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center group-hover:scale-105 group-hover:border-[#0E2666]/30 transition-all">
+                                  <Camera className="w-6 h-6" />
                                 </div>
                                 <div>
-                                  <span className="block text-sm font-bold text-slate-700">Upload Photo</span>
-                                  <span className="block text-xs text-slate-400 mt-1">JPG, PNG up to 5MB</span>
+                                  <span className="block text-xs font-extrabold text-slate-700">Upload Photo</span>
+                                  <span className="block text-[10px] text-slate-400 mt-0.5">JPG, PNG • Max 5MB</span>
                                 </div>
                               </div>
                             )}
                           </div>
                           <input type="file" ref={fileInputRef} onChange={handlePhotoSelect} accept="image/*" className="hidden" />
                           {studentImage && (
-                            <button type="button" onClick={() => setStudentImage('')} className="mt-3 text-sm font-bold text-rose-500 hover:text-rose-600 bg-rose-50 hover:bg-rose-100 px-4 py-2 rounded-xl transition-colors flex items-center gap-2">
-                              <Trash2 className="w-4 h-4" /> Remove Photo
+                            <button
+                              type="button"
+                              onClick={() => setStudentImage('')}
+                              className="mt-2.5 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Remove
                             </button>
                           )}
                         </div>
 
-                        {/* Student Details Form */}
-                        <div className="flex-1 w-full grid grid-cols-1 md:grid-cols-2 gap-5">
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
+                        {/* Student Fields Grid */}
+                        <div className="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          <div className="sm:col-span-2 lg:col-span-3">
+                            <label className={labelCls}>
                               Student Full Name <span className="text-rose-500">*</span>
                             </label>
-                            <input 
-                              type="text" required value={studentName} onChange={e => setStudentName(e.target.value.toUpperCase())}
+                            <input
+                              type="text"
+                              required
+                              value={studentName}
+                              onChange={e => setStudentName(e.target.value.toUpperCase())}
                               placeholder="e.g. RAHUL KUMAR"
-                              className="w-full px-4 py-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all uppercase"
+                              className={inputUpperCls}
                             />
                           </div>
 
                           <div>
-                            <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
+                            <label className={labelCls}>
                               Class Applied For <span className="text-rose-500">*</span>
                             </label>
-                            <select value={classApplied} onChange={e => setClassApplied(e.target.value)} className="w-full px-4 py-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all">
+                            <select value={classApplied} onChange={e => setClassApplied(e.target.value)} className={inputCls}>
                               {classesList.map(c => <option key={c} value={c}>{c}</option>)}
                             </select>
                           </div>
 
                           <div>
-                            <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
+                            <label className={labelCls}>
                               Academic Year <span className="text-rose-500">*</span>
                             </label>
-                            <select value={academicYear} onChange={e => setAcademicYear(e.target.value)} className="w-full px-4 py-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all">
+                            <select value={academicYear} onChange={e => setAcademicYear(e.target.value)} className={inputCls}>
                               <option value="2026-2027">2026-2027</option>
                               <option value="2027-2028">2027-2028</option>
                             </select>
                           </div>
 
                           <div>
-                            <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
+                            <label className={labelCls}>
                               Gender <span className="text-rose-500">*</span>
                             </label>
-                            <div className="flex bg-slate-50 border-2 border-slate-200 rounded-xl p-1.5 gap-1">
+                            <div className="flex bg-slate-100 border border-slate-200 rounded-xl p-1 gap-1">
                               {(['MALE', 'FEMALE'] as const).map(g => (
                                 <button
-                                  key={g} type="button" onClick={() => setGender(g)}
-                                  className={`flex-1 py-2.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all ${
-                                    gender === g ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                                  key={g}
+                                  type="button"
+                                  onClick={() => setGender(g)}
+                                  className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer ${
+                                    gender === g
+                                      ? 'bg-[#0E2666] text-white shadow-sm'
+                                      : 'text-slate-500 hover:text-slate-800'
                                   }`}
                                 >
                                   {g}
@@ -778,31 +815,30 @@ export const AdmissionRegistrationPage: React.FC = () => {
                           </div>
 
                           <div>
-                            <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
-                              Date of Birth
-                            </label>
-                            <input 
-                              type="date" value={dob} onChange={e => setDob(e.target.value)}
-                              className="w-full px-4 py-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                            <label className={labelCls}>Date of Birth</label>
+                            <input
+                              type="date"
+                              value={dob}
+                              onChange={e => setDob(e.target.value)}
+                              className={inputCls}
                             />
                           </div>
 
                           <div>
-                            <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
-                              Aadhaar Number
-                            </label>
-                            <input 
-                              type="text" maxLength={12} value={aadharNo} onChange={e => setAadharNo(e.target.value.replace(/\D/g, ''))}
+                            <label className={labelCls}>Aadhaar Number</label>
+                            <input
+                              type="text"
+                              maxLength={12}
+                              value={aadharNo}
+                              onChange={e => setAadharNo(e.target.value.replace(/\D/g, ''))}
                               placeholder="12-digit Aadhaar"
-                              className="w-full px-4 py-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                              className={inputMonoCls}
                             />
                           </div>
 
                           <div>
-                            <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
-                              Mother Tongue
-                            </label>
-                            <select value={motherTongue} onChange={e => setMotherTongue(e.target.value)} className="w-full px-4 py-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all">
+                            <label className={labelCls}>Mother Tongue</label>
+                            <select value={motherTongue} onChange={e => setMotherTongue(e.target.value)} className={inputCls}>
                               <option value="Telugu">Telugu</option>
                               <option value="English">English</option>
                               <option value="Hindi">Hindi</option>
@@ -814,13 +850,15 @@ export const AdmissionRegistrationPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-6 bg-slate-50 border-t-2 border-slate-100 flex justify-end">
-                      <button 
-                        type="button" 
+                    <div className="px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-400">Fields marked * are mandatory</span>
+                      <button
+                        type="button"
                         onClick={() => setCurrentStep(2)}
-                        className="px-8 py-3.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-indigo-500/20 transition-all group"
+                        className="px-6 py-2.5 bg-[#0E2666] hover:bg-[#081742] text-white rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow-md shadow-[#0E2666]/15 transition-all group cursor-pointer"
                       >
-                        Next Step <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                        <span>Next: Parents Details</span>
+                        <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                       </button>
                     </div>
                   </div>
@@ -828,98 +866,104 @@ export const AdmissionRegistrationPage: React.FC = () => {
 
                 {/* STEP 2: PARENTS & DEMOGRAPHICS */}
                 {currentStep === 2 && (
-                  <div className="bg-white rounded-3xl shadow-xl shadow-blue-500/5 border-2 border-blue-100 overflow-hidden animate-fadeIn">
-                    <div className="bg-gradient-to-r from-blue-500 to-teal-500 p-6">
-                      <div className="flex items-center gap-3 text-white">
-                        <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn">
+                    <div className="h-1 bg-gradient-to-r from-[#0E2666] via-blue-500 to-cyan-500" />
+                    <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
                           <Users className="w-5 h-5" />
                         </div>
                         <div>
-                          <h3 className="font-black text-xl">Parents & Demographics</h3>
-                          <p className="text-blue-100 text-sm font-medium">Guardian details and government information</p>
+                          <h3 className="font-black text-base sm:text-lg text-slate-900 leading-tight">Parents & Demographics</h3>
+                          <p className="text-xs text-slate-500 font-medium">Father/Mother particulars, caste category & previous school</p>
                         </div>
                       </div>
+                      <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70 text-[11px] font-black">
+                        STEP 2 OF 4
+                      </span>
                     </div>
 
-                    <div className="p-6 md:p-8 space-y-8">
-                      {/* Father Details */}
-                      <div className="bg-gradient-to-br from-blue-50 to-sky-50/50 border-2 border-blue-100 rounded-2xl p-6">
-                        <div className="flex items-center gap-2 mb-5">
-                          <div className="w-8 h-8 rounded-lg bg-blue-500 text-white flex items-center justify-center">
-                            <User className="w-4 h-4" />
+                    <div className="p-5 sm:p-6 space-y-5">
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {/* Father Card */}
+                        <div className="rounded-2xl border border-blue-200/70 bg-blue-50/30 p-4 sm:p-5 space-y-3.5">
+                          <div className="flex items-center gap-2 pb-2 border-b border-blue-100">
+                            <span className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+                              <User className="w-3.5 h-3.5" />
+                            </span>
+                            <h4 className="font-black text-xs text-slate-800 uppercase tracking-wider">Father's Information</h4>
                           </div>
-                          <h4 className="font-black text-sm text-slate-800 uppercase tracking-wide">Father's Information</h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                              <label className={labelCls}>Name</label>
+                              <input type="text" value={fatherName} onChange={e => setFatherName(e.target.value.toUpperCase())} placeholder="Father Name" className={inputUpperCls} />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Occupation</label>
+                              <input type="text" value={fatherOccupation} onChange={e => setFatherOccupation(e.target.value.toUpperCase())} placeholder="e.g. BUSINESS" className={inputUpperCls} />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Aadhaar No</label>
+                              <input type="text" maxLength={12} value={fatherAadhar} onChange={e => setFatherAadhar(e.target.value.replace(/\D/g, ''))} placeholder="12-digits" className={inputMonoCls} />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Mobile No</label>
+                              <div className="relative">
+                                <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">+91</span>
+                                <input type="tel" maxLength={10} value={fatherPhone} onChange={e => setFatherPhone(e.target.value.replace(/\D/g, ''))} placeholder="10-digits" className={`${inputMonoCls} pl-10`} />
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Name</label>
-                            <input type="text" value={fatherName} onChange={e => setFatherName(e.target.value.toUpperCase())} placeholder="Father Name" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all uppercase" />
+
+                        {/* Mother Card */}
+                        <div className="rounded-2xl border border-rose-200/70 bg-rose-50/30 p-4 sm:p-5 space-y-3.5">
+                          <div className="flex items-center gap-2 pb-2 border-b border-rose-100">
+                            <span className="w-7 h-7 rounded-lg bg-rose-500 text-white flex items-center justify-center">
+                              <User className="w-3.5 h-3.5" />
+                            </span>
+                            <h4 className="font-black text-xs text-slate-800 uppercase tracking-wider">Mother's Information</h4>
                           </div>
-                          <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Occupation</label>
-                            <input type="text" value={fatherOccupation} onChange={e => setFatherOccupation(e.target.value.toUpperCase())} placeholder="e.g. BUSINESS" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all uppercase" />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Aadhaar No</label>
-                            <input type="text" maxLength={12} value={fatherAadhar} onChange={e => setFatherAadhar(e.target.value.replace(/\D/g, ''))} placeholder="12-digits" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all" />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Mobile No</label>
-                            <div className="relative">
-                              <span className="absolute left-4 top-3.5 text-xs font-bold text-slate-400">+91</span>
-                              <input type="tel" maxLength={10} value={fatherPhone} onChange={e => setFatherPhone(e.target.value.replace(/\D/g, ''))} placeholder="10-digits" className="w-full pl-12 pr-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all" />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                              <label className={labelCls}>Name</label>
+                              <input type="text" value={motherName} onChange={e => setMotherName(e.target.value.toUpperCase())} placeholder="Mother Name" className={inputUpperCls} />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Occupation</label>
+                              <input type="text" value={motherOccupation} onChange={e => setMotherOccupation(e.target.value.toUpperCase())} placeholder="e.g. HOMEMAKER" className={inputUpperCls} />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Aadhaar No</label>
+                              <input type="text" maxLength={12} value={motherAadhar} onChange={e => setMotherAadhar(e.target.value.replace(/\D/g, ''))} placeholder="12-digits" className={inputMonoCls} />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Mobile No</label>
+                              <div className="relative">
+                                <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">+91</span>
+                                <input type="tel" maxLength={10} value={motherPhone} onChange={e => setMotherPhone(e.target.value.replace(/\D/g, ''))} placeholder="10-digits" className={`${inputMonoCls} pl-10`} />
+                              </div>
                             </div>
                           </div>
                         </div>
                       </div>
 
-                      {/* Mother Details */}
-                      <div className="bg-gradient-to-br from-pink-50 to-rose-50/50 border-2 border-pink-100 rounded-2xl p-6">
-                        <div className="flex items-center gap-2 mb-5">
-                          <div className="w-8 h-8 rounded-lg bg-pink-500 text-white flex items-center justify-center">
-                            <User className="w-4 h-4" />
-                          </div>
-                          <h4 className="font-black text-sm text-slate-800 uppercase tracking-wide">Mother's Information</h4>
+                      {/* Demographics Card */}
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-3.5">
+                        <div className="flex items-center gap-2 pb-2 border-b border-slate-200/80">
+                          <span className="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center">
+                            <BookOpen className="w-3.5 h-3.5" />
+                          </span>
+                          <h4 className="font-black text-xs text-slate-800 uppercase tracking-wider">Demographics & Previous School</h4>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                           <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Name</label>
-                            <input type="text" value={motherName} onChange={e => setMotherName(e.target.value.toUpperCase())} placeholder="Mother Name" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 transition-all uppercase" />
+                            <label className={labelCls}>Nationality</label>
+                            <input type="text" value={nationality} onChange={e => setNationality(e.target.value.toUpperCase())} className={inputUpperCls} />
                           </div>
                           <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Occupation</label>
-                            <input type="text" value={motherOccupation} onChange={e => setMotherOccupation(e.target.value.toUpperCase())} placeholder="e.g. HOMEMAKER" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 transition-all uppercase" />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Aadhaar No</label>
-                            <input type="text" maxLength={12} value={motherAadhar} onChange={e => setMotherAadhar(e.target.value.replace(/\D/g, ''))} placeholder="12-digits" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 transition-all" />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Mobile No</label>
-                            <div className="relative">
-                              <span className="absolute left-4 top-3.5 text-xs font-bold text-slate-400">+91</span>
-                              <input type="tel" maxLength={10} value={motherPhone} onChange={e => setMotherPhone(e.target.value.replace(/\D/g, ''))} placeholder="10-digits" className="w-full pl-12 pr-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 transition-all" />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Demographics */}
-                      <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6">
-                        <div className="flex items-center gap-2 mb-5">
-                          <div className="w-8 h-8 rounded-lg bg-slate-700 text-white flex items-center justify-center">
-                            <BookOpen className="w-4 h-4" />
-                          </div>
-                          <h4 className="font-black text-sm text-slate-800 uppercase tracking-wide">Demographics & Previous School</h4>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Nationality</label>
-                            <input type="text" value={nationality} onChange={e => setNationality(e.target.value.toUpperCase())} className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-500/10 focus:border-slate-500 transition-all uppercase" />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Religion</label>
-                            <select value={religion} onChange={e => setReligion(e.target.value)} className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-500/10 focus:border-slate-500 transition-all">
+                            <label className={labelCls}>Religion</label>
+                            <select value={religion} onChange={e => setReligion(e.target.value)} className={inputCls}>
                               <option value="Hindu">Hindu</option>
                               <option value="Muslim">Muslim</option>
                               <option value="Christian">Christian</option>
@@ -929,47 +973,48 @@ export const AdmissionRegistrationPage: React.FC = () => {
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Caste Category <span className="text-rose-500">*</span></label>
-                            <select value={caste} onChange={e => handleCasteChange(e.target.value)} className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-500/10 focus:border-slate-500 transition-all">
+                            <label className={labelCls}>Caste Category <span className="text-rose-500">*</span></label>
+                            <select value={caste} onChange={e => handleCasteChange(e.target.value)} className={inputCls}>
                               {AP_CASTES.categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Sub-Caste <span className="text-rose-500">*</span></label>
-                            <select value={subCaste} onChange={e => setSubCaste(e.target.value)} className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-500/10 focus:border-slate-500 transition-all">
+                            <label className={labelCls}>Sub-Caste <span className="text-rose-500">*</span></label>
+                            <select value={subCaste} onChange={e => setSubCaste(e.target.value)} className={inputCls}>
                               {availableSubCastes.map(sub => <option key={sub} value={sub}>{sub}</option>)}
                             </select>
                           </div>
 
                           {subCaste === 'Other Sub-Caste' && (
-                            <div className="md:col-span-2">
-                              <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Specify Sub-Caste <span className="text-rose-500">*</span></label>
-                              <input type="text" value={customSubCaste} onChange={e => setCustomSubCaste(e.target.value.toUpperCase())} placeholder="e.g. KAPU" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-slate-500/10 focus:border-slate-500 transition-all uppercase" />
+                            <div className="sm:col-span-2">
+                              <label className={labelCls}>Specify Sub-Caste <span className="text-rose-500">*</span></label>
+                              <input type="text" value={customSubCaste} onChange={e => setCustomSubCaste(e.target.value.toUpperCase())} placeholder="e.g. KAPU" className={inputUpperCls} />
                             </div>
                           )}
 
-                          <div className={subCaste === 'Other Sub-Caste' ? '' : 'md:col-span-2'}>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Previous School</label>
-                            <input type="text" value={previousSchool} onChange={e => setPreviousSchool(e.target.value.toUpperCase())} placeholder="Name and location (if any)" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-slate-500/10 focus:border-slate-500 transition-all uppercase" />
+                          <div className={subCaste === 'Other Sub-Caste' ? 'sm:col-span-2' : 'sm:col-span-2 lg:col-span-4'}>
+                            <label className={labelCls}>Previous School (If Any)</label>
+                            <input type="text" value={previousSchool} onChange={e => setPreviousSchool(e.target.value.toUpperCase())} placeholder="School name and location" className={inputUpperCls} />
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="p-6 bg-slate-50 border-t-2 border-slate-100 flex justify-between">
-                      <button 
-                        type="button" 
+                    <div className="px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <button
+                        type="button"
                         onClick={() => setCurrentStep(1)}
-                        className="px-6 py-3.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold flex items-center gap-2 transition-all"
+                        className="px-5 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                       >
-                        <ChevronRight className="w-5 h-5 rotate-180" /> Previous
+                        <ChevronLeft className="w-4 h-4" /> Previous
                       </button>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => setCurrentStep(3)}
-                        className="px-8 py-3.5 bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-blue-500/20 transition-all group"
+                        className="px-6 py-2.5 bg-[#0E2666] hover:bg-[#081742] text-white rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow-md shadow-[#0E2666]/15 transition-all group cursor-pointer"
                       >
-                        Next Step <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                        <span>Next: Address & Siblings</span>
+                        <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                       </button>
                     </div>
                   </div>
@@ -977,126 +1022,132 @@ export const AdmissionRegistrationPage: React.FC = () => {
 
                 {/* STEP 3: ADDRESS & SIBLINGS */}
                 {currentStep === 3 && (
-                  <div className="bg-white rounded-3xl shadow-xl shadow-teal-500/5 border-2 border-teal-100 overflow-hidden animate-fadeIn">
-                    <div className="bg-gradient-to-r from-teal-500 to-emerald-500 p-6">
-                      <div className="flex items-center gap-3 text-white">
-                        <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn">
+                    <div className="h-1 bg-gradient-to-r from-[#0E2666] via-teal-500 to-emerald-500" />
+                    <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
                           <Home className="w-5 h-5" />
                         </div>
                         <div>
-                          <h3 className="font-black text-xl">Address & Siblings</h3>
-                          <p className="text-teal-100 text-sm font-medium">Residential address and family information</p>
+                          <h3 className="font-black text-base sm:text-lg text-slate-900 leading-tight">Address & Siblings</h3>
+                          <p className="text-xs text-slate-500 font-medium">Residential location and brother/sister details</p>
                         </div>
                       </div>
+                      <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 text-[11px] font-black">
+                        STEP 3 OF 4
+                      </span>
                     </div>
 
-                    <div className="p-6 md:p-8 space-y-8">
-                      {/* Address Section */}
-                      <div className="bg-gradient-to-br from-teal-50 to-emerald-50/50 border-2 border-teal-100 rounded-2xl p-6">
-                        <div className="flex items-center gap-2 mb-5">
-                          <div className="w-8 h-8 rounded-lg bg-teal-500 text-white flex items-center justify-center">
-                            <MapPin className="w-4 h-4" />
-                          </div>
-                          <h4 className="font-black text-sm text-slate-800 uppercase tracking-wide">Residential Address</h4>
+                    <div className="p-5 sm:p-6 space-y-5">
+                      {/* Address Card */}
+                      <div className="rounded-2xl border border-teal-200/70 bg-teal-50/30 p-4 sm:p-5 space-y-3.5">
+                        <div className="flex items-center gap-2 pb-2 border-b border-teal-100">
+                          <span className="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center">
+                            <MapPin className="w-3.5 h-3.5" />
+                          </span>
+                          <h4 className="font-black text-xs text-slate-800 uppercase tracking-wider">Residential Address</h4>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                           <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">State <span className="text-rose-500">*</span></label>
-                            <select value={selectedState} onChange={e => handleStateChange(e.target.value)} className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-teal-500 transition-all">
+                            <label className={labelCls}>State <span className="text-rose-500">*</span></label>
+                            <select value={selectedState} onChange={e => handleStateChange(e.target.value)} className={inputCls}>
                               {AP_LOCATIONS.states.map(st => <option key={st} value={st}>{st}</option>)}
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">District <span className="text-rose-500">*</span></label>
-                            <select value={selectedDistrict} onChange={e => handleDistrictChange(e.target.value)} className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-teal-500 transition-all">
+                            <label className={labelCls}>District <span className="text-rose-500">*</span></label>
+                            <select value={selectedDistrict} onChange={e => handleDistrictChange(e.target.value)} className={inputCls}>
                               {availableDistricts.map(d => <option key={d} value={d}>{d}</option>)}
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Mandal <span className="text-rose-500">*</span></label>
-                            <select value={selectedMandal} onChange={e => handleMandalChange(e.target.value)} className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-teal-500 transition-all">
+                            <label className={labelCls}>Mandal <span className="text-rose-500">*</span></label>
+                            <select value={selectedMandal} onChange={e => handleMandalChange(e.target.value)} className={inputCls}>
                               {availableMandals.map(m => <option key={m} value={m}>{m}</option>)}
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Village / Sachivalayam <span className="text-rose-500">*</span></label>
-                            <select value={selectedVillage} onChange={e => setSelectedVillage(e.target.value)} className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-teal-500 transition-all">
+                            <label className={labelCls}>Village / Sachivalayam <span className="text-rose-500">*</span></label>
+                            <select value={selectedVillage} onChange={e => setSelectedVillage(e.target.value)} className={inputCls}>
                               {availableVillages.map(v => <option key={v} value={v}>{v}</option>)}
                             </select>
                           </div>
 
                           {selectedVillage === 'Other Village/Sachivalayam' && (
-                            <div className="md:col-span-2">
-                              <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Specify Village <span className="text-rose-500">*</span></label>
-                              <input type="text" required value={customVillage} onChange={e => setCustomVillage(e.target.value.toUpperCase())} placeholder="Village Name" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-teal-500 transition-all uppercase" />
+                            <div className="sm:col-span-2">
+                              <label className={labelCls}>Specify Village <span className="text-rose-500">*</span></label>
+                              <input type="text" required value={customVillage} onChange={e => setCustomVillage(e.target.value.toUpperCase())} placeholder="Village Name" className={inputUpperCls} />
                             </div>
                           )}
 
-                          <div className={selectedVillage === 'Other Village/Sachivalayam' ? "md:col-span-2" : "md:col-span-4"}>
-                            <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Door No / Street / Landmark</label>
-                            <input type="text" value={doorNo} onChange={e => setDoorNo(e.target.value.toUpperCase())} placeholder="e.g. 4-12, MAIN ROAD" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-teal-500 transition-all uppercase" />
+                          <div className={selectedVillage === 'Other Village/Sachivalayam' ? 'sm:col-span-2' : 'sm:col-span-2 lg:col-span-4'}>
+                            <label className={labelCls}>Door No / Street / Landmark</label>
+                            <input type="text" value={doorNo} onChange={e => setDoorNo(e.target.value.toUpperCase())} placeholder="e.g. 4-12, MAIN ROAD" className={inputUpperCls} />
                           </div>
                         </div>
                       </div>
 
-                      {/* Siblings Section */}
-                      <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6">
-                        <div className="flex items-center gap-2 mb-5">
-                          <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center">
-                            <Users className="w-4 h-4" />
-                          </div>
-                          <h4 className="font-black text-sm text-slate-800 uppercase tracking-wide">Sibling Details</h4>
+                      {/* Siblings Card */}
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-4">
+                        <div className="flex items-center gap-2 pb-2 border-b border-slate-200/80">
+                          <span className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center">
+                            <Users className="w-3.5 h-3.5" />
+                          </span>
+                          <h4 className="font-black text-xs text-slate-800 uppercase tracking-wider">Sibling Details</h4>
                         </div>
 
-                        <div 
+                        <div
                           onClick={() => setHasSiblings(!hasSiblings)}
-                          className={`flex items-center gap-4 p-5 rounded-xl border-2 transition-all cursor-pointer mb-5 ${
-                            hasSiblings ? 'bg-amber-50 border-amber-400' : 'bg-white border-slate-200 hover:border-amber-300'
+                          className={`flex items-center gap-3.5 p-4 rounded-xl border transition-all cursor-pointer ${
+                            hasSiblings
+                              ? 'bg-amber-50 border-amber-300 shadow-xs'
+                              : 'bg-white border-slate-200 hover:border-amber-300'
                           }`}
                         >
-                          <div className={hasSiblings ? 'text-amber-500' : 'text-slate-400'}>
-                            {hasSiblings ? <CheckSquare className="w-6 h-6" /> : <Square className="w-6 h-6" />}
+                          <div className={hasSiblings ? 'text-amber-600' : 'text-slate-400'}>
+                            {hasSiblings ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5" />}
                           </div>
                           <div>
-                            <p className="font-black text-slate-800">Does the applicant have siblings?</p>
-                            <p className="text-xs font-semibold text-slate-500 mt-1">Check this if the student has a brother or sister</p>
+                            <p className="font-extrabold text-sm text-slate-800">Does the applicant have siblings?</p>
+                            <p className="text-xs font-medium text-slate-500">Tick if the student has a brother or sister studying</p>
                           </div>
                         </div>
 
                         {hasSiblings && (
-                          <div className="border-2 border-slate-200 rounded-xl overflow-hidden bg-white">
+                          <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
                             <div className="overflow-x-auto">
                               <table className="w-full text-left">
-                                <thead className="bg-slate-50 border-b-2 border-slate-200">
+                                <thead className="bg-slate-50 border-b border-slate-200">
                                   <tr>
-                                    <th className="p-4 text-xs font-black text-slate-500 uppercase tracking-wider w-12 text-center">#</th>
-                                    <th className="p-4 text-xs font-black text-slate-500 uppercase tracking-wider">Name</th>
-                                    <th className="p-4 text-xs font-black text-slate-500 uppercase tracking-wider w-40">Class</th>
-                                    <th className="p-4 text-xs font-black text-slate-500 uppercase tracking-wider">School</th>
-                                    <th className="p-4 text-xs font-black text-slate-500 uppercase tracking-wider w-16 text-center">Action</th>
+                                    <th className="px-3 py-2.5 text-[10px] font-black text-slate-500 uppercase tracking-wider w-10 text-center">#</th>
+                                    <th className="px-3 py-2.5 text-[10px] font-black text-slate-500 uppercase tracking-wider">Name</th>
+                                    <th className="px-3 py-2.5 text-[10px] font-black text-slate-500 uppercase tracking-wider w-36">Class</th>
+                                    <th className="px-3 py-2.5 text-[10px] font-black text-slate-500 uppercase tracking-wider">School</th>
+                                    <th className="px-3 py-2.5 text-[10px] font-black text-slate-500 uppercase tracking-wider w-14 text-center">Del</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
                                   {siblings.map((sib, idx) => (
                                     <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                                      <td className="p-4 text-center font-bold text-slate-400">{idx + 1}</td>
-                                      <td className="p-3">
-                                        <input type="text" value={sib.name} onChange={e => handleSiblingChange(idx, 'name', e.target.value)} placeholder="Name" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all uppercase" />
+                                      <td className="px-3 py-2 text-center text-xs font-bold text-slate-400">{idx + 1}</td>
+                                      <td className="p-2">
+                                        <input type="text" value={sib.name} onChange={e => handleSiblingChange(idx, 'name', e.target.value)} placeholder="Name" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:bg-white focus:outline-none focus:border-[#0E2666] uppercase" />
                                       </td>
-                                      <td className="p-3">
-                                        <select value={sib.className} onChange={e => handleSiblingChange(idx, 'className', e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all">
+                                      <td className="p-2">
+                                        <select value={sib.className} onChange={e => handleSiblingChange(idx, 'className', e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:bg-white focus:outline-none focus:border-[#0E2666]">
                                           {classesList.map(c => <option key={c} value={c}>{c}</option>)}
                                           <option value="College">College</option>
                                           <option value="Other">Other</option>
                                         </select>
                                       </td>
-                                      <td className="p-3">
-                                        <input type="text" value={sib.schoolName} onChange={e => handleSiblingChange(idx, 'schoolName', e.target.value)} placeholder="School Name" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all uppercase" />
+                                      <td className="p-2">
+                                        <input type="text" value={sib.schoolName} onChange={e => handleSiblingChange(idx, 'schoolName', e.target.value)} placeholder="School Name" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:bg-white focus:outline-none focus:border-[#0E2666] uppercase" />
                                       </td>
-                                      <td className="p-3 text-center">
+                                      <td className="p-2 text-center">
                                         {siblings.length > 1 && (
-                                          <button type="button" onClick={() => handleRemoveSibling(idx)} className="p-2 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
-                                            <Trash2 className="w-5 h-5" />
+                                          <button type="button" onClick={() => handleRemoveSibling(idx)} className="p-1.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer">
+                                            <Trash2 className="w-4 h-4" />
                                           </button>
                                         )}
                                       </td>
@@ -1105,9 +1156,9 @@ export const AdmissionRegistrationPage: React.FC = () => {
                                 </tbody>
                               </table>
                             </div>
-                            <div className="p-4 bg-slate-50 border-t-2 border-slate-200 flex justify-end">
-                              <button type="button" onClick={handleAddSibling} className="px-5 py-2.5 bg-white border-2 border-amber-300 hover:border-amber-500 text-amber-700 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm transition-all hover:shadow-md">
-                                <Plus className="w-4 h-4" /> Add Another Sibling
+                            <div className="px-3 py-2.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                              <button type="button" onClick={handleAddSibling} className="px-4 py-1.5 bg-white border border-amber-300 hover:bg-amber-50 text-amber-700 rounded-lg text-xs font-extrabold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer">
+                                <Plus className="w-3.5 h-3.5" /> Add Sibling
                               </button>
                             </div>
                           </div>
@@ -1115,20 +1166,21 @@ export const AdmissionRegistrationPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-6 bg-slate-50 border-t-2 border-slate-100 flex justify-between">
-                      <button 
-                        type="button" 
+                    <div className="px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <button
+                        type="button"
                         onClick={() => setCurrentStep(2)}
-                        className="px-6 py-3.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold flex items-center gap-2 transition-all"
+                        className="px-5 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                       >
-                        <ChevronRight className="w-5 h-5 rotate-180" /> Previous
+                        <ChevronLeft className="w-4 h-4" /> Previous
                       </button>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => setCurrentStep(4)}
-                        className="px-8 py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-teal-500/20 transition-all group"
+                        className="px-6 py-2.5 bg-[#0E2666] hover:bg-[#081742] text-white rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow-md shadow-[#0E2666]/15 transition-all group cursor-pointer"
                       >
-                        Next Step <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                        <span>Next: Fee & Confirmation</span>
+                        <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                       </button>
                     </div>
                   </div>
@@ -1136,39 +1188,52 @@ export const AdmissionRegistrationPage: React.FC = () => {
 
                 {/* STEP 4: FEE & CONFIRMATION */}
                 {currentStep === 4 && (
-                  <div className="bg-white rounded-3xl shadow-xl shadow-purple-500/5 border-2 border-purple-100 overflow-hidden animate-fadeIn">
-                    <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-6">
-                      <div className="flex items-center gap-3 text-white">
-                        <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn">
+                    <div className="h-1 bg-gradient-to-r from-[#0E2666] via-violet-500 to-emerald-500" />
+                    <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
                           <Wallet className="w-5 h-5" />
                         </div>
                         <div>
-                          <h3 className="font-black text-xl">Fee & Confirmation</h3>
-                          <p className="text-purple-100 text-sm font-medium">Payment details and terms acceptance</p>
+                          <h3 className="font-black text-base sm:text-lg text-slate-900 leading-tight">Fee & Confirmation</h3>
+                          <p className="text-xs text-slate-500 font-medium">Payment details, receipt & declaration</p>
                         </div>
                       </div>
+                      <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200/70 text-[11px] font-black">
+                        STEP 4 OF 4
+                      </span>
                     </div>
 
-                    <div className="p-6 md:p-8 space-y-8">
-                      {/* Payment Section */}
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                        <div className={paymentMethod === 'UPI' ? "lg:col-span-7 space-y-6" : "lg:col-span-12 space-y-6"}>
-                          <div className="bg-gradient-to-br from-purple-50 to-pink-50/50 border-2 border-purple-100 rounded-2xl p-6">
-                            <div className="flex items-center gap-2 mb-5">
-                              <div className="w-8 h-8 rounded-lg bg-purple-500 text-white flex items-center justify-center">
-                                <CreditCard className="w-4 h-4" />
-                              </div>
-                              <h4 className="font-black text-sm text-slate-800 uppercase tracking-wide">Payment Information</h4>
+                    <div className="p-5 sm:p-6 space-y-5">
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <div className={paymentMethod === 'UPI' ? 'lg:col-span-8 space-y-4' : 'lg:col-span-12 space-y-4'}>
+                          <div className="rounded-2xl border border-violet-200/70 bg-violet-50/30 p-4 sm:p-5 space-y-4">
+                            <div className="flex items-center gap-2 pb-2 border-b border-violet-100">
+                              <span className="w-7 h-7 rounded-lg bg-violet-600 text-white flex items-center justify-center">
+                                <CreditCard className="w-3.5 h-3.5" />
+                              </span>
+                              <h4 className="font-black text-xs text-slate-800 uppercase tracking-wider">Payment Information</h4>
                             </div>
 
-                            <div className={`grid grid-cols-1 gap-4 ${paymentMethod === 'CASH' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+                            <div className={`grid grid-cols-1 gap-3.5 ${paymentMethod === 'CASH' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
                               <div>
-                                <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Application Fee (₹)</label>
-                                <input type="number" value={admissionFee} onChange={e => setAdmissionFee(e.target.value)} placeholder="0" className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-lg font-black text-purple-700 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all" />
+                                <label className={labelCls}>Application Fee (₹)</label>
+                                <input
+                                  type="number"
+                                  value={admissionFee}
+                                  onChange={e => setAdmissionFee(e.target.value)}
+                                  placeholder="0"
+                                  className={`${inputCls} font-black text-base text-[#0E2666]`}
+                                />
                               </div>
                               <div>
-                                <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Payment Method <span className="text-rose-500">*</span></label>
-                                <select value={paymentMethod} onChange={e => { setPaymentMethod(e.target.value); if (e.target.value !== 'UPI') setPaymentReceipt(''); }} className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all">
+                                <label className={labelCls}>Payment Method <span className="text-rose-500">*</span></label>
+                                <select
+                                  value={paymentMethod}
+                                  onChange={e => { setPaymentMethod(e.target.value); if (e.target.value !== 'UPI') setPaymentReceipt(''); }}
+                                  className={inputCls}
+                                >
                                   <option value="CASH">Cash Payment</option>
                                   <option value="UPI">UPI / Scan QR</option>
                                   <option value="LATER">Pay Later</option>
@@ -1176,8 +1241,17 @@ export const AdmissionRegistrationPage: React.FC = () => {
                               </div>
                               {paymentMethod === 'CASH' && (
                                 <div>
-                                  <label className="block text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Cash Receiver <span className="text-rose-500">*</span></label>
-                                  <select value={cashReceivedTeacherName} onChange={e => { const selectedName = e.target.value; setCashReceivedTeacherName(selectedName); const found = teachers.find(t => (t.user?.name || t.name) === selectedName); setCashReceivedTeacherId(found?.id || ''); }} className="w-full px-4 py-3 bg-white border-2 border-amber-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 transition-all">
+                                  <label className={labelCls}>Cash Receiver <span className="text-rose-500">*</span></label>
+                                  <select
+                                    value={cashReceivedTeacherName}
+                                    onChange={e => {
+                                      const selectedName = e.target.value;
+                                      setCashReceivedTeacherName(selectedName);
+                                      const found = teachers.find(t => (t.user?.name || t.name) === selectedName);
+                                      setCashReceivedTeacherId(found?.id || '');
+                                    }}
+                                    className={`${inputCls} border-amber-300`}
+                                  >
                                     <option value="">-- Select Teacher --</option>
                                     {currentUser.name && <option value={currentUser.name}>{currentUser.name} (Logged-in)</option>}
                                     {teachers.filter(t => (t.user?.name || t.name) !== currentUser.name).map(t => {
@@ -1190,31 +1264,42 @@ export const AdmissionRegistrationPage: React.FC = () => {
                             </div>
 
                             {paymentMethod === 'UPI' && (
-                              <div className="mt-6 bg-purple-100 border-2 border-purple-200 rounded-xl p-5">
-                                <label className="block text-xs font-black text-purple-900 uppercase tracking-wider mb-3">Upload Payment Screenshot <span className="text-rose-500">*</span></label>
+                              <div className="bg-white border border-violet-200 rounded-xl p-4">
+                                <label className={labelCls}>
+                                  Upload Payment Screenshot <span className="text-rose-500">*</span>
+                                </label>
                                 {paymentReceipt ? (
-                                  <div className="flex items-center justify-between bg-white border-2 border-emerald-200 rounded-xl p-4 shadow-sm">
-                                    <div className="flex items-center gap-4">
-                                      <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
-                                        <CheckCircle2 className="w-6 h-6" />
+                                  <div className="flex items-center justify-between bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-10 h-10 bg-emerald-500 text-white rounded-lg flex items-center justify-center">
+                                        <CheckCircle2 className="w-5 h-5" />
                                       </div>
                                       <div>
-                                        <p className="text-sm font-black text-slate-800">Receipt Attached</p>
-                                        <a href={resolveFileUrl(paymentReceipt)} target="_blank" rel="noreferrer" className="text-xs text-indigo-600 font-bold hover:underline">View Uploaded Image</a>
+                                        <p className="text-xs font-black text-slate-800">Receipt Attached</p>
+                                        <a href={resolveFileUrl(paymentReceipt)} target="_blank" rel="noreferrer" className="text-[11px] text-[#0E2666] font-bold hover:underline">
+                                          View Uploaded Image
+                                        </a>
                                       </div>
                                     </div>
-                                    <button type="button" onClick={() => setPaymentReceipt('')} className="text-xs text-rose-500 hover:text-rose-700 font-bold px-4 py-2 rounded-lg hover:bg-rose-50 transition-colors">Remove</button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPaymentReceipt('')}
+                                      className="text-xs text-rose-600 hover:bg-rose-50 font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+                                    >
+                                      Remove
+                                    </button>
                                   </div>
                                 ) : (
-                                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white border-2 border-dashed border-purple-200 rounded-xl p-4 cursor-pointer hover:border-purple-400 transition-colors" onClick={() => receiptInputRef.current?.click()}>
-                                    <div className="flex items-center gap-4">
-                                      <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center">
-                                        {isUploadingReceipt ? <RefreshCw className="w-6 h-6 animate-spin" /> : <Upload className="w-6 h-6" />}
-                                      </div>
-                                      <div className="text-left">
-                                        <p className="text-sm font-black text-slate-800">Upload Transaction Screenshot</p>
-                                        <p className="text-xs font-semibold text-slate-500">JPG, PNG, PDF up to 10MB</p>
-                                      </div>
+                                  <div
+                                    onClick={() => receiptInputRef.current?.click()}
+                                    className="flex items-center gap-3.5 border-2 border-dashed border-violet-200 hover:border-[#0E2666] bg-slate-50/60 rounded-xl p-3.5 cursor-pointer transition-colors"
+                                  >
+                                    <div className="w-10 h-10 bg-violet-100 text-violet-700 rounded-lg flex items-center justify-center shrink-0">
+                                      {isUploadingReceipt ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
+                                    </div>
+                                    <div>
+                                      <p className="text-xs font-extrabold text-slate-800">Click to Upload Transaction Screenshot</p>
+                                      <p className="text-[11px] text-slate-500">JPG, PNG, PDF up to 10MB</p>
                                     </div>
                                     <input type="file" ref={receiptInputRef} onChange={handleReceiptSelect} accept="image/*,application/pdf" className="hidden" />
                                   </div>
@@ -1225,25 +1310,26 @@ export const AdmissionRegistrationPage: React.FC = () => {
                         </div>
 
                         {paymentMethod === 'UPI' && (
-                          <div className="lg:col-span-5 bg-slate-900 rounded-3xl p-6 flex flex-col items-center text-center shadow-2xl shadow-slate-900/30 text-white relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500 rounded-full blur-3xl opacity-20 translate-x-1/2 -translate-y-1/2"></div>
-                            <div className="flex items-center gap-2 text-sm font-black text-white/90 mb-4 z-10">
-                              <QrCode className="w-5 h-5 text-purple-400" /> School UPI QR Code
+                          <div className="lg:col-span-4 bg-gradient-to-br from-[#0E2666] to-[#081742] rounded-2xl p-5 flex flex-col items-center justify-center text-center text-white shadow-lg relative overflow-hidden">
+                            <div className="flex items-center gap-1.5 text-xs font-black text-amber-300 uppercase tracking-wider mb-3">
+                              <QrCode className="w-4 h-4" /> Scan to Pay UPI
                             </div>
-                            <div className="p-3 bg-white rounded-2xl shadow-xl z-10">
+                            <div className="p-2.5 bg-white rounded-xl shadow-md">
                               {directQrUrl && !qrImgError ? (
-                                <img src={directQrUrl} alt="School UPI QR" onError={() => setQrImgError(true)} className="w-40 h-40 object-contain rounded-xl" />
+                                <img src={directQrUrl} alt="School UPI QR" onError={() => setQrImgError(true)} className="w-36 h-36 object-contain rounded-lg" />
                               ) : dynamicQrCodeUrl ? (
-                                <img src={dynamicQrCodeUrl} alt="School UPI QR" className="w-40 h-40 object-contain rounded-xl" />
+                                <img src={dynamicQrCodeUrl} alt="School UPI QR" className="w-36 h-36 object-contain rounded-lg" />
                               ) : (
-                                <div className="w-40 h-40 flex items-center justify-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-slate-100">QR Unavailable</div>
+                                <div className="w-36 h-36 flex items-center justify-center text-slate-400 text-xs bg-slate-50 rounded-lg border border-slate-100">
+                                  QR Unavailable
+                                </div>
                               )}
                             </div>
                             {activeUpiId && (
-                              <div className="mt-5 flex items-center gap-3 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-xl border border-white/20 z-10">
-                                <span className="text-sm font-mono font-bold text-white">{activeUpiId}</span>
-                                <button type="button" onClick={() => handleCopyUpi(activeUpiId)} className="text-purple-300 hover:text-white p-1 rounded transition-colors">
-                                  {copiedUpi ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                              <div className="mt-3.5 flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg border border-white/15 max-w-full">
+                                <span className="text-xs font-mono font-bold text-white truncate">{activeUpiId}</span>
+                                <button type="button" onClick={() => handleCopyUpi(activeUpiId)} className="text-amber-300 hover:text-white cursor-pointer shrink-0">
+                                  {copiedUpi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                                 </button>
                               </div>
                             )}
@@ -1251,69 +1337,176 @@ export const AdmissionRegistrationPage: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Terms Section */}
-                      <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6">
-                        <div className="flex items-center gap-2 mb-5">
-                          <div className="w-8 h-8 rounded-lg bg-rose-500 text-white flex items-center justify-center">
-                            <ShieldCheck className="w-4 h-4" />
-                          </div>
-                          <h4 className="font-black text-sm text-slate-800 uppercase tracking-wide">Terms and Conditions</h4>
+                      {/* Terms Card */}
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-3.5">
+                        <div className="flex items-center gap-2 pb-2 border-b border-slate-200/80">
+                          <span className="w-7 h-7 rounded-lg bg-rose-500 text-white flex items-center justify-center">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                          </span>
+                          <h4 className="font-black text-xs text-slate-800 uppercase tracking-wider">Terms and Conditions</h4>
                         </div>
 
-                        <div className="bg-white border-2 border-slate-200 rounded-xl p-5 text-slate-700 text-sm font-medium leading-relaxed mb-5">
-                          <ol className="list-decimal pl-5 space-y-2.5">
+                        <div className="bg-white border border-slate-200 rounded-xl p-4 text-slate-700 text-xs sm:text-[13px] font-medium leading-relaxed">
+                          <ol className="list-decimal pl-5 space-y-1.5">
                             <li>Student should obey the rules and regulations set by the management.</li>
                             <li>Student would not be allowed to move around the premises of the school without uniform.</li>
                             <li>During school time no visitor is allowed.</li>
-                            <li>The management has the right to reject or accept the application. The name of the student will be struck out if the students fail to follow the rules and regulations of the school.</li>
-                            <li>In case of any damage done to any of property of the school, the parent would pay the loss equal to the value of damage property.</li>
-                            <li>The fee would be collected in 3 terms and mentioned by management. Otherwise fee concession will not be allowed.</li>
+                            <li>The management has the right to reject or accept the application if rules are not followed.</li>
+                            <li>In case of any damage done to school property, the parent shall pay the equivalent loss value.</li>
+                            <li>The fee must be paid in 3 terms as notified by management; otherwise fee concession will not apply.</li>
                             <li>The fee once paid will not be refunded.</li>
                           </ol>
                         </div>
 
-                        <div 
+                        <div
                           onClick={() => setTermsAccepted(!termsAccepted)}
-                          className={`flex items-start gap-4 p-5 rounded-xl border-2 transition-all cursor-pointer ${
-                            termsAccepted ? 'bg-emerald-50 border-emerald-500' : 'bg-white border-slate-200 hover:border-slate-300'
+                          className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer ${
+                            termsAccepted
+                              ? 'bg-emerald-50 border-emerald-400 shadow-xs'
+                              : 'bg-white border-slate-200 hover:border-slate-300'
                           }`}
                         >
-                          <div className={termsAccepted ? 'text-emerald-500' : 'text-slate-400'}>
-                            {termsAccepted ? <CheckSquare className="w-6 h-6" /> : <Square className="w-6 h-6" />}
+                          <div className={termsAccepted ? 'text-emerald-600 mt-0.5' : 'text-slate-400 mt-0.5'}>
+                            {termsAccepted ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5" />}
                           </div>
                           <div>
-                            <p className="font-black text-slate-800 text-sm md:text-base">I / We agree to abide by all the Terms and Conditions. <span className="text-rose-500">*</span></p>
-                            <p className="text-xs font-semibold text-slate-500 mt-1">By checking this box, the parent/guardian acknowledges full legal responsibility.</p>
+                            <p className="font-extrabold text-slate-800 text-xs sm:text-sm">
+                              I / We agree to abide by all the Terms and Conditions. <span className="text-rose-500">*</span>
+                            </p>
+                            <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                              By checking this box, the parent/guardian acknowledges full responsibility.
+                            </p>
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="p-6 bg-slate-50 border-t-2 border-slate-100 flex justify-between">
-                      <button 
-                        type="button" 
+                    <div className="px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <button
+                        type="button"
                         onClick={() => setCurrentStep(3)}
-                        className="px-6 py-3.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold flex items-center gap-2 transition-all"
+                        className="px-5 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                       >
-                        <ChevronRight className="w-5 h-5 rotate-180" /> Previous
+                        <ChevronLeft className="w-4 h-4" /> Previous
                       </button>
-                      <button 
-                        type="submit" 
+                      <button
+                        type="submit"
                         disabled={isSubmitting}
-                        className="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl font-black flex items-center gap-2 shadow-lg shadow-purple-500/30 transition-all group disabled:opacity-70 disabled:cursor-not-allowed"
+                        className="px-7 py-3 bg-gradient-to-r from-[#0E2666] to-emerald-600 hover:from-[#081742] hover:to-emerald-700 text-white rounded-xl text-sm font-black flex items-center gap-2 shadow-lg shadow-[#0E2666]/20 transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                       >
                         {isSubmitting ? (
-                          <><RefreshCw className="w-5 h-5 animate-spin" /> Submitting...</>
+                          <><RefreshCw className="w-4 h-4 animate-spin" /> Submitting...</>
                         ) : (
-                          <><UserPlus className="w-5 h-5 group-hover:scale-110 transition-transform" /> Submit Registration <ChevronRight className="w-5 h-5" /></>
+                          <><UserPlus className="w-4 h-4" /> Submit Registration</>
                         )}
                       </button>
                     </div>
                   </div>
                 )}
-
               </form>
             </div>
+
+            {/* Right Sticky Live Application Preview & Checklist (3 Columns) */}
+            <aside className="xl:col-span-3 space-y-4 xl:sticky xl:top-24">
+              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+                {/* Navy Identity Preview Header */}
+                <div className="bg-gradient-to-br from-[#0E2666] via-[#0B1F54] to-[#081742] p-4 text-white">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                      Live Application Card
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-black">
+                      {academicYear}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-white/15 border border-white/25 overflow-hidden flex items-center justify-center shrink-0">
+                      {studentImage ? (
+                        <img src={resolveFileUrl(studentImage)} alt="Preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-sm font-black text-amber-300">{initials}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-black text-white truncate">
+                        {studentName.trim() || 'NEW APPLICANT'}
+                      </p>
+                      <p className="text-[11px] text-blue-200 font-semibold flex items-center gap-1 mt-0.5">
+                        <GraduationCap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        <span>{classApplied} • {gender}</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Metadata */}
+                <div className="p-4 space-y-2.5 text-xs border-b border-slate-100">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400 font-bold inline-flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5" /> Contact
+                    </span>
+                    <span className="font-mono font-bold text-slate-800 truncate">
+                      {primaryContact ? `+91 ${primaryContact}` : '—'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400 font-bold inline-flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" /> Location
+                    </span>
+                    <span className="font-bold text-slate-800 truncate max-w-[150px]">
+                      {previewAddress || '—'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400 font-bold inline-flex items-center gap-1.5">
+                      <Wallet className="w-3.5 h-3.5" /> Fee
+                    </span>
+                    <span className="font-extrabold text-emerald-700">
+                      {admissionFee ? `₹${admissionFee}` : '₹0'} • {paymentMethod}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress Bar & Checklist */}
+                <div className="p-4 space-y-3">
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] font-black mb-1.5">
+                      <span className="text-slate-600 inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-[#0E2666]" /> Completion
+                      </span>
+                      <span className={completionPct === 100 ? 'text-emerald-600' : 'text-[#0E2666]'}>
+                        {completionPct}%
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          completionPct === 100
+                            ? 'bg-emerald-500'
+                            : 'bg-gradient-to-r from-[#0E2666] to-indigo-500'
+                        }`}
+                        style={{ width: `${completionPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    {checkItems.map((item) => (
+                      <div key={item.label} className="flex items-center gap-2 text-xs">
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 ${
+                            item.done ? 'text-emerald-500' : 'text-slate-300'
+                          }`}
+                        />
+                        <span className={item.done ? 'font-bold text-slate-800' : 'font-medium text-slate-500'}>
+                          {item.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </aside>
           </div>
         )}
       </div>

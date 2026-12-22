@@ -694,3 +694,13 @@
   - `demo-release-workflow` ను **Shorebird Release** (`shorebird release android --flavor demo`) గా మార్చాము.
   - కొత్తగా **`demo-patch-workflow`** యాడ్ చేశాము (`shorebird patch android --flavor demo`).
 - **గమనిక:** ముందుగా ఒకసారి `demo-release-workflow` రన్ చేసి కొత్త Shorebird Demo APK ఇన్‌స్టాల్ చేస్తే, ఆ తర్వాత అన్ని Dart/UI అప్‌డేట్‌లు `demo-patch-workflow` ద్వారా OTA గా వెళ్తాయి.
+
+
+
+## చివరి సంభాషణ - Student Admission Registration పేజీ రీడిజైన్ (December 22, 2026)
+- **మార్పు ([AdmissionRegistrationPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionRegistrationPage.tsx)):**
+  - యూజర్ అభ్యర్థన మేరకు పర్పుల్/బ్లూ కస్టమ్ బ్యానర్‌ను తొలగించి, అన్ని ERP పేజీల్లాగే యూనిఫైడ్ డార్క్ నేవీ `<PageHeader />` ([PageHeader.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/UI/PageHeader.tsx)) + `Session` గ్లాస్ బ్యాడ్జ్ + అడ్మిన్‌లకు కండిషనల్ `Applications` (`/admissions`) బ్యాక్ బటన్ జతచేశాము.
+  - పాత పొడవైన స్టెప్పర్ & పసుపు `Quick Tips` సైడ్‌బార్ తొలగించి, స్టికీ కాంపాక్ట్ 4-స్టెప్ హారిజాంటల్ స్టెప్పర్ బార్ మరియు ఫుల్-విడ్త్ 12-కాలమ్ Bento లేఅవుట్ (`xl:col-span-9` ఫారమ్ + `xl:col-span-3` స్టికీ **Live Application Card** విత్ కంప్లీషన్ % ప్రోగ్రెస్ బార్ & 5-ఐటమ్ చెక్‌లిస్ట్) నిర్మించాము.
+  - నాలుగు స్టెప్స్ (`Student Details`, `Parents & Demographics`, `Address & Siblings`, `Fee & Confirmation` + డార్క్ నేవీ `Scan to Pay UPI` QR కార్డ్) మరియు **Registration Confirmed** సక్సెస్ కార్డును ప్రీమియం ERP లుక్‌తో అప్‌గ్రేడ్ చేశాము.
+  - `handleResetForm()` లో `subCaste`, `customSubCaste`, `selectedVillage` రీసెట్ బగ్‌లను ఫిక్స్ చేశాము; పాత API పేలోడ్స్, అప్‌లోడ్స్, క్యాస్కేడింగ్ డ్రాప్‌డౌన్లు, Terms & Print Modal 100% యథాతథంగా ఉన్నాయి.
+  - `AdmissionRegistrationPageNew.tsx` (అన్‌ట్రాక్డ్ ఫైల్) ను తాకలేదు; `git push` చేసేటప్పుడు కేవలం మార్చిన ఫైళ్లను మాత్రమే స్టేజ్ చేయాలి.
