@@ -538,3 +538,7 @@
 
 ## 2026-12-22 — Payment Installment Log Redesign
 - `flutter_mobile/lib/screens/fee_installment_report_screen.dart`: 3-column KPI strip + overall progress bar, `% Collected` header, clean student cards with status-tinted avatars, `Paid | Due | Total` mini-ledger row, and polished installment history.
+
+
+## 2026-12-22 — LatexPreviewWidget Math & 2-Column Grouping Fix
+- `flutter_mobile/lib/widgets/latex_preview_widget.dart`: `\( ... \)`, `\[ ... \]`, nested `\frac{\sqrt{3}}{2}`, trig/geometry symbols (`°`, `△`, `∠`), మరియు 2-Col లో ప్రశ్నలు విరగకుండా `_groupIntoQuestionBlocks()` జోడించాము.

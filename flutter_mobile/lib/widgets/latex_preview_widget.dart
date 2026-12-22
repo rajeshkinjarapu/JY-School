@@ -44,11 +44,11 @@ class LatexPreviewWidget extends StatelessWidget {
       );
     }
 
-    final blocks = _parseLines(trimmed);
-    if (isDoubleColumn && blocks.length >= 2) {
-      final mid = (blocks.length / 2).ceil();
-      final left = blocks.sublist(0, mid);
-      final right = blocks.sublist(mid);
+    final questionGroups = _groupIntoQuestionBlocks(trimmed);
+    if (isDoubleColumn && questionGroups.length >= 2) {
+      final mid = (questionGroups.length / 2).ceil();
+      final left = questionGroups.sublist(0, mid).expand((g) => g).toList();
+      final right = questionGroups.sublist(mid).expand((g) => g).toList();
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -75,8 +75,34 @@ class LatexPreviewWidget extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: blocks,
+      children: questionGroups.expand((g) => g).toList(),
     );
+  }
+
+  /// Groups each question together with its options so 2-column layout never
+  /// splits a single question's options across columns.
+  List<List<Widget>> _groupIntoQuestionBlocks(String input) {
+    final lines = input.split('\n');
+    final groups = <List<String>>[];
+    List<String> current = [];
+
+    for (final raw in lines) {
+      final trimmed = raw.trim();
+      final isNewQuestion = RegExp(r'^\d+[\.\)]\s+').hasMatch(trimmed);
+      final isSection = trimmed.startsWith(RegExp(r'^(SECTION|PART|###)', caseSensitive: false)) ||
+          RegExp(r'^\\section\{.*\}$').hasMatch(trimmed);
+
+      if ((isNewQuestion || isSection) && current.isNotEmpty) {
+        groups.add(current);
+        current = [];
+      }
+      current.add(raw);
+    }
+    if (current.isNotEmpty) {
+      groups.add(current);
+    }
+
+    return groups.map((g) => _parseLines(g.join('\n'))).toList();
   }
 
   List<Widget> _parseLines(String input) {
@@ -195,7 +221,9 @@ class LatexPreviewWidget extends StatelessWidget {
 
   List<InlineSpan> _buildRichSpans(String text, TextStyle baseStyle) {
     final spans = <InlineSpan>[];
-    final tokenRegex = RegExp(r'(\*\*[^*]+\*\*|\$\$[^$]+\$\$|\$[^$]+\$)');
+    final tokenRegex = RegExp(
+      r'(\*\*[^*]+\*\*|\$\$[\s\S]+?\$\$|\$[^$]+\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\))',
+    );
     int lastEnd = 0;
 
     for (final match in tokenRegex.allMatches(text)) {
@@ -219,7 +247,27 @@ class LatexPreviewWidget extends StatelessWidget {
           style: baseStyle.copyWith(
             fontStyle: FontStyle.italic,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF1E293B),
+            color: const Color(0xFF0F172A),
+          ),
+        ));
+      } else if (token.startsWith(r'\(') && token.endsWith(r'\)')) {
+        final inner = token.substring(2, token.length - 2);
+        spans.add(TextSpan(
+          text: _prettifyLatexMath(inner),
+          style: baseStyle.copyWith(
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF0F172A),
+          ),
+        ));
+      } else if (token.startsWith(r'\[') && token.endsWith(r'\]')) {
+        final inner = token.substring(2, token.length - 2);
+        spans.add(TextSpan(
+          text: _prettifyLatexMath(inner),
+          style: baseStyle.copyWith(
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF0F172A),
           ),
         ));
       }
@@ -236,9 +284,28 @@ class LatexPreviewWidget extends StatelessWidget {
   }
 
   String _prettifyLatexMath(String expr) {
-    return expr
-        .replaceAllMapped(RegExp(r'\\frac\{([^}]*)\}\{([^}]*)\}'), (m) => '(${m[1]}/${m[2]})')
-        .replaceAllMapped(RegExp(r'\\sqrt\{([^}]*)\}'), (m) => '√(${m[1]})')
+    String out = expr;
+    // Run twice to resolve nested expressions like \frac{\sqrt{3}}{2}
+    for (int i = 0; i < 2; i++) {
+      out = out
+          .replaceAllMapped(RegExp(r'\\sqrt\{([^{}]+)\}'), (m) => '√${m[1]}')
+          .replaceAllMapped(RegExp(r'\\frac\{([^{}]+)\}\{([^{}]+)\}'), (m) => '${m[1]}/${m[2]}');
+    }
+    return out
+        .replaceAll(r'\circ', '°')
+        .replaceAll(r'\degree', '°')
+        .replaceAll(r'\triangle', '△')
+        .replaceAll(r'\angle', '∠')
+        .replaceAll(r'\perp', '⊥')
+        .replaceAll(r'\parallel', '∥')
+        .replaceAll(r'\sin', 'sin')
+        .replaceAll(r'\cos', 'cos')
+        .replaceAll(r'\tan', 'tan')
+        .replaceAll(r'\cot', 'cot')
+        .replaceAll(r'\sec', 'sec')
+        .replaceAll(r'\csc', 'csc')
+        .replaceAll(r'\log', 'log')
+        .replaceAll(r'\lim', 'lim')
         .replaceAll(r'\times', '×')
         .replaceAll(r'\div', '÷')
         .replaceAll(r'\pm', '±')
@@ -256,9 +323,11 @@ class LatexPreviewWidget extends StatelessWidget {
         .replaceAll(r'\rightarrow', '→')
         .replaceAll(r'\Rightarrow', '⇒')
         .replaceAll(r'\cdot', '·')
-        .replaceAll(r'\degree', '°')
+        .replaceAll(r'^0', '⁰')
+        .replaceAll(r'^1', '¹')
         .replaceAll(r'^2', '²')
         .replaceAll(r'^3', '³')
+        .replaceAll(r'\,', ' ')
         .replaceAll('{', '')
         .replaceAll('}', '')
         .trim();
