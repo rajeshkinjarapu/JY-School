@@ -721,3 +721,7 @@
 - **Live Public Website ([PublicSchoolWebsitePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/website/PublicSchoolWebsitePage.tsx)):**
   - `lg:h-screen lg:overflow-hidden` లాక్ తీసివేసి, మొత్తం CMS డేటాను లైవ్‌గా కనెక్ట్ చేశాము (Dynamic Header/Dropdowns/Extra Links, Hero Slides + CTAs, Dynamic 6 Dock Cards, Circulars Ticker, Key Stats, About/Vision/Mission/Pillars/Principal Desk, Programs & Fee Wings, Self-Service Portal [Results/Hall Ticket/Fees/Attendance/Admission Status], Toppers, Gallery + Lightbox + Downloads, News & Reviews, FAQs Accordion, Contact + Google Map iframe + Socials, Institutional Footer + Privacy Policy Modal, Custom Page Reader Modal `#page/<slug>`, మరియు `themeConfig.showFloatingWhatsApp` + `whatsAppGreeting`).
   - బ్రోకెన్ యాంకర్ లింకులను `handleSmartRoute()` తో పూర్తిగా ఫిక్స్ చేశాము; మల్టీ-టెనంట్ సేఫ్టీ (`SVJY`, `DEMO`, మరియు క్లయింట్ స్కూల్స్) కాపాడాము.
+
+
+## చివరి సంభాషణ - Mobile App Monitor Cleanup (December 22, 2026)
+- **మార్పు ([AppInstallsPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/AppInstallsPage.tsx)):** యూజర్ అభ్యర్థన మేరకు `Device Brands & Builds` మరియు `Adoption & Live Pulse` మధ్య వరుసను పూర్తిగా తొలగించి, వాడని `Cpu`, `TrendingUp`, `brandFilter`, `brandBreakdown`, `adminPct` ను క్లీన్ చేశాము.

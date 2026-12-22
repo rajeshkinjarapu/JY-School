@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Clock,
   Copy,
-  Cpu,
   Download,
   GraduationCap,
   LayoutGrid,
@@ -16,7 +15,6 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
-  TrendingUp,
   UserCheck,
   Users,
   Wifi,
@@ -188,7 +186,6 @@ export const AppInstallsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<RoleTab>('ALL');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [versionFilter, setVersionFilter] = useState<string>('ALL');
-  const [brandFilter, setBrandFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
 
@@ -225,7 +222,6 @@ export const AppInstallsPage: React.FC = () => {
     const activeRate = total > 0 ? Math.round((active24h / total) * 100) : 0;
     const studentPct = total > 0 ? Math.round((students / total) * 100) : 0;
     const teacherPct = total > 0 ? Math.round((teachers / total) * 100) : 0;
-    const adminPct = Math.max(0, 100 - studentPct - teacherPct);
     return {
       total,
       students,
@@ -236,7 +232,6 @@ export const AppInstallsPage: React.FC = () => {
       activeRate,
       studentPct,
       teacherPct,
-      adminPct,
     };
   }, [users]);
 
@@ -251,18 +246,6 @@ export const AppInstallsPage: React.FC = () => {
       .map(([version, count]) => ({ version, count }));
   }, [users]);
 
-  const brandBreakdown = useMemo(() => {
-    const map = new Map<string, number>();
-    users.forEach((u) => {
-      const { brand } = getDeviceBrandMeta(u.deviceModel);
-      map.set(brand, (map.get(brand) || 0) + 1);
-    });
-    return Array.from(map.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-      .map(([brand, count]) => ({ brand, count }));
-  }, [users]);
-
   const filteredUsers = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return users.filter((u) => {
@@ -275,7 +258,6 @@ export const AppInstallsPage: React.FC = () => {
       if (statusFilter === 'ACTIVE' && !isOnline24h(u.lastAppLoginAt)) return false;
       if (statusFilter === 'OFFLINE' && isOnline24h(u.lastAppLoginAt)) return false;
       if (versionFilter !== 'ALL' && (u.appVersion || 'N/A') !== versionFilter) return false;
-      if (brandFilter !== 'ALL' && getDeviceBrandMeta(u.deviceModel).brand !== brandFilter) return false;
 
       if (!q) return true;
       const classLabel = u.student?.class
@@ -290,20 +272,18 @@ export const AppInstallsPage: React.FC = () => {
         classLabel.includes(q)
       );
     });
-  }, [users, activeTab, statusFilter, versionFilter, brandFilter, searchTerm]);
+  }, [users, activeTab, statusFilter, versionFilter, searchTerm]);
 
   const hasActiveFilters =
     activeTab !== 'ALL' ||
     statusFilter !== 'ALL' ||
     versionFilter !== 'ALL' ||
-    brandFilter !== 'ALL' ||
     searchTerm.trim() !== '';
 
   const resetFilters = () => {
     setActiveTab('ALL');
     setStatusFilter('ALL');
     setVersionFilter('ALL');
-    setBrandFilter('ALL');
     setSearchTerm('');
   };
 
@@ -496,141 +476,7 @@ export const AppInstallsPage: React.FC = () => {
           </button>
         </div>
 
-        {/* 2. Compact Colourful Insights Strip: Brand Pills + User Engagement */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 px-4 py-3.5 shadow-xs flex flex-col justify-between gap-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center">
-                  <Cpu className="w-3.5 h-3.5" />
-                </div>
-                <h3 className="text-xs sm:text-sm font-black text-slate-900">Device Brands &amp; Builds</h3>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {versionBreakdown.map(({ version, count }) => {
-                  const selected = versionFilter === version;
-                  return (
-                    <button
-                      key={version}
-                      type="button"
-                      onClick={() => setVersionFilter(selected ? 'ALL' : version)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                        selected
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                          : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
-                      }`}
-                    >
-                      <span>{version === 'N/A' ? 'Unknown' : `v${version}`}</span>
-                      <span className="opacity-80">({count})</span>
-                    </button>
-                  );
-                })}
-                {brandFilter !== 'ALL' && (
-                  <button
-                    type="button"
-                    onClick={() => setBrandFilter('ALL')}
-                    className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer ml-1"
-                  >
-                    Clear brand
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {brandBreakdown.length === 0 ? (
-                <span className="text-xs text-slate-400">No device models recorded yet</span>
-              ) : (
-                brandBreakdown.map(({ brand, count }) => {
-                  const selected = brandFilter === brand;
-                  const meta = getDeviceBrandMeta(brand);
-                  return (
-                    <button
-                      key={brand}
-                      type="button"
-                      onClick={() => setBrandFilter(selected ? 'ALL' : brand)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                        selected
-                          ? 'bg-[#0E2666] text-white border-[#0E2666] shadow-xs'
-                          : `${meta.pillClass} hover:opacity-90`
-                      }`}
-                    >
-                      <span>{brand}</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
-                          selected ? 'bg-white/20 text-white' : 'bg-white/90 text-slate-900'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 px-4 py-3.5 shadow-xs flex flex-col justify-between gap-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                </div>
-                <h3 className="text-xs sm:text-sm font-black text-slate-900">Adoption &amp; Live Pulse</h3>
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                {stats.active24h} Online
-              </span>
-            </div>
-
-            <div>
-              <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden flex shadow-inner">
-                {stats.studentPct > 0 && (
-                  <div
-                    style={{ width: `${stats.studentPct}%` }}
-                    className="bg-gradient-to-r from-sky-500 to-indigo-600 h-full transition-all"
-                    title={`Students: ${stats.students}`}
-                  />
-                )}
-                {stats.teacherPct > 0 && (
-                  <div
-                    style={{ width: `${stats.teacherPct}%` }}
-                    className="bg-gradient-to-r from-amber-400 to-orange-500 h-full transition-all"
-                    title={`Teachers: ${stats.teachers}`}
-                  />
-                )}
-                {stats.adminPct > 0 && (
-                  <div
-                    style={{ width: `${stats.adminPct}%` }}
-                    className="bg-gradient-to-r from-violet-500 to-purple-600 h-full transition-all"
-                    title={`Admins: ${stats.admins}`}
-                  />
-                )}
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center gap-1 text-slate-700">
-                    <span className="w-2 h-2 rounded-full bg-indigo-600" />
-                    Students ({stats.students})
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-slate-700">
-                    <span className="w-2 h-2 rounded-full bg-amber-500" />
-                    Teachers ({stats.teachers})
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-slate-700">
-                    <span className="w-2 h-2 rounded-full bg-violet-600" />
-                    Admins ({stats.admins})
-                  </span>
-                </div>
-                <span className="text-slate-500">Offline: {stats.offline}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 3. Main Data Card: Filter Toolbar + Table / Cards View */}
+        {/* 2. Main Data Card: Filter Toolbar + Table / Cards View */}
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
           <div className="px-4 sm:px-5 py-4 bg-gradient-to-r from-[#F8FAFF] via-[#FAF9FF] to-[#F5F8FF] border-b border-slate-200/80 space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">

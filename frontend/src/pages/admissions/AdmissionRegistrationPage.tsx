@@ -487,12 +487,48 @@ export const AdmissionRegistrationPage: React.FC = () => {
     setSubmittedAdmission(null);
   };
 
-  // Step configuration
+  // Step configuration with fresh light, non-dark active themes
   const steps = [
-    { num: 1, label: 'Student Details', sub: 'Photo & profile', icon: User },
-    { num: 2, label: 'Parents & Demographics', sub: 'Guardians & caste', icon: Users },
-    { num: 3, label: 'Address & Siblings', sub: 'Location & family', icon: Home },
-    { num: 4, label: 'Fee & Confirmation', sub: 'Payment & terms', icon: Wallet }
+    {
+      num: 1,
+      label: 'Student Details',
+      sub: 'Photo & profile',
+      icon: User,
+      activeCard: 'bg-gradient-to-r from-sky-50 to-blue-50 border-sky-400 text-sky-950 shadow-sm shadow-sky-200/60 ring-1 ring-sky-200/70',
+      activeIcon: 'bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-sm shadow-sky-500/30',
+      activeLabel: 'text-sky-600',
+      activeBar: 'bg-sky-500'
+    },
+    {
+      num: 2,
+      label: 'Parents & Demographics',
+      sub: 'Guardians & caste',
+      icon: Users,
+      activeCard: 'bg-gradient-to-r from-indigo-50 to-violet-50 border-violet-400 text-violet-950 shadow-sm shadow-violet-200/60 ring-1 ring-violet-200/70',
+      activeIcon: 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-violet-500/30',
+      activeLabel: 'text-violet-600',
+      activeBar: 'bg-violet-500'
+    },
+    {
+      num: 3,
+      label: 'Address & Siblings',
+      sub: 'Location & family',
+      icon: Home,
+      activeCard: 'bg-gradient-to-r from-teal-50 to-cyan-50 border-teal-400 text-teal-950 shadow-sm shadow-teal-200/60 ring-1 ring-teal-200/70',
+      activeIcon: 'bg-gradient-to-br from-teal-500 to-cyan-600 text-white shadow-sm shadow-teal-500/30',
+      activeLabel: 'text-teal-600',
+      activeBar: 'bg-teal-500'
+    },
+    {
+      num: 4,
+      label: 'Fee & Confirmation',
+      sub: 'Payment & terms',
+      icon: Wallet,
+      activeCard: 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-400 text-amber-950 shadow-sm shadow-amber-200/60 ring-1 ring-amber-200/70',
+      activeIcon: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-500/30',
+      activeLabel: 'text-amber-600',
+      activeBar: 'bg-amber-500'
+    }
   ];
 
   // Live completion checklist for right-side preview card
@@ -526,12 +562,12 @@ export const AdmissionRegistrationPage: React.FC = () => {
   // Reusable refined form input styles
   const labelCls = 'block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5';
   const inputCls =
-    'w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0E2666]/10 focus:border-[#0E2666] transition-all';
+    'w-full px-3.5 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:outline-none focus:ring-3 focus:ring-sky-500/15 focus:border-sky-500 transition-all';
   const inputUpperCls = `${inputCls} uppercase`;
   const inputMonoCls = `${inputCls} font-mono tracking-wide`;
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] text-slate-800 pb-12">
+    <div className="min-h-screen bg-[#F4F7FC] text-slate-800 flex flex-col">
       {/* Unified Dark Navy ERP Page Header */}
       <PageHeader
         title="Student Admission Registration"
@@ -555,11 +591,11 @@ export const AdmissionRegistrationPage: React.FC = () => {
         }
       />
 
-      {/* Sleek Compact Interactive Stepper Bar */}
+      {/* Fresh Light Interactive Stepper Bar */}
       {!submittedAdmission && (
         <div className="bg-white border-b border-slate-200/80 shadow-xs sticky top-0 z-30">
-          <div className="w-full px-4 sm:px-6 lg:px-8 py-3">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
+          <div className="w-full px-4 sm:px-5 lg:px-6 py-2.5">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
               {steps.map((step) => {
                 const Icon = step.icon;
                 const isActive = currentStep === step.num;
@@ -569,21 +605,21 @@ export const AdmissionRegistrationPage: React.FC = () => {
                     key={step.num}
                     type="button"
                     onClick={() => setCurrentStep(step.num)}
-                    className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
+                    className={`group relative overflow-hidden flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
                       isActive
-                        ? 'bg-[#0E2666] border-[#0E2666] text-white shadow-md shadow-[#0E2666]/20'
+                        ? step.activeCard
                         : isComplete
-                        ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900 hover:bg-emerald-50'
-                        : 'bg-slate-50/60 border-slate-200/80 text-slate-500 hover:bg-white hover:border-slate-300'
+                        ? 'bg-emerald-50/80 border-emerald-300 text-emerald-900 hover:bg-emerald-50'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-sky-300'
                     }`}
                   >
                     <div
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
                         isActive
-                          ? 'bg-white/15 text-amber-300 border border-white/20'
+                          ? step.activeIcon
                           : isComplete
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-white text-slate-400 border border-slate-200'
+                          ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/25'
+                          : 'bg-slate-100 text-slate-500 border border-slate-200/70'
                       }`}
                     >
                       {isComplete ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
@@ -591,35 +627,38 @@ export const AdmissionRegistrationPage: React.FC = () => {
                     <div className="min-w-0 flex-1">
                       <p
                         className={`text-[10px] font-black uppercase tracking-wider leading-none ${
-                          isActive ? 'text-amber-300' : isComplete ? 'text-emerald-600' : 'text-slate-400'
+                          isActive ? step.activeLabel : isComplete ? 'text-emerald-600' : 'text-slate-400'
                         }`}
                       >
                         Step {step.num}
                       </p>
                       <p
                         className={`text-xs sm:text-[13px] font-extrabold truncate mt-0.5 ${
-                          isActive ? 'text-white' : isComplete ? 'text-slate-800' : 'text-slate-600'
+                          isActive ? 'text-slate-900' : isComplete ? 'text-emerald-900' : 'text-slate-600'
                         }`}
                       >
                         {step.label}
                       </p>
                     </div>
+                    {isActive && (
+                      <span className={`absolute bottom-0 left-0 right-0 h-[3px] ${step.activeBar}`} />
+                    )}
                   </button>
                 );
               })}
             </div>
           </div>
           {/* Thin animated step progress bar */}
-          <div className="h-0.5 w-full bg-slate-100">
+          <div className="h-[3px] w-full bg-slate-100">
             <div
-              className="h-full bg-gradient-to-r from-[#0E2666] via-indigo-500 to-emerald-500 transition-all duration-500"
+              className="h-full bg-gradient-to-r from-sky-500 via-violet-500 to-emerald-500 transition-all duration-500"
               style={{ width: `${(currentStep / steps.length) * 100}%` }}
             />
           </div>
         </div>
       )}
 
-      <div className="w-full px-4 sm:px-6 lg:px-8 pt-5">
+      <div className="w-full flex-1 flex flex-col px-4 sm:px-5 lg:px-6 py-4">
         {submittedAdmission ? (
           // SUCCESS SCREEN
           <div className="max-w-2xl mx-auto py-4">
@@ -683,19 +722,19 @@ export const AdmissionRegistrationPage: React.FC = () => {
             </div>
           </div>
         ) : (
-          // FULL-WIDTH 12-COLUMN PREMIUM BENTO LAYOUT
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-            {/* Main Registration Form (9 Columns) */}
-            <div className="xl:col-span-9 min-w-0">
-              <form onSubmit={handleSubmit} className="space-y-4">
+          // FULL-WIDTH SCREEN-FIT PREMIUM BENTO LAYOUT
+          <div className="grid grid-cols-1 lg:grid-cols-12 xl:grid-cols-[minmax(0,1fr)_390px] 2xl:grid-cols-[minmax(0,1fr)_430px] gap-4 lg:gap-5 items-stretch flex-1">
+            {/* Main Registration Form */}
+            <div className="lg:col-span-8 xl:col-span-1 min-w-0 flex flex-col">
+              <form onSubmit={handleSubmit} className="flex-1 flex flex-col">
                 
                 {/* STEP 1: STUDENT DETAILS */}
                 {currentStep === 1 && (
-                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn">
-                    <div className="h-1 bg-gradient-to-r from-[#0E2666] via-indigo-500 to-blue-500" />
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn flex-1 flex flex-col">
+                    <div className="h-1 bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500" />
                     <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#0E2666]/10 text-[#0E2666] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/70 flex items-center justify-center shrink-0">
                           <User className="w-5 h-5" />
                         </div>
                         <div>
@@ -703,21 +742,21 @@ export const AdmissionRegistrationPage: React.FC = () => {
                           <p className="text-xs text-slate-500 font-medium">Applicant profile, academic class & passport photo</p>
                         </div>
                       </div>
-                      <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[11px] font-black">
+                      <span className="hidden sm:inline-flex px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200/80 text-[11px] font-black">
                         STEP 1 OF 4
                       </span>
                     </div>
 
-                    <div className="p-5 sm:p-6">
+                    <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-6">
                       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
                         {/* Photo Upload Tile */}
                         <div className="md:col-span-3 flex flex-col items-center">
                           <div
                             onClick={() => fileInputRef.current?.click()}
-                            className={`w-full max-w-[180px] aspect-[4/5] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden relative group ${
+                            className={`w-full max-w-[205px] aspect-[4/5] min-h-[250px] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden relative group ${
                               studentImage
-                                ? 'border-[#0E2666]/40 bg-slate-50 shadow-sm'
-                                : 'border-slate-300 hover:border-[#0E2666] bg-slate-50/70 hover:bg-indigo-50/30'
+                                ? 'border-sky-400 bg-slate-50 shadow-sm'
+                                : 'border-slate-300 hover:border-sky-500 bg-slate-50/70 hover:bg-sky-50/40'
                             }`}
                           >
                             {studentImage ? (
@@ -729,13 +768,13 @@ export const AdmissionRegistrationPage: React.FC = () => {
                                 </div>
                               </>
                             ) : isUploadingPhoto ? (
-                              <div className="flex flex-col items-center text-[#0E2666] gap-2">
+                              <div className="flex flex-col items-center text-sky-600 gap-2">
                                 <RefreshCw className="w-7 h-7 animate-spin" />
                                 <span className="text-xs font-bold">Uploading...</span>
                               </div>
                             ) : (
-                              <div className="flex flex-col items-center text-slate-400 gap-2.5 p-4 text-center group-hover:text-[#0E2666] transition-colors">
-                                <div className="w-13 h-13 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center group-hover:scale-105 group-hover:border-[#0E2666]/30 transition-all">
+                              <div className="flex flex-col items-center text-slate-400 gap-2.5 p-4 text-center group-hover:text-sky-600 transition-colors">
+                                <div className="w-14 h-14 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center group-hover:scale-105 group-hover:border-sky-300 transition-all">
                                   <Camera className="w-6 h-6" />
                                 </div>
                                 <div>
@@ -758,7 +797,7 @@ export const AdmissionRegistrationPage: React.FC = () => {
                         </div>
 
                         {/* Student Fields Grid */}
-                        <div className="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                           <div className="sm:col-span-2 lg:col-span-3">
                             <label className={labelCls}>
                               Student Full Name <span className="text-rose-500">*</span>
@@ -802,9 +841,9 @@ export const AdmissionRegistrationPage: React.FC = () => {
                                   key={g}
                                   type="button"
                                   onClick={() => setGender(g)}
-                                  className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer ${
+                                  className={`flex-1 py-2 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all cursor-pointer ${
                                     gender === g
-                                      ? 'bg-[#0E2666] text-white shadow-sm'
+                                      ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-sm'
                                       : 'text-slate-500 hover:text-slate-800'
                                   }`}
                                 >
@@ -848,14 +887,30 @@ export const AdmissionRegistrationPage: React.FC = () => {
                           </div>
                         </div>
                       </div>
+
+                      {/* Balanced Quick Guidelines Strip */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-sky-50/70 border border-sky-200/70">
+                          <Camera className="w-4 h-4 text-sky-600 shrink-0" />
+                          <span className="text-xs font-bold text-sky-900">Clear passport-size photo recommended</span>
+                        </div>
+                        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-violet-50/70 border border-violet-200/70">
+                          <Phone className="w-4 h-4 text-violet-600 shrink-0" />
+                          <span className="text-xs font-bold text-violet-900">10-digit parent mobile in Step 2</span>
+                        </div>
+                        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70">
+                          <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
+                          <span className="text-xs font-bold text-amber-900">UPI screenshot required if paying online</span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between">
+                    <div className="mt-auto px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between">
                       <span className="text-xs font-semibold text-slate-400">Fields marked * are mandatory</span>
                       <button
                         type="button"
                         onClick={() => setCurrentStep(2)}
-                        className="px-6 py-2.5 bg-[#0E2666] hover:bg-[#081742] text-white rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow-md shadow-[#0E2666]/15 transition-all group cursor-pointer"
+                        className="px-6 py-2.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow-md shadow-blue-500/20 transition-all group cursor-pointer"
                       >
                         <span>Next: Parents Details</span>
                         <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -866,11 +921,11 @@ export const AdmissionRegistrationPage: React.FC = () => {
 
                 {/* STEP 2: PARENTS & DEMOGRAPHICS */}
                 {currentStep === 2 && (
-                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn">
-                    <div className="h-1 bg-gradient-to-r from-[#0E2666] via-blue-500 to-cyan-500" />
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn flex-1 flex flex-col">
+                    <div className="h-1 bg-gradient-to-r from-indigo-400 via-violet-500 to-purple-500" />
                     <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 border border-violet-200/70 flex items-center justify-center shrink-0">
                           <Users className="w-5 h-5" />
                         </div>
                         <div>
@@ -878,12 +933,12 @@ export const AdmissionRegistrationPage: React.FC = () => {
                           <p className="text-xs text-slate-500 font-medium">Father/Mother particulars, caste category & previous school</p>
                         </div>
                       </div>
-                      <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70 text-[11px] font-black">
+                      <span className="hidden sm:inline-flex px-3 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-[11px] font-black">
                         STEP 2 OF 4
                       </span>
                     </div>
 
-                    <div className="p-5 sm:p-6 space-y-5">
+                    <div className="p-5 sm:p-6 space-y-5 flex-1">
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         {/* Father Card */}
                         <div className="rounded-2xl border border-blue-200/70 bg-blue-50/30 p-4 sm:p-5 space-y-3.5">
@@ -1000,7 +1055,7 @@ export const AdmissionRegistrationPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div className="mt-auto px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => setCurrentStep(1)}
@@ -1011,7 +1066,7 @@ export const AdmissionRegistrationPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setCurrentStep(3)}
-                        className="px-6 py-2.5 bg-[#0E2666] hover:bg-[#081742] text-white rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow-md shadow-[#0E2666]/15 transition-all group cursor-pointer"
+                        className="px-6 py-2.5 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow-md shadow-violet-500/20 transition-all group cursor-pointer"
                       >
                         <span>Next: Address & Siblings</span>
                         <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -1022,11 +1077,11 @@ export const AdmissionRegistrationPage: React.FC = () => {
 
                 {/* STEP 3: ADDRESS & SIBLINGS */}
                 {currentStep === 3 && (
-                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn">
-                    <div className="h-1 bg-gradient-to-r from-[#0E2666] via-teal-500 to-emerald-500" />
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn flex-1 flex flex-col">
+                    <div className="h-1 bg-gradient-to-r from-teal-400 via-cyan-500 to-emerald-500" />
                     <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 border border-teal-200/70 flex items-center justify-center shrink-0">
                           <Home className="w-5 h-5" />
                         </div>
                         <div>
@@ -1034,12 +1089,12 @@ export const AdmissionRegistrationPage: React.FC = () => {
                           <p className="text-xs text-slate-500 font-medium">Residential location and brother/sister details</p>
                         </div>
                       </div>
-                      <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 text-[11px] font-black">
+                      <span className="hidden sm:inline-flex px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/80 text-[11px] font-black">
                         STEP 3 OF 4
                       </span>
                     </div>
 
-                    <div className="p-5 sm:p-6 space-y-5">
+                    <div className="p-5 sm:p-6 space-y-5 flex-1">
                       {/* Address Card */}
                       <div className="rounded-2xl border border-teal-200/70 bg-teal-50/30 p-4 sm:p-5 space-y-3.5">
                         <div className="flex items-center gap-2 pb-2 border-b border-teal-100">
@@ -1166,7 +1221,7 @@ export const AdmissionRegistrationPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div className="mt-auto px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => setCurrentStep(2)}
@@ -1177,7 +1232,7 @@ export const AdmissionRegistrationPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setCurrentStep(4)}
-                        className="px-6 py-2.5 bg-[#0E2666] hover:bg-[#081742] text-white rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow-md shadow-[#0E2666]/15 transition-all group cursor-pointer"
+                        className="px-6 py-2.5 bg-gradient-to-r from-teal-500 to-cyan-600 hover:from-teal-600 hover:to-cyan-700 text-white rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow-md shadow-teal-500/20 transition-all group cursor-pointer"
                       >
                         <span>Next: Fee & Confirmation</span>
                         <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -1188,11 +1243,11 @@ export const AdmissionRegistrationPage: React.FC = () => {
 
                 {/* STEP 4: FEE & CONFIRMATION */}
                 {currentStep === 4 && (
-                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn">
-                    <div className="h-1 bg-gradient-to-r from-[#0E2666] via-violet-500 to-emerald-500" />
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden animate-fadeIn flex-1 flex flex-col">
+                    <div className="h-1 bg-gradient-to-r from-amber-400 via-orange-500 to-emerald-500" />
                     <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/70 flex items-center justify-center shrink-0">
                           <Wallet className="w-5 h-5" />
                         </div>
                         <div>
@@ -1200,12 +1255,12 @@ export const AdmissionRegistrationPage: React.FC = () => {
                           <p className="text-xs text-slate-500 font-medium">Payment details, receipt & declaration</p>
                         </div>
                       </div>
-                      <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200/70 text-[11px] font-black">
+                      <span className="hidden sm:inline-flex px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 text-[11px] font-black">
                         STEP 4 OF 4
                       </span>
                     </div>
 
-                    <div className="p-5 sm:p-6 space-y-5">
+                    <div className="p-5 sm:p-6 space-y-5 flex-1">
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                         <div className={paymentMethod === 'UPI' ? 'lg:col-span-8 space-y-4' : 'lg:col-span-12 space-y-4'}>
                           <div className="rounded-2xl border border-violet-200/70 bg-violet-50/30 p-4 sm:p-5 space-y-4">
@@ -1381,7 +1436,7 @@ export const AdmissionRegistrationPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div className="mt-auto px-5 sm:px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => setCurrentStep(3)}
@@ -1392,7 +1447,7 @@ export const AdmissionRegistrationPage: React.FC = () => {
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="px-7 py-3 bg-gradient-to-r from-[#0E2666] to-emerald-600 hover:from-[#081742] hover:to-emerald-700 text-white rounded-xl text-sm font-black flex items-center gap-2 shadow-lg shadow-[#0E2666]/20 transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                        className="px-7 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl text-sm font-black flex items-center gap-2 shadow-lg shadow-emerald-500/25 transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                       >
                         {isSubmitting ? (
                           <><RefreshCw className="w-4 h-4 animate-spin" /> Submitting...</>
@@ -1406,103 +1461,135 @@ export const AdmissionRegistrationPage: React.FC = () => {
               </form>
             </div>
 
-            {/* Right Sticky Live Application Preview & Checklist (3 Columns) */}
-            <aside className="xl:col-span-3 space-y-4 xl:sticky xl:top-24">
-              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-                {/* Navy Identity Preview Header */}
-                <div className="bg-gradient-to-br from-[#0E2666] via-[#0B1F54] to-[#081742] p-4 text-white">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+            {/* Right Expanded Live Application Preview & Checklist */}
+            <aside className="lg:col-span-4 xl:col-span-1 flex flex-col">
+              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex-1 flex flex-col">
+                {/* Fresh Royal Blue-Indigo Identity Preview Header */}
+                <div className="bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 p-5 sm:p-6 text-white relative overflow-hidden">
+                  <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/15 blur-2xl pointer-events-none" />
+                  <div className="relative z-10 flex items-center justify-between mb-4">
+                    <span className="text-[11px] font-black uppercase tracking-widest text-amber-200">
                       Live Application Card
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-black">
+                    <span className="px-2.5 py-1 rounded-full bg-white/20 border border-white/25 text-[11px] font-black backdrop-blur-sm">
                       {academicYear}
                     </span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-white/15 border border-white/25 overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="relative z-10 flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-2xl bg-white/20 border-2 border-white/35 overflow-hidden flex items-center justify-center shrink-0 shadow-md">
                       {studentImage ? (
                         <img src={resolveFileUrl(studentImage)} alt="Preview" className="w-full h-full object-cover" />
                       ) : (
-                        <span className="text-sm font-black text-amber-300">{initials}</span>
+                        <span className="text-lg font-black text-amber-200">{initials}</span>
                       )}
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-black text-white truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-base sm:text-lg font-black text-white leading-tight break-words">
                         {studentName.trim() || 'NEW APPLICANT'}
                       </p>
-                      <p className="text-[11px] text-blue-200 font-semibold flex items-center gap-1 mt-0.5">
-                        <GraduationCap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                        <span>{classApplied} • {gender}</span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Live Metadata */}
-                <div className="p-4 space-y-2.5 text-xs border-b border-slate-100">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400 font-bold inline-flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5" /> Contact
-                    </span>
-                    <span className="font-mono font-bold text-slate-800 truncate">
-                      {primaryContact ? `+91 ${primaryContact}` : '—'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400 font-bold inline-flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5" /> Location
-                    </span>
-                    <span className="font-bold text-slate-800 truncate max-w-[150px]">
-                      {previewAddress || '—'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-400 font-bold inline-flex items-center gap-1.5">
-                      <Wallet className="w-3.5 h-3.5" /> Fee
-                    </span>
-                    <span className="font-extrabold text-emerald-700">
-                      {admissionFee ? `₹${admissionFee}` : '₹0'} • {paymentMethod}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Progress Bar & Checklist */}
-                <div className="p-4 space-y-3">
-                  <div>
-                    <div className="flex items-center justify-between text-[11px] font-black mb-1.5">
-                      <span className="text-slate-600 inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#0E2666]" /> Completion
-                      </span>
-                      <span className={completionPct === 100 ? 'text-emerald-600' : 'text-[#0E2666]'}>
-                        {completionPct}%
-                      </span>
-                    </div>
-                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          completionPct === 100
-                            ? 'bg-emerald-500'
-                            : 'bg-gradient-to-r from-[#0E2666] to-indigo-500'
-                        }`}
-                        style={{ width: `${completionPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 pt-1">
-                    {checkItems.map((item) => (
-                      <div key={item.label} className="flex items-center gap-2 text-xs">
-                        <CheckCircle2
-                          className={`w-4 h-4 shrink-0 ${
-                            item.done ? 'text-emerald-500' : 'text-slate-300'
-                          }`}
-                        />
-                        <span className={item.done ? 'font-bold text-slate-800' : 'font-medium text-slate-500'}>
-                          {item.label}
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-bold">
+                          <GraduationCap className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                          {classApplied}
+                        </span>
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/15 text-sky-50 text-[11px] font-bold">
+                          {gender}
                         </span>
                       </div>
-                    ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Metadata & Progress Body */}
+                <div className="p-5 flex-1 flex flex-col justify-between gap-5">
+                  <div className="space-y-3.5">
+                    {/* Quick 2-Column Info Chips */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="rounded-xl bg-sky-50/70 border border-sky-200/70 px-3 py-2.5">
+                        <p className="text-[10px] font-black uppercase tracking-wider text-sky-600">Date of Birth</p>
+                        <p className="text-xs font-extrabold text-slate-800 mt-0.5">
+                          {dob || 'Not set'}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-violet-50/70 border border-violet-200/70 px-3 py-2.5">
+                        <p className="text-[10px] font-black uppercase tracking-wider text-violet-600">Mother Tongue</p>
+                        <p className="text-xs font-extrabold text-slate-800 mt-0.5">
+                          {motherTongue || '—'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Detailed Summary Rows */}
+                    <div className="rounded-xl bg-slate-50/80 border border-slate-200/80 p-3.5 space-y-3 text-xs">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-slate-500 font-bold inline-flex items-center gap-1.5 shrink-0">
+                          <Phone className="w-3.5 h-3.5 text-sky-600" /> Contact
+                        </span>
+                        <span className="font-mono font-bold text-slate-800 text-right">
+                          {primaryContact ? `+91 ${primaryContact}` : 'Pending'}
+                        </span>
+                      </div>
+                      <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-slate-200/70">
+                        <span className="text-slate-500 font-bold inline-flex items-center gap-1.5 shrink-0">
+                          <MapPin className="w-3.5 h-3.5 text-teal-600" /> Location
+                        </span>
+                        <span className="font-bold text-slate-800 text-right leading-snug">
+                          {previewAddress || '—'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-slate-200/70">
+                        <span className="text-slate-500 font-bold inline-flex items-center gap-1.5 shrink-0">
+                          <Wallet className="w-3.5 h-3.5 text-emerald-600" /> Fee Status
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 font-extrabold text-emerald-700">
+                          {admissionFee ? `₹${admissionFee}` : '₹0'} • {paymentMethod}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar & Checklist */}
+                  <div className="space-y-3.5 pt-2 border-t border-slate-100">
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-black mb-2">
+                        <span className="text-slate-700 inline-flex items-center gap-1.5">
+                          <Clock className="w-4 h-4 text-sky-600" /> Application Completion
+                        </span>
+                        <span className={completionPct === 100 ? 'text-emerald-600' : 'text-blue-600'}>
+                          {completionPct}%
+                        </span>
+                      </div>
+                      <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            completionPct === 100
+                              ? 'bg-emerald-500'
+                              : 'bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500'
+                          }`}
+                          style={{ width: `${completionPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      {checkItems.map((item) => (
+                        <div
+                          key={item.label}
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs transition-colors ${
+                            item.done
+                              ? 'bg-emerald-50/70 border-emerald-200/80 text-emerald-900 font-bold'
+                              : 'bg-slate-50/60 border-slate-200/60 text-slate-500 font-medium'
+                          }`}
+                        >
+                          <CheckCircle2
+                            className={`w-4 h-4 shrink-0 ${
+                              item.done ? 'text-emerald-500' : 'text-slate-300'
+                            }`}
+                          />
+                          <span className="flex-1">{item.label}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
