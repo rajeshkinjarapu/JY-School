@@ -558,3 +558,7 @@
 
 ## 2026-12-22 — Student Exams & Results Colorful 3-Column Redesign
 - `flutter_mobile/lib/screens/student_exams_dashboard_screen.dart`: 3-column compact vibrant gradient cards with translucent icon badges and safe bottom padding.
+
+
+## 2026-12-22 — Rename Quiz Hub to CBT Exams & Announcements to Notices
+- `flutter_mobile/lib/services/feature_registry.dart`: `Quiz Hub` → `CBT Exams`, `Announcements` → `Notices`.

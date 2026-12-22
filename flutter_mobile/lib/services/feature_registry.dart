@@ -393,7 +393,7 @@ class FeatureRegistry {
       case 'announcements':
         return AppFeatureMeta(
           key: key,
-          title: 'Announcements',
+          title: 'Notices',
           icon: Icons.campaign_rounded,
           color: const Color(0xFF0EA5E9),
           pageBuilder: (_, __) => const AnnouncementsScreen(),
@@ -410,7 +410,7 @@ class FeatureRegistry {
       case 'competitive_quiz':
         return AppFeatureMeta(
           key: key,
-          title: 'Quiz Hub',
+          title: 'CBT Exams',
           icon: Icons.quiz_rounded,
           color: const Color(0xFF0EA5E9),
           pageBuilder: (_, __) => isTeacher ? const TeacherQuizHubScreen() : CompetitiveExamsListScreen(isStaff: false),
