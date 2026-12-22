@@ -493,3 +493,7 @@
 
 ## 2026-12-22 — Transport Dashboard: 2 KPI Cards Only (Vehicles & Routes)
 - `flutter_mobile/lib/screens/transport_screen.dart`: `Fuel` & `Service` KPI కార్డులు తొలగించి `Vehicles` & `Routes` మాత్రమే సొగసైన horizontal layout లో ఉంచాము.
+
+
+## 2026-12-22 — Question Bank Hub: Compact 2-Column Grid
+- `flutter_mobile/lib/screens/question_bank/question_bank_dashboard_screen.dart`: మొబైల్ స్క్రీన్‌లపై ఒక లైన్‌లో 2 కాంపాక్ట్ కార్డులు (`crossAxisCount: 2`, padding `14`, spacing `12`, radius `18`) వచ్చేలా ఫిక్స్ చేశాము.

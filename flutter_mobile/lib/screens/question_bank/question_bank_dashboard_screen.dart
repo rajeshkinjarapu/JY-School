@@ -97,12 +97,12 @@ class QuestionBankDashboardScreen extends StatelessWidget {
             crossAxisCount = 4;
           } else if (constraints.maxWidth > 600) {
             crossAxisCount = 3;
-          } else if (constraints.maxWidth > 400) {
+          } else {
             crossAxisCount = 2;
           }
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
+            padding: const EdgeInsets.all(16.0),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1200),
@@ -111,9 +111,9 @@ class QuestionBankDashboardScreen extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 1.1,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.05,
                   ),
                   itemCount: tools.length,
                   itemBuilder: (context, index) {
@@ -134,8 +134,8 @@ class QuestionBankDashboardScreen extends StatelessWidget {
       elevation: 4,
       shadowColor: (tool['color2'] as Color).withOpacity(0.3),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: Colors.indigo.shade50, width: 2),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: (tool['color1'] as Color).withOpacity(0.14), width: 1.2),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -192,7 +192,7 @@ class QuestionBankDashboardScreen extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(24.0),
+                padding: const EdgeInsets.all(14.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -202,9 +202,9 @@ class QuestionBankDashboardScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(13),
                             gradient: LinearGradient(
                               colors: [tool['color1'] as Color, tool['color2'] as Color],
                               begin: Alignment.topLeft,
