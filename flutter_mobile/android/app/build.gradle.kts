@@ -68,6 +68,11 @@ android {
             applicationIdSuffix = ".demo"
             resValue("string", "app_name", "Rajesh Demo School")
         }
+        create("anand") {
+            dimension = "default"
+            applicationIdSuffix = ".anand"
+            resValue("string", "app_name", "Anand Tution Point")
+        }
     }
 
     buildTypes {

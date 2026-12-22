@@ -746,3 +746,10 @@
   - కింద చిన్న ఆప్షనల్ **`Have a School Code? (Optional)`** లింక్ మరియు వెనక్కి రావడానికి **`Back to Direct Login`** లింక్ ఉంచాము.
   - కోడ్ లోడ్ కాకముందు న్యూట్రల్ **`SCHOOL ERP CLOUD`** బ్రాండింగ్ చూపిస్తుంది.
 - **Delivery:** **Shorebird Patch (OTA)**.
+
+
+## చివరి సంభాషణ - ANAND TUTION POINT White-Label APK (Auto SaaS Logo) (December 22, 2026)
+- **Flavor & Firebase:** [build.gradle.kts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/android/app/build.gradle.kts) లో `anand` flavor (`com.jyschool.erp.anand`, `Anand Tution Point`), [google-services.json](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/android/app/google-services.json) లో `com.jyschool.erp.anand` client, మరియు [flutter_launcher_icons-anand.yaml](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/flutter_launcher_icons-anand.yaml).
+- **Auto SaaS Logo Build Workflows:** [build-anand-apk.yml](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.github/workflows/build-anand-apk.yml) (GitHub Actions) మరియు [codemagic.yaml](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/codemagic.yaml) (`anand-release-workflow`, `anand-patch-workflow`) — బిల్డ్ టైమ్‌లో `/api/saas/tenant-info/ANAND` నుండి లైవ్ `logoUrl` డౌన్‌లోడ్ చేసి Android Launcher Icon జనరేట్ చేస్తాయి (లోగో లేకపోతే `saas-logo.jpg` ఫాల్‌బ్యాక్).
+- **No Branding Leak:** [login_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/login_screen.dart) లో ఫిక్స్‌డ్ నాన్-డెమో క్లయింట్లకు `logoUrl` లేకపోతే JY School లోగో బదులు న్యూట్రల్ ఐకాన్ కనిపించేలా ఫిక్స్ చేశాము.
+- **Delivery:** మొదటిసారి **New APK Release** (`build-anand-apk.yml` లేదా `anand-release-workflow`); ఆ తర్వాత లోగో లోపల మార్చుకుంటే SaaS Admin అప్‌లోడ్ తోనే లైవ్, చిన్న కోడ్ మార్పులు `anand-patch-workflow` (Shorebird Patch) తో వెళ్తాయి.

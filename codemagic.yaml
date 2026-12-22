@@ -234,3 +234,88 @@ workflows:
             --dart-define=SCHOOL_CODE=DEMO \
             --dart-define=SCHOOL_NAME="RAJESH EDUCATIONAL INSTITUTE" \
             --dart-define=SCHOOL_SHORT_NAME="RAJESH DEMO"
+
+  anand-release-workflow:
+    name: Anand Tution Point App Release (APK)
+    max_build_duration: 30
+    environment:
+      groups:
+        - shorebird
+      flutter: stable
+    working_directory: flutter_mobile
+    scripts:
+      - name: Install Shorebird
+        script: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh | bash
+          export PATH="$HOME/.shorebird/bin:$PATH"
+      - name: Fetch Live SaaS Logo & Generate Icons
+        script: |
+          mkdir -p assets/images
+          JSON=$(curl -sf "http://66.116.252.191:19998/api/saas/tenant-info/ANAND" || echo '{}')
+          LOGO_URL=$(JSON_DATA="$JSON" python3 - << 'PY'
+          import json, os
+          try:
+              data = json.loads(os.environ.get('JSON_DATA', '{}') or '{}')
+              t = data.get('tenant') or (data.get('data') or {}).get('tenant') or {}
+              u = (t.get('logoUrl') or '').strip()
+              if not u:
+                  print('')
+              elif u.startswith('http://') or u.startswith('https://'):
+                  print(u)
+              elif u.startswith('/'):
+                  print('http://66.116.252.191:19998' + u)
+              else:
+                  print('http://66.116.252.191:19998/' + u)
+          except Exception:
+              print('')
+          PY
+          )
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow --break-system-packages 2>/dev/null || python3 -m pip install --quiet pillow || true
+          if [ -n "$LOGO_URL" ] && curl -sfL "$LOGO_URL" -o assets/images/anand_logo_raw; then
+            python3 - << 'PY'
+          try:
+              from PIL import Image
+              im = Image.open('assets/images/anand_logo_raw').convert('RGBA')
+              side = max(im.size)
+              canvas = Image.new('RGBA', (side, side), (255, 255, 255, 255))
+              canvas.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2), im)
+              canvas.resize((1024, 1024), Image.LANCZOS).save('assets/images/anand_logo.png', 'PNG')
+          except Exception:
+              import shutil
+              shutil.copyfile('assets/images/anand_logo_raw', 'assets/images/anand_logo.png')
+          PY
+          else
+            cp -f ../frontend/public/saas-logo.jpg assets/images/anand_logo.png
+          fi
+          flutter pub get
+          dart run flutter_launcher_icons -f flutter_launcher_icons-anand.yaml
+      - name: Build Anand Release APK (Shorebird)
+        script: |
+          export PATH="$HOME/.shorebird/bin:$PATH"
+          shorebird release android --flavor anand -t lib/main.dart --artifact apk --no-confirm -- \
+            --dart-define=SCHOOL_CODE=ANAND \
+            --dart-define=SCHOOL_NAME="ANAND TUTION POINT" \
+            --dart-define=SCHOOL_SHORT_NAME="ANAND TUTION POINT"
+    artifacts:
+      - build/app/outputs/flutter-apk/app-anand-release.apk
+
+  anand-patch-workflow:
+    name: Anand Tution Point App Patch (Update)
+    max_build_duration: 30
+    environment:
+      groups:
+        - shorebird
+      flutter: stable
+    working_directory: flutter_mobile
+    scripts:
+      - name: Install Shorebird
+        script: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh | bash
+          export PATH="$HOME/.shorebird/bin:$PATH"
+      - name: Build Anand Patch
+        script: |
+          export PATH="$HOME/.shorebird/bin:$PATH"
+          shorebird patch android --allow-asset-diffs --allow-native-diffs --flavor anand -t lib/main.dart --no-confirm -- \
+            --dart-define=SCHOOL_CODE=ANAND \
+            --dart-define=SCHOOL_NAME="ANAND TUTION POINT" \
+            --dart-define=SCHOOL_SHORT_NAME="ANAND TUTION POINT"

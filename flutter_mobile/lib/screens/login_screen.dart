@@ -684,7 +684,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                 : (_isDemoSandbox ? 'LIVE INTERACTIVE DEMO' : 'EXCELLENCE IN EDUCATION'));
 
     Widget buildLocalLogo() {
-      if (isNeutralCloud) {
+      if (isNeutralCloud || (Branding.hasFixedSchoolCode && !_isDemoSandbox)) {
         return Container(
           width: 100,
           height: 100,

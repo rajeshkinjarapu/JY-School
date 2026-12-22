@@ -1,0 +1,142 @@
+name: Build Anand Tution Point APK (Auto SaaS Logo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      school_code:
+        description: "SaaS School Code"
+        required: true
+        default: "ANAND"
+      school_name:
+        description: "School Full Name (leave empty to auto-fetch from SaaS Admin)"
+        required: false
+        default: ""
+
+jobs:
+  build-anand-apk:
+    name: Build Anand Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Fetch Live School Name & Logo from SaaS Admin
+        id: tenant
+        env:
+          API_BASE: "http://66.116.252.191:19998"
+          INPUT_CODE: ${{ inputs.school_code }}
+          INPUT_NAME: ${{ inputs.school_name }}
+        run: |
+          mkdir -p flutter_mobile/assets/images
+          SCHOOL_CODE=$(echo "$INPUT_CODE" | tr '[:lower:]' '[:upper:]' | tr -cd 'A-Z0-9_-')
+          echo "Fetching tenant info for $SCHOOL_CODE..."
+          JSON=$(curl -sf "$API_BASE/api/saas/tenant-info/$SCHOOL_CODE" || echo '{}')
+          echo "Response: $JSON"
+
+          RESOLVED_NAME=$(JSON_DATA="$JSON" python3 - << 'PY'
+          import json, os
+          try:
+              data = json.loads(os.environ.get('JSON_DATA', '{}') or '{}')
+              t = data.get('tenant') or (data.get('data') or {}).get('tenant') or {}
+              name = (os.environ.get('INPUT_NAME') or '').strip() or (t.get('schoolName') or '').strip() or 'ANAND TUTION POINT'
+              print(name)
+          except Exception:
+              print('ANAND TUTION POINT')
+          PY
+          )
+
+          LOGO_URL=$(JSON_DATA="$JSON" API_BASE="$API_BASE" python3 - << 'PY'
+          import json, os
+          try:
+              data = json.loads(os.environ.get('JSON_DATA', '{}') or '{}')
+              t = data.get('tenant') or (data.get('data') or {}).get('tenant') or {}
+              u = (t.get('logoUrl') or '').strip()
+              if not u:
+                  print('')
+              elif u.startswith('http://') or u.startswith('https://'):
+                  print(u)
+              elif u.startswith('/'):
+                  print(os.environ['API_BASE'] + u)
+              else:
+                  print(os.environ['API_BASE'] + '/' + u)
+          except Exception:
+              print('')
+          PY
+          )
+
+          echo "Resolved Name: $RESOLVED_NAME"
+          echo "Resolved Logo URL: $LOGO_URL"
+          echo "school_code=$SCHOOL_CODE" >> "$GITHUB_OUTPUT"
+          echo "school_name=$RESOLVED_NAME" >> "$GITHUB_OUTPUT"
+
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow --break-system-packages 2>/dev/null || python3 -m pip install --quiet pillow || true
+
+          LOGO_OK=false
+          if [ -n "$LOGO_URL" ]; then
+            echo "Downloading uploaded SaaS logo..."
+            if curl -sfL "$LOGO_URL" -o flutter_mobile/assets/images/anand_logo_raw; then
+              python3 - << 'PY'
+          from PIL import Image
+          im = Image.open('flutter_mobile/assets/images/anand_logo_raw').convert('RGBA')
+          side = max(im.size)
+          canvas = Image.new('RGBA', (side, side), (255, 255, 255, 255))
+          canvas.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2), im)
+          canvas.resize((1024, 1024), Image.LANCZOS).save('flutter_mobile/assets/images/anand_logo.png', 'PNG')
+          print('Converted uploaded SaaS logo to 1024x1024 PNG!')
+          PY
+              if [ -f flutter_mobile/assets/images/anand_logo.png ]; then
+                LOGO_OK=true
+              fi
+            fi
+          fi
+
+          if [ "$LOGO_OK" = "false" ]; then
+            echo "No SaaS logo uploaded yet — using fallback saas-logo.jpg"
+            python3 - << 'PY'
+          try:
+              from PIL import Image
+              im = Image.open('frontend/public/saas-logo.jpg').convert('RGBA')
+              im.resize((1024, 1024), Image.LANCZOS).save('flutter_mobile/assets/images/anand_logo.png', 'PNG')
+          except Exception:
+              import shutil
+              shutil.copyfile('frontend/public/saas-logo.jpg', 'flutter_mobile/assets/images/anand_logo.png')
+          PY
+          fi
+
+      - name: Install Flutter Dependencies
+        working-directory: flutter_mobile
+        run: flutter pub get
+
+      - name: Generate Anand Launcher Icons (from SaaS Logo)
+        working-directory: flutter_mobile
+        run: dart run flutter_launcher_icons -f flutter_launcher_icons-anand.yaml
+
+      - name: Build Anand Release APK
+        working-directory: flutter_mobile
+        run: |
+          flutter build apk --release --flavor anand -t lib/main.dart \
+            --android-skip-build-dependency-validation \
+            --dart-define=SCHOOL_CODE="${{ steps.tenant.outputs.school_code }}" \
+            --dart-define=SCHOOL_NAME="${{ steps.tenant.outputs.school_name }}" \
+            --dart-define=SCHOOL_SHORT_NAME="${{ steps.tenant.outputs.school_name }}"
+
+      - name: Upload Anand Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-anand-release-apk
+          path: flutter_mobile/build/app/outputs/flutter-apk/app-anand-release.apk
+          retention-days: 30
