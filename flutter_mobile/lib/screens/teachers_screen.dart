@@ -193,7 +193,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
               flexibleSpace: Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFD946EF)], // Vibrant multi-stop gradient
+                    colors: [Color(0xFF00114F), Color(0xFF000A30)], // Vibrant multi-stop gradient
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -237,7 +237,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
                       height: 57,
                       decoration: const BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFD946EF)],
+                          colors: [Color(0xFF00114F), Color(0xFF000A30)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),

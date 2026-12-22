@@ -131,8 +131,21 @@ class _FinanceScreenState extends State<FinanceScreen> {
       backgroundColor: const Color(0xFFF3F4F6),
       drawer: const AppDrawer(currentRoute: 'fees'),
       appBar: AppBar(
-        title: Text('Finance & Fees', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        backgroundColor: const Color(0xFF4F46E5),
+        toolbarHeight: 62,
+        title: Text(
+          'Finance & Fees',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 19),
+        ),
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [

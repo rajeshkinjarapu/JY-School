@@ -473,7 +473,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 ? ((Branding.activeCity ?? '').trim().isNotEmpty
                     ? Branding.activeCity!.trim()
                     : (Branding.isDemoMode ? 'Hyderabad' : ''))
-                : 'Narasannapeta';
+                : '';
             final fallbackLogo = Branding.isDemoMode
                 ? 'assets/images/demo_logo.jpg'
                 : 'assets/images/logo.png';

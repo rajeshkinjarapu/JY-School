@@ -58,7 +58,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen> with Sing
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF3B82F6), Color(0xFF2563EB), Color(0xFF1D4ED8)],
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

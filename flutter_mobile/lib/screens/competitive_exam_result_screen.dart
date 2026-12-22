@@ -76,7 +76,7 @@ class _CompetitiveExamResultScreenState
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF5B3DF5), Color(0xFF7B3DF5)],
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -285,7 +285,7 @@ class _CompetitiveExamResultScreenState
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF5B3DF5), Color(0xFF7B3DF5)],
+                colors: [Color(0xFF00114F), Color(0xFF000A30)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),

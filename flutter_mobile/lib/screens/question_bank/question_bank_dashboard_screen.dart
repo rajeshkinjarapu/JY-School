@@ -60,20 +60,29 @@ class QuestionBankDashboardScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         elevation: 0,
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
+        centerTitle: false,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.storage_rounded, color: Color(0xFF6366F1), size: 24),
-            const SizedBox(width: 12),
+            const Icon(Icons.storage_rounded, color: Colors.white, size: 22),
+            const SizedBox(width: 10),
             Text(
               'Question Bank Hub',
               style: GoogleFonts.outfit(
-                color: const Color(0xFF1E293B),
-                fontSize: 20,
+                color: Colors.white,
+                fontSize: 19,
                 fontWeight: FontWeight.bold,
               ),
             ),

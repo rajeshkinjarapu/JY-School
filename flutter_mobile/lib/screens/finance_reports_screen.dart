@@ -181,7 +181,7 @@ class _FinanceReportsScreenState extends State<FinanceReportsScreen> {
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF2E2A66), Color(0xFF222854)],
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

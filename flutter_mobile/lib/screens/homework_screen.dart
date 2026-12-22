@@ -132,7 +132,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with SingleTickerProvid
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

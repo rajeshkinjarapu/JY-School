@@ -111,7 +111,7 @@ class _SingleStudentResultScreenState extends State<SingleStudentResultScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
-            gradient: LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF4F46E5), Color(0xFF4338CA)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            gradient: LinearGradient(colors: [Color(0xFF00114F), Color(0xFF000A30)], begin: Alignment.topLeft, end: Alignment.bottomRight),
           ),
         ),
         elevation: 0,

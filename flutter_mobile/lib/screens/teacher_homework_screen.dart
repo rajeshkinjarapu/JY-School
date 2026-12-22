@@ -293,7 +293,7 @@ class _TeacherHomeworkScreenState extends State<TeacherHomeworkScreen> with Sing
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF2E2A66), Color(0xFF222854)],
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -304,7 +304,7 @@ class _TeacherHomeworkScreenState extends State<TeacherHomeworkScreen> with Sing
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Container(
-            color: const Color(0xFF222854),
+            color: const Color(0xFF000A30),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Container(
               height: 44,

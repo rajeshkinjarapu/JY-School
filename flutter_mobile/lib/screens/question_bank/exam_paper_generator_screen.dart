@@ -37,15 +37,25 @@ class _ExamPaperGeneratorScreenState extends State<ExamPaperGeneratorScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         elevation: 0,
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
+        centerTitle: false,
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
           'AI Paper Generator',
           style: GoogleFonts.outfit(
-            color: const Color(0xFF1E293B),
-            fontSize: 20,
+            color: Colors.white,
+            fontSize: 19,
             fontWeight: FontWeight.bold,
           ),
         ),

@@ -155,7 +155,7 @@ class _StaffAttendanceDashboardScreenState
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF0E2666), Color(0xFF0B1F54), Color(0xFF081742)],
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

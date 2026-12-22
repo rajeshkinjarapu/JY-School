@@ -87,10 +87,19 @@ class _IdCardPreviewScreenState extends State<IdCardPreviewScreen> with SingleTi
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5F9), // Slate 100
       appBar: AppBar(
-        title: Text('Live Preview', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18, color: Colors.black87)),
-        backgroundColor: Colors.white,
+        title: Text('Live Preview', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 19, color: Colors.white)),
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Column(
         children: [

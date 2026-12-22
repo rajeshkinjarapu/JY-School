@@ -332,30 +332,36 @@ class _ModulesScreenState extends State<ModulesScreen> {
               subtitle: 'Gate & campus operations',
             )
           : AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        toolbarHeight: 62,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         title: Text(
           'All Modules',
           style: GoogleFonts.outfit(
-            color: const Color(0xFF0F172A),
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 19,
           ),
         ),
-        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
+        iconTheme: const IconThemeData(color: Colors.white),
+        foregroundColor: Colors.white,
         elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE2E8F0)),
-        ),
       ),
       body: GridView.builder(
-        padding: EdgeInsets.fromLTRB(12.0, 14.0, 12.0, 16.0 + MediaQuery.of(context).padding.bottom + 16),
+        padding: EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 16.0 + MediaQuery.of(context).padding.bottom + 16),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
-          crossAxisSpacing: 10.0,
-          mainAxisSpacing: 10.0,
-          childAspectRatio: 0.88,
+          crossAxisCount: 3,
+          crossAxisSpacing: 14.0,
+          mainAxisSpacing: 14.0,
+          childAspectRatio: 0.94,
         ),
         itemCount: modules.length,
         itemBuilder: (context, index) {
@@ -383,16 +389,16 @@ class _ModulesScreenState extends State<ModulesScreen> {
         }
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: color.withOpacity(0.14)),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.10),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
+              color: color.withOpacity(0.12),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -401,40 +407,40 @@ class _ModulesScreenState extends State<ModulesScreen> {
           children: [
             if (assetIcon != null)
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 child: SizedBox(
-                  width: 44,
-                  height: 44,
+                  width: 52,
+                  height: 52,
                   child: CustomNetworkImage(
                     ApiService.getAppIconUrl(assetIcon),
                     fit: BoxFit.cover,
                     errorBuilder: (c, e, s) => Container(
                       decoration: BoxDecoration(
-                        color: color.withOpacity(0.10),
-                        borderRadius: BorderRadius.circular(12),
+                        color: color.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Icon(icon, color: color, size: 22),
+                      child: Icon(icon, color: color, size: 26),
                     ),
                   ),
                 ),
               )
             else
               Container(
-                width: 44,
-                height: 44,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(12),
+                  color: color.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, color: color, size: 22),
+                child: Icon(icon, color: color, size: 26),
               ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               title,
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 color: const Color(0xFF1E293B),
-                fontSize: 10,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 height: 1.15,
               ),

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../widgets/custom_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
@@ -121,7 +121,7 @@ class _StudentFeeSearchScreenState extends State<StudentFeeSearchScreen> {
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFFC026D3)],
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -136,7 +136,7 @@ class _StudentFeeSearchScreenState extends State<StudentFeeSearchScreen> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFFC026D3)],
+                colors: [Color(0xFF00114F), Color(0xFF000A30)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),

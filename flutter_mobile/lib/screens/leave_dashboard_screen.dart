@@ -169,8 +169,17 @@ class _LeaveDashboardScreenState extends State<LeaveDashboardScreen> with Single
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: Text('Apply Leave', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
-        backgroundColor: const Color(0xFF4F46E5),
+        title: Text('Apply Leave', style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: Colors.white)),
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         foregroundColor: Colors.white,
         elevation: 0,
         bottom: TabBar(

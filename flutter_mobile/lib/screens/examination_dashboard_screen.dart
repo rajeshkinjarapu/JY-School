@@ -161,23 +161,24 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
       backgroundColor: const Color(0xFFF4F7FC),
       drawer: const AppDrawer(currentRoute: 'exams'),
       appBar: AppBar(
+        toolbarHeight: 62,
         title: Text(
           'Examination Dashboard',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 18),
+          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 19),
         ),
         backgroundColor: Colors.transparent,
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF5B3DF5), Color(0xFF7B3DF5)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
           ),
         ),
         foregroundColor: Colors.white,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: Stack(
         children: [
@@ -195,11 +196,11 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
           ),
           GridView.count(
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(14, 16, 14, 24 + bottomPad),
-            crossAxisCount: 4,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.96,
+            padding: EdgeInsets.fromLTRB(26, 20, 26, 26 + bottomPad),
+            crossAxisCount: 3,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+            childAspectRatio: 0.94,
             children: cards,
           ),
         ],
@@ -224,7 +225,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
       return Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [color.withOpacity(0.08), Colors.white],
+            colors: [color.withOpacity(0.10), Colors.white],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -234,11 +235,12 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
             Expanded(
               child: Center(
                 child: Container(
-                  width: 38,
-                  height: 38,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
                     color: color.withOpacity(0.14),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: color.withOpacity(0.18)),
                   ),
                   child: Icon(iconData ?? Icons.quiz_rounded, color: color, size: 22),
                 ),
@@ -246,7 +248,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
             ),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4.5),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5.5),
               decoration: BoxDecoration(
                 color: color,
                 borderRadius: const BorderRadius.only(
@@ -261,10 +263,10 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
                   maxLines: 1,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.outfit(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
                     color: Colors.white,
-                    letterSpacing: 0.1,
+                    letterSpacing: 0.15,
                   ),
                 ),
               ),
@@ -276,24 +278,24 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      splashColor: color.withOpacity(0.1),
-      highlightColor: color.withOpacity(0.05),
+      borderRadius: BorderRadius.circular(18),
+      splashColor: color.withOpacity(0.12),
+      highlightColor: color.withOpacity(0.06),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.15)),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: color.withOpacity(0.16), width: 1.1),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.12),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: color.withOpacity(0.14),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(17),
           child: iconUrl.isNotEmpty
               ? CustomNetworkImage(
                   iconUrl,

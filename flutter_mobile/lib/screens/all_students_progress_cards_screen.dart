@@ -40,7 +40,7 @@ class _AllStudentsProgressCardsScreenState extends State<AllStudentsProgressCard
         iconTheme: const IconThemeData(color: Colors.white),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
-            gradient: LinearGradient(colors: [Color(0xFF2E2A66), Color(0xFF222854)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            gradient: LinearGradient(colors: [Color(0xFF00114F), Color(0xFF000A30)], begin: Alignment.topLeft, end: Alignment.bottomRight),
           ),
         ),
         elevation: 0,
