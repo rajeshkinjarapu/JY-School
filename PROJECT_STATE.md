@@ -604,3 +604,7 @@
 
 ## 2026-12-22 — Student App Sidebar Updated
 - `flutter_mobile/lib/widgets/app_drawer.dart`: Added `Online Examination`, fixed `Timetable` → `StudentTimetableScreen`, fixed `Gate Pass` → `StudentGatePassScreen`, and removed duplicate `GatePassScreen`.
+
+
+## 2026-12-22 — Student Sidebar My Fees Route Fix & Transport Added
+- `flutter_mobile/lib/widgets/app_drawer.dart`: `My Fees` now uses `routeName: 'my_fees'` to open `FeesScreen()` directly instead of jumping to bottom-nav tab index 2 (`Transport`), and added a dedicated `Transport` sidebar item.

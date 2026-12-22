@@ -509,9 +509,16 @@ class _AppDrawerState extends State<AppDrawer> {
                     _buildDrawerItem(
                       icon: Icons.currency_rupee_outlined,
                       title: 'My Fees',
-                      routeName: 'fees',
-                      isActive: widget.currentRoute == 'fees',
-                      onTap: () => _navigateTo(const FeesScreen(), 'fees'),
+                      routeName: 'my_fees',
+                      isActive: widget.currentRoute == 'my_fees',
+                      onTap: () => _navigateTo(const FeesScreen(), 'my_fees'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.directions_bus_outlined,
+                      title: 'Transport',
+                      routeName: 'student_transport',
+                      isActive: widget.currentRoute == 'student_transport' || widget.currentRoute == 'transport',
+                      onTap: () => _navigateTo(const TransportScreen(), 'student_transport'),
                     ),
                     _buildDrawerItem(
                       icon: Icons.campaign_outlined,
