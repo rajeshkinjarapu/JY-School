@@ -1098,29 +1098,27 @@ class _DailyCollectionTeacherScreenState
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF4F46E5),
+        toolbarHeight: 62,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Today's Fee & Teacher",
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
-                color: Colors.white,
-              ),
-            ),
-            Text(
-              _dateRangeLabel,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                color: Colors.white.withOpacity(0.85),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
+        title: Text(
+          "Today's Fee & Teacher",
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold,
+            fontSize: 19,
+            color: Colors.white,
+          ),
         ),
         actions: [
           if (rows.isNotEmpty)

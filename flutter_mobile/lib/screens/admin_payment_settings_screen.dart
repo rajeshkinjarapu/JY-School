@@ -103,9 +103,20 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text('Payment Setup', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        backgroundColor: const Color(0xFF4B497B),
+        toolbarHeight: 62,
+        title: Text('Payment Setup', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 19, color: Colors.white)),
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         elevation: 0,
+        foregroundColor: Colors.white,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: _isLoading

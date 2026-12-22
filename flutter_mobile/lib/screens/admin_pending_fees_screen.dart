@@ -73,9 +73,20 @@ class _AdminPendingFeesScreenState extends State<AdminPendingFeesScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: Text('Pending Approvals', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        backgroundColor: const Color(0xFFB91C1C),
+        toolbarHeight: 62,
+        title: Text('Pending Approvals', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 19, color: Colors.white)),
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
         elevation: 0,
+        foregroundColor: Colors.white,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: _isLoading

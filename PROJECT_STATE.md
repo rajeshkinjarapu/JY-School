@@ -524,3 +524,7 @@
 
 ## 2026-12-22 — Security Gate Pass Header Cleanup
 - `flutter_mobile/lib/screens/gate_pass_screen.dart`: `#00114F → #000A30` నేవీ హెడర్ (`62px`), సబ్‌టైటిల్ & `Scan` బటన్ తొలగింపు, తెల్లని రీఫ్రెష్ ఐకాన్ సెట్ చేశాము.
+
+
+## 2026-12-22 — Finance Sub-Screens Header Unification (All 9 Screens)
+- అన్ని 9 Finance సబ్-స్క్రీన్‌ల హెడర్‌లను ఒకే `#00114F → #000A30` (`62px`, సబ్‌టైటిల్ లేకుండా) గా ఏకీకృతం చేశాము (`daily_collection_teacher_screen` సబ్‌టైటిల్ & `fee_receipts_screen` నీలం సెర్చ్ బ్యాక్‌గ్రౌండ్‌తో సహా).
