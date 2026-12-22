@@ -159,42 +159,65 @@ class _FeeInstallmentReportScreenState extends State<FeeInstallmentReportScreen>
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF0EA5E9)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF00114F)))
           : Column(
               children: [
-                // Summary bar
+                // Unified Summary & Filter Panel
                 Container(
                   color: Colors.white,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Row(
-                    children: [
-                      _summaryChip('Total', _currency.format(totalFeeSum), const Color(0xFF6366F1)),
-                      const SizedBox(width: 8),
-                      _summaryChip('Collected', _currency.format(totalPaidSum), const Color(0xFF10B981)),
-                      const SizedBox(width: 8),
-                      _summaryChip('Due', _currency.format(totalBalance), const Color(0xFFEF4444)),
-                    ],
-                  ),
-                ),
-                // Filters
-                Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Column(
                     children: [
+                      // Premium 3-Column KPI Strip with Overall Progress
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFF8FAFC), Color(0xFFEEF2FF)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                _summaryChip('TOTAL', _currency.format(totalFeeSum), const Color(0xFF00114F)),
+                                Container(width: 1, height: 32, color: const Color(0xFFCBD5E1)),
+                                _summaryChip('COLLECTED', _currency.format(totalPaidSum), const Color(0xFF059669)),
+                                Container(width: 1, height: 32, color: const Color(0xFFCBD5E1)),
+                                _summaryChip('DUE', _currency.format(totalBalance), const Color(0xFFE11D48)),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: totalFeeSum > 0 ? (totalPaidSum / totalFeeSum).clamp(0.0, 1.0) : 0.0,
+                                minHeight: 6,
+                                backgroundColor: const Color(0xFFE2E8F0),
+                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF059669)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       // Search
                       TextField(
                         onChanged: (v) { _search = v; _buildReport(); },
                         style: GoogleFonts.poppins(fontSize: 13),
                         decoration: InputDecoration(
                           hintText: 'Search student name...',
-                          hintStyle: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 13),
+                          hintStyle: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 12.5),
                           prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 20),
-                          filled: true, fillColor: const Color(0xFFF8FAFC),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF0EA5E9), width: 1.5)),
-                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                          filled: true,
+                          fillColor: const Color(0xFFF1F5F9),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF00114F), width: 1.4)),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                           isDense: true,
                         ),
                       ),
@@ -215,8 +238,8 @@ class _FeeInstallmentReportScreenState extends State<FeeInstallmentReportScreen>
                         Expanded(child: _filterDropdown<String>(
                           value: _paymentFilter,
                           items: const [
-                            DropdownMenuItem(value: 'all', child: Text('All Students')),
-                            DropdownMenuItem(value: 'zero', child: Text('Not Paid')),
+                            DropdownMenuItem(value: 'all', child: Text('All Status')),
+                            DropdownMenuItem(value: 'zero', child: Text('Unpaid')),
                             DropdownMenuItem(value: 'partial', child: Text('Partial')),
                             DropdownMenuItem(value: 'full', child: Text('Fully Paid')),
                           ],
@@ -226,24 +249,35 @@ class _FeeInstallmentReportScreenState extends State<FeeInstallmentReportScreen>
                     ],
                   ),
                 ),
-                // Count
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  color: const Color(0xFFF8FAFC),
-                  child: Row(children: [
-                    Text('${_filtered.length} students', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF64748B))),
-                  ]),
+                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                // Count bar
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${_filtered.length} Students',
+                        style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF475569)),
+                      ),
+                      if (totalFeeSum > 0)
+                        Text(
+                          '${((totalPaidSum / totalFeeSum) * 100).toStringAsFixed(1)}% Collected',
+                          style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w700, color: const Color(0xFF059669)),
+                        ),
+                    ],
+                  ),
                 ),
                 // List
                 Expanded(
                   child: _filtered.isEmpty
                       ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const Icon(Icons.assignment_outlined, size: 60, color: Color(0xFFCBD5E1)),
-                          const SizedBox(height: 12),
-                          Text('No students found', style: GoogleFonts.outfit(color: const Color(0xFF94A3B8), fontSize: 16)),
+                          const Icon(Icons.assignment_outlined, size: 58, color: Color(0xFFCBD5E1)),
+                          const SizedBox(height: 10),
+                          Text('No students found', style: GoogleFonts.outfit(color: const Color(0xFF64748B), fontSize: 16, fontWeight: FontWeight.w600)),
                         ]))
                       : ListView.builder(
-                          padding: const EdgeInsets.all(16),
+                          padding: EdgeInsets.fromLTRB(16, 8, 16, 20 + MediaQuery.of(context).padding.bottom),
                           itemCount: _filtered.length,
                           itemBuilder: (ctx, i) => _buildStudentCard(_filtered[i]),
                         ),
@@ -264,137 +298,261 @@ class _FeeInstallmentReportScreenState extends State<FeeInstallmentReportScreen>
     final isFullPaid = totalFee > 0 && totalPaid >= totalFee;
     final hasNoPayment = totalPaid == 0;
 
-    Color statusColor = const Color(0xFFF59E0B);
+    Color statusColor = const Color(0xFFD97706);
+    Color statusBg = const Color(0xFFFFFBEB);
     String statusLabel = 'PARTIAL';
-    if (isFullPaid) { statusColor = const Color(0xFF10B981); statusLabel = 'PAID'; }
-    if (hasNoPayment) { statusColor = const Color(0xFFEF4444); statusLabel = 'UNPAID'; }
+    if (isFullPaid) {
+      statusColor = const Color(0xFF059669);
+      statusBg = const Color(0xFFECFDF5);
+      statusLabel = 'PAID';
+    } else if (hasNoPayment) {
+      statusColor = const Color(0xFFE11D48);
+      statusBg = const Color(0xFFFFF1F2);
+      statusLabel = 'UNPAID';
+    }
 
     final pct = totalFee > 0 ? (totalPaid / totalFee).clamp(0.0, 1.0) : 0.0;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 4))],
-      ),
-      child: ExpansionTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        title: Row(children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: const Color(0xFFEEF2FF),
-            child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'S',
-              style: GoogleFonts.outfit(color: const Color(0xFF6366F1), fontWeight: FontWeight.bold)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF1E293B))),
-            Text(className.isEmpty ? 'Unknown Class' : className, style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF94A3B8))),
-          ])),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: statusColor.withOpacity(0.12), borderRadius: BorderRadius.circular(8)),
-            child: Text(statusLabel, style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor)),
-          ),
-        ]),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 8, left: 4),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            // Progress bar
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: pct,
-                minHeight: 6,
-                backgroundColor: const Color(0xFFF1F5F9),
-                valueColor: AlwaysStoppedAnimation<Color>(statusColor),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('Paid: ${_currency.format(totalPaid)}', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF10B981), fontWeight: FontWeight.w600)),
-              Text('Due: ${_currency.format(balance)}', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFFEF4444), fontWeight: FontWeight.w600)),
-              Text('Total: ${_currency.format(totalFee)}', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B), fontWeight: FontWeight.w600)),
-            ]),
-          ]),
-        ),
-        children: [
-          // Payment installments
-          if (payments.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text('No payment records', style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 13)),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(children: [
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                const SizedBox(height: 8),
-                Text('Payment Installments', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: const Color(0xFF1E293B))),
-                const SizedBox(height: 8),
-                ...payments.asMap().entries.map((entry) {
-                  final idx = entry.key + 1;
-                  final p = entry.value;
-                  final amt = double.tryParse(p['amountPaid']?.toString() ?? '0') ?? 0;
-                  final method = p['paymentMethod']?.toString() ?? p['method']?.toString() ?? 'CASH';
-                  final date = p['paymentDate']?.toString() ?? p['createdAt']?.toString() ?? '';
-                  final dateStr = date.isNotEmpty ? date.split('T')[0] : 'N/A';
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(children: [
-                      Container(
-                        width: 28, height: 28,
-                        decoration: BoxDecoration(color: const Color(0xFF0EA5E9).withOpacity(0.15), shape: BoxShape.circle),
-                        child: Center(child: Text('$idx', style: GoogleFonts.outfit(color: const Color(0xFF0EA5E9), fontWeight: FontWeight.bold, fontSize: 12))),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(_currency.format(amt), style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF0EA5E9))),
-                        Text('$method  •  $dateStr', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF94A3B8))),
-                      ])),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color: const Color(0xFFF0FDF4), borderRadius: BorderRadius.circular(6)),
-                        child: const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 16),
-                      ),
-                    ]),
-                  );
-                }),
-              ]),
-            ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF0F172A).withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4)),
         ],
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          iconColor: const Color(0xFF00114F),
+          collapsedIconColor: const Color(0xFF94A3B8),
+          title: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: statusColor.withOpacity(0.2)),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  name.isNotEmpty ? name[0].toUpperCase() : 'S',
+                  style: GoogleFonts.outfit(color: statusColor, fontWeight: FontWeight.w800, fontSize: 17),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                        color: const Color(0xFF0F172A),
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            className.isEmpty ? 'Unknown' : className,
+                            style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w600, color: const Color(0xFF475569)),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${(pct * 100).round()}%',
+                          style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700, color: statusColor),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: statusColor.withOpacity(0.25)),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: GoogleFonts.poppins(fontSize: 9.5, fontWeight: FontWeight.w800, color: statusColor, letterSpacing: 0.3),
+                ),
+              ),
+            ],
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: pct,
+                    minHeight: 6,
+                    backgroundColor: const Color(0xFFF1F5F9),
+                    valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _miniMetric('Paid', _currency.format(totalPaid), const Color(0xFF059669)),
+                      _miniMetric('Due', _currency.format(balance), const Color(0xFFE11D48)),
+                      _miniMetric('Total', _currency.format(totalFee), const Color(0xFF0F172A)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          children: [
+            if (payments.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                child: Text('No payment records yet.', style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 12.5)),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Divider(height: 12, color: Color(0xFFE2E8F0)),
+                    Text(
+                      'Installment History (${payments.length})',
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w700, fontSize: 13, color: const Color(0xFF0F172A)),
+                    ),
+                    const SizedBox(height: 8),
+                    ...payments.asMap().entries.map((entry) {
+                      final idx = entry.key + 1;
+                      final p = entry.value;
+                      final amt = double.tryParse(p['amountPaid']?.toString() ?? '0') ?? 0;
+                      final method = p['paymentMethod']?.toString() ?? p['method']?.toString() ?? 'CASH';
+                      final date = p['paymentDate']?.toString() ?? p['createdAt']?.toString() ?? '';
+                      final dateStr = date.isNotEmpty ? date.split('T')[0] : 'N/A';
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 7),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00114F).withOpacity(0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '$idx',
+                                style: GoogleFonts.outfit(color: const Color(0xFF00114F), fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _currency.format(amt),
+                                    style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 14, color: const Color(0xFF0F172A)),
+                                  ),
+                                  Text(
+                                    '$method  •  $dateStr',
+                                    style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.verified_rounded, color: Color(0xFF059669), size: 18),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
+  Widget _miniMetric(String label, String value, Color color) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: GoogleFonts.poppins(fontSize: 9.5, fontWeight: FontWeight.w600, color: const Color(0xFF64748B))),
+        Text(value, style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.w800, color: color)),
+      ],
+    );
+  }
+
   Widget _summaryChip(String label, String value, Color color) {
-    return Expanded(child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-      decoration: BoxDecoration(color: color.withOpacity(0.08), borderRadius: BorderRadius.circular(12), border: Border.all(color: color.withOpacity(0.2))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: GoogleFonts.poppins(fontSize: 10, color: color, fontWeight: FontWeight.bold, letterSpacing: 0.3)),
-        Text(value, style: GoogleFonts.outfit(fontSize: 13, color: color, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
-      ]),
-    ));
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(label, style: GoogleFonts.poppins(fontSize: 9.5, color: const Color(0xFF64748B), fontWeight: FontWeight.w700, letterSpacing: 0.4)),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, style: GoogleFonts.outfit(fontSize: 14.5, color: color, fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _filterDropdown<T>({required T value, required List<DropdownMenuItem<T>> items, required ValueChanged<T?> onChanged}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
+      decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
-          value: value, items: items, onChanged: onChanged, isExpanded: true, isDense: true,
+          value: value,
+          items: items,
+          onChanged: onChanged,
+          isExpanded: true,
+          isDense: true,
           style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF1E293B), fontWeight: FontWeight.w600),
           dropdownColor: Colors.white,
           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF64748B)),

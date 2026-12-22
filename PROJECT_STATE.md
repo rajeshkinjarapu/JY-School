@@ -534,3 +534,7 @@
 - `flutter_mobile/lib/screens/welcome_screen.dart`: Demo మోడ్‌లో `demo_logo.jpg` లోగో చూపించేలా ఫిక్స్ చేశాము.
 - `flutter_mobile/lib/screens/login_screen.dart`: `_quickDemoLogin()` లో explicit `schoolCode: 'DEMO'` జోడించి 100% `jy_tenant_demo` isolation నిర్ధారించాము.
 - Main Flutter App మరియు Demo App రెండూ ఒకే `flutter_mobile/lib/` కోడ్‌బేస్‌ను పంచుకుంటాయి; కాబట్టి Git push తర్వాత Demo APK బిల్డ్ చేస్తే అన్ని UI/UX అప్‌డేట్స్ + పూర్తి dummy డేటాతో వస్తుంది.
+
+
+## 2026-12-22 — Payment Installment Log Redesign
+- `flutter_mobile/lib/screens/fee_installment_report_screen.dart`: 3-column KPI strip + overall progress bar, `% Collected` header, clean student cards with status-tinted avatars, `Paid | Due | Total` mini-ledger row, and polished installment history.
