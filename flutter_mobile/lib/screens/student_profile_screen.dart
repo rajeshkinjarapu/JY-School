@@ -345,22 +345,6 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> with Single
                       ],
                     ),
                   ),
-                  if (canEdit)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: GestureDetector(
-                        onTap: () => _showEditProfileSheet(s),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF6366F1).withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF6366F1).withOpacity(0.25)),
-                          ),
-                          child: const Icon(Icons.edit_rounded, color: Color(0xFF6366F1), size: 20),
-                        ),
-                      ),
-                    ),
                   if (primaryPhone.isNotEmpty && hasFullAccess)
                     GestureDetector(
                       onTap: () => _launchUrl('whatsapp', primaryPhone),
