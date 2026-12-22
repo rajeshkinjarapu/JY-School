@@ -193,16 +193,44 @@ workflows:
     name: Rajesh Demo School App Release (APK)
     max_build_duration: 30
     environment:
+      groups:
+        - shorebird
       flutter: stable
     working_directory: flutter_mobile
     scripts:
+      - name: Install Shorebird
+        script: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh | bash
+          export PATH="$HOME/.shorebird/bin:$PATH"
       - name: Get Flutter packages
         script: flutter pub get
-      - name: Build Demo Release APK
+      - name: Build Demo Release APK (Shorebird)
         script: |
-          flutter build apk --release --flavor demo -t lib/main.dart \
+          export PATH="$HOME/.shorebird/bin:$PATH"
+          shorebird release android --flavor demo -t lib/main.dart --artifact apk --no-confirm -- \
             --dart-define=SCHOOL_CODE=DEMO \
             --dart-define=SCHOOL_NAME="RAJESH EDUCATIONAL INSTITUTE" \
             --dart-define=SCHOOL_SHORT_NAME="RAJESH DEMO"
     artifacts:
       - build/app/outputs/flutter-apk/app-demo-release.apk
+
+  demo-patch-workflow:
+    name: Rajesh Demo School App Patch (Update)
+    max_build_duration: 30
+    environment:
+      groups:
+        - shorebird
+      flutter: stable
+    working_directory: flutter_mobile
+    scripts:
+      - name: Install Shorebird
+        script: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh | bash
+          export PATH="$HOME/.shorebird/bin:$PATH"
+      - name: Build Demo Patch
+        script: |
+          export PATH="$HOME/.shorebird/bin:$PATH"
+          shorebird patch android --allow-asset-diffs --allow-native-diffs --flavor demo -t lib/main.dart --no-confirm -- \
+            --dart-define=SCHOOL_CODE=DEMO \
+            --dart-define=SCHOOL_NAME="RAJESH EDUCATIONAL INSTITUTE" \
+            --dart-define=SCHOOL_SHORT_NAME="RAJESH DEMO"

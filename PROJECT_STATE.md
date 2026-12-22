@@ -687,3 +687,10 @@
   - కొత్త [auth.otp.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/auth.otp.controller.ts) — `POST /api/auth/forgot-password/send-otp` & `POST /api/auth/forgot-password/reset-otp` ([auth.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/auth.ts) లో కనెక్ట్).
 - **Web Frontend:** [ForgotPasswordPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/ForgotPasswordPage.tsx) లో **SMS OTP | Email Link** స్విచర్ & 2-step OTP రీసెట్ ఫ్లో యాడ్ చేశాము.
 - **VPS `.env`:** `APITXT_AUTH_KEY=మీ_కీ` (అవసరమైతే `APITXT_TEMPLATE_ID=...`) జోడించి backend + frontend రీబిల్డ్ చేయాలి.
+
+
+## చివరి సంభాషణ - Demo App Shorebird OTA Setup (December 22, 2026)
+- **మార్పు ([codemagic.yaml](file:///d:/JY%20School/JY-School-main/codemagic.yaml)):**
+  - `demo-release-workflow` ను **Shorebird Release** (`shorebird release android --flavor demo`) గా మార్చాము.
+  - కొత్తగా **`demo-patch-workflow`** యాడ్ చేశాము (`shorebird patch android --flavor demo`).
+- **గమనిక:** ముందుగా ఒకసారి `demo-release-workflow` రన్ చేసి కొత్త Shorebird Demo APK ఇన్‌స్టాల్ చేస్తే, ఆ తర్వాత అన్ని Dart/UI అప్‌డేట్‌లు `demo-patch-workflow` ద్వారా OTA గా వెళ్తాయి.
