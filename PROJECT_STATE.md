@@ -435,3 +435,8 @@
 - `codemagic.yaml`: `demo-release-workflow` (`build/app/outputs/flutter-apk/app-demo-release.apk`, `--dart-define=SCHOOL_CODE=DEMO`) యాడ్ చేశాము.
 - `.github/workflows/build-demo-apk.yml`: GitHub Actions ద్వారా 1-క్లిక్‌తో `app-demo-release.apk` (Java 17, Flutter Stable, `saas-logo.jpg` launcher icon auto-gen, Artifact download) బిల్డ్ చేసే వర్క్‌ఫ్లో యాడ్ చేశాము.
 - **GitHub Actions AGP 9.1.1 Fix:** `flutter_workspace/apps/{teacher_app,student_app,admin_app,universal_app}/android/settings.gradle.kts` (`9.1.0` → `9.1.1`), `flutter_mobile/android/settings.gradle.kts` (`9.0.1` → `9.1.1`), మరియు `.github/workflows/build-demo-apk.yml` (`--android-skip-build-dependency-validation`) అప్‌డేట్ చేశాము.
+
+
+## 2026-12-22 — Demo Flutter App: LIVE SANDBOX QUICK LOGIN
+- `flutter_mobile/lib/screens/login_screen.dart` లో `DEMO` flavor కోసం ఇమెయిల్/పాస్‌వర్డ్ లేకుండా **LIVE SANDBOX QUICK LOGIN** (`1-Click Access`) 2×4 గ్రిడ్ (Admin, Principal, Teacher, Student, Accountant, Transport, Security, Chairman — Password: `Demo@123`) జోడించబడింది.
+- సాధారణ స్కూల్ ఫ్లేవర్‌లలో ఇది కనిపించదు. GitHub Actions (`build-demo-apk.yml`) ద్వారా కొత్త Demo APK రీబిల్డ్ చేయాలి.

@@ -173,6 +173,169 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     }
   }
 
+  bool get _isDemoSandbox =>
+      Branding.schoolCode.trim().toUpperCase() == 'DEMO' ||
+      (Branding.activeSchoolCode ?? '').trim().toUpperCase() == 'DEMO';
+
+  Future<void> _quickDemoLogin(String email) async {
+    if (_loading) return;
+    _emailCtrl.text = email;
+    _passCtrl.text = 'Demo@123';
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final res = await ApiService.login(email, 'Demo@123');
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    if (res['success'] == true) {
+      final user = res['user'] ?? {};
+      DeviceInfoService.updateAppInfo();
+      NotificationService().syncDeviceToken();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+          'Welcome to Demo, ${user['name'] ?? ''}!',
+          style: GoogleFonts.poppins(
+            color: const Color(0xFF1E293B),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        backgroundColor: const Color(0xFF10B981),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ));
+      Navigator.of(context).pushReplacement(PageRouteBuilder(
+        pageBuilder: (_, __, ___) => const MainLayout(),
+        transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+        transitionDuration: const Duration(milliseconds: 500),
+      ));
+    } else {
+      setState(() => _error = res['message'] ?? 'Demo login failed. Please try again.');
+    }
+  }
+
+  Widget _buildDemoQuickLoginCard() {
+    final accounts = <Map<String, dynamic>>[
+      {'label': 'Admin', 'email': 'admin@demo.school', 'color': const Color(0xFF0B2B5E)},
+      {'label': 'Principal', 'email': 'principal@demo.school', 'color': const Color(0xFF4F46E5)},
+      {'label': 'Teacher', 'email': 'teacher@demo.school', 'color': const Color(0xFF16A34A)},
+      {'label': 'Student', 'email': 'student@demo.school', 'color': const Color(0xFF2563EB)},
+      {'label': 'Accountant', 'email': 'accountant@demo.school', 'color': const Color(0xFF9333EA)},
+      {'label': 'Transport', 'email': 'transport@demo.school', 'color': const Color(0xFF0D9488)},
+      {'label': 'Security', 'email': 'security@demo.school', 'color': const Color(0xFFEA580C)},
+      {'label': 'Chairman', 'email': 'chairman@demo.school', 'color': const Color(0xFFD97706)},
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'LIVE SANDBOX QUICK LOGIN',
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF334155),
+                  letterSpacing: 0.4,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                ),
+                child: Text(
+                  '1-Click Access',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF475569),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: accounts.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 2.55,
+            ),
+            itemBuilder: (_, idx) {
+              final acc = accounts[idx];
+              final Color btnColor = acc['color'] as Color;
+              return ElevatedButton(
+                onPressed: _loading ? null : () => _quickDemoLogin(acc['email'] as String),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: btnColor,
+                  disabledBackgroundColor: btnColor.withOpacity(0.55),
+                  foregroundColor: Colors.white,
+                  elevation: 1.5,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                ),
+                child: _loading && _emailCtrl.text == acc['email']
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : Text(
+                        acc['label'] as String,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEEF2FF),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFC7D2FE)),
+            ),
+            child: Text(
+              'Isolated Demo Sandbox • Tap any role to enter instantly',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF4338CA),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -478,84 +641,73 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                             )
                           : const SizedBox.shrink(),
                     ),
-                    // ID / Username / Roll No Field
-                    _field(
-                      ctrl: _emailCtrl,
-                      label: config.idFieldLabel,
-                      hint: config.idFieldHint,
-                      icon: config.roleIcon,
-                      accent: accentColor,
-                      kbType: TextInputType.emailAddress,
-                      validate: (v) => (v == null || v.trim().isEmpty) ? 'Please enter ${config.idFieldLabel}' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    // Password
-                    _field(
-                      ctrl: _passCtrl,
-                      label: 'Password',
-                      hint: 'Enter your account password',
-                      icon: Icons.lock_outline_rounded,
-                      accent: accentColor,
-                      obscure: !_showPass,
-                      suffix: IconButton(
-                        icon: Icon(_showPass ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: const Color(0xFF94A3B8), size: 22),
-                        onPressed: () => setState(() => _showPass = !_showPass),
+                    // Demo Sandbox 1-Click Quick Login OR Normal Form
+                    if (_isDemoSandbox) ...[
+                      _buildDemoQuickLoginCard(),
+                      const SizedBox(height: 18),
+                    ] else ...[
+                      // ID / Username / Roll No Field
+                      _field(
+                        ctrl: _emailCtrl,
+                        label: config.idFieldLabel,
+                        hint: config.idFieldHint,
+                        icon: config.roleIcon,
+                        accent: accentColor,
+                        kbType: TextInputType.emailAddress,
+                        validate: (v) => (v == null || v.trim().isEmpty) ? 'Please enter ${config.idFieldLabel}' : null,
                       ),
-                      validate: (v) => (v == null || v.isEmpty) ? 'Please enter your password' : null,
-                    ),
-                    const SizedBox(height: 24),
-                    // Button
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 300),
-                            height: 52,
-                            decoration: BoxDecoration(
-                              color: accentColor,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [BoxShadow(color: accentColor.withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 6))],
-                            ),
-                            child: ElevatedButton(
-                              onPressed: _loading ? null : _login,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                              ),
-                              child: _loading
-                                  ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                                  : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                      Text(
-                                        'SIGN IN',
-                                        style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 1.5),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
-                                    ]),
-                            ),
-                          ),
+                      const SizedBox(height: 16),
+                      // Password
+                      _field(
+                        ctrl: _passCtrl,
+                        label: 'Password',
+                        hint: 'Enter your account password',
+                        icon: Icons.lock_outline_rounded,
+                        accent: accentColor,
+                        obscure: !_showPass,
+                        suffix: IconButton(
+                          icon: Icon(_showPass ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: const Color(0xFF94A3B8), size: 22),
+                          onPressed: () => setState(() => _showPass = !_showPass),
                         ),
-                        /* if (_canCheckBiometrics && _hasSavedCredentials) ...[
-                          const SizedBox(width: 14),
-                          Container(
-                            height: 52,
-                            width: 52,
-                            decoration: BoxDecoration(
-                              color: accentColor.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: accentColor.withOpacity(0.3)),
-                            ),
-                            child: IconButton(
-                              icon: Icon(Icons.fingerprint_rounded, color: accentColor, size: 28),
-                              onPressed: _authenticateBiometric,
-                              tooltip: 'Login with Biometrics',
+                        validate: (v) => (v == null || v.isEmpty) ? 'Please enter your password' : null,
+                      ),
+                      const SizedBox(height: 24),
+                      // Button
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 300),
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: accentColor,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [BoxShadow(color: accentColor.withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 6))],
+                              ),
+                              child: ElevatedButton(
+                                onPressed: _loading ? null : _login,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.transparent,
+                                  shadowColor: Colors.transparent,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                ),
+                                child: _loading
+                                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                                    : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                        Text(
+                                          'SIGN IN',
+                                          style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 1.5),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
+                                      ]),
+                              ),
                             ),
                           ),
-                        ], */
-                      ],
-                    ),
-                    const SizedBox(height: 18),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                    ],
                     // SSL note
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       const Icon(Icons.lock_rounded, size: 13, color: Color(0xFF94A3B8)),
