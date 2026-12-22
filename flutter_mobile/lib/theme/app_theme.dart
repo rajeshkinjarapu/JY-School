@@ -212,9 +212,19 @@ class AppDecor {
     PreferredSizeWidget? bottom,
   }) {
     return AppBar(
-      backgroundColor: AppColors.navy,
-      surfaceTintColor: AppColors.navy,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF00114F), Color(0xFF000A30)],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
+        ),
+      ),
       elevation: 0,
+      foregroundColor: Colors.white,
       iconTheme: const IconThemeData(color: Colors.white),
       titleSpacing: subtitle == null ? null : 12,
       title: subtitle == null

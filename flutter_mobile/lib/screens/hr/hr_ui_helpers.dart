@@ -20,9 +20,9 @@ class HrColors {
   static const Color teal = Color(0xFF0D9488);
 
   static const LinearGradient headerGradient = LinearGradient(
-    colors: [Color(0xFF312E81), Color(0xFF4F46E5), Color(0xFF7C3AED)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
+    colors: [Color(0xFF00114F), Color(0xFF000A30)],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
   );
 }
 

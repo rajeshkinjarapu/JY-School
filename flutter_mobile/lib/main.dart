@@ -94,6 +94,12 @@ class MyApp extends StatelessWidget {
           secondary: AppConfig.current.secondaryColor,
         ),
         appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF00114F),
+          foregroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          iconTheme: IconThemeData(color: Colors.white),
+          actionsIconTheme: IconThemeData(color: Colors.white),
           systemOverlayStyle: SystemUiOverlayStyle.light,
         ),
         textTheme: GoogleFonts.interTextTheme(

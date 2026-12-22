@@ -169,35 +169,34 @@ class _ExamsScreenState extends State<ExamsScreen> {
       backgroundColor: const Color(0xFFF1F5F9), // Lighter, cleaner background
       drawer: const AppDrawer(currentRoute: 'exams'),
       appBar: AppBar(
-        title: Text(title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 22, color: Colors.white)),
+        toolbarHeight: 62,
+        title: Text(
+          title,
+          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 19, color: Colors.white),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
+        foregroundColor: Colors.white,
         iconTheme: const IconThemeData(color: Colors.white),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFD946EF)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
           ),
         ),
         actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-              onPressed: _fetchResults,
-            ),
-          )
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: _fetchResults,
+          ),
+          const SizedBox(width: 4),
         ],
       ),
-      extendBodyBehindAppBar: true,
+      extendBodyBehindAppBar: false,
       floatingActionButton: (!isStudent && (_userRole == 'SUPER_ADMIN' || _userRole == 'ADMIN' || _userRole == 'TEACHER')) 
           ? Container(
               decoration: BoxDecoration(
@@ -436,63 +435,23 @@ class _ExamsScreenState extends State<ExamsScreen> {
                                 const SizedBox(height: 16),
                                 const Divider(height: 1, color: Color(0xFFF1F5F9)),
                                 const SizedBox(height: 12),
-                                Row(
-                                  children: [
-                                    if (_userRole == 'SUPER_ADMIN')
-                                      Expanded(
-                                        child: OutlinedButton.icon(
-                                          onPressed: () => _deleteExam(id),
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: const Color(0xFFEF4444),
-                                            side: const BorderSide(color: Color(0xFFFECACA)),
-                                            padding: const EdgeInsets.symmetric(vertical: 10),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                          ),
-                                          icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                                          label: Text('Delete', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12)),
-                                        ),
-                                      ),
-                                    if (_userRole == 'SUPER_ADMIN') const SizedBox(width: 8),
-                                    Expanded(
-                                      flex: 2,
-                                      child: ElevatedButton.icon(
-                                        onPressed: () {
-                                          Navigator.push(context, MaterialPageRoute(builder: (context) => MarksUploadScreen(initialExamId: id)));
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: gradient[0],
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(vertical: 10),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                          elevation: 0,
-                                        ),
-                                        icon: const Icon(Icons.edit_note_rounded, size: 16),
-                                        label: Text('Enter Grades', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12)),
-                                      ),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    onPressed: () {
+                                      Navigator.push(context, MaterialPageRoute(builder: (context) => MarksUploadScreen(initialExamId: id)));
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: gradient[0],
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(vertical: 11),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      elevation: 0,
                                     ),
-                                  ],
+                                    icon: const Icon(Icons.edit_note_rounded, size: 18),
+                                    label: Text('Enter Grades', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 13)),
+                                  ),
                                 ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: ElevatedButton.icon(
-                                        onPressed: () {
-                                          Navigator.push(context, MaterialPageRoute(builder: (context) => OMRScannerScreen(examId: id)));
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(0xFF10B981), // Emerald green
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(vertical: 10),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                          elevation: 0,
-                                        ),
-                                        icon: const Icon(Icons.document_scanner_rounded, size: 16),
-                                        label: Text('Scan OMR Sheet', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12)),
-                                      ),
-                                    ),
-                                  ],
-                                )
                               ],
                             ),
                             crossFadeState: isExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,

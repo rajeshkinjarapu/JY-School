@@ -476,3 +476,8 @@
 
 ## 2026-12-22 — Transport Dashboard: Sleek KPI Strip + 3-Column Grid Redesign
 - `flutter_mobile/lib/screens/transport_screen.dart`: 4 పెద్ద KPI బాక్సులను ఒకే కాంపాక్ట్ 4-column తెల్లని KPI Strip (`Vehicles`, `Routes`, `Fuel`, `Service`) గా, పెద్ద 2-column గ్రేడియంట్ కార్డులను sleek 3-column ఐకాన్ గ్రిడ్ (7 మాడ్యూల్స్) గా రీడిజైన్ చేశాము.
+
+
+## 2026-12-22 — Examinations Actions Cleanup & Global Navy AppBar Unification
+- `flutter_mobile/lib/screens/exams_screen.dart`: `Delete` మరియు `Scan OMR Sheet` బటన్లను తొలగించి `Enter Grades` ను ఫుల్-విడ్త్‌గా, హెడర్‌ను నేవీ గ్రేడియంట్ (`#00114F → #000A30`) గా మార్చాము.
+- `flutter_mobile/lib/screens/hr/hr_ui_helpers.dart` (9 HR స్క్రీన్‌లు), `flutter_mobile/lib/theme/app_theme.dart` (20 Security/Front Office స్క్రీన్‌లు), `flutter_mobile/lib/main.dart` (global `AppBarTheme`) అన్నీ ఒకే `#00114F → #000A30` థీమ్‌కు ఏకీకృతం చేశాము.
