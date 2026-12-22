@@ -92,8 +92,12 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _schoolCodeCtrl = TextEditingController();
   bool _showPass = false;
   bool _loading = false;
+  bool _lookingUpSchool = false;
+  bool _showSchoolCodeStep = false;
+  bool _brandingReady = false;
   String? _error;
 
   final _localAuth = LocalAuthentication();
@@ -127,6 +131,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   void dispose() {
     _emailCtrl.dispose();
     _passCtrl.dispose();
+    _schoolCodeCtrl.dispose();
     _bgCtrl.dispose();
     _cardCtrl.dispose();
     _pulseCtrl.dispose();
@@ -174,6 +179,193 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   }
 
   bool get _isDemoSandbox => Branding.isDemoMode;
+
+  bool get _canSwitchSchool => AppConfig.isUniversal && !Branding.hasFixedSchoolCode;
+
+  Future<void> _loadTenantBranding() async {
+    final cached = await ApiService.loadCachedTenantBranding();
+    if (mounted) {
+      setState(() {
+        _brandingReady = true;
+        if (_canSwitchSchool) {
+          final hasCachedCode = Branding.activeSchoolCode != null && Branding.activeSchoolCode!.isNotEmpty;
+          _showSchoolCodeStep = !hasCachedCode;
+          if (hasCachedCode) {
+            _schoolCodeCtrl.text = Branding.activeSchoolCode!;
+          }
+        }
+      });
+    }
+
+    final codeToRefresh = Branding.hasFixedSchoolCode
+        ? Branding.schoolCode
+        : (cached?['schoolCode']?.toString() ?? '');
+    if (codeToRefresh.trim().isNotEmpty) {
+      final res = await ApiService.getTenantInfo(codeToRefresh);
+      if (res['success'] == true && mounted) {
+        setState(() {});
+      }
+    }
+  }
+
+  Future<void> _verifySchoolCode() async {
+    final code = _schoolCodeCtrl.text.trim().toUpperCase();
+    if (code.isEmpty) {
+      setState(() => _error = 'Please enter your School Code (e.g. SVJY, DEMO).');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _lookingUpSchool = true;
+      _error = null;
+    });
+    final res = await ApiService.getTenantInfo(code);
+    if (!mounted) return;
+    setState(() => _lookingUpSchool = false);
+
+    if (res['success'] == true) {
+      final status = (Branding.activeStatus ?? '').toUpperCase();
+      if (status == 'SUSPENDED' || status == 'EXPIRED') {
+        await ApiService.clearTenantBranding();
+        if (!mounted) return;
+        setState(() {
+          _error = 'This school account is currently $status. Please contact the school administrator.';
+        });
+        return;
+      }
+      setState(() {
+        _showSchoolCodeStep = false;
+        _error = null;
+      });
+    } else {
+      setState(() {
+        _error = res['message'] ?? 'School code not found. Please verify and try again.';
+      });
+    }
+  }
+
+  Future<void> _switchSchool() async {
+    await ApiService.clearTenantBranding();
+    if (!mounted) return;
+    setState(() {
+      _schoolCodeCtrl.clear();
+      _emailCtrl.clear();
+      _passCtrl.clear();
+      _error = null;
+      _showSchoolCodeStep = true;
+    });
+  }
+
+  Widget _buildSchoolCodeCard(Color accentColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          controller: _schoolCodeCtrl,
+          textCapitalization: TextCapitalization.characters,
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9_-]')),
+            LengthLimitingTextInputFormatter(20),
+          ],
+          onFieldSubmitted: (_) => _lookingUpSchool ? null : _verifySchoolCode(),
+          style: GoogleFonts.poppins(
+            color: const Color(0xFF0F172A),
+            fontWeight: FontWeight.w700,
+            fontSize: 16,
+            letterSpacing: 1.5,
+          ),
+          decoration: InputDecoration(
+            labelText: 'School Code',
+            hintText: 'Enter code (e.g. SVJY, DEMO)',
+            hintStyle: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 12.5, letterSpacing: 0),
+            labelStyle: GoogleFonts.poppins(color: const Color(0xFF475569), fontSize: 14, fontWeight: FontWeight.w500),
+            prefixIcon: Container(
+              margin: const EdgeInsets.only(left: 14, right: 8),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.apartment_rounded, color: accentColor, size: 20),
+            ),
+            prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+            filled: true,
+            fillColor: const Color(0xFFF8FAFC),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: accentColor, width: 2),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          height: 52,
+          child: ElevatedButton(
+            onPressed: _lookingUpSchool ? null : _verifySchoolCode,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: accentColor,
+              disabledBackgroundColor: accentColor.withValues(alpha: 0.6),
+              foregroundColor: Colors.white,
+              elevation: 2,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            child: _lookingUpSchool
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'CONTINUE TO SCHOOL',
+                        style: GoogleFonts.poppins(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
+                    ],
+                  ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.info_outline_rounded, size: 16, color: accentColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Ask your school office for your Institution Code. You only need to enter it once.',
+                  style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF475569), fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   Future<void> _quickDemoLogin(String email) async {
     if (_loading) return;
@@ -453,34 +645,46 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     );
   }
 
-  Future<void> _loadTenantBranding() async {
-    await ApiService.loadCachedTenantBranding();
-    if (mounted) setState(() {});
-    if (Branding.hasFixedSchoolCode) {
-      final res = await ApiService.getTenantInfo(Branding.schoolCode);
-      if (res['success'] == true && mounted) {
-        setState(() {});
-      }
-    }
-  }
-
   // ── Hero Section ──────────────────────────────────────────────────────────
   Widget _buildHero(AppConfig config) {
-    final logoUrl = ApiService.getImageUrl(Branding.activeLogoUrl);
+    final isSchoolPicker = _canSwitchSchool && _showSchoolCodeStep;
+    final logoUrl = isSchoolPicker ? '' : ApiService.getImageUrl(Branding.activeLogoUrl);
     final hasCustomLogo = logoUrl.isNotEmpty;
     final fallbackLogoAsset = _isDemoSandbox ? 'assets/images/demo_logo.jpg' : 'assets/images/logo.png';
-    final displayName = _isDemoSandbox
-        ? Branding.activeSchoolName.toUpperCase()
-        : (Branding.activeSchoolCode != null && Branding.activeSchoolName.isNotEmpty
+    final displayName = isSchoolPicker
+        ? 'SCHOOL ERP CLOUD'
+        : _isDemoSandbox
             ? Branding.activeSchoolName.toUpperCase()
-            : config.appName.toUpperCase());
-    final badgeText = (Branding.activeTagline != null && Branding.activeTagline!.isNotEmpty)
-        ? Branding.activeTagline!.toUpperCase()
-        : ((Branding.activeCity != null && Branding.activeCity!.isNotEmpty)
-            ? Branding.activeCity!.toUpperCase()
-            : (_isDemoSandbox ? 'LIVE INTERACTIVE DEMO' : 'EXCELLENCE IN EDUCATION'));
+            : (Branding.activeSchoolCode != null && Branding.activeSchoolName.isNotEmpty
+                ? Branding.activeSchoolName.toUpperCase()
+                : config.appName.toUpperCase());
+    final badgeText = isSchoolPicker
+        ? 'UNIVERSAL SCHOOL APP'
+        : (Branding.activeTagline != null && Branding.activeTagline!.isNotEmpty)
+            ? Branding.activeTagline!.toUpperCase()
+            : ((Branding.activeCity != null && Branding.activeCity!.isNotEmpty)
+                ? Branding.activeCity!.toUpperCase()
+                : (_isDemoSandbox ? 'LIVE INTERACTIVE DEMO' : 'EXCELLENCE IN EDUCATION'));
 
     Widget buildLocalLogo() {
+      if (isSchoolPicker) {
+        return Container(
+          width: 100,
+          height: 100,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.2),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Icon(Icons.school_rounded, size: 54, color: config.primaryColor),
+        );
+      }
       if (_isDemoSandbox) {
         return ClipOval(
           child: Container(
@@ -608,21 +812,45 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(
-                            _isDemoSandbox ? 'Interactive Demo Sandbox' : config.welcomeTitle,
+                            (_canSwitchSchool && _showSchoolCodeStep)
+                                ? 'Find Your School'
+                                : _isDemoSandbox
+                                    ? 'Interactive Demo Sandbox'
+                                    : config.welcomeTitle,
                             style: GoogleFonts.poppins(fontSize: 17, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
-                            _isDemoSandbox
-                                ? 'Tap any role below to explore all modules with live sample data.'
-                                : config.welcomeSubtitle,
+                            (_canSwitchSchool && _showSchoolCodeStep)
+                                ? 'Enter your Institution Code to load your school branding.'
+                                : _isDemoSandbox
+                                    ? 'Tap any role below to explore all modules with live sample data.'
+                                    : config.welcomeSubtitle,
                             style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B)),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ]),
                       ),
+                      if (_canSwitchSchool && !_showSchoolCodeStep && Branding.activeSchoolCode != null)
+                        TextButton.icon(
+                          onPressed: _loading ? null : _switchSchool,
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            backgroundColor: const Color(0xFFF1F5F9),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.swap_horiz_rounded, size: 15, color: Color(0xFF334155)),
+                          label: Text(
+                            'Switch',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF334155),
+                            ),
+                          ),
+                        ),
                     ]),
                     const SizedBox(height: 18),
                     // Accent divider
@@ -665,8 +893,16 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                             )
                           : const SizedBox.shrink(),
                     ),
-                    // Demo Sandbox 1-Click Quick Login OR Normal Form
-                    if (_isDemoSandbox) ...[
+                    // Universal School Code Step OR Demo Sandbox Quick Login OR Normal Form
+                    if (!_brandingReady) ...[
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    ] else if (_canSwitchSchool && _showSchoolCodeStep) ...[
+                      _buildSchoolCodeCard(accentColor),
+                      const SizedBox(height: 18),
+                    ] else if (_isDemoSandbox) ...[
                       _buildDemoQuickLoginCard(),
                       const SizedBox(height: 18),
                     ] else ...[
@@ -775,7 +1011,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         const SizedBox(height: 10),
         Text(
-          '© ${DateTime.now().year} ${Branding.activeSchoolShortName} · All Rights Reserved',
+          '© ${DateTime.now().year} ${(_canSwitchSchool && _showSchoolCodeStep) ? 'SCHOOL ERP CLOUD' : Branding.activeSchoolShortName} · All Rights Reserved',
           style: GoogleFonts.poppins(fontSize: 11, color: Colors.white.withOpacity(0.7)),
         ),
       ]),
