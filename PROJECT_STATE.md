@@ -657,3 +657,10 @@
   - [feature_registry.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/services/feature_registry.dart) — `'hostel'` కీ రిజిస్ట్రేషన్.
   - [modules_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/modules_screen.dart) — `isStudent` `defaultZones` లో `'hostel': 'MORE'`.
 - **Delivery:** పూర్తిగా Dart/UI మార్పులు కాబట్టి **Shorebird Patch (OTA)** (కొత్త APK అవసరం లేదు).
+
+
+## చివరి సంభాషణ - Admin Dashboard Hero Banner Polish (December 22, 2026)
+- **మార్పు ([dashboard_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/dashboard_screen.dart#L1588-L1615)):**
+  - `SUPER ADMIN • JY SCHOOL` బ్యాడ్జ్ కింద కనిపిస్తున్న `Administrator` టెక్స్ట్‌ను తొలగించాము (`metaValue != 'Administrator'`).
+  - కుడివైపు ప్రొఫైల్ ఇమేజ్‌ను స్క్వేర్ (`avatarSize × avatarSize`) నుండి పొడవైన పోర్ట్రెయిట్ (`avatarSize × (avatarSize * 1.24).clamp(68.0, 92.0)`) గా అప్‌డేట్ చేశాము.
+- **Delivery:** **Shorebird Patch (OTA)** (Universal & Admin ఫ్లేవర్ యాప్‌లలో సింక్).

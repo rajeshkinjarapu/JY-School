@@ -1585,7 +1585,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                         ),
                       ),
                     ),
-                    if (metaValue.isNotEmpty && metaValue != 'N/A' && metaValue != 'Staff')
+                    if (metaValue.isNotEmpty &&
+                        metaValue != 'N/A' &&
+                        metaValue != 'Staff' &&
+                        metaValue != 'Administrator')
                       Text(
                         metaValue,
                         style: GoogleFonts.poppins(
@@ -1606,7 +1609,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
             },
             child: Container(
               width: avatarSize,
-              height: avatarSize,
+              height: (avatarSize * 1.24).clamp(68.0, 92.0),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
