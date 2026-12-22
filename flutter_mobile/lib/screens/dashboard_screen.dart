@@ -465,16 +465,14 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     Branding.activeSchoolCode!.toUpperCase() != 'SVJY');
             final topLabel = isCustomTenant
                 ? (Branding.isDemoMode
-                    ? 'DEMO SANDBOX'
+                    ? ''
                     : (Branding.activeTagline ?? '').trim().toUpperCase())
                 : 'SRI VENKATESWARA';
             final mainTitle = isCustomTenant
                 ? Branding.activeSchoolShortName
                 : Branding.schoolShortName;
             final bottomCity = isCustomTenant
-                ? ((Branding.activeCity ?? '').trim().isNotEmpty
-                    ? Branding.activeCity!.trim()
-                    : (Branding.isDemoMode ? 'Hyderabad' : ''))
+                ? (Branding.isDemoMode ? '' : (Branding.activeCity ?? '').trim())
                 : '';
             final fallbackLogo = Branding.isDemoMode
                 ? 'assets/images/demo_logo.jpg'
@@ -1577,7 +1575,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                         border: Border.all(color: const Color(0xFFA7F3D0)),
                       ),
                       child: Text(
-                        '${role.replaceAll('_', ' ')} • ${Branding.schoolShortName}',
+                        '${role.replaceAll('_', ' ')} • ${Branding.activeSchoolShortName}',
                         style: GoogleFonts.poppins(
                           color: const Color(0xFF047857),
                           fontSize: 11,

@@ -753,3 +753,10 @@
 - **Auto SaaS Logo Build Workflows:** [build-anand-apk.yml](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.github/workflows/build-anand-apk.yml) (GitHub Actions) మరియు [codemagic.yaml](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/codemagic.yaml) (`anand-release-workflow`, `anand-patch-workflow`) — బిల్డ్ టైమ్‌లో `/api/saas/tenant-info/ANAND` నుండి లైవ్ `logoUrl` డౌన్‌లోడ్ చేసి Android Launcher Icon జనరేట్ చేస్తాయి (లోగో లేకపోతే `saas-logo.jpg` ఫాల్‌బ్యాక్).
 - **No Branding Leak:** [login_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/login_screen.dart) లో ఫిక్స్‌డ్ నాన్-డెమో క్లయింట్లకు `logoUrl` లేకపోతే JY School లోగో బదులు న్యూట్రల్ ఐకాన్ కనిపించేలా ఫిక్స్ చేశాము.
 - **Delivery:** మొదటిసారి **New APK Release** (`build-anand-apk.yml` లేదా `anand-release-workflow`); ఆ తర్వాత లోగో లోపల మార్చుకుంటే SaaS Admin అప్‌లోడ్ తోనే లైవ్, చిన్న కోడ్ మార్పులు `anand-patch-workflow` (Shorebird Patch) తో వెళ్తాయి.
+
+
+## చివరి సంభాషణ - Demo App Header Cleanup & Profile Card Fix (December 22, 2026)
+- **మార్పు ([dashboard_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/dashboard_screen.dart)):**
+  - Demo App హెడర్‌లో `DEMO SANDBOX` మరియు `Hyderabad` తొలగించి **Logo + `RAJESH DEMO`** మాత్రమే క్లీన్‌గా చూపేలా అప్‌డేట్ చేశాము.
+  - `_buildProfileCard` బ్యాడ్జ్‌లో `Branding.schoolShortName` → `Branding.activeSchoolShortName` ఫిక్స్ చేశాము (Demo / Anand యాప్‌లలో `JY SCHOOL` కనిపించకుండా).
+- **Delivery:** **Shorebird Patch (OTA)** (`demo-patch-workflow` / `universal-patch-workflow`).
