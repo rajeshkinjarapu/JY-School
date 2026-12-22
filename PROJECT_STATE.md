@@ -497,3 +497,10 @@
 
 ## 2026-12-22 — Question Bank Hub: Compact 2-Column Grid
 - `flutter_mobile/lib/screens/question_bank/question_bank_dashboard_screen.dart`: మొబైల్ స్క్రీన్‌లపై ఒక లైన్‌లో 2 కాంపాక్ట్ కార్డులు (`crossAxisCount: 2`, padding `14`, spacing `12`, radius `18`) వచ్చేలా ఫిక్స్ చేశాము.
+
+
+## 2026-12-22 — Flutter Question Bank Full Web Parity (Saved Papers, QPG & MCQ Studio)
+- `flutter_mobile/lib/widgets/latex_preview_widget.dart`: రెడ్ బాక్స్ తొలగించి క్రాస్-ప్లాట్‌ఫామ్ (base64 images, bold, math symbols, 1/2 col) ప్రివ్యూ నిర్మించాము.
+- `flutter_mobile/lib/screens/question_bank/saved_papers_screen.dart`: రియల్ `/api/generated-papers` list, search/filters, duplicate, delete, auto-route Open/Edit.
+- `flutter_mobile/lib/screens/question_bank/question_paper_generator_screen.dart`: Top Editor + Bottom Live Preview (`Split/Editor/Preview`), 2 tabs (`Manual & Sections` | `Full AI Generator`), sections, `+ Image`, AI blueprint + continue/append, `BOARD_EXAM_JSON` Save/Load/Update.
+- `flutter_mobile/lib/screens/question_bank/mcq_paper_generator_screen.dart`: Top Editor + Bottom Live Preview, subject tabs, AI MCQ append (`import-ai`), AI Answer Key (`solve-ai`), 1/2 col toggle, `MCQ_DATA_V2` Save/Load/Update.
