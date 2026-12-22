@@ -570,3 +570,7 @@
 
 ## 2026-12-22 — Student Dashboard Clean Layout (Option 3)
 - `flutter_mobile/lib/screens/dashboard_screen.dart`: డూప్లికేట్ 4-stat row (`_buildStudentStatsRow()`) ను తొలగించి 9 Quick Access కార్డులకు మంచి ఎత్తు & స్పేసింగ్ ఇచ్చాము.
+
+
+## 2026-12-22 — Student Feedback Entry UI Redesign
+- `flutter_mobile/lib/screens/student_feedback_screen.dart`: Unified navy header (`#00114F → #000A30`), compact empty student box, full-width Category & Priority card with white checkmarks and clear sub-labels.

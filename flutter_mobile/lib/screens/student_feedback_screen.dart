@@ -882,7 +882,7 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
           _isAdmin ? 'Student Feedback & Review' : 'Student Feedback Entry',
-          style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17),
+          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 19),
         ),
         actions: [
           if (_isAdmin)
@@ -900,9 +900,9 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF0C2E7A), Color(0xFF3730A3)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
           ),
         ),
@@ -1040,11 +1040,30 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
                   ),
                   const SizedBox(height: 10),
                   Container(
-                    constraints: const BoxConstraints(maxHeight: 210),
+                    constraints: const BoxConstraints(maxHeight: 200),
                     child: _loadingStudents
-                        ? const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
+                        ? const Center(child: Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(color: Color(0xFF00114F))))
                         : _filteredPickerStudents.isEmpty
-                            ? const Center(child: Padding(padding: EdgeInsets.all(16), child: Text('No students found')))
+                            ? Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.person_search_rounded, size: 18, color: Color(0xFF94A3B8)),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'No students found',
+                                      style: GoogleFonts.poppins(fontSize: 12.5, color: const Color(0xFF64748B), fontWeight: FontWeight.w500),
+                                    ),
+                                  ],
+                                ),
+                              )
                             : ListView.separated(
                                 shrinkWrap: true,
                                 itemCount: _filteredPickerStudents.length,
@@ -1100,42 +1119,63 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
 
           // Step 2: Category & Priority
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withOpacity(0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '2. Category & Priority',
-                  style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
+                  style: GoogleFonts.outfit(fontSize: 15.5, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
                 ),
                 const SizedBox(height: 10),
+                Text(
+                  'CATEGORY',
+                  style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700, color: const Color(0xFF64748B), letterSpacing: 0.5),
+                ),
+                const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: _categories.map((cat) {
                     final active = _category == cat['id'];
                     return ChoiceChip(
+                      checkmarkColor: Colors.white,
                       label: Text(
                         cat['label']!,
                         style: GoogleFonts.poppins(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: active ? Colors.white : const Color(0xFF334155),
                         ),
                       ),
                       selected: active,
-                      selectedColor: const Color(0xFF4F46E5),
+                      selectedColor: const Color(0xFF00114F),
                       backgroundColor: const Color(0xFFF1F5F9),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      side: BorderSide(color: active ? const Color(0xFF00114F) : const Color(0xFFE2E8F0)),
                       onSelected: (_) => setState(() => _category = cat['id']!),
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
+                Text(
+                  'PRIORITY LEVEL',
+                  style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700, color: const Color(0xFF64748B), letterSpacing: 0.5),
+                ),
+                const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -1143,17 +1183,20 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
                     final active = _priority == p['id'];
                     final col = p['color'] as Color;
                     return ChoiceChip(
+                      checkmarkColor: Colors.white,
                       label: Text(
                         p['label'].toString(),
                         style: GoogleFonts.poppins(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: active ? Colors.white : col,
                         ),
                       ),
                       selected: active,
                       selectedColor: col,
                       backgroundColor: col.withOpacity(0.10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      side: BorderSide(color: active ? col : col.withOpacity(0.3)),
                       onSelected: (_) => setState(() {
                         _priority = p['id'].toString();
                         if (_priority == 'URGENT') _notifyParentRequired = true;
