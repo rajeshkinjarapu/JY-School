@@ -222,6 +222,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
             
             // Floating Search Box
             SliverAppBar(
+              primary: false,
               floating: true,
               snap: true,
               pinned: false,
@@ -238,8 +239,8 @@ class _TeachersScreenState extends State<TeachersScreen> {
                       decoration: const BoxDecoration(
                         gradient: LinearGradient(
                           colors: [Color(0xFF00114F), Color(0xFF000A30)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
                         ),
                         borderRadius: BorderRadius.only(
                           bottomLeft: Radius.circular(32),

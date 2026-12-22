@@ -725,16 +725,40 @@ export const AnnouncementsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Attachment Image (Optional)
-                </label>
-                <div className="flex items-center gap-4">
-                  {form.image && (
-                    <img
-                      src={form.image}
-                      alt="Preview"
-                      className="w-16 h-16 object-cover rounded-xl border border-slate-200"
-                    />
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Banner / Attachment Image (Optional)
+                  </label>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">
+                    Recommended Size: 1200 × 520 px (2.3 : 1 Ratio)
+                  </span>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-dashed border-indigo-200 space-y-3">
+                  {form.image ? (
+                    <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm">
+                      <img
+                        src={form.image}
+                        alt="Banner Preview"
+                        className="w-full aspect-[1200/520] object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, image: '' }))}
+                        className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/75 hover:bg-rose-600 text-white transition-colors cursor-pointer"
+                        title="Remove image"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="w-full aspect-[1200/520] rounded-xl border border-dashed border-slate-300 bg-white flex flex-col items-center justify-center text-center px-4">
+                      <p className="text-sm font-extrabold text-slate-700">
+                        1200 × 520 px
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Matches the exact Student App Home Announcement Banner size (2.3 : 1)
+                      </p>
+                    </div>
                   )}
                   <input
                     type="file"
@@ -742,6 +766,9 @@ export const AnnouncementsPage: React.FC = () => {
                     onChange={handleImageUpload}
                     className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#EDE9FE] file:text-[#5B21B6] hover:file:bg-[#DDD6FE] cursor-pointer"
                   />
+                  <p className="text-[11px] text-slate-500 font-medium">
+                    Design your poster at <strong>1200 × 520 px</strong> (PNG / JPG / WebP) so it fills the Student App banner edge-to-edge without cropping.
+                  </p>
                 </div>
               </div>
 

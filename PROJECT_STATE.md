@@ -620,3 +620,11 @@
 
 ## 2026-12-22 — Student Latest Announcement Full-Bleed Banner Image Support
 - `flutter_mobile/lib/screens/dashboard_screen.dart`: `_buildStudentAnnouncement()` now renders uploaded announcement images edge-to-edge in a `1200×520` (`BoxFit.cover`, `borderRadius: 24`) banner, falling back gracefully to the purple text card.
+
+
+## 2026-12-22 — Web Announcements Banner Size Guide (`1200 × 520 px`)
+- `frontend/src/pages/announcements/AnnouncementsPage.tsx`: Added `Recommended Size: 1200 × 520 px (2.3 : 1 Ratio)` badge, exact `aspect-[1200/520]` placeholder/live preview box, and remove image button.
+
+
+## 2026-12-22 — Removed Empty White Gap Under Directory Headers
+- `students_screen.dart`, `teachers_screen.dart`, `classes_screen.dart`: Added `primary: false` on the second floating `SliverAppBar` and aligned gradient to `centerLeft → centerRight`.
