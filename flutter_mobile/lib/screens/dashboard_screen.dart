@@ -56,6 +56,7 @@ import 'competitive_exams_list_screen.dart';
 import 'teacher_talent_test_screen.dart';
 import 'student_app_hub_screens.dart';
 import 'student_feedback_screen.dart';
+import 'messages_screen.dart';
 import '../services/notification_service.dart';
 import '../widgets/birthday_poster_dialog.dart';
 class DashboardScreen extends StatefulWidget {
@@ -1341,7 +1342,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         target = const GalleryScreen();
         break;
       case 'message-teacher':
-        target = const StudentFeedbackScreen();
+        target = const MessagesScreen();
         break;
       case 'ptm':
         target = const PtmScreen();
