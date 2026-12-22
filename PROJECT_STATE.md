@@ -550,3 +550,7 @@
 
 ## 2026-12-22 — Student Quick Access Uniform Icon Badges
 - `flutter_mobile/lib/screens/dashboard_screen.dart` (`_buildFavouriteCard`): అన్ని 9 Quick Access ఐకాన్లకు ఒకే `44×44` rounded-square badge (`radius: 14`, icon `23`) సెట్ చేశాము.
+
+
+## 2026-12-22 — Student Quick Access Auto-Fit Icon & Unclipped Labels
+- `flutter_mobile/lib/screens/dashboard_screen.dart`: `Expanded` + `AspectRatio(1)` స్క్వేర్ ఐకాన్ మరియు `FittedBox` సింగిల్-లైన్ టెక్స్ట్‌తో టెక్స్ట్ కట్ అవ్వకుండా ఫిక్స్ చేశాము.

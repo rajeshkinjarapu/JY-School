@@ -1124,33 +1124,45 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 ),
               )
             : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                padding: const EdgeInsets.fromLTRB(5, 5, 5, 4),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: iconColor.withOpacity(0.18)),
+                    Expanded(
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: color,
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(color: iconColor.withOpacity(0.18)),
+                          ),
+                          alignment: Alignment.center,
+                          child: FractionallySizedBox(
+                            widthFactor: 0.56,
+                            heightFactor: 0.56,
+                            child: FittedBox(
+                              fit: BoxFit.contain,
+                              child: Icon(icon, color: iconColor),
+                            ),
+                          ),
+                        ),
                       ),
-                      alignment: Alignment.center,
-                      child: Icon(icon, color: iconColor, size: 23),
                     ),
-                    const SizedBox(height: 6),
-                    Flexible(
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          color: const Color(0xFF1E293B),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          height: 1.15,
+                    const SizedBox(height: 3),
+                    SizedBox(
+                      height: 15,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: GoogleFonts.poppins(
+                            color: const Color(0xFF1E293B),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.0,
+                          ),
                         ),
                       ),
                     ),
