@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../widgets/app_drawer.dart';
-import 'slip_test_screen.dart';
 
 class OfficeToolsScreen extends StatelessWidget {
   const OfficeToolsScreen({super.key});
@@ -17,38 +16,10 @@ class OfficeToolsScreen extends StatelessWidget {
         onTap: () => _comingSoon(context),
       ),
       _ToolItem(
-        title: 'SLIP TEST RANK CARD',
-        description: 'Generate slip test rank cards and reports',
-        icon: Icons.military_tech_rounded,
-        colors: [const Color(0xFF6366F1), const Color(0xFF8B5CF6)],
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SlipTestScreen())),
-      ),
-      _ToolItem(
-        title: 'DUPLICATE PROGRESS CARD',
-        description: 'Issue duplicate academic progress cards',
-        icon: Icons.content_copy_rounded,
-        colors: [const Color(0xFF8B5CF6), const Color(0xFFEC4899)],
-        onTap: () => _comingSoon(context),
-      ),
-      _ToolItem(
-        title: 'ORIGINAL PROGRESS CARD',
-        description: 'Generate original academic progress cards',
-        icon: Icons.insert_drive_file_rounded,
-        colors: [const Color(0xFFEC4899), const Color(0xFFF43F5E)],
-        onTap: () => _comingSoon(context),
-      ),
-      _ToolItem(
         title: 'TRANSFER CERTIFICATE',
         description: 'Issue transfer certificates (TC)',
         icon: Icons.transfer_within_a_station_rounded,
         colors: [const Color(0xFFF59E0B), const Color(0xFFEF4444)],
-        onTap: () => _comingSoon(context),
-      ),
-      _ToolItem(
-        title: 'CHARACTER CERTIFICATE',
-        description: 'Issue character certificates for students',
-        icon: Icons.verified_rounded,
-        colors: [const Color(0xFF10B981), const Color(0xFF059669)],
         onTap: () => _comingSoon(context),
       ),
     ];
