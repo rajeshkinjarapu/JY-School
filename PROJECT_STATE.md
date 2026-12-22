@@ -508,3 +508,15 @@
 
 ## 2026-12-22 — Students Directory: Remove Serial Box & Show Full Name
 - `flutter_mobile/lib/screens/students_screen.dart`: సీరియల్ నంబర్ బాక్స్ తొలగించి, `maxLines: 2` & టైట్ ఫోన్ బటన్ ప్యాడింగ్‌తో పూర్తి విద్యార్థి పేరు కనిపించేలా చేశాము.
+
+
+## 2026-12-22 — Mark Attendance: Remove S.No Badge & Show Full Name
+- `flutter_mobile/lib/screens/teacher_attendance_screen.dart`: పర్పుల్ సర్కిల్ S.No బ్యాడ్జ్ తొలగించి `maxLines: 2` తో పూర్తి విద్యార్థి పేరు కనిపించేలా చేశాము.
+
+
+## 2026-12-22 — Marks Entry Screen Header Unified
+- `flutter_mobile/lib/screens/single_subject_marks_entry_screen.dart`: హెడర్‌ను మిగిలిన అన్ని స్క్రీన్‌లలా `#00114F → #000A30`, కాంపాక్ట్ హైట్ మరియు `19` టైటిల్‌గా ఏకీకృతం చేశాము.
+
+
+## 2026-12-22 — Timetable Requests Tab Bug Fixes
+- `flutter_mobile/lib/screens/timetable_screen.dart`: Status badge colors (`APPROVED`=Green, `PENDING`=Amber, `REJECTED`=Red), white text on `Approve Sub`, real `PUT /api/leave/:id/status` actions, show buttons only for `PENDING`, and `Expanded` overflow fix.

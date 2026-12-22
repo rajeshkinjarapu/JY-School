@@ -464,6 +464,7 @@ class TimetableRequestsTab extends StatefulWidget {
 class _TimetableRequestsTabState extends State<TimetableRequestsTab> {
   List<dynamic> _requests = [];
   bool _isLoading = true;
+  String? _busyId;
 
   @override
   void initState() {
@@ -472,68 +473,219 @@ class _TimetableRequestsTabState extends State<TimetableRequestsTab> {
   }
 
   Future<void> _fetchRequests() async {
+    setState(() => _isLoading = true);
     try {
       final res = await ApiService.getLeaveRequests();
-      if (mounted) setState(() { _requests = res['success'] ? res['data'] : []; _isLoading = false; });
-    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _requests = res['success'] == true && res['data'] is List ? res['data'] : [];
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _updateStatus(String id, String status) async {
+    if (_busyId != null) return;
+    setState(() => _busyId = id);
+    try {
+      final res = await ApiService.put('/api/leave/$id/status', {'status': status});
+      if (!mounted) return;
+      if (res != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              status == 'APPROVED' ? 'Request approved!' : 'Request rejected.',
+              style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+            ),
+            backgroundColor: status == 'APPROVED' ? const Color(0xFF059669) : const Color(0xFFE11D48),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        await _fetchRequests();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update request status.', style: GoogleFonts.poppins()),
+            backgroundColor: const Color(0xFFE11D48),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error updating request status.', style: GoogleFonts.poppins()),
+            backgroundColor: const Color(0xFFE11D48),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyId = null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) return const Center(child: CircularProgressIndicator());
-    if (_requests.isEmpty) return const Center(child: Text('No substitute requests pending.'));
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(color: Color(0xFF00114F)));
+    }
+    if (_requests.isEmpty) {
+      return Center(
+        child: Text(
+          'No substitute requests found.',
+          style: GoogleFonts.poppins(color: const Color(0xFF64748B), fontSize: 14),
+        ),
+      );
+    }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: _requests.length,
-      itemBuilder: (context, index) {
-        final req = _requests[index];
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(req['requester']?['name'] ?? 'Teacher', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16)),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(20)),
-                    child: Text(req['status'], style: GoogleFonts.poppins(color: Colors.red, fontSize: 11, fontWeight: FontWeight.bold)),
-                  )
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(req['reason'] ?? '', style: GoogleFonts.poppins(color: const Color(0xFF64748B))),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                      onPressed: () {},
-                      child: const Text('Approve Sub'),
+    return RefreshIndicator(
+      onRefresh: _fetchRequests,
+      color: const Color(0xFF00114F),
+      child: ListView.builder(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          96 + MediaQuery.of(context).padding.bottom,
+        ),
+        itemCount: _requests.length,
+        itemBuilder: (context, index) {
+          final req = Map<String, dynamic>.from(_requests[index] as Map);
+          final id = (req['id'] ?? '').toString();
+          final status = (req['status'] ?? 'PENDING').toString().toUpperCase();
+          final isPending = status == 'PENDING';
+          final isApproved = status == 'APPROVED';
+
+          final Color badgeBg = isApproved
+              ? const Color(0xFFECFDF5)
+              : (isPending ? const Color(0xFFFFFBEB) : const Color(0xFFFEF2F2));
+          final Color badgeText = isApproved
+              ? const Color(0xFF059669)
+              : (isPending ? const Color(0xFFD97706) : const Color(0xFFDC2626));
+          final Color badgeBorder = isApproved
+              ? const Color(0xFFA7F3D0)
+              : (isPending ? const Color(0xFFFDE68A) : const Color(0xFFFECACA));
+
+          final isBusy = _busyId == id;
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withOpacity(0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        (req['requester']?['name'] ?? 'Teacher').toString(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15.5,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: badgeBorder),
+                      ),
+                      child: Text(
+                        status,
+                        style: GoogleFonts.poppins(
+                          color: badgeText,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if ((req['reason'] ?? '').toString().trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    req['reason'].toString(),
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFF475569),
+                      fontSize: 13,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFEF4444)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                      onPressed: () {},
-                      child: const Text('Reject', style: TextStyle(color: Color(0xFFEF4444))),
-                    ),
+                ],
+                if (isPending) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF059669),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: isBusy ? null : () => _updateStatus(id, 'APPROVED'),
+                          icon: isBusy
+                              ? const SizedBox(
+                                  width: 15,
+                                  height: 15,
+                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                )
+                              : const Icon(Icons.check_rounded, size: 17, color: Colors.white),
+                          label: Text(
+                            'Approve Sub',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 12.5, color: Colors.white),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFDC2626),
+                            side: const BorderSide(color: Color(0xFFFCA5A5)),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: isBusy ? null : () => _updateStatus(id, 'REJECTED'),
+                          icon: const Icon(Icons.close_rounded, size: 17, color: Color(0xFFDC2626)),
+                          label: Text(
+                            'Reject',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 12.5, color: Color(0xFFDC2626)),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              )
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
