@@ -616,3 +616,7 @@
 
 ## 2026-12-22 — Student Hero Portrait Avatar Shape
 - `flutter_mobile/lib/screens/dashboard_screen.dart`: Changed student hero avatar from circle to `62×76` rounded-rectangle (`borderRadius: 16`) portrait frame with gradient border.
+
+
+## 2026-12-22 — Student Latest Announcement Full-Bleed Banner Image Support
+- `flutter_mobile/lib/screens/dashboard_screen.dart`: `_buildStudentAnnouncement()` now renders uploaded announcement images edge-to-edge in a `1200×520` (`BoxFit.cover`, `borderRadius: 24`) banner, falling back gracefully to the purple text card.

@@ -926,6 +926,91 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
             'No new announcements. You are all caught up! Check back later for updates.')
         .toString();
 
+    final String rawImg = (latest?['imageUrl'] ??
+            latest?['image'] ??
+            latest?['posterUrl'] ??
+            latest?['attachmentUrl'] ??
+            '')
+        .toString()
+        .trim();
+    final bool hasBannerImage = rawImg.isNotEmpty &&
+        rawImg != 'null' &&
+        rawImg != 'undefined' &&
+        (rawImg.startsWith('data:image') ||
+            !rawImg.toLowerCase().endsWith('.pdf'));
+
+    if (hasBannerImage) {
+      return GestureDetector(
+        onTap: () {
+          if (latest != null) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AnnouncementDetailsScreen(
+                  announcement: latest,
+                  userRole: _user?['role']?.toString() ?? '',
+                ),
+              ),
+            );
+          }
+        },
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF4F46E5).withOpacity(0.22),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: AspectRatio(
+              aspectRatio: 1200 / 520,
+              child: CustomNetworkImage(
+                ApiService.getImageUrl(rawImg),
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+                errorBuilder: (_, __, ___) => Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        content,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.9), fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return GestureDetector(
       onTap: () {
         if (latest != null) {
