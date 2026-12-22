@@ -25,6 +25,7 @@ import '../screens/timetable_screen.dart';
 import '../screens/student_timetable_screen.dart';
 import '../screens/gate_pass_screen.dart';
 import '../screens/student_gate_pass_screen.dart';
+import '../screens/student_hostel_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
 import '../screens/events_screen.dart';
 import '../screens/salary_screen.dart';
@@ -655,6 +656,15 @@ class FeatureRegistry {
           icon: Icons.tune_rounded,
           color: const Color(0xFF64748B),
           pageBuilder: (_, __) => const FrontOfficeSetupScreen(),
+        );
+      case 'hostel':
+        return AppFeatureMeta(
+          key: key,
+          title: isStudent ? 'My Hostel' : 'Hostel',
+          subtitle: 'Room, attendance & outpass',
+          icon: Icons.hotel_rounded,
+          color: const Color(0xFF0284C7),
+          pageBuilder: (_, __) => const StudentHostelScreen(),
         );
       default:
         return null;

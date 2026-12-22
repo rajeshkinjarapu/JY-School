@@ -644,3 +644,16 @@
   - **SafeArea & Success View:** స్టికీ బాటమ్ బటన్ బార్ (`SafeArea(bottom: true)`), కొత్త సక్సెస్ వ్యూలో `Print Form`, `Share PDF`, `Register Another Student`, మరియు `Back to Admissions List` బటన్స్; అన్ని 18 `TextEditingController` లకు `dispose()` జోడించాము.
   - **Delivery:** పూర్తిగా Dart/UI మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారానే అప్‌డేట్ చేయవచ్చు (కొత్త APK అవసరం లేదు).
 - **పెండింగ్ అప్రూవల్:** **Student App Hostel** (`My Hostel` 4-tab స్క్రీన్ + Sidebar + More — రియల్ `/api/hostel` APIs తో, Shorebird Patch) కోసం యూజర్ అనుమతి కోసం ఎదురుచూస్తున్నాము.
+
+
+## చివరి సంభాషణ - Student App Hostel Module (Option A — December 22, 2026)
+- **యూజర్ అభ్యర్థన:** Student App లో **Hostel** మాడ్యూల్ (Sidebar + More) యాడ్ చేసి, డే స్కాలర్ (హాస్టల్ లేని) విద్యార్థులకు **Option A** (క్లీన్ Day Scholar కార్డ్ + Available School Hostels లిస్ట్) అందించాలని ఆమోదించారు.
+- **కొత్త ఫైల్:** [student_hostel_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/student_hostel_screen.dart) (`My Hostel`):
+  - యూనిఫైడ్ నేవీ గ్రేడియంట్ `AppBar` (`#00114F → #000A30`, సబ్-టైటిల్ లేకుండా).
+  - **Hosteler View (4 Tabs):** `Room` (హీరో కార్డ్, ఫీజు వివరాలు, Roommates), `Attendance` (`Total | Present | Absent | Leave` KPI + Morning/Evening లాగ్స్), `Outpass` (చరిత్ర, Parent/Warden అప్రూవల్స్, Cancel, `SafeArea` తో **Request Hostel Outpass** మోడల్ షీట్), `Info` (హాస్టల్ వివరాలు, అప్రూవల్ ఫ్లో, రూల్స్).
+  - **Day Scholar View (`allocation == null`):** ఎర్రర్/ఖాళీ ట్యాబ్‌లు లేకుండా క్లీన్ `DAY SCHOLAR` కార్డ్ + రియల్ `GET /api/hostel/hostels` నుండి **Available School Hostels** లిస్ట్.
+- **కనెక్ట్ చేసిన ఫైల్స్ (Student + Universal సింక్):**
+  - [app_drawer.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/widgets/app_drawer.dart) — Student Sidebar లో **My Hostel** (`Icons.hotel_outlined`).
+  - [feature_registry.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/services/feature_registry.dart) — `'hostel'` కీ రిజిస్ట్రేషన్.
+  - [modules_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/modules_screen.dart) — `isStudent` `defaultZones` లో `'hostel': 'MORE'`.
+- **Delivery:** పూర్తిగా Dart/UI మార్పులు కాబట్టి **Shorebird Patch (OTA)** (కొత్త APK అవసరం లేదు).

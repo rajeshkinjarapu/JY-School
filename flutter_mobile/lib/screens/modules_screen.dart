@@ -243,6 +243,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
                   'announcements': 'MORE',
                   'school_events': 'MORE',
                   'transport': 'MORE',
+                  'hostel': 'MORE',
                 }
               : isSecurity
                   ? const {

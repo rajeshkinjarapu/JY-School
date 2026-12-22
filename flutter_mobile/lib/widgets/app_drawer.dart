@@ -25,6 +25,7 @@ import '../screens/hr/hr_hub_screen.dart';
 import '../screens/messages_screen.dart';
 import '../screens/gate_pass_screen.dart';
 import '../screens/student_gate_pass_screen.dart';
+import '../screens/student_hostel_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
 import '../screens/competitive_exams_list_screen.dart';
 import '../screens/salary_screen.dart';
@@ -519,6 +520,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       routeName: 'student_transport',
                       isActive: widget.currentRoute == 'student_transport' || widget.currentRoute == 'transport',
                       onTap: () => _navigateTo(const TransportScreen(), 'student_transport'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.hotel_outlined,
+                      title: 'My Hostel',
+                      routeName: 'student_hostel',
+                      isActive: widget.currentRoute == 'student_hostel',
+                      onTap: () => _navigateTo(const StudentHostelScreen(), 'student_hostel'),
                     ),
                     _buildDrawerItem(
                       icon: Icons.campaign_outlined,
