@@ -574,3 +574,11 @@
 
 ## 2026-12-22 — Student Feedback Entry UI Redesign
 - `flutter_mobile/lib/screens/student_feedback_screen.dart`: Unified navy header (`#00114F → #000A30`), compact empty student box, full-width Category & Priority card with white checkmarks and clear sub-labels.
+
+
+## 2026-12-22 — Removed Online Quizzes from Student Exams Dashboard
+- `flutter_mobile/lib/screens/student_exams_dashboard_screen.dart`: `Online Quizzes` card & unused `quizzes_screen.dart` import removed.
+
+
+## 2026-12-22 — Student Exams Dashboard: Removed Quiz & Centered Cards
+- `flutter_mobile/lib/screens/student_exams_dashboard_screen.dart`: `Quiz` card removed and wrapped card content in `Positioned.fill` for exact center alignment.

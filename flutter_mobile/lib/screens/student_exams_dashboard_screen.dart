@@ -5,7 +5,6 @@ import 'student_admit_card_screen.dart';
 import 'student_question_papers_screen.dart';
 import 'student_results_screen.dart';
 import 'student_progress_card_screen.dart';
-import 'quizzes_screen.dart';
 import 'competitive_exams_list_screen.dart';
 
 class StudentExamsDashboardScreen extends StatelessWidget {
@@ -93,14 +92,6 @@ class StudentExamsDashboardScreen extends StatelessWidget {
                 ),
                 _buildModuleCard(
                   context: context,
-                  title: 'Quiz',
-                  subtitle: 'Daily Tests',
-                  icon: Icons.quiz_rounded,
-                  colors: [const Color(0xFF0EA5E9), const Color(0xFF38BDF8)],
-                  onTap: () {},
-                ),
-                _buildModuleCard(
-                  context: context,
                   title: 'Online CBT Exams',
                   subtitle: 'JEE / NEET / Mock Tests',
                   icon: Icons.computer_rounded,
@@ -109,14 +100,6 @@ class StudentExamsDashboardScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(builder: (_) => const CompetitiveExamsListScreen(isStaff: false)),
                   ),
-                ),
-                _buildModuleCard(
-                  context: context,
-                  title: 'Online Quizzes',
-                  subtitle: 'Class Mock Quizzes',
-                  icon: Icons.laptop_chromebook_rounded,
-                  colors: [const Color(0xFF8B5CF6), const Color(0xFFA78BFA)],
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuizzesScreen())),
                 ),
               ],
             ),
@@ -160,36 +143,39 @@ class StudentExamsDashboardScreen extends StatelessWidget {
                 bottom: -12,
                 child: Icon(icon, size: 54, color: Colors.white.withOpacity(0.14)),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.22),
-                        borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: Colors.white.withOpacity(0.32)),
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.22),
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: Colors.white.withOpacity(0.32)),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(icon, color: Colors.white, size: 22),
                       ),
-                      alignment: Alignment.center,
-                      child: Icon(icon, color: Colors.white, size: 22),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        height: 1.15,
+                      const SizedBox(height: 8),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
