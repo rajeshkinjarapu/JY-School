@@ -679,3 +679,11 @@
 - **మార్పు ([office_tools_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/office_tools_screen.dart)):**
   - `Office Tools` లో కేవలం **STUDY CERTIFICATE** మరియు **TRANSFER CERTIFICATE** మాత్రమే ఉంచి, మిగిలిన 4 కార్డులు (`SLIP TEST RANK CARD`, `DUPLICATE PROGRESS CARD`, `ORIGINAL PROGRESS CARD`, `CHARACTER CERTIFICATE`) మరియు వాడని `slip_test_screen.dart` ఇంపోర్ట్ తొలగించాము.
 - **Delivery:** **Shorebird Patch (OTA)**.
+
+
+## చివరి సంభాషణ - APITxt SMS OTP Forgot Password (December 22, 2026)
+- **Backend:**
+  - కొత్త [otpService.ts](file:///d:/JY%20School/JY-School-main/backend/src/services/otpService.ts) — APITxt SMS OTP (`https://apitxt.com/api/sendOTP`), `APITXT_AUTH_KEY` & optional `APITXT_TEMPLATE_ID`.
+  - కొత్త [auth.otp.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/auth.otp.controller.ts) — `POST /api/auth/forgot-password/send-otp` & `POST /api/auth/forgot-password/reset-otp` ([auth.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/auth.ts) లో కనెక్ట్).
+- **Web Frontend:** [ForgotPasswordPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/ForgotPasswordPage.tsx) లో **SMS OTP | Email Link** స్విచర్ & 2-step OTP రీసెట్ ఫ్లో యాడ్ చేశాము.
+- **VPS `.env`:** `APITXT_AUTH_KEY=మీ_కీ` (అవసరమైతే `APITXT_TEMPLATE_ID=...`) జోడించి backend + frontend రీబిల్డ్ చేయాలి.
