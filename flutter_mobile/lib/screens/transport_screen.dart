@@ -115,15 +115,25 @@ class _TransportScreenState extends State<TransportScreen> {
         backgroundColor: const Color(0xFFF8FAFC),
         drawer: const AppDrawer(currentRoute: 'transport'),
         appBar: AppBar(
+          toolbarHeight: 62,
           title: Text(
             'My Transport',
             style: GoogleFonts.outfit(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 20,
+              fontSize: 19,
             ),
           ),
-          backgroundColor: const Color(0xFF1E1B4B),
+          backgroundColor: Colors.transparent,
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF00114F), Color(0xFF000A30)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+            ),
+          ),
           elevation: 0,
           iconTheme: const IconThemeData(color: Colors.white),
           bottom: TabBar(
@@ -181,53 +191,25 @@ class _TransportScreenState extends State<TransportScreen> {
       backgroundColor: const Color(0xFFF8FAFC),
       drawer: const AppDrawer(currentRoute: 'transport'),
       appBar: AppBar(
-        toolbarHeight: 90,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Transport',
-              style: GoogleFonts.outfit(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 24,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Fleet Dashboard',
-              style: GoogleFonts.poppins(
-                color: Colors.white70,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
+        toolbarHeight: 62,
+        title: Text(
+          'Transport Dashboard',
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 19,
+          ),
         ),
-        backgroundColor: const Color(0xFF1E1B4B),
+        backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF312E81), Color(0xFF1E1B4B)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                right: -20,
-                top: 0,
-                bottom: 0,
-                child: Icon(
-                  Icons.directions_bus_rounded,
-                  size: 100,
-                  color: Colors.white.withOpacity(0.06),
-                ),
-              ),
-            ],
           ),
         ),
         actions: [
@@ -235,31 +217,57 @@ class _TransportScreenState extends State<TransportScreen> {
             icon: const Icon(Icons.refresh_rounded, color: Colors.white),
             onPressed: _fetchDashboardStats,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
-      body: _isLoading 
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF4F46E5)))
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF00114F)))
           : RefreshIndicator(
               onRefresh: _fetchDashboardStats,
-              color: const Color(0xFF4F46E5),
+              color: const Color(0xFF00114F),
               child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(20),
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  24 + MediaQuery.of(context).padding.bottom,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildStatsRow(),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Management Modules',
-                      style: GoogleFonts.outfit(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1E293B),
-                      ),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Management Modules',
+                          style: GoogleFonts.outfit(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEEF2FF),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: const Color(0xFFC7D2FE)),
+                          ),
+                          child: Text(
+                            '7 Modules',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF3730A3),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     _buildGridOptions(),
                   ],
                 ),
@@ -402,113 +410,250 @@ class _TransportScreenState extends State<TransportScreen> {
     );
   }
 
+  String _formatCompactCurrency(dynamic raw) {
+    final val = double.tryParse(raw?.toString() ?? '0') ?? 0.0;
+    if (val >= 10000000) return '₹${(val / 10000000).toStringAsFixed(1)}Cr';
+    if (val >= 100000) return '₹${(val / 100000).toStringAsFixed(1)}L';
+    if (val >= 10000) return '₹${(val / 1000).toStringAsFixed(1)}K';
+    return '₹${val.toStringAsFixed(0)}';
+  }
+
   Widget _buildStatsRow() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(child: _buildStatCard('Vehicles', _stats['totalVehicles']?.toString() ?? '0', Icons.directions_bus_rounded, const Color(0xFF4F46E5))),
-            const SizedBox(width: 16),
-            Expanded(child: _buildStatCard('Routes', _stats['totalRoutes']?.toString() ?? '0', Icons.map_rounded, const Color(0xFF059669))),
+    final items = <Map<String, dynamic>>[
+      {
+        'label': 'Vehicles',
+        'value': _stats['totalVehicles']?.toString() ?? '0',
+        'icon': Icons.directions_bus_rounded,
+        'color': const Color(0xFF4F46E5),
+      },
+      {
+        'label': 'Routes',
+        'value': _stats['totalRoutes']?.toString() ?? '0',
+        'icon': Icons.map_rounded,
+        'color': const Color(0xFF059669),
+      },
+      {
+        'label': 'Fuel',
+        'value': _formatCompactCurrency(_stats['monthlyFuelCost']),
+        'icon': Icons.local_gas_station_rounded,
+        'color': const Color(0xFFE11D48),
+      },
+      {
+        'label': 'Service',
+        'value': _formatCompactCurrency(_stats['monthlyMaintenanceCost']),
+        'icon': Icons.build_rounded,
+        'color': const Color(0xFFD97706),
+      },
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withOpacity(0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            Expanded(
+              child: _buildStatCard(
+                items[i]['label'] as String,
+                items[i]['value'] as String,
+                items[i]['icon'] as IconData,
+                items[i]['color'] as Color,
+              ),
+            ),
+            if (i != items.length - 1)
+              Container(
+                width: 1,
+                height: 44,
+                color: const Color(0xFFE2E8F0),
+              ),
           ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(child: _buildStatCard('Fuel (Month)', '₹${_stats['monthlyFuelCost']?.toStringAsFixed(0) ?? '0'}', Icons.local_gas_station_rounded, const Color(0xFFE11D48))),
-            const SizedBox(width: 16),
-            Expanded(child: _buildStatCard('Maintenance', '₹${_stats['monthlyMaintenanceCost']?.toStringAsFixed(0) ?? '0'}', Icons.build_rounded, const Color(0xFFD97706))),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: color.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4))],
-        border: Border.all(color: color.withOpacity(0.1)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
-            child: Icon(icon, color: color, size: 24),
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.11),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color, size: 18),
           ),
-          const SizedBox(height: 12),
-          Text(value, style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
-          const SizedBox(height: 4),
-          Text(title, style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w500, color: const Color(0xFF64748B))),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: color,
+                height: 1.1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF64748B),
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildGridOptions() {
-    return GridView.count(
-      crossAxisCount: 2,
+    final modules = <Map<String, dynamic>>[
+      {
+        'title': 'Bus Routes',
+        'icon': Icons.map_rounded,
+        'color': const Color(0xFF2563EB),
+        'screen': const TransportRoutesScreen(),
+      },
+      {
+        'title': 'Vehicles',
+        'icon': Icons.directions_bus_rounded,
+        'color': const Color(0xFF7C3AED),
+        'screen': const TransportVehiclesScreen(),
+      },
+      {
+        'title': 'Students',
+        'icon': Icons.groups_rounded,
+        'color': const Color(0xFFDB2777),
+        'screen': const TransportStudentsScreen(),
+      },
+      {
+        'title': 'Active Trip',
+        'icon': Icons.play_circle_fill_rounded,
+        'color': const Color(0xFFD97706),
+        'screen': const ActiveTripScreen(
+          routeData: {
+            'name': 'Route A',
+            'stops': [
+              {'stopName': 'Stop 1'},
+              {'stopName': 'Stop 2'},
+            ],
+          },
+        ),
+      },
+      {
+        'title': 'Live Tracking',
+        'icon': Icons.location_on_rounded,
+        'color': const Color(0xFF0D9488),
+        'screen': const LiveTrackingScreen(routeData: {}),
+      },
+      {
+        'title': 'Fuel Logs',
+        'icon': Icons.local_gas_station_rounded,
+        'color': const Color(0xFFE11D48),
+        'screen': const TransportFuelScreen(),
+      },
+      {
+        'title': 'Maintenance',
+        'icon': Icons.build_rounded,
+        'color': const Color(0xFF059669),
+        'screen': const TransportMaintenanceScreen(),
+      },
+    ];
+
+    return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 16,
-      childAspectRatio: 0.9,
-      children: [
-        _buildGridItem('Bus Routes', 'Manage routes & stops', Icons.map_rounded, const [Color(0xFF3B82F6), Color(0xFF2563EB)], const TransportRoutesScreen()),
-        _buildGridItem('Vehicles', 'Track fleet details', Icons.directions_bus_rounded, const [Color(0xFF8B5CF6), Color(0xFF7C3AED)], const TransportVehiclesScreen()),
-        _buildGridItem('Students', 'Allocation & Fees', Icons.people_rounded, const [Color(0xFFEC4899), Color(0xFFDB2777)], const TransportStudentsScreen()),
-        _buildGridItem('Active Trip', 'Driver tools', Icons.play_circle_fill_rounded, const [Color(0xFFF59E0B), Color(0xFFD97706)], const ActiveTripScreen(routeData: {'name': 'Route A', 'stops': [{'stopName': 'Stop 1'}, {'stopName': 'Stop 2'}]})),
-        _buildGridItem('Live Tracking', 'Track bus on map', Icons.location_on_rounded, const [Color(0xFF14B8A6), Color(0xFF0F766E)], const LiveTrackingScreen(routeData: {})),
-        _buildGridItem('Fuel Logs', 'Track diesel expenses', Icons.local_gas_station_rounded, const [Color(0xFFF43F5E), Color(0xFFE11D48)], const TransportFuelScreen()),
-        _buildGridItem('Maintenance', 'Repairs & Service', Icons.build_rounded, const [Color(0xFF10B981), Color(0xFF059669)], const TransportMaintenanceScreen()),
-      ],
+      itemCount: modules.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 14,
+        mainAxisSpacing: 14,
+        childAspectRatio: 0.94,
+      ),
+      itemBuilder: (context, index) {
+        final item = modules[index];
+        return _buildGridItem(
+          item['title'] as String,
+          item['icon'] as IconData,
+          item['color'] as Color,
+          item['screen'] as Widget,
+        );
+      },
     );
   }
 
-  Widget _buildGridItem(String title, String subtitle, IconData icon, List<Color> gradient, Widget screen) {
-    return GestureDetector(
-      onTap: () => _navigateTo(screen),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: gradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [BoxShadow(color: gradient[1].withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))],
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -15,
-              bottom: -15,
-              child: Icon(icon, size: 80, color: Colors.white.withOpacity(0.15)),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(16)),
-                    child: Icon(icon, color: Colors.white, size: 28),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      Text(subtitle, style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.8), fontSize: 11), maxLines: 2, overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
-                ],
+  Widget _buildGridItem(String title, IconData icon, Color color, Widget screen) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _navigateTo(screen),
+        borderRadius: BorderRadius.circular(18),
+        splashColor: color.withOpacity(0.12),
+        highlightColor: color.withOpacity(0.06),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: color.withOpacity(0.15)),
+            boxShadow: [
+              BoxShadow(
+                color: color.withOpacity(0.11),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
               ),
-            ),
-          ],
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.11),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: color.withOpacity(0.16)),
+                ),
+                child: Icon(icon, color: color, size: 25),
+              ),
+              const SizedBox(height: 9),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  color: const Color(0xFF1E293B),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

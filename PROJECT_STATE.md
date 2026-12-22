@@ -452,3 +452,27 @@
 ## 2026-12-22 — Demo Flutter App: Dashboard & Drawer Header Fix
 - `flutter_mobile/lib/screens/dashboard_screen.dart`: హార్డ్‌కోడ్ చేసిన `'SRI VENKATESWARA'`, `'Narasannapeta'`, `logo.png` ను Demo/Tenant బ్రాండింగ్‌తో డైనమిక్‌గా మార్చాము.
 - `flutter_mobile/lib/widgets/app_drawer.dart`: Demo కోసం `RA` మరియు `Branding.activeSchoolShortName` సెట్ చేశాము.
+
+
+## 2026-12-22 — Examination Dashboard: 3-Column Premium Grid
+- `flutter_mobile/lib/screens/examination_dashboard_screen.dart`: `crossAxisCount` 4 నుండి 3 కు మార్చి, కార్డు సైజ్, ఐకాన్ బాక్స్ (`48x48`), టైటిల్ ఫాంట్ (`12`), స్పేసింగ్ (`12x14`) మరియు షాడోలను ప్రొఫెషనల్‌గా ట్యూన్ చేశాము.
+
+
+## 2026-12-22 — Dashboard Header: 'Narasannapeta' Removed
+- `flutter_mobile/lib/screens/dashboard_screen.dart`: ప్రధాన హెడర్ నుండి `'Narasannapeta'` తొలగించాము.
+
+
+## 2026-12-22 — Examination Dashboard: Sleek Compact Card Sizing
+- `flutter_mobile/lib/screens/examination_dashboard_screen.dart`: padding (`26x20`), spacing (`16x16`), icon box (`42x42`, size `22`), label font (`11`) గా ట్యూన్ చేశాము.
+
+
+## 2026-12-22 — More Dashboard (All Modules): 3-Column Grid
+- `flutter_mobile/lib/screens/modules_screen.dart`: `crossAxisCount` 4 నుండి 3 కు మార్చి, ఐకాన్ సైజ్ (`52x52`), స్పేసింగ్ (`14x14`), టైటిల్ ఫాంట్ (`11.5`) మరియు కార్డ్ షాడోలను ప్రొఫెషనల్‌గా ట్యూన్ చేశాము.
+
+
+## 2026-12-22 — Unified App Header Theme (`#00114F → #000A30`)
+- `examination_dashboard_screen.dart`, `finance_screen.dart`, `transport_screen.dart`, `modules_screen.dart`: అన్ని ప్రధాన స్క్రీన్ హెడర్‌లను Dashboard హెడర్‌లా ఒకే నేవీ గ్రేడియంట్ (`#00114F → #000A30`, height `62`) గా ఏకీకృతం చేశాము.
+
+
+## 2026-12-22 — Transport Dashboard: Sleek KPI Strip + 3-Column Grid Redesign
+- `flutter_mobile/lib/screens/transport_screen.dart`: 4 పెద్ద KPI బాక్సులను ఒకే కాంపాక్ట్ 4-column తెల్లని KPI Strip (`Vehicles`, `Routes`, `Fuel`, `Service`) గా, పెద్ద 2-column గ్రేడియంట్ కార్డులను sleek 3-column ఐకాన్ గ్రిడ్ (7 మాడ్యూల్స్) గా రీడిజైన్ చేశాము.
