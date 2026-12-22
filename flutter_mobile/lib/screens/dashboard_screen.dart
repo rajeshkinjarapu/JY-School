@@ -17,6 +17,7 @@ import 'finance_screen.dart';
 import 'transactions_screen.dart';
 import 'exams_screen.dart';
 import 'timetable_screen.dart';
+import 'student_timetable_screen.dart';
 import 'teacher_attendance_screen.dart';
 import 'teacher_homework_screen.dart';
 import '../screens/marks_upload_screen.dart';
@@ -742,13 +743,13 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Avatar with gradient ring
+                // Rounded-rectangle portrait avatar with gradient border
                 Container(
-                  width: 58,
-                  height: 58,
-                  padding: const EdgeInsets.all(3),
+                  width: 62,
+                  height: 76,
+                  padding: const EdgeInsets.all(2.5),
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(16),
                     gradient: const LinearGradient(
                       colors: [Color(0xFF6B4CF0), Color(0xFFF5B301)],
                       begin: Alignment.topLeft,
@@ -756,7 +757,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF6B4CF0).withOpacity(0.28),
+                        color: const Color(0xFF6B4CF0).withOpacity(0.26),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -764,8 +765,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   ),
                   child: Container(
                     padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                    child: ClipOval(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: Colors.white,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
                       child: hasAvatar
                           ? CustomNetworkImage(
                               ApiService.getImageUrl(avatar),
@@ -1359,7 +1364,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         target = const LeaveScreen();
         break;
       case 'timetable':
-        target = const TimetableScreen();
+        target = (_user?['role'] == 'STUDENT')
+            ? const StudentTimetableScreen()
+            : const TimetableScreen();
         break;
       case 'mark-attendance':
         target = const TeacherAttendanceScreen();
