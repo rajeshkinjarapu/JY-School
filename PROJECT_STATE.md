@@ -566,3 +566,7 @@
 
 ## 2026-12-22 — Student Hub Header & Syllabus Deduplication Fix
 - `flutter_mobile/lib/screens/student_app_hub_screens.dart`: `_HubHeader` ను `#00114F → #000A30` (`62px`, no subtitle) గా ఏకీకృతం చేసి, `SyllabusScreen` లో duplicate subjects రాకుండా deduplicate చేశాము.
+
+
+## 2026-12-22 — Student Dashboard Clean Layout (Option 3)
+- `flutter_mobile/lib/screens/dashboard_screen.dart`: డూప్లికేట్ 4-stat row (`_buildStudentStatsRow()`) ను తొలగించి 9 Quick Access కార్డులకు మంచి ఎత్తు & స్పేసింగ్ ఇచ్చాము.
