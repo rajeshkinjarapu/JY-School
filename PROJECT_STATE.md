@@ -595,3 +595,12 @@
 
 ## 2026-12-22 — Student Message to Teacher Route Fix
 - `flutter_mobile/lib/screens/dashboard_screen.dart`: `message-teacher` routed to `MessagesScreen()` instead of `StudentFeedbackScreen()`.
+
+
+## 2026-12-22 — Student My Timetable Screen
+- `flutter_mobile/lib/screens/student_timetable_screen.dart`: కొత్త Student-only `My Timetable` స్క్రీన్ (`MON–SAT` day pills, clean period cards, unified navy header, zero admin clutter).
+- `feature_registry.dart` & `dashboard_screen.dart`: `STUDENT` రోల్ `timetable` ను `StudentTimetableScreen` కు రూట్ చేశాము.
+
+
+## 2026-12-22 — Student App Sidebar Updated
+- `flutter_mobile/lib/widgets/app_drawer.dart`: Added `Online Examination`, fixed `Timetable` → `StudentTimetableScreen`, fixed `Gate Pass` → `StudentGatePassScreen`, and removed duplicate `GatePassScreen`.

@@ -11,6 +11,7 @@ import '../screens/fees_screen.dart';
 import '../screens/finance_screen.dart';
 import '../screens/exams_screen.dart';
 import '../screens/timetable_screen.dart';
+import '../screens/student_timetable_screen.dart';
 import '../screens/homework_screen.dart';
 import '../screens/teacher_attendance_screen.dart';
 import '../screens/teacher_homework_screen.dart';
@@ -23,7 +24,9 @@ import '../screens/staff_attendance_dashboard_screen.dart';
 import '../screens/hr/hr_hub_screen.dart';
 import '../screens/messages_screen.dart';
 import '../screens/gate_pass_screen.dart';
+import '../screens/student_gate_pass_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
+import '../screens/competitive_exams_list_screen.dart';
 import '../screens/salary_screen.dart';
 import '../screens/slip_test_screen.dart';
 import '../screens/notifications_screen.dart';
@@ -469,6 +472,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const ExamsScreen(), 'my_grades'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.computer_rounded,
+                      title: 'Online Examination',
+                      routeName: 'online_exams',
+                      isActive: widget.currentRoute == 'online_exams',
+                      onTap: () => _navigateTo(const CompetitiveExamsListScreen(isStaff: false), 'online_exams'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.calendar_month_outlined,
                       title: 'Attendance',
                       routeName: 'attendance',
@@ -480,14 +490,14 @@ class _AppDrawerState extends State<AppDrawer> {
                       title: 'Timetable',
                       routeName: 'timetable',
                       isActive: widget.currentRoute == 'timetable',
-                      onTap: () => _navigateTo(const TimetableScreen(), 'timetable'),
+                      onTap: () => _navigateTo(const StudentTimetableScreen(), 'timetable'),
                     ),
                     _buildDrawerItem(
                       icon: Icons.qr_code_2_rounded,
                       title: 'Gate Pass',
                       routeName: 'gatepass',
                       isActive: widget.currentRoute == 'gatepass',
-                      onTap: () => _navigateTo(const TeacherGatePassScreen(), 'gatepass'),
+                      onTap: () => _navigateTo(const StudentGatePassScreen(), 'gatepass'),
                     ),
                     _buildDrawerItem(
                       icon: Icons.menu_book_outlined,
@@ -516,13 +526,6 @@ class _AppDrawerState extends State<AppDrawer> {
                       routeName: 'messages',
                       isActive: widget.currentRoute == 'messages',
                       onTap: () => _navigateTo(const MessagesScreen(), 'messages'),
-                    ),
-                    _buildDrawerItem(
-                      icon: Icons.qr_code_2_rounded,
-                      title: 'Gate Pass',
-                      routeName: 'gatepass',
-                      isActive: widget.currentRoute == 'gatepass',
-                      onTap: () => _navigateTo(const GatePassScreen(), 'gatepass'),
                     ),
                   ] else if (role == 'SECURITY') ...[
                     _buildDrawerItem(
