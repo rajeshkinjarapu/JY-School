@@ -628,3 +628,7 @@
 
 ## 2026-12-22 — Removed Empty White Gap Under Directory Headers
 - `students_screen.dart`, `teachers_screen.dart`, `classes_screen.dart`: Added `primary: false` on the second floating `SliverAppBar` and aligned gradient to `centerLeft → centerRight`.
+
+
+## 2026-12-22 — Admissions Management Complete Redesign
+- `flutter_mobile/lib/screens/admissions_list_screen.dart`: Removed clashing purple strip; added clean white 3-column KPI strip (`TOTAL | PENDING | ENROLLED`), sleek search box, segmented filter pills, clean empty state icon, and navy FAB.

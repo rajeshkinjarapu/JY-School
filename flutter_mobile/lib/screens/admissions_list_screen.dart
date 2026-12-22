@@ -150,36 +150,47 @@ class _AdmissionsListScreenState extends State<AdmissionsListScreen> {
       ),
       body: Column(
         children: [
-          // Header Stats Bar
+          // Clean White KPI Strip + Search + Filter Panel
           Container(
-            color: const Color(0xFF4F46E5),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(
               children: [
-                // Quick KPI Row
-                Row(
-                  children: [
-                    _buildKpiPill('Total', totalCount.toString(), Colors.white24, Colors.white),
-                    const SizedBox(width: 8),
-                    _buildKpiPill('Pending', pendingCount.toString(), const Color(0xFFFEF3C7).withOpacity(0.3), const Color(0xFFFDE68A)),
-                    const SizedBox(width: 8),
-                    _buildKpiPill('Enrolled', enrolledCount.toString(), const Color(0xFFD1FAE5).withOpacity(0.3), const Color(0xFFA7F3D0)),
-                  ],
+                // Unified 3-Column KPI Strip
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFF8FAFC), Color(0xFFEEF2FF)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      _buildKpiPill('TOTAL', totalCount.toString(), const Color(0xFF00114F)),
+                      Container(width: 1, height: 32, color: const Color(0xFFCBD5E1)),
+                      _buildKpiPill('PENDING', pendingCount.toString(), const Color(0xFFD97706)),
+                      Container(width: 1, height: 32, color: const Color(0xFFCBD5E1)),
+                      _buildKpiPill('ENROLLED', enrolledCount.toString(), const Color(0xFF059669)),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 12),
-
+                const SizedBox(height: 10),
                 // Search Bar
                 TextField(
                   controller: _searchCtrl,
                   onChanged: (v) => setState(() => _searchQuery = v.trim()),
-                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 13),
+                  style: GoogleFonts.poppins(color: const Color(0xFF0F172A), fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Search student, parent, phone, Aadhar...',
-                    hintStyle: GoogleFonts.outfit(color: Colors.white70, fontSize: 13),
-                    prefixIcon: const Icon(Icons.search, color: Colors.white70, size: 20),
+                    hintStyle: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 12.5),
+                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 20),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, color: Colors.white, size: 18),
+                            icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
                             onPressed: () {
                               _searchCtrl.clear();
                               setState(() => _searchQuery = '');
@@ -187,32 +198,27 @@ class _AdmissionsListScreenState extends State<AdmissionsListScreen> {
                           )
                         : null,
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.18),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+                    fillColor: const Color(0xFFF1F5F9),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF00114F), width: 1.4)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    isDense: true,
                   ),
                 ),
+                const SizedBox(height: 10),
+                // Status Filter Pills
+                Row(
+                  children: [
+                    _buildStatusChip('ALL', 'All'),
+                    const SizedBox(width: 6),
+                    _buildStatusChip('PENDING', 'Pending'),
+                    const SizedBox(width: 6),
+                    _buildStatusChip('ENROLLED', 'Enrolled'),
+                    const SizedBox(width: 6),
+                    _buildStatusChip('REJECTED', 'Rejected'),
+                  ],
+                ),
               ],
-            ),
-          ),
-
-          // Status Filter Tabs
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.white,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _buildStatusChip('ALL', 'All'),
-                  const SizedBox(width: 8),
-                  _buildStatusChip('PENDING', 'Pending'),
-                  const SizedBox(width: 8),
-                  _buildStatusChip('ENROLLED', 'Enrolled'),
-                  const SizedBox(width: 8),
-                  _buildStatusChip('REJECTED', 'Rejected'),
-                ],
-              ),
             ),
           ),
 
@@ -221,26 +227,45 @@ class _AdmissionsListScreenState extends State<AdmissionsListScreen> {
           // List Body
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFF4F46E5)))
+                ? const Center(child: CircularProgressIndicator(color: Color(0xFF00114F)))
                 : RefreshIndicator(
                     onRefresh: _fetchAdmissions,
-                    color: const Color(0xFF4F46E5),
+                    color: const Color(0xFF00114F),
                     child: _filteredList.isEmpty
                         ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.folder_open_rounded, size: 64, color: Color(0xFFCBD5E1)),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'No admission inquiries found',
-                                  style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF64748B)),
-                                ),
-                              ],
+                            child: Padding(
+                              padding: const EdgeInsets.all(28),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(20),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 16),
+                                      ],
+                                    ),
+                                    child: const Icon(Icons.person_add_alt_1_outlined, size: 50, color: Color(0xFF94A3B8)),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'No Admission Inquiries Found',
+                                    style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B)),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Tap "New Admission" below to register a student inquiry.',
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.poppins(fontSize: 12.5, color: const Color(0xFF64748B)),
+                                  ),
+                                ],
+                              ),
                             ),
                           )
                         : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                            padding: EdgeInsets.fromLTRB(16, 14, 16, 92 + MediaQuery.of(context).padding.bottom),
                             itemCount: _filteredList.length,
                             separatorBuilder: (_, __) => const SizedBox(height: 12),
                             itemBuilder: (ctx, idx) {
@@ -263,7 +288,7 @@ class _AdmissionsListScreenState extends State<AdmissionsListScreen> {
             );
             _fetchAdmissions();
           },
-          backgroundColor: const Color(0xFF4F46E5),
+          backgroundColor: const Color(0xFF00114F),
           foregroundColor: Colors.white,
           icon: const Icon(Icons.person_add_rounded),
           label: Text('New Admission', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
@@ -272,29 +297,49 @@ class _AdmissionsListScreenState extends State<AdmissionsListScreen> {
     );
   }
 
-  Widget _buildKpiPill(String label, String value, Color bg, Color textColor) {
+  Widget _buildKpiPill(String label, String value, Color color) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-        child: Column(
-          children: [
-            Text(label, style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white70)),
-            Text(value, style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: textColor)),
-          ],
-        ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.poppins(fontSize: 9.5, fontWeight: FontWeight.w700, color: const Color(0xFF64748B), letterSpacing: 0.4),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.w800, color: color, height: 1.1),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildStatusChip(String value, String label) {
     final isSelected = _selectedStatus == value;
-    return ChoiceChip(
-      label: Text(label, style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold)),
-      selected: isSelected,
-      onSelected: (s) => setState(() => _selectedStatus = value),
-      selectedColor: const Color(0xFFEEF2FF),
-      labelStyle: TextStyle(color: isSelected ? const Color(0xFF4F46E5) : const Color(0xFF64748B)),
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedStatus = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFF00114F) : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: isSelected ? Colors.white : const Color(0xFF475569),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
