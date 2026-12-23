@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Award,
   Check,
@@ -621,10 +622,45 @@ export const ExamTemplatesModal: React.FC<ExamTemplatesModalProps> = ({
   );
 };
 
+const BUILTIN_TEMPLATE_NAMES = new Set([
+  'jee main / competitive exam',
+  'jee exams',
+  'board objective exam',
+  'board objective',
+  'navodaya model examination',
+  'navodaya model',
+  'formative assessment (fa)',
+  'formative assessment',
+  'summative assessment (sa)',
+  'summative assessment',
+]);
+
 export const ExamStreamSelectorGrid: React.FC<{
   exams: any[];
   onSelectStream: (category: ExamCategoryKey) => void;
 }> = ({ exams, onSelectStream }) => {
+  const navigate = useNavigate();
+  const [customTemplates, setCustomTemplates] = useState<any[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/api/exams/templates')
+      .then((res: any) => {
+        if (!active) return;
+        const list: any[] = Array.isArray(res?.data) ? res.data : (res?.data?.data || []);
+        const customs = list.filter((tpl) => {
+          const n = String(tpl?.name || '').trim().toLowerCase();
+          return n.length > 0 && !BUILTIN_TEMPLATE_NAMES.has(n);
+        });
+        setCustomTemplates(customs);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="animate-fade-in">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
@@ -651,6 +687,36 @@ export const ExamStreamSelectorGrid: React.FC<{
                   </h3>
                   <p className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
                     {streamCount} {streamCount === 1 ? 'Exam' : 'Exams'} →
+                  </p>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+
+        {customTemplates.map((tpl) => {
+          const tplCount = exams.filter((ex) => ex?.templateId === tpl.id).length;
+          return (
+            <button
+              key={`tpl-${tpl.id}`}
+              type="button"
+              onClick={() => navigate('/exams/create', { state: { template: tpl } })}
+              className="group text-left rounded-[20px] border shadow-[0_6px_18px_-8px_rgba(225,29,72,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden bg-white flex flex-col justify-between"
+            >
+              <div className="h-1.5 w-full bg-gradient-to-r from-rose-500 to-pink-600" />
+              <div className="p-4 flex-1 flex flex-col justify-between gap-3 bg-gradient-to-br from-[#FFF1F2] via-[#FCE7F3]/50 to-white border-rose-200/80">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <span className="text-2xl font-black text-[#1E1B4B] tabular-nums">{tplCount}</span>
+                </div>
+                <div>
+                  <h3 className="text-xs font-black text-[#1E1B4B] group-hover:text-rose-700 transition-colors truncate" title={tpl.name}>
+                    {tpl.name}
+                  </h3>
+                  <p className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
+                    {tplCount > 0 ? `${tplCount} ${tplCount === 1 ? 'Exam' : 'Exams'} • + Create →` : 'Custom Template • + Create →'}
                   </p>
                 </div>
               </div>
