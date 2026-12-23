@@ -623,8 +623,11 @@ export const ExamTemplatesModal: React.FC<ExamTemplatesModalProps> = ({
 };
 
 const BUILTIN_TEMPLATE_NAMES = new Set([
+  'jee / iit–neet competitive model',
+  'jee / iit-neet competitive model',
   'jee main / competitive exam',
   'jee exams',
+  'board objective assessment',
   'board objective exam',
   'board objective',
   'navodaya model examination',
