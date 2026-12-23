@@ -5,24 +5,27 @@ import {
   Save,
   CheckCircle2,
   Users,
+  Search,
+  Sun,
+  Moon,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import api from '../../api/axios';
 import { HostelNav } from './HostelNav';
-import toast from 'react-hot-toast';
 
 const unwrap = (res: any) => (res?.data?.data !== undefined ? res.data.data : res?.data);
 
 const STATUSES = ['PRESENT', 'ABSENT', 'ON_LEAVE'] as const;
 type Status = (typeof STATUSES)[number];
 
-const statusBtn = (active: boolean, s: Status) => {
-  const base = 'px-2.5 py-1 rounded-lg text-[11px] font-black border transition-all cursor-pointer';
-  if (!active) return `${base} bg-white text-slate-400 border-slate-200 hover:border-slate-300`;
-  if (s === 'PRESENT') return `${base} bg-emerald-500 text-white border-emerald-500`;
-  if (s === 'ABSENT') return `${base} bg-rose-500 text-white border-rose-500`;
-  return `${base} bg-amber-500 text-white border-amber-500`;
+const statusPillCls = (active: boolean, s: Status) => {
+  const base = 'px-3 py-1.5 rounded-xl text-[11px] font-black border transition-all cursor-pointer';
+  if (!active) return `${base} bg-slate-50 text-slate-400 border-slate-200 hover:bg-white hover:text-slate-700`;
+  if (s === 'PRESENT') return `${base} bg-emerald-600 text-white border-emerald-600 shadow-sm shadow-emerald-600/25`;
+  if (s === 'ABSENT') return `${base} bg-rose-600 text-white border-rose-600 shadow-sm shadow-rose-600/25`;
+  return `${base} bg-amber-500 text-white border-amber-500 shadow-sm shadow-amber-500/25`;
 };
 
 export const HostelAttendancePage: React.FC = () => {
@@ -31,6 +34,7 @@ export const HostelAttendancePage: React.FC = () => {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [students, setStudents] = useState<any[]>([]);
   const [marks, setMarks] = useState<Record<string, { morningStatus: Status; eveningStatus: Status }>>({});
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -95,10 +99,12 @@ export const HostelAttendancePage: React.FC = () => {
     setMarks((prev) => ({ ...prev, [studentId]: { ...prev[studentId], [slot]: value } }));
   };
 
-  const markAll = (slot: 'morningStatus' | 'eveningStatus', value: Status) => {
+  const markAll = (value: Status) => {
     setMarks((prev) => {
       const next: typeof prev = {};
-      Object.keys(prev).forEach((k) => { next[k] = { ...prev[k], [slot]: value }; });
+      Object.keys(prev).forEach((k) => {
+        next[k] = { morningStatus: value, eveningStatus: value };
+      });
       return next;
     });
   };
@@ -122,19 +128,31 @@ export const HostelAttendancePage: React.FC = () => {
     }
   };
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter(
+      (s) =>
+        String(s.name).toLowerCase().includes(q) ||
+        String(s.rollNo).toLowerCase().includes(q) ||
+        String(s.room || '').toLowerCase().includes(q),
+    );
+  }, [students, search]);
+
   const summary = useMemo(() => {
     const vals = Object.values(marks);
     const present = vals.filter((m) => m.morningStatus === 'PRESENT').length;
     const absent = vals.filter((m) => m.morningStatus === 'ABSENT').length;
     const leave = vals.filter((m) => m.morningStatus === 'ON_LEAVE').length;
-    return { present, absent, leave };
+    const total = vals.length || 1;
+    return { present, absent, leave, total: vals.length, pct: Math.round((present / total) * 100) };
   }, [marks]);
 
   const inputCls =
-    'px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700 focus:outline-none focus:border-indigo-400 focus:bg-white';
+    'px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 focus:outline-none focus:border-emerald-500 focus:bg-white';
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] text-slate-800 pb-12">
+    <div className="min-h-screen bg-gradient-to-b from-[#EEF2FA] via-[#F5F7FC] to-[#F8FAFC] text-slate-800 pb-20">
       <PageHeader
         title="Hostel Attendance"
         icon={<CalendarCheck2 className="w-5 h-5" />}
@@ -152,119 +170,140 @@ export const HostelAttendancePage: React.FC = () => {
       />
       <HostelNav />
 
-      <div className="px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
-        {/* Controls */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs flex flex-wrap items-end gap-3">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
+        {/* Emerald Summary Strip */}
+        <div className="rounded-3xl bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-700 text-white p-5 shadow-[0_14px_35px_-18px_rgba(5,150,105,0.55)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <label className="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5">Hostel</label>
-            <select value={hostelId} onChange={(e) => setHostelId(e.target.value)} className={inputCls}>
-              {hostels.length === 0 && <option value="">No hostels</option>}
-              {hostels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-            </select>
+            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-100">Daily Hostel Roll Call</p>
+            <h2 className="text-xl sm:text-2xl font-black mt-0.5">
+              {summary.total > 0 ? `${summary.present} / ${summary.total} Present (${summary.pct}%)` : 'Select a Hostel Block'}
+            </h2>
+            <div className="mt-2.5 h-2 w-64 max-w-full rounded-full bg-white/20 overflow-hidden">
+              <div className="h-full rounded-full bg-emerald-200 transition-all duration-500" style={{ width: `${summary.total > 0 ? summary.pct : 0}%` }} />
+            </div>
           </div>
-          <div>
-            <label className="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5">Date</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
-          </div>
-
-          <div className="flex-1" />
-
-          <div className="flex flex-wrap items-center gap-4">
-            <SummaryPill label="Present" value={summary.present} cls="bg-emerald-50 text-emerald-700 border-emerald-200" />
-            <SummaryPill label="Absent" value={summary.absent} cls="bg-rose-50 text-rose-700 border-rose-200" />
-            <SummaryPill label="Leave" value={summary.leave} cls="bg-amber-50 text-amber-700 border-amber-200" />
-            <button
-              type="button"
-              disabled={saving || students.length === 0}
-              onClick={save}
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-            >
-              {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              Save Attendance
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {[
+              { label: 'Present', value: summary.present, cls: 'bg-white/15 border-white/25' },
+              { label: 'Absent', value: summary.absent, cls: 'bg-rose-500/30 border-rose-300/40' },
+              { label: 'Leave', value: summary.leave, cls: 'bg-amber-500/30 border-amber-300/40' },
+            ].map((pill) => (
+              <div key={pill.label} className={`rounded-2xl border px-4 py-2 text-center min-w-[82px] ${pill.cls}`}>
+                <div className="text-xl font-black leading-none">{pill.value}</div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-white/85 mt-1">{pill.label}</div>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Roster */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
-          {loading ? (
-            <div className="py-16"><LoadingSpinner size="lg" /></div>
-          ) : students.length === 0 ? (
-            <div className="py-16 text-center">
-              <Users className="w-7 h-7 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-bold text-slate-500">No hostel students to mark</p>
-              <p className="text-xs font-semibold text-slate-400 mt-1">
-                Select a hostel block that already has active allocations.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Room</th>
-                    <th className="px-4 py-3">Morning</th>
-                    <th className="px-4 py-3">Evening</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {students.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="text-sm font-bold text-slate-800">{s.name}</div>
-                        <div className="text-xs font-semibold text-slate-400">Roll {s.rollNo} · {s.className}</div>
-                      </td>
-                      <td className="px-4 py-3 text-sm font-semibold text-slate-600">
-                        {s.room ? `Room ${s.room} · ${s.bed}` : '—'}
-                      </td>
-                      {(['morningStatus', 'eveningStatus'] as const).map((slot) => (
-                        <td key={slot} className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1.5">
-                            {STATUSES.map((st) => (
-                              <button
-                                key={st}
-                                type="button"
-                                onClick={() => setStatus(s.id, slot, st)}
-                                className={statusBtn(marks[s.id]?.[slot] === st, st)}
-                              >
-                                {st === 'ON_LEAVE' ? 'Leave' : st.charAt(0) + st.slice(1).toLowerCase()}
-                              </button>
-                            ))}
-                          </div>
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        {/* Command Control Bar */}
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs flex flex-wrap items-center gap-3">
+          <select value={hostelId} onChange={(e) => setHostelId(e.target.value)} className={inputCls}>
+            {hostels.length === 0 && <option value="">No hostels</option>}
+            {hostels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          </select>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
+          <div className="relative flex-1 min-w-[180px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search student, roll or room..."
+              className={`${inputCls} w-full pl-9`}
+            />
+          </div>
+          {students.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={() => markAll('PRESENT')}
+                className="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-black flex items-center gap-1.5 cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" /> All Present
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={save}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0E2666] to-emerald-700 hover:opacity-95 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 shadow-md cursor-pointer"
+              >
+                {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                Save Attendance
+              </button>
+            </>
           )}
         </div>
 
-        {/* Bulk helpers */}
-        {students.length > 0 && (
-          <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-3.5 shadow-xs flex flex-wrap items-center gap-3">
-            <span className="text-xs font-black uppercase tracking-wider text-slate-500">Quick Actions:</span>
-            <button
-              type="button"
-              onClick={() => { markAll('morningStatus', 'PRESENT'); markAll('eveningStatus', 'PRESENT'); }}
-              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" /> Mark All Present
-            </button>
+        {/* Roster Cards */}
+        {loading ? (
+          <div className="py-16 bg-white rounded-3xl border border-slate-200"><LoadingSpinner size="lg" /></div>
+        ) : filtered.length === 0 ? (
+          <div className="py-16 bg-white rounded-3xl border border-slate-200 text-center">
+            <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+            <p className="text-sm font-black text-slate-600">No hostel students to mark</p>
+            <p className="text-xs font-semibold text-slate-400 mt-1">
+              Select a hostel block with active allocations.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filtered.map((s) => (
+              <div
+                key={s.id}
+                className="bg-white border border-slate-200/80 hover:border-emerald-300 rounded-2xl p-4 shadow-xs transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 text-emerald-800 font-black text-sm flex items-center justify-center shrink-0">
+                    {String(s.name || 'S').charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-black text-slate-900 truncate">{s.name}</div>
+                    <div className="text-xs font-semibold text-slate-400">
+                      Roll {s.rollNo} · {s.className}
+                      {s.room ? ` · Room ${s.room} (${s.bed})` : ''}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-amber-600 mr-1">
+                      <Sun className="w-3.5 h-3.5" /> AM
+                    </span>
+                    {STATUSES.map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setStatus(s.id, 'morningStatus', st)}
+                        className={statusPillCls(marks[s.id]?.morningStatus === st, st)}
+                      >
+                        {st === 'ON_LEAVE' ? 'Leave' : st.charAt(0)}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-indigo-600 mr-1">
+                      <Moon className="w-3.5 h-3.5" /> PM
+                    </span>
+                    {STATUSES.map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setStatus(s.id, 'eveningStatus', st)}
+                        className={statusPillCls(marks[s.id]?.eveningStatus === st, st)}
+                      >
+                        {st === 'ON_LEAVE' ? 'Leave' : st.charAt(0)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
     </div>
   );
 };
-
-const SummaryPill: React.FC<{ label: string; value: number; cls: string }> = ({ label, value, cls }) => (
-  <div className={`px-3 py-1.5 rounded-xl border ${cls} flex items-center gap-2`}>
-    <span className="text-xs font-black uppercase tracking-wider">{label}</span>
-    <span className="text-sm font-black">{value}</span>
-  </div>
-);
 
 export default HostelAttendancePage;

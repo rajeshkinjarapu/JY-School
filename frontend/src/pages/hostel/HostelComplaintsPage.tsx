@@ -129,7 +129,7 @@ export const HostelComplaintsPage: React.FC = () => {
     'px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:bg-white';
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] text-slate-800 pb-12">
+    <div className="min-h-screen bg-gradient-to-b from-[#EEF2FA] via-[#F5F7FC] to-[#F8FAFC] text-slate-800 pb-14">
       <PageHeader
         title="Hostel Complaints"
         icon={<MessageSquareWarning className="w-5 h-5" />}
@@ -148,22 +148,18 @@ export const HostelComplaintsPage: React.FC = () => {
       <HostelNav />
 
       <div className="w-full px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
-        {/* KPI strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Rose/Coral KPI Banner */}
+        <div className="rounded-3xl bg-gradient-to-r from-rose-700 via-pink-700 to-red-700 text-white p-5 shadow-[0_14px_35px_-18px_rgba(225,29,72,0.5)] grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'Open', value: counts.open, cls: 'text-amber-600 bg-amber-50 border-amber-200', icon: Clock },
-            { label: 'In Progress', value: counts.progress, cls: 'text-sky-600 bg-sky-50 border-sky-200', icon: Wrench },
-            { label: 'Resolved', value: counts.resolved, cls: 'text-emerald-600 bg-emerald-50 border-emerald-200', icon: CheckCircle2 },
-            { label: 'Total Tickets', value: counts.total, cls: 'text-indigo-600 bg-indigo-50 border-indigo-200', icon: MessageSquareWarning },
-          ].map(({ label, value, cls, icon: Icon }) => (
-            <div key={label} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex items-center gap-3.5">
-              <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${cls}`}>
-                <Icon className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">{label}</p>
-                <p className="text-2xl font-black text-slate-900">{value}</p>
-              </div>
+            { label: 'Open Tickets', value: counts.open, icon: Clock },
+            { label: 'In Progress', value: counts.progress, icon: Wrench },
+            { label: 'Resolved', value: counts.resolved, icon: CheckCircle2 },
+            { label: 'Total Tickets', value: counts.total, icon: MessageSquareWarning },
+          ].map(({ label, value, icon: Icon }) => (
+            <div key={label} className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3">
+              <Icon className="w-4 h-4 text-rose-200 mb-1" />
+              <div className="text-xl sm:text-2xl font-black leading-none">{value}</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-rose-100/85 mt-1">{label}</div>
             </div>
           ))}
         </div>
