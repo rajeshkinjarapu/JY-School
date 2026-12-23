@@ -13,6 +13,9 @@ import '../screens/homework_screen.dart';
 import '../screens/announcements_screen.dart';
 import '../screens/events_screen.dart';
 import '../screens/messages_screen.dart';
+import '../screens/attendance_screen.dart';
+import '../screens/teacher_attendance_screen.dart';
+import '../screens/admin_attendance_dashboard.dart';
 
 /// Cached notification key in SharedPreferences
 const String _kCachedNotifications = 'cached_notifications';
@@ -385,15 +388,46 @@ class NotificationService {
     }
   }
 
-  void _navigateToRoute(String route) {
-    if (navigatorKey == null || navigatorKey!.currentContext == null) return;
-    final context = navigatorKey!.currentContext!;
+  Future<void> _navigateToRoute(String route) async {
+    if (navigatorKey == null || navigatorKey!.currentState == null) return;
 
-    // Remove any trailing image payload attached e.g. "announcements|http..."
-    final cleanRoute = route.split('|').first.toLowerCase();
+    // Remove any trailing image payload attached e.g. "announcements|http..." and leading slash
+    final cleanRoute = route
+        .split('|')
+        .first
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'^/'), '');
 
     Widget destination;
     switch (cleanRoute) {
+      case 'attendance':
+        String role = '';
+        bool hasStudentProfile = false;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final userString = prefs.getString('user');
+          if (userString != null) {
+            final user = jsonDecode(userString);
+            if (user is Map) {
+              role = (user['role'] ?? '').toString().toUpperCase();
+              hasStudentProfile = user['student'] is Map && user['student']['id'] != null;
+            }
+          }
+        } catch (e) {
+          debugPrint('Error reading user role for notification route: $e');
+        }
+
+        if (role == 'STUDENT' || role == 'PARENT' || hasStudentProfile) {
+          destination = const AttendanceScreen();
+        } else if (role == 'TEACHER') {
+          destination = const TeacherAttendanceScreen();
+        } else if (role == 'ADMIN' || role == 'SUPER_ADMIN') {
+          destination = const AdminAttendanceDashboardScreen();
+        } else {
+          destination = const AnnouncementsScreen();
+        }
+        break;
       case 'homework':
         destination = const HomeworkScreen();
         break;
@@ -411,7 +445,9 @@ class NotificationService {
         break;
     }
 
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => destination));
+    final navState = navigatorKey?.currentState;
+    if (navState == null) return;
+    navState.push(MaterialPageRoute(builder: (_) => destination));
   }
 
   // ─────────────────────────────────────────────────────────────

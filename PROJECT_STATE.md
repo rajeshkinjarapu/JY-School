@@ -934,3 +934,12 @@
   - కొత్తగా మార్క్ చేసిన లేదా స్టేటస్ మారిన **ప్రతి విద్యార్థికీ** (`PRESENT`, `ABSENT`, `LATE`, `EXCUSED`) తక్షణమే DB notification (`createMany`), **FCM Push** (`route: 'attendance'`, `priority: 'high'`, `visibility: 'public'`), మరియు Web Push (`url: '/attendance'`) బ్యాక్‌గ్రౌండ్‌లో (`runWithTenantDb` తో multi-tenant సేఫ్‌గా, 20-బ్యాచ్ `Promise.allSettled`) వెళ్ళేలా మార్చాము.
   - Admin & Super Admin నోటిఫికేషన్‌లో `Present / Absent / Late / Excused` సమ్మరీ కౌంట్లను యాడ్ చేశాము.
 - **Optional Flutter Follow-up (Pending User Approval):** `flutter_mobile/lib/services/notification_service.dart` లో `_navigateToRoute` లో ప్రస్తుతం `'attendance'` రౌట్ లేదు (ట్యాప్ చేస్తే `AnnouncementsScreen` ఓపెన్ అవుతోంది). యూజర్ అనుమతిస్తే **Shorebird Patch** ద్వారా `AttendanceScreen` కి నేరుగా రౌట్ చేయవచ్చు.
+
+- **Flutter Follow-up Applied (`flutter_mobile/lib/services/notification_service.dart` — Approved, Shorebird Patch):**
+  - `_navigateToRoute` ను `async` చేసి `attendance` / `/attendance` రౌటింగ్ యాడ్ చేశాము (leading slash strip చేసి):
+    - `STUDENT` / `PARENT` → `AttendanceScreen`
+    - `TEACHER` → `TeacherAttendanceScreen`
+    - `ADMIN` / `SUPER_ADMIN` → `AdminAttendanceDashboardScreen`
+    - ఇతర రోల్స్‌కు సేఫ్ ఫాల్‌బ్యాక్: `AnnouncementsScreen`
+  - Async `SharedPreferences` తర్వాత `navigatorKey?.currentState` ఉపయోగించి సేఫ్‌గా నావిగేట్ చేసేలా మార్చాము.
+  - షేర్డ్ కోడ్ కావడంతో **Universal + Student / Teacher / Admin** అన్ని ఫ్లేవర్ యాప్‌లలోనూ వర్తిస్తుంది (**Shorebird Patch** సరిపోతుంది, కొత్త APK అవసరం లేదు).
