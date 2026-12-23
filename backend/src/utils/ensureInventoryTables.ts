@@ -44,6 +44,88 @@ const INVENTORY_DDL_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "InventoryTransaction_type_idx" ON "InventoryTransaction"("type")`,
   `CREATE INDEX IF NOT EXISTS "InventoryTransaction_status_idx" ON "InventoryTransaction"("status")`,
   `CREATE INDEX IF NOT EXISTS "InventoryTransaction_createdAt_idx" ON "InventoryTransaction"("createdAt")`,
+
+  // ── Phase 2: Vendors / Suppliers ──
+  `CREATE TABLE IF NOT EXISTS "InventoryVendor" (
+    "id" TEXT PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "code" TEXT,
+    "contactPerson" TEXT,
+    "phone" TEXT,
+    "email" TEXT,
+    "gstNumber" TEXT,
+    "address" TEXT,
+    "category" TEXT NOT NULL DEFAULT 'GENERAL',
+    "notes" TEXT,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS "InventoryVendor_isActive_idx" ON "InventoryVendor"("isActive")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryVendor_category_idx" ON "InventoryVendor"("category")`,
+
+  // ── Phase 2: Purchase Orders & Line Items ──
+  `CREATE TABLE IF NOT EXISTS "InventoryPurchaseOrder" (
+    "id" TEXT PRIMARY KEY,
+    "poNumber" TEXT NOT NULL UNIQUE,
+    "vendorId" TEXT,
+    "vendorName" TEXT NOT NULL,
+    "department" TEXT,
+    "orderDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "expectedDate" TIMESTAMP(3),
+    "receivedDate" TIMESTAMP(3),
+    "status" TEXT NOT NULL DEFAULT 'PENDING',
+    "totalAmount" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "billNumber" TEXT,
+    "billUrl" TEXT,
+    "paymentMode" TEXT,
+    "syncedToExpense" BOOLEAN NOT NULL DEFAULT false,
+    "expenseId" TEXT,
+    "remarks" TEXT,
+    "createdBy" TEXT,
+    "approvedBy" TEXT,
+    "receivedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS "InventoryPO_status_idx" ON "InventoryPurchaseOrder"("status")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryPO_vendorId_idx" ON "InventoryPurchaseOrder"("vendorId")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryPO_orderDate_idx" ON "InventoryPurchaseOrder"("orderDate")`,
+
+  `CREATE TABLE IF NOT EXISTS "InventoryPurchaseOrderItem" (
+    "id" TEXT PRIMARY KEY,
+    "poId" TEXT NOT NULL,
+    "itemId" TEXT NOT NULL,
+    "itemName" TEXT NOT NULL,
+    "unit" TEXT NOT NULL DEFAULT 'pcs',
+    "quantity" DOUBLE PRECISION NOT NULL,
+    "unitPrice" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "totalCost" DOUBLE PRECISION NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS "InventoryPOItem_poId_idx" ON "InventoryPurchaseOrderItem"("poId")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryPOItem_itemId_idx" ON "InventoryPurchaseOrderItem"("itemId")`,
+
+  // ── Phase 2: Unified School Expenses Ledger (Finance Sync) ──
+  `CREATE TABLE IF NOT EXISTS "SchoolExpense" (
+    "id" TEXT PRIMARY KEY,
+    "title" TEXT NOT NULL,
+    "category" TEXT NOT NULL DEFAULT 'INVENTORY_PURCHASE',
+    "department" TEXT,
+    "amount" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "vendorName" TEXT,
+    "billNumber" TEXT,
+    "billUrl" TEXT,
+    "paymentMode" TEXT NOT NULL DEFAULT 'CASH',
+    "sourceType" TEXT NOT NULL DEFAULT 'MANUAL',
+    "sourceId" TEXT,
+    "expenseDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "remarks" TEXT,
+    "createdBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS "SchoolExpense_category_idx" ON "SchoolExpense"("category")`,
+  `CREATE INDEX IF NOT EXISTS "SchoolExpense_sourceType_idx" ON "SchoolExpense"("sourceType")`,
+  `CREATE INDEX IF NOT EXISTS "SchoolExpense_expenseDate_idx" ON "SchoolExpense"("expenseDate")`,
 ];
 
 export const ensureInventoryTables = async (): Promise<void> => {

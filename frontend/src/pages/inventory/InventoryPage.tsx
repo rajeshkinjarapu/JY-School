@@ -20,14 +20,18 @@ import {
   CheckCircle2,
   RotateCcw,
   MapPin,
+  Store,
+  FileSpreadsheet,
+  Wallet,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import api from '../../api/axios';
 import { SCHOOL_NAME } from '../../config/branding';
+import { VendorsTab, PurchaseOrdersTab, ExpensesAnalyticsTab } from './InventoryPhase2Tabs';
 
-type TabKey = 'dashboard' | 'items' | 'issue' | 'reports';
+type TabKey = 'dashboard' | 'items' | 'issue' | 'vendors' | 'po' | 'expenses' | 'reports';
 
 const unwrap = (res: any) => (res?.data?.data !== undefined ? res.data.data : res?.data);
 
@@ -49,7 +53,10 @@ const TABS: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ clas
   { key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard, activeCls: 'bg-gradient-to-r from-[#0E2666] to-[#1E3A8A] text-white shadow-md shadow-indigo-900/20', iconBg: 'bg-indigo-100 text-indigo-700' },
   { key: 'items', label: 'Items & Stock', Icon: Boxes, activeCls: 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/25', iconBg: 'bg-emerald-100 text-emerald-700' },
   { key: 'issue', label: 'Issue & Return', Icon: ArrowLeftRight, activeCls: 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-orange-600/25', iconBg: 'bg-amber-100 text-amber-700' },
-  { key: 'reports', label: 'Purchases & Reports', Icon: FileBarChart2, activeCls: 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md shadow-violet-600/25', iconBg: 'bg-violet-100 text-violet-700' },
+  { key: 'vendors', label: 'Vendors', Icon: Store, activeCls: 'bg-gradient-to-r from-sky-600 to-blue-700 text-white shadow-md shadow-sky-600/25', iconBg: 'bg-sky-100 text-sky-700' },
+  { key: 'po', label: 'Purchase Orders', Icon: FileSpreadsheet, activeCls: 'bg-gradient-to-r from-indigo-600 to-blue-700 text-white shadow-md shadow-indigo-600/25', iconBg: 'bg-indigo-100 text-indigo-700' },
+  { key: 'expenses', label: 'Expenses', Icon: Wallet, activeCls: 'bg-gradient-to-r from-teal-600 to-emerald-700 text-white shadow-md shadow-teal-600/25', iconBg: 'bg-teal-100 text-teal-700' },
+  { key: 'reports', label: 'Reports', Icon: FileBarChart2, activeCls: 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md shadow-violet-600/25', iconBg: 'bg-violet-100 text-violet-700' },
 ];
 
 const inr = (v: any) => `₹${Math.round(Number(v) || 0).toLocaleString('en-IN')}`;
@@ -61,6 +68,14 @@ export const InventoryPage: React.FC = () => {
   const [summary, setSummary] = useState<any>(null);
   const [items, setItems] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [vendors, setVendors] = useState<any[]>([]);
+  const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
+  const [expensesData, setExpensesData] = useState<{ expenses: any[]; totalAmount: number; syncedCount: number }>({
+    expenses: [],
+    totalAmount: 0,
+    syncedCount: 0,
+  });
+  const [deptAnalytics, setDeptAnalytics] = useState<any>(null);
 
   const [itemSearch, setItemSearch] = useState('');
   const [itemCatFilter, setItemCatFilter] = useState('ALL');
@@ -83,7 +98,7 @@ export const InventoryPage: React.FC = () => {
   });
 
   const [stockInItem, setStockInItem] = useState<any | null>(null);
-  const [stockInForm, setStockInForm] = useState({ quantity: '', unitPrice: '', supplierName: '', billNumber: '', remarks: '' });
+  const [stockInForm, setStockInForm] = useState({ quantity: '', unitPrice: '', supplierName: '', billNumber: '', remarks: '', paymentMode: 'CASH', syncToExpense: true });
 
   const [issueItem, setIssueItem] = useState<any | null>(null);
   const [issueForm, setIssueForm] = useState({ quantity: '1', personName: '', department: '', remarks: '' });
@@ -93,16 +108,27 @@ export const InventoryPage: React.FC = () => {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [sumRes, itemRes, txRes] = await Promise.all([
+      const [sumRes, itemRes, txRes, venRes, poRes, expRes, anaRes] = await Promise.all([
         api.get('/api/inventory/summary').catch(() => null),
         api.get('/api/inventory/items').catch(() => null),
         api.get('/api/inventory/transactions').catch(() => null),
+        api.get('/api/inventory/vendors').catch(() => null),
+        api.get('/api/inventory/purchase-orders').catch(() => null),
+        api.get('/api/inventory/expenses').catch(() => null),
+        api.get('/api/inventory/analytics/departments').catch(() => null),
       ]);
       setSummary(unwrap(sumRes) || null);
       const itData = unwrap(itemRes);
       setItems(Array.isArray(itData) ? itData : []);
       const txData = unwrap(txRes);
       setTransactions(Array.isArray(txData) ? txData : []);
+      const venData = unwrap(venRes);
+      setVendors(Array.isArray(venData) ? venData : []);
+      const poData = unwrap(poRes);
+      setPurchaseOrders(Array.isArray(poData) ? poData : []);
+      const expData = unwrap(expRes);
+      setExpensesData(expData && Array.isArray(expData.expenses) ? expData : { expenses: [], totalAmount: 0, syncedCount: 0 });
+      setDeptAnalytics(unwrap(anaRes) || null);
     } catch {
       toast.error('Failed to load inventory data');
     } finally {
@@ -208,10 +234,12 @@ export const InventoryPage: React.FC = () => {
         supplierName: stockInForm.supplierName,
         billNumber: stockInForm.billNumber,
         remarks: stockInForm.remarks,
+        paymentMode: stockInForm.paymentMode,
+        syncToExpense: stockInForm.syncToExpense,
       });
       toast.success(`Added ${stockInForm.quantity} ${stockInItem.unit} to ${stockInItem.name}`);
       setStockInItem(null);
-      setStockInForm({ quantity: '', unitPrice: '', supplierName: '', billNumber: '', remarks: '' });
+      setStockInForm({ quantity: '', unitPrice: '', supplierName: '', billNumber: '', remarks: '', paymentMode: 'CASH', syncToExpense: true });
       await loadAll();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to restock item');
@@ -376,7 +404,7 @@ export const InventoryPage: React.FC = () => {
                 key={key}
                 type="button"
                 onClick={() => setTab(key)}
-                className={`flex-1 min-w-[150px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                className={`flex-1 min-w-[128px] flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-[12.5px] font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                   active ? activeCls : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                 }`}
               >
@@ -482,7 +510,7 @@ export const InventoryPage: React.FC = () => {
                               type="button"
                               onClick={() => {
                                 setStockInItem(it);
-                                setStockInForm({ quantity: '10', unitPrice: String(it.unitPrice || 0), supplierName: '', billNumber: '', remarks: '' });
+                                setStockInForm({ quantity: '10', unitPrice: String(it.unitPrice || 0), supplierName: '', billNumber: '', remarks: '', paymentMode: 'CASH', syncToExpense: true });
                               }}
                               className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-black cursor-pointer shrink-0"
                             >
@@ -671,7 +699,7 @@ export const InventoryPage: React.FC = () => {
                               type="button"
                               onClick={() => {
                                 setStockInItem(it);
-                                setStockInForm({ quantity: '', unitPrice: String(it.unitPrice || 0), supplierName: '', billNumber: '', remarks: '' });
+                                setStockInForm({ quantity: '', unitPrice: String(it.unitPrice || 0), supplierName: '', billNumber: '', remarks: '', paymentMode: 'CASH', syncToExpense: true });
                               }}
                               className="flex-1 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-black cursor-pointer"
                             >
@@ -803,6 +831,11 @@ export const InventoryPage: React.FC = () => {
                 </div>
               </div>
             )}
+
+            {/* ── PHASE 2 TABS: VENDORS, PURCHASE ORDERS, EXPENSES & ANALYTICS ── */}
+            {tab === 'vendors' && <VendorsTab vendors={vendors} onRefresh={loadAll} />}
+            {tab === 'po' && <PurchaseOrdersTab orders={purchaseOrders} vendors={vendors} items={items} onRefresh={loadAll} />}
+            {tab === 'expenses' && <ExpensesAnalyticsTab expensesData={expensesData} analytics={deptAnalytics} onRefresh={loadAll} />}
 
             {/* ── TAB 4: PURCHASES & REPORTS ── */}
             {tab === 'reports' && (
@@ -949,7 +982,25 @@ export const InventoryPage: React.FC = () => {
                 </div>
               </div>
               <input value={stockInForm.supplierName} onChange={(e) => setStockInForm({ ...stockInForm, supplierName: e.target.value })} placeholder="Supplier Name" className={inputCls} />
-              <input value={stockInForm.billNumber} onChange={(e) => setStockInForm({ ...stockInForm, billNumber: e.target.value })} placeholder="Bill / Invoice Number" className={inputCls} />
+              <div className="grid grid-cols-2 gap-3">
+                <input value={stockInForm.billNumber} onChange={(e) => setStockInForm({ ...stockInForm, billNumber: e.target.value })} placeholder="Bill / Invoice Number" className={inputCls} />
+                <select value={stockInForm.paymentMode} onChange={(e) => setStockInForm({ ...stockInForm, paymentMode: e.target.value })} className={inputCls}>
+                  <option value="CASH">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                  <option value="CHEQUE">Cheque</option>
+                  <option value="CARD">Card</option>
+                </select>
+              </div>
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-indigo-50 border border-indigo-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={stockInForm.syncToExpense}
+                  onChange={(e) => setStockInForm({ ...stockInForm, syncToExpense: e.target.checked })}
+                  className="w-4 h-4 accent-indigo-700"
+                />
+                <span className="text-xs font-black text-indigo-900">Sync purchase to School Expenses ledger</span>
+              </label>
               <div className="pt-2 flex gap-2.5">
                 <button type="button" onClick={() => setStockInItem(null)} className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold cursor-pointer">Cancel</button>
                 <button type="submit" disabled={saving} className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-black cursor-pointer">{saving ? 'Saving...' : 'Add Stock'}</button>

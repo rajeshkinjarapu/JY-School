@@ -266,9 +266,14 @@ export const recordStockIn = async (req: AuthRequest, res: Response) => {
     const totalCost = quantity * unitPrice;
     const supplierName = req.body?.supplierName ? String(req.body.supplierName).trim() : null;
     const billNumber = req.body?.billNumber ? String(req.body.billNumber).trim() : null;
+    const billUrl = req.body?.billUrl ? String(req.body.billUrl).trim() : null;
     const remarks = req.body?.remarks ? String(req.body.remarks).trim() : null;
+    const syncToExpense = Boolean(req.body?.syncToExpense);
+    const rawPayMode = String(req.body?.paymentMode || 'CASH').trim().toUpperCase();
+    const paymentMode = ['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE', 'CARD', 'PENDING'].includes(rawPayMode) ? rawPayMode : 'CASH';
+    const txnId = crypto.randomUUID();
 
-    await prisma.$transaction([
+    const ops: any[] = [
       prisma.$executeRawUnsafe(
         `UPDATE "InventoryItem"
          SET "totalQty" = "totalQty" + $1,
@@ -284,7 +289,7 @@ export const recordStockIn = async (req: AuthRequest, res: Response) => {
         `INSERT INTO "InventoryTransaction"
          ("id", "itemId", "type", "quantity", "unitPrice", "totalCost", "supplierName", "billNumber", "status", "remarks", "createdBy", "createdAt")
          VALUES ($1, $2, 'STOCK_IN', $3, $4, $5, $6, $7, 'COMPLETED', $8, $9, CURRENT_TIMESTAMP)`,
-        crypto.randomUUID(),
+        txnId,
         itemId,
         quantity,
         unitPrice,
@@ -294,9 +299,42 @@ export const recordStockIn = async (req: AuthRequest, res: Response) => {
         remarks,
         req.user?.id || null,
       ),
-    ]);
+    ];
 
-    res.status(201).json({ success: true, message: `Added ${quantity} units to stock!` });
+    if (syncToExpense && totalCost > 0) {
+      const itemRows = await prisma.$queryRawUnsafe<any[]>(
+        `SELECT "name" FROM "InventoryItem" WHERE "id" = $1 LIMIT 1`,
+        itemId,
+      );
+      const itemName = itemRows[0]?.name || 'Inventory Item';
+      ops.push(
+        prisma.$executeRawUnsafe(
+          `INSERT INTO "SchoolExpense"
+           ("id", "title", "category", "department", "amount", "vendorName", "billNumber", "billUrl",
+            "paymentMode", "sourceType", "sourceId", "expenseDate", "remarks", "createdBy", "createdAt")
+           VALUES ($1, $2, 'INVENTORY_PURCHASE', 'General', $3, $4, $5, $6, $7, 'INVENTORY_STOCK_IN', $8, CURRENT_TIMESTAMP, $9, $10, CURRENT_TIMESTAMP)`,
+          crypto.randomUUID(),
+          `Restock: ${itemName} (${quantity})`,
+          totalCost,
+          supplierName,
+          billNumber,
+          billUrl,
+          paymentMode,
+          txnId,
+          remarks || 'Auto-synced from Inventory Restock',
+          req.user?.id || null,
+        ),
+      );
+    }
+
+    await prisma.$transaction(ops);
+
+    res.status(201).json({
+      success: true,
+      message: syncToExpense && totalCost > 0
+        ? `Added ${quantity} units & synced to School Expenses!`
+        : `Added ${quantity} units to stock!`,
+    });
   } catch (err: any) {
     console.error('Error in recordStockIn:', err);
     res.status(500).json({ success: false, message: err?.message || 'Failed to add stock' });
