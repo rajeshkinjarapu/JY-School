@@ -54,6 +54,17 @@ export const HostelDashboardPage: React.FC = () => {
     address: '',
   });
 
+  const [addRoomHostel, setAddRoomHostel] = useState<any | null>(null);
+  const [creatingRoom, setCreatingRoom] = useState(false);
+  const [newRoom, setNewRoom] = useState({
+    roomNumber: '',
+    floor: '1',
+    roomType: 'NON_AC',
+    capacity: '4',
+    rentPerBed: '0',
+    hasAttachedBathroom: false,
+  });
+
   const load = async () => {
     setLoading(true);
     try {
@@ -107,6 +118,35 @@ export const HostelDashboardPage: React.FC = () => {
       toast.error(err?.response?.data?.message || 'Failed to create hostel block');
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleCreateRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addRoomHostel || !newRoom.roomNumber.trim()) {
+      toast.error('Room number is required');
+      return;
+    }
+    setCreatingRoom(true);
+    try {
+      const cap = Math.max(1, Number(newRoom.capacity) || 4);
+      await api.post('/api/hostel/rooms', {
+        hostelId: addRoomHostel.id,
+        roomNumber: newRoom.roomNumber.trim(),
+        floor: Math.max(0, Number(newRoom.floor) || 1),
+        roomType: newRoom.roomType,
+        capacity: cap,
+        rentPerBed: Math.max(0, Number(newRoom.rentPerBed) || 0),
+        hasAttachedBathroom: newRoom.hasAttachedBathroom,
+      });
+      toast.success(`Room ${newRoom.roomNumber.trim()} created with ${cap} beds (B1–B${cap})!`);
+      setAddRoomHostel(null);
+      setNewRoom({ roomNumber: '', floor: '1', roomType: 'NON_AC', capacity: '4', rentPerBed: '0', hasAttachedBathroom: false });
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to create room (check duplicate room number)');
+    } finally {
+      setCreatingRoom(false);
     }
   };
 
@@ -540,6 +580,16 @@ export const HostelDashboardPage: React.FC = () => {
                         />
                       </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddRoomHostel(h);
+                        setNewRoom({ roomNumber: '', floor: '1', roomType: 'NON_AC', capacity: '4', rentPerBed: '0', hasAttachedBathroom: false });
+                      }}
+                      className="mt-4 w-full py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add Room &amp; Beds
+                    </button>
                   </div>
                 );
               })}
@@ -547,6 +597,118 @@ export const HostelDashboardPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Add Room Modal */}
+      {addRoomHostel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 bg-gradient-to-r from-violet-700 to-indigo-700 text-white flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-black flex items-center gap-2">
+                  <BedDouble className="w-5 h-5" /> Add Room &amp; Beds
+                </h3>
+                <p className="text-[11px] font-semibold text-indigo-100">{addRoomHostel.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddRoomHostel(null)}
+                className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateRoom} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1">Room No *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newRoom.roomNumber}
+                    onChange={(e) => setNewRoom({ ...newRoom, roomNumber: e.target.value })}
+                    placeholder="e.g., 101"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500 focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1">Floor</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={newRoom.floor}
+                    onChange={(e) => setNewRoom({ ...newRoom, floor: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500 focus:bg-white"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1">Type</label>
+                  <select
+                    value={newRoom.roomType}
+                    onChange={(e) => setNewRoom({ ...newRoom, roomType: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="NON_AC">Non-AC</option>
+                    <option value="AC">AC</option>
+                    <option value="DELUXE">Deluxe</option>
+                    <option value="DORMITORY">Dorm</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1">Beds</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={newRoom.capacity}
+                    onChange={(e) => setNewRoom({ ...newRoom, capacity: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1">Rent / Bed</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={newRoom.rentPerBed}
+                    onChange={(e) => setNewRoom({ ...newRoom, rentPerBed: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newRoom.hasAttachedBathroom}
+                  onChange={(e) => setNewRoom({ ...newRoom, hasAttachedBathroom: e.target.checked })}
+                  className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span className="text-xs font-bold text-slate-700">Attached Bathroom</span>
+              </label>
+              <div className="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2 text-[11px] font-semibold text-indigo-700">
+                Auto-creates <strong>{Math.max(1, Number(newRoom.capacity) || 4)}</strong> vacant beds (B1 to B{Math.max(1, Number(newRoom.capacity) || 4)}) ready for allocation.
+              </div>
+              <div className="pt-1 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setAddRoomHostel(null)}
+                  className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingRoom}
+                  className="flex-1 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 disabled:opacity-60 text-white text-sm font-black cursor-pointer"
+                >
+                  {creatingRoom ? 'Adding...' : 'Add Room'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add Hostel Block Modal */}
       {showAddBlock && (

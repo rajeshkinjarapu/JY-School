@@ -846,3 +846,4 @@
   - [HostelAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hostel/HostelAttendancePage.tsx) — Emerald Roll Call summary strip + modern AM/PM card rows.
   - [HostelGatePassPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hostel/HostelGatePassPage.tsx) — Sky/Cyan KPI strip + dual-approval card grid + Reject drawer.
   - [HostelComplaintsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hostel/HostelComplaintsPage.tsx) — Rose/Coral KPI banner.
+- **Add Room & Beds Modal (December 23, 2026):** [HostelDashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hostel/HostelDashboardPage.tsx) లోని ప్రతి Hostel Block కార్డ్‌పై **`+ Add Room & Beds`** బటన్ & మోడల్ (`POST /api/hostel/rooms` — ఆటోమేటిక్‌గా `B1..BN` బెడ్స్ క్రియేట్ అవుతాయి) జతచేశాము.
