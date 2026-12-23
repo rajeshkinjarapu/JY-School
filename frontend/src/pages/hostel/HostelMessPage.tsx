@@ -67,7 +67,10 @@ export const HostelMessPage: React.FC = () => {
         api.get('/api/hostel/mess/entries', {
           params: { date: entryDate, mealType: entryMealFilter === 'ALL' ? undefined : entryMealFilter },
         }).catch(() => null),
-        api.get('/api/hostel/mess/plans').catch(() => null),
+        api.get('/api/hostel/mess/plans').catch((err) => {
+          toast.error(err?.response?.data?.message || 'Failed to load mess plans');
+          return null;
+        }),
         api.get('/api/hostel/mess/sessions').catch(() => null),
         api.get('/api/classes').catch(() => null),
         api.get('/api/hostel/menu/weekly').catch(() => null),
@@ -451,7 +454,31 @@ export const HostelMessPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredPlans.slice(0, 200).map((row) => (
+                    {filteredPlans.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-12 text-center">
+                          <p className="text-sm font-black text-slate-600">
+                            {plans.length === 0
+                              ? 'No students loaded from the server.'
+                              : 'No students match the selected class / plan filter.'}
+                          </p>
+                          {(planClassFilter || planTypeFilter !== 'ALL' || planSearch) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPlanClassFilter('');
+                                setPlanTypeFilter('ALL');
+                                setPlanSearch('');
+                              }}
+                              className="mt-3 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer"
+                            >
+                              Reset Filters (Show All Students)
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredPlans.slice(0, 200).map((row) => (
                       <tr key={row.studentId} className="hover:bg-slate-50">
                         <td className="px-4 py-3">
                           <div className="font-black text-slate-900">{row.name}</div>
@@ -517,7 +544,8 @@ export const HostelMessPage: React.FC = () => {
                           )}
                         </td>
                       </tr>
-                    ))}
+                    ))
+                    )}
                   </tbody>
                 </table>
               </div>
