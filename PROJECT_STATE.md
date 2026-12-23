@@ -1011,3 +1011,14 @@
 - **Updated Controller:** `backend/src/controllers/attendance.controller.ts` (`markBulk`)
   - `ABSENT` గా మార్క్ అయిన విద్యార్థుల కోసం బ్యాక్‌గ్రౌండ్‌లో `generateAbsentBanner` రన్ చేసి, ఆ ఇమేజ్ URL తో FCM Push (`imageUrl`) మరియు DB Notification (`attendance|imageUrl`) పంపుతుంది.
 - **Setup Required:** యూజర్ తమ టెంప్లేట్ ఇమేజ్‌ను `backend/assets/absent_banner_template.jpg` గా కాపీ చేసి Git Push + VPS Backend Deploy చేయాలి (Flutter App లో ఎలాంటి కొత్త మార్పు/APK అవసరం లేదు).
+
+
+## Session Update — 2026-12-23 (Fee Payment Confirmation & Due Reminder Image Banner Notifications)
+- **Shared Banner Helper:** `backend/src/services/bannerHelpers.ts` క్రియేట్ చేసి, `attendanceBanner.service.ts` మరియు కొత్త `feeBanner.service.ts` మధ్య ఫోటో లోడింగ్/క్రాపింగ్, టెంప్లేట్ రిజల్యూషన్, మరియు ఆటో-క్లీనప్ లాజిక్‌ను షేర్ చేశాము.
+- **New Fee Banner Service (`backend/src/services/feeBanner.service.ts`):**
+  - `generateFeePaidBanner` (`backend/assets/fee_paid_banner_template.jpg`): Student Photo + Name Pill + Class + `Rs. X,XXX PAID` + `Receipt #... • Date • Method`.
+  - `generateFeeDueBanner` (`backend/assets/fee_due_banner_template.jpg`): Student Photo + Name Pill + Class + `Pending Due: Rs. X,XXX` + `Due Date`.
+- **Wired into Fees (`backend/src/controllers/fees.controller.ts` & `backend/src/routes/fees.ts`):**
+  - `createPayment` & `approveFeePayment` (`status === 'PAID'`) లో ఆటోమేటిక్‌గా పర్సనలైజ్డ్ `Fee Received` బ్యానర్ జనరేట్ చేసి Student App కి Push Notification పంపుతుంది.
+  - కొత్త `POST /api/fees/send-reminder` (`sendFeeDueReminder`) ఎండ్‌పాయింట్ ద్వారా ఒక్క స్టూడెంట్‌కు లేదా క్లాస్ మొత్తానికి Fee Due Reminder బ్యానర్ Push పంపవచ్చు.
+- **Setup Required:** యూజర్ `fee_paid_banner_template.jpg` (మరియు `fee_due_banner_template.jpg` జనరేట్ అయ్యాక) ను `backend/assets/` లోకి కాపీ చేసి Git Push + VPS Backend Deploy చేయాలి.

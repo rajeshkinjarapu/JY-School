@@ -9,7 +9,7 @@ import {
   getFeeGroups, createFeeGroup, deleteFeeGroup,
   getFeeHeads, createFeeHead, deleteFeeHead,
   getFeeConcessions, createFeeConcession, deleteFeeConcession,
-  studentPayFee, getPendingApprovals, approveFeePayment
+  studentPayFee, getPendingApprovals, approveFeePayment, sendFeeDueReminder
 } from '../controllers/fees.controller';
 import { upload } from '../utils/upload';
 
@@ -81,5 +81,6 @@ router.put('/admin/approve/:paymentId', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOU
 
 router.get('/overdue', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER'), getOverdue);
 router.get('/pending-balances', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), getPendingBalances);
+router.post('/send-reminder', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER'), sendFeeDueReminder);
 
 export default router;

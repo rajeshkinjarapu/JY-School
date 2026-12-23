@@ -1,7 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma, getCurrentDbKey } from '../utils/prisma';
+import { prisma, getCurrentDbKey, runWithTenantDb } from '../utils/prisma';
 import { cache } from '../utils/cache';
 import { successResponse, paginatedResponse } from '../utils/response';
 import PDFDocument from 'pdfkit';
@@ -10,6 +10,7 @@ import { clearDashboardCache } from './dashboard.controller';
 import { Role } from '../types/enums';
 import { sendSMS } from '../utils/sms';
 import { createSystemNotification } from './notifications.controller';
+import { generateFeeDueBanner, generateFeePaidBanner } from '../services/feeBanner.service';
 import { SCHOOL_SHORT_NAME } from '../config/branding';
 import { clearCache } from '../middlewares/cacheMiddleware';
 
@@ -370,15 +371,31 @@ export const createPayment = async (req: AuthRequest, res: Response, next: NextF
       link: `/students/${studentId}/pay-fee`
     });
 
-    // Notify Student / Parent
+    // Notify Student / Parent asynchronously with personalized Fee Paid image banner
     if (student.userId) {
-      createSystemNotification({
-        userId: student.userId,
-        title: notifTitle,
-        message: notifMsg,
-        type: 'FEES',
-        link: '/finance'
-      });
+      const dbKey = getCurrentDbKey();
+      const activeDbName = dbKey === 'MASTER' ? undefined : dbKey;
+      const paidDate = createdPayments[0]?.paymentDate || new Date();
+      runWithTenantDb(activeDbName, async () => {
+        const bannerUrl = await generateFeePaidBanner({
+          studentId,
+          studentName,
+          className: className || 'Student',
+          amount: totalAmount,
+          receiptNo,
+          paymentDate: paidDate,
+          method: method || 'CASH',
+          photoUrl: student.user?.photoUrl,
+        });
+        await createSystemNotification({
+          userId: student.userId,
+          title: `✅ Fee Received: ₹${totalAmount} • #${receiptNo}`,
+          message: notifMsg,
+          type: 'FEES',
+          link: '/finance',
+          imageUrl: bannerUrl,
+        });
+      }).catch((err) => console.error('Fee paid banner notification error:', err));
     }
 
     // Notify Class Teacher
@@ -1088,20 +1105,176 @@ export const approveFeePayment = async (req: AuthRequest, res: Response, next: N
         verifiedBy: req.user?.id,
       },
       include: {
-        student: { select: { user: { select: { name: true, phone: true } } } }
-      }
+        student: {
+          select: {
+            id: true,
+            userId: true,
+            class: { select: { name: true, section: true } },
+            user: { select: { name: true, phone: true, photoUrl: true } },
+          },
+        },
+      },
     });
 
     if (status === 'PAID') {
       await clearDashboardCache();
-      // Optional: send SMS to student
-      // if (payment.student?.user?.phone) {
-      //   await sendSMS(payment.student.user.phone, `Your fee payment of Rs.${payment.amountPaid} has been approved.`);
-      // }
+      const st = payment.student;
+      if (st?.userId) {
+        const dbKey = getCurrentDbKey();
+        const activeDbName = dbKey === 'MASTER' ? undefined : dbKey;
+        const sName = st.user?.name || 'Student';
+        const cLabel = st.class ? `${st.class.name}-${st.class.section}` : 'Student';
+        const recNo = payment.receiptNo || payment.id.slice(0, 8).toUpperCase();
+        runWithTenantDb(activeDbName, async () => {
+          const bannerUrl = await generateFeePaidBanner({
+            studentId: st.id,
+            studentName: sName,
+            className: cLabel,
+            amount: payment.amountPaid,
+            receiptNo: recNo,
+            paymentDate: payment.paymentDate || payment.createdAt,
+            method: payment.method,
+            photoUrl: st.user?.photoUrl,
+          });
+          await createSystemNotification({
+            userId: st.userId,
+            title: `✅ Fee Payment Approved: ₹${payment.amountPaid} • #${recNo}`,
+            message: `Dear ${sName}, your fee payment of ₹${payment.amountPaid} (Receipt #${recNo}) has been verified and approved.`,
+            type: 'FEES',
+            link: '/finance',
+            imageUrl: bannerUrl,
+          });
+        }).catch((err) => console.error('Fee approval banner notification error:', err));
+      }
     }
 
     successResponse(res, payment, `Payment ${status.toLowerCase()} successfully`);
   } catch (error) {
     next(createError('Error updating payment status', 500));
+  }
+};
+
+export const sendFeeDueReminder = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { studentId, classId, customAmount } = req.body as {
+      studentId?: string;
+      classId?: string;
+      customAmount?: number;
+    };
+
+    const where: any = {};
+    if (studentId) where.id = studentId;
+    else if (classId && classId !== 'ALL') where.classId = classId;
+
+    const students = await prisma.student.findMany({
+      where,
+      select: {
+        id: true,
+        userId: true,
+        classId: true,
+        user: { select: { name: true, photoUrl: true } },
+        class: { select: { name: true, section: true } },
+        feePayments: {
+          where: { status: { in: ['PAID', 'PARTIAL'] } },
+          select: { amountPaid: true },
+        },
+        feeDiscounts: { select: { amount: true } },
+      },
+    });
+
+    if (students.length === 0) {
+      return next(createError('No matching students found', 404));
+    }
+
+    const classIds = [...new Set(students.map((s) => s.classId).filter(Boolean))] as string[];
+    const studentIds = students.map((s) => s.id);
+    const structures = await prisma.feeStructure.findMany({
+      where: {
+        OR: [
+          { classId: { in: classIds } },
+          { studentId: { in: studentIds } },
+        ],
+      },
+      select: { id: true, amount: true, dueDate: true, classId: true, studentId: true },
+    });
+
+    const targets: {
+      studentId: string;
+      userId: string;
+      studentName: string;
+      classLabel: string;
+      photoUrl: string | null;
+      balance: number;
+      dueDate?: Date;
+    }[] = [];
+
+    for (const s of students) {
+      if (!s.userId) continue;
+      let balance = typeof customAmount === 'number' && customAmount > 0 ? customAmount : 0;
+      let earliestDueDate: Date | undefined;
+
+      if (balance <= 0) {
+        const applicable = structures.filter(
+          (st) => st.studentId === s.id || (st.classId === s.classId && !st.studentId)
+        );
+        const totalFee = applicable.reduce((sum, st) => sum + (st.amount || 0), 0);
+        const totalPaid = s.feePayments.reduce((sum, p) => sum + (p.amountPaid || 0), 0);
+        const totalDiscount = s.feeDiscounts.reduce((sum, d) => sum + (d.amount || 0), 0);
+        balance = Math.max(0, totalFee - totalPaid - totalDiscount);
+        if (applicable.length > 0) {
+          earliestDueDate = applicable[0].dueDate;
+        }
+      }
+
+      if (balance <= 0) continue;
+      targets.push({
+        studentId: s.id,
+        userId: s.userId,
+        studentName: s.user?.name || 'Student',
+        classLabel: s.class ? `${s.class.name}-${s.class.section}` : 'Student',
+        photoUrl: s.user?.photoUrl || null,
+        balance,
+        dueDate: earliestDueDate,
+      });
+    }
+
+    if (targets.length === 0) {
+      successResponse(res, { sent: 0 }, 'No students with pending fee balances');
+      return;
+    }
+
+    const dbKey = getCurrentDbKey();
+    const activeDbName = dbKey === 'MASTER' ? undefined : dbKey;
+
+    runWithTenantDb(activeDbName, async () => {
+      const BATCH_SIZE = 10;
+      for (let i = 0; i < targets.length; i += BATCH_SIZE) {
+        const batch = targets.slice(i, i + BATCH_SIZE);
+        await Promise.allSettled(
+          batch.map(async (t) => {
+            const bannerUrl = await generateFeeDueBanner({
+              studentId: t.studentId,
+              studentName: t.studentName,
+              className: t.classLabel,
+              pendingAmount: t.balance,
+              dueDate: t.dueDate,
+              photoUrl: t.photoUrl,
+            });
+            await createSystemNotification({
+              userId: t.userId,
+              title: `⏰ Fee Due Reminder: ₹${Math.round(t.balance)}`,
+              message: `Dear Parent, pending school fee for ${t.studentName} (${t.classLabel}) is ₹${Math.round(t.balance)}. Kindly clear the dues at the earliest.`,
+              type: 'FEES',
+              link: '/finance',
+              imageUrl: bannerUrl,
+            });
+          })
+        );
+      }
+    }).catch((err) => console.error('Fee reminder push dispatch error:', err));
+
+    successResponse(res, { sent: targets.length }, `Fee reminder push queued for ${targets.length} student(s)`);
+  } catch (error) {
+    next(createError('Error sending fee reminders', 500));
   }
 };
