@@ -14,6 +14,8 @@ import {
   Download,
   CalendarDays,
   Save,
+  Activity,
+  ScanLine,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import toast from 'react-hot-toast';
@@ -39,6 +41,13 @@ const PLAN_BADGES: Record<string, string> = {
   LUNCH_ONLY: 'bg-amber-50 text-amber-700 border-amber-200',
   NONE: 'bg-slate-100 text-slate-500 border-slate-200',
 };
+
+const MEAL_ICONS = {
+  BREAKFAST: '☀️',
+  LUNCH: '☕',
+  SNACKS: '🍎',
+  DINNER: '☾',
+} as const;
 
 const unwrap = (res: any) => (res?.data?.data !== undefined ? res.data.data : res?.data);
 
@@ -309,7 +318,7 @@ export const HostelMessPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] text-slate-800 pb-20">
+    <div className="min-h-screen bg-[#f5f7fc] text-slate-800 pb-20">
       <div className="print:hidden">
         <PageHeader
           title="Smart QR Mess Management"
@@ -330,7 +339,7 @@ export const HostelMessPage: React.FC = () => {
 
       <div className="w-full px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
         {/* Sub-Tabs */}
-        <div className="print:hidden flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="print:hidden flex flex-wrap items-center gap-1.5 bg-white/90 backdrop-blur-xl p-2 rounded-2xl border border-slate-200/80 shadow-[0_8px_28px_rgba(15,23,42,0.06)]">
           {[
             { key: 'live', label: 'Live Dashboard', icon: UtensilsCrossed },
             { key: 'plans', label: 'Mess Plans & QR Tokens', icon: Users },
@@ -342,10 +351,10 @@ export const HostelMessPage: React.FC = () => {
               key={key}
               type="button"
               onClick={() => setTab(key as TabKey)}
-              className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all cursor-pointer ${
+              className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all cursor-pointer ${
                 tab === key
-                  ? 'bg-[#0E2666] text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-gradient-to-r from-[#122e78] to-[#0b1f54] text-white shadow-lg shadow-blue-950/20'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -357,38 +366,67 @@ export const HostelMessPage: React.FC = () => {
         {/* TAB 1: LIVE DASHBOARD */}
         {tab === 'live' && (
           <div className="space-y-5">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#102d76] via-[#0d286d] to-[#07173e] px-5 py-5 sm:px-7 sm:py-6 shadow-[0_18px_45px_rgba(13,40,109,0.22)]">
+              <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-cyan-300/10 blur-2xl" />
+              <div className="absolute right-1/4 -bottom-28 h-52 w-52 rounded-full bg-indigo-400/15 blur-2xl" />
+              <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-cyan-100">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    Operations live
+                  </div>
+                  <h2 className="text-xl font-black tracking-tight text-white sm:text-2xl">Today’s meal service at a glance</h2>
+                  <p className="mt-1 text-sm font-medium text-blue-100/75">Track QR scans, service progress and every student meal in real time.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                  <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-blue-100/70">Scans today</div>
+                    <div className="mt-0.5 text-2xl font-black text-white">{Object.values(stats?.counts || {}).reduce((sum: number, count: any) => sum + Number(count || 0), 0)}</div>
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-blue-100/70">Active service</div>
+                    <div className="mt-1 flex items-center gap-1.5 text-sm font-black text-white"><Activity className="h-3.5 w-3.5 text-emerald-300" />{stats?.activeMeal ? MEAL_LABELS[stats.activeMeal]?.label || stats.activeMeal : 'Standby'}</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               {(['BREAKFAST', 'LUNCH', 'SNACKS', 'DINNER'] as const).map((meal) => {
                 const meta = MEAL_LABELS[meal];
                 const served = stats?.counts?.[meal] ?? 0;
                 const eligible = stats?.eligible?.[meal] ?? 0;
                 const isNow = stats?.activeMeal === meal;
+                const percentage = eligible > 0 ? Math.min(100, Math.round((served / eligible) * 100)) : 0;
                 return (
                   <div
                     key={meal}
-                    className={`bg-white rounded-2xl border p-4 shadow-xs transition-all ${
-                      isNow ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200'
+                    className={`group relative overflow-hidden bg-white rounded-2xl border p-4 shadow-[0_8px_24px_rgba(15,23,42,0.05)] transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(15,23,42,0.09)] ${
+                      isNow ? 'border-emerald-400 ring-4 ring-emerald-100/70' : 'border-slate-200/90'
                     }`}
                   >
+                    <div className={`absolute right-0 top-0 h-20 w-20 -translate-y-7 translate-x-7 rounded-full ${meta.bg} opacity-70 transition-transform group-hover:scale-125`} />
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${meta.bg} ${meta.color} ${meta.border}`}>
-                        {meta.label}
-                      </span>
+                      <div className="relative flex items-center gap-2.5">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-50 text-base shadow-inner">{MEAL_ICONS[meal]}</span>
+                        <span className={`text-[10px] font-black uppercase tracking-wider ${meta.color}`}>{meta.label}</span>
+                      </div>
                       {isNow && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">
+                        <span className="relative inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                           LIVE
                         </span>
                       )}
                     </div>
-                    <p className="mt-3 text-3xl font-black text-slate-900">
+                    <p className="relative mt-4 text-3xl font-black tracking-tight text-slate-900">
                       {served}
-                      <span className="text-sm font-bold text-slate-400 ml-1">/ {eligible}</span>
+                      <span className="text-sm font-bold text-slate-400 ml-1">of {eligible}</span>
                     </p>
-                    <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div className="mt-1 text-[11px] font-bold text-slate-400">students served <span className="text-slate-600">· {percentage}%</span></div>
+                    <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-emerald-500 transition-all"
-                        style={{ width: `${eligible > 0 ? Math.min(100, Math.round((served / eligible) * 100)) : 0}%` }}
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all"
+                        style={{ width: `${percentage}%` }}
                       />
                     </div>
                   </div>
@@ -396,23 +434,26 @@ export const HostelMessPage: React.FC = () => {
               })}
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-black text-slate-900">Daily Meal Scan Log</h3>
-                  <p className="text-xs font-medium text-slate-500">Live records scanned via Flutter Mess Supervisor app</p>
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_10px_30px_rgba(15,23,42,0.06)] overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-blue-100 text-[#15377e]"><ScanLine className="h-5 w-5" /></div>
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900">Daily Meal Scan Log</h3>
+                    <p className="text-xs font-medium text-slate-500">Live records scanned via Mess Supervisor app</p>
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="date"
                     value={entryDate}
                     onChange={(e) => setEntryDate(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+                    className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none focus:border-indigo-300 focus:bg-white"
                   />
                   <select
                     value={entryMealFilter}
                     onChange={(e) => setEntryMealFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+                    className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none focus:border-indigo-300 focus:bg-white"
                   >
                     <option value="ALL">All Meals</option>
                     <option value="BREAKFAST">Breakfast</option>
@@ -423,7 +464,7 @@ export const HostelMessPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleExportEntriesCsv}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer transition-all"
                   >
                     <Download className="w-3.5 h-3.5" /> Export CSV
                   </button>
@@ -431,7 +472,7 @@ export const HostelMessPage: React.FC = () => {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500 uppercase font-black">
+                  <thead className="bg-slate-50/80 text-slate-500 uppercase font-black tracking-wider">
                     <tr>
                       <th className="px-4 py-3">Student</th>
                       <th className="px-4 py-3">Class</th>
@@ -452,24 +493,24 @@ export const HostelMessPage: React.FC = () => {
                       entries.map((e) => {
                         const meta = MEAL_LABELS[e.mealType] || MEAL_LABELS.LUNCH;
                         return (
-                          <tr key={e.id} className="hover:bg-slate-50">
-                            <td className="px-4 py-3">
+                          <tr key={e.id} className="group transition-colors hover:bg-indigo-50/35">
+                            <td className="px-4 py-3.5">
                               <div className="font-black text-slate-900">{e.studentName}</div>
                               <div className="text-[11px] text-slate-400 font-semibold">{e.rollNo}</div>
                             </td>
-                            <td className="px-4 py-3 font-bold text-slate-600">{e.className || '—'}</td>
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3.5 font-bold text-slate-600">{e.className || '—'}</td>
+                            <td className="px-4 py-3.5">
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${meta.bg} ${meta.color} ${meta.border}`}>
                                 {meta.label}
                               </span>
                             </td>
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3.5">
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${PLAN_BADGES[e.planType] || PLAN_BADGES.NONE}`}>
                                 {String(e.planType || '').replace('_', ' ')}
                               </span>
                             </td>
-                            <td className="px-4 py-3 font-bold text-slate-500">{e.source}</td>
-                            <td className="px-4 py-3 text-right font-mono font-bold text-slate-700">
+                            <td className="px-4 py-3.5 font-bold text-slate-500">{e.source}</td>
+                            <td className="px-4 py-3.5 text-right font-mono font-bold text-slate-700">
                               {new Date(e.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </td>
                           </tr>
