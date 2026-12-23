@@ -241,7 +241,6 @@ class _ModulesScreenState extends State<ModulesScreen> {
                   'online_exam': 'MORE',
                   'homework': 'MORE',
                   'progress_cards': 'MORE',
-                  'competitive_quiz': 'MORE',
                   'announcements': 'MORE',
                   'school_events': 'MORE',
                   'transport': 'MORE',
@@ -332,9 +331,16 @@ class _ModulesScreenState extends State<ModulesScreen> {
         'mess_scanner',
       };
 
+      const blockedStudentMoreKeys = {
+        'tab_quiz',
+        'competitive_quiz',
+      };
+
       final moreKeys = isTeacher
           ? rawMoreKeys.where((k) => !blockedTeacherMoreKeys.contains(k)).toList()
-          : rawMoreKeys;
+          : (isStudent
+              ? rawMoreKeys.where((k) => !blockedStudentMoreKeys.contains(k)).toList()
+              : rawMoreKeys);
 
       modules = moreKeys
           .map((k) => FeatureRegistry.resolve(k, _userRole, _userMap))

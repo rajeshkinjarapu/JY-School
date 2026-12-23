@@ -986,3 +986,11 @@
   - `TeacherFinanceHubScreen` లో Dark Navy Gradient AppBar (`#00114F → #1E1B4B`) + ప్రీమియం Navy Salary Snapshot Card + Error/Retry స్టేటస్ యాడ్ చేశాము.
   - `SalaryScreen` లోని `?` → `₹` బగ్‌ను ఫిక్స్ చేశాము.
 - **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Teacher అన్ని యాప్‌లలోనూ సింక్ అవుతుంది.
+
+
+## Session Update — 2026-12-23 (Student App CBT Exams Removal & My Hostel Icon Fix — Shorebird Patch)
+- **Changes Applied:**
+  - `flutter_mobile/lib/services/feature_registry.dart`, `main_layout.dart`, `modules_screen.dart`, `dashboard_screen.dart`:
+    - Student App నుండి డూప్లికేట్ `CBT Exams` (`competitive_quiz`) ను పూర్తిగా తొలగించాము (`Online Exam` ఇప్పటికే అందుబాటులో ఉంది).
+    - `My Hostel` (`hostel`) ఐకాన్‌ను `Icons.domain_rounded` నుండి స్పష్టమైన **`Icons.hotel_rounded`** కి మార్చాము (`_moduleIcon` లో `hostel` / `my-hostel` సపోర్ట్‌తో).
+- **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Student యాప్‌లలోనూ సింక్ అవుతుంది.

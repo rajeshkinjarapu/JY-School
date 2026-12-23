@@ -415,7 +415,7 @@ class FeatureRegistry {
           pageBuilder: (_, __) => const MessagesScreen(),
         );
       case 'competitive_quiz':
-        if (isTeacher) return null;
+        if (isTeacher || isStudent) return null;
         return AppFeatureMeta(
           key: key,
           title: 'CBT Exams',
@@ -666,7 +666,7 @@ class FeatureRegistry {
           key: key,
           title: isStudent ? 'My Hostel' : 'Hostel',
           subtitle: 'Room, attendance & outpass',
-          icon: Icons.domain_rounded,
+          icon: Icons.hotel_rounded,
           color: const Color(0xFF0284C7),
           pageBuilder: (_, __) => const StudentHostelScreen(),
         );

@@ -1343,6 +1343,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       case 'leave':
       case 'leave-apply':
         return Icons.event_busy_rounded;
+      case 'hostel':
+      case 'my-hostel':
+        return Icons.hotel_rounded;
       case 'mark-attendance':
         return Icons.fact_check_rounded;
       case 'my-students':
@@ -2613,7 +2616,6 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     'online_exam': 'MORE',
     'homework': 'MORE',
     'progress_cards': 'MORE',
-    'competitive_quiz': 'MORE',
     'announcements': 'MORE',
     'school_events': 'MORE',
     'transport': 'MORE',

@@ -143,7 +143,6 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
                 'online_exam': 'MORE',
                 'homework': 'MORE',
                 'progress_cards': 'MORE',
-                'competitive_quiz': 'MORE',
                 'announcements': 'MORE',
                 'school_events': 'MORE',
                 'transport': 'MORE',
