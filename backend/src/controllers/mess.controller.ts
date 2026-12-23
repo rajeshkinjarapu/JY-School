@@ -152,12 +152,18 @@ export const getMessPlans = async (req: AuthRequest, res: Response) => {
         .catch(() => []),
     ]);
 
-    const planMap = new Map(plans.map((p: any) => [p.studentId, p]));
-    const allocMap = new Map(activeAllocs.map((a: any) => [a.studentId, a]));
+    const planMap = new Map<string, any>();
+    for (const p of plans as any[]) {
+      if (p?.studentId) planMap.set(String(p.studentId), p);
+    }
+    const allocMap = new Map<string, any>();
+    for (const a of activeAllocs as any[]) {
+      if (a?.studentId) allocMap.set(String(a.studentId), a);
+    }
 
     let rows = students.map((st) => {
-      const plan = planMap.get(st.id) || null;
-      const alloc = allocMap.get(st.id) || null;
+      const plan = planMap.get(String(st.id)) || null;
+      const alloc = allocMap.get(String(st.id)) || null;
       return {
         studentId: st.id,
         rollNo: st.rollNo,
