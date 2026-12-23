@@ -781,3 +781,10 @@
   - `TPL:<templateId>` ఫిల్టరింగ్ ద్వారా కస్టమ్ టెంప్లేట్ ఎగ్జామ్‌లు `Summative Assessment` కార్డ్‌లో కలవకుండా వేరు చేశాము.
   - `ExamStreamDrillHeader` ఓవర్‌ఫ్లో ప్రివెన్షన్ (`Flexible` + `ellipsis`) మరియు బ్రోకెన్ ఐకాన్ గ్లిఫ్ ఫిక్స్ (`Icons.star`, `Icons.arrow_back`).
 - **Delivery:** **Shorebird Patch (OTA)** (Admin, Teacher, Student & Universal సింక్).
+
+
+## చివరి సంభాషణ - MCQ Shuffle Serial Number Fix (December 23, 2026)
+- **సమస్య:** Maths లో `Shuffle Questions` చేసినప్పుడు **`|1 - x|`**, **`|x - 2|`** వంటి absolute value ప్రశ్నలు (`18.`, `19.`) వేరు కాకుండా `1.` కి అతుక్కుని పాత నంబర్లతోనే ఉండటం, అలాగే ఇతర సబ్జెక్టుల స్టార్టింగ్ నంబర్ (`26`, `51`) రీసెట్ అవ్వడం.
+- **ఫిక్స్ ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx)):**
+  - `isMcqQuestionStartLine()` — `|1 - x|` లాంటి absolute value బార్స్ ఉన్న ప్రశ్నలను టేబుల్ రోలుగా తప్పుగా భావించకుండా సరిగ్గా స్ప్లిట్ చేసి వరుసగా రీనంబర్ చేస్తుంది.
+  - `shuffleSubjectQuestions()` — సబ్జెక్ట్ యొక్క ప్రారంభ నంబర్ (`startNumber`: `1`, `26`, `51`) ను కాపాడుతూనే ఆన్సర్ కీని కూడా సరిగ్గా అప్‌డేట్ చేస్తుంది (`printPaper` & `LiveLatexPreview` 100% సేఫ్).

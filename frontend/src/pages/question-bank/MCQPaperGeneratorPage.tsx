@@ -17,7 +17,17 @@ const AVAILABLE_SUBJECTS = ['Telugu', 'Hindi', 'English', 'Maths', 'Science', 'B
 
 // A line counts as a question start only when the live preview (LiveLatexPreview) treats it as one,
 // so a shuffled order and the A4 print preview can never disagree.
-const MCQ_QUESTION_START_RE = /^\s*(?:\d+|[IVXLCDM]+)[.)]\s+(?![^\n]*\|)/;
+const MCQ_QUESTION_START_RE = /^\s*(?:\d+|[IVXLCDM]+)[.)]\s+/;
+// Treat a numbered line as a real question even when it contains absolute-value bars like |1 - x| or |x - 2|.
+const isMcqQuestionStartLine = (line: string): boolean => {
+  if (!MCQ_QUESTION_START_RE.test(line)) return false;
+  const withoutMath = line
+    .replace(/\$[^$]*\$/g, '')
+    .replace(/\\\([\s\S]*?\\\)/g, '');
+  const pipeCount = (withoutMath.match(/\|/g) || []).length;
+  if (pipeCount === 1) return false;
+  return true;
+};
 const MCQ_LEADING_LAYOUT_TAG_RE = /^(?:[ \t]*\[(?:LAYOUT:)?(?:1x4|1\*4|4cols?|1x3|1\*3|3cols?|horizontal|2x2|2\*2|2cols?|1x1|1\*1|4x1|4\*1|vertical|1col)\][ \t]*\n?)+/i;
 
 export async function printPaper(id = 'a4-preview-paper') {
@@ -767,7 +777,7 @@ export const MCQPaperGeneratorPage = () => {
     let current: string[] = [];
 
     normalized.split('\n').forEach((line) => {
-      if (MCQ_QUESTION_START_RE.test(line) && current.some((l) => l.trim() !== '')) {
+      if (isMcqQuestionStartLine(line) && current.some((l) => l.trim() !== '')) {
         blocks.push(current.join('\n'));
         current = [line];
         return;
@@ -806,6 +816,8 @@ export const MCQPaperGeneratorPage = () => {
     parsed.forEach((info, idx) => { if (info) questionSlots.push(idx); });
 
     if (questionSlots.length < 2) return { total: questionSlots.length, shuffled: false };
+    const numericStarts = questionSlots.map((idx) => parseInt(parsed[idx]!.number, 10)).filter((n) => !Number.isNaN(n) && n > 0);
+    const startNumber = numericStarts.length > 0 ? Math.min(...numericStarts) : 1;
 
     const shuffledSlots = shuffleArray(questionSlots);
     const oldKeys = answerKeys[subject] || {};
@@ -816,8 +828,8 @@ export const MCQPaperGeneratorPage = () => {
       const sourceIdx = shuffledSlots[order];
       const source = parsed[sourceIdx]!;
       const oldKey = oldKeys[source.number] ?? oldKeys[String(sourceIdx + 1)];
-      if (oldKey) nextKeys[String(order + 1)] = oldKey;
-      nextBlocks[slotIdx] = `${order + 1}. ${source.body}${source.leadTags ? `\n${source.leadTags}` : ''}`;
+      if (oldKey) nextKeys[String(startNumber + order)] = oldKey;
+      nextBlocks[slotIdx] = `${startNumber + order}. ${source.body}${source.leadTags ? `\n${source.leadTags}` : ''}`;
     });
 
     setSubjectContents((prev) => ({
