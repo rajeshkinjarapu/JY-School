@@ -45,28 +45,28 @@ class _MessScannerScreenState extends State<MessScannerScreen> {
       'key': 'BREAKFAST',
       'label': 'Breakfast',
       'subtitle': 'Morning meal',
-      'icon': Icons.free_breakfast_rounded,
+      'icon': Icons.wb_sunny_outlined,
       'colors': [Color(0xFFF59E0B), Color(0xFFEA580C)],
     },
     {
       'key': 'LUNCH',
       'label': 'Lunch',
       'subtitle': 'Afternoon meal',
-      'icon': Icons.lunch_dining_rounded,
+      'icon': Icons.schedule_rounded,
       'colors': [Color(0xFF10B981), Color(0xFF059669)],
     },
     {
       'key': 'SNACKS',
       'label': 'Snacks',
       'subtitle': 'Evening snacks',
-      'icon': Icons.cookie_rounded,
+      'icon': Icons.star,
       'colors': [Color(0xFF0EA5E9), Color(0xFF2563EB)],
     },
     {
       'key': 'DINNER',
       'label': 'Dinner',
       'subtitle': 'Night meal',
-      'icon': Icons.dinner_dining_rounded,
+      'icon': Icons.nightlight_outlined,
       'colors': [Color(0xFF6366F1), Color(0xFF4338CA)],
     },
   ];
@@ -355,7 +355,7 @@ class _MessScannerScreenState extends State<MessScannerScreen> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(
-                    Icons.restaurant_menu_rounded,
+                    Icons.qr_code_scanner_rounded,
                     color: Colors.white,
                     size: 28,
                   ),
@@ -537,7 +537,7 @@ class _MessScannerScreenState extends State<MessScannerScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.today_rounded, color: _navy, size: 22),
+                const Icon(Icons.calendar_today_outlined, color: _navy, size: 22),
                 const SizedBox(width: 10),
                 Text(
                   "Today's Total Entries",
@@ -636,7 +636,7 @@ class _MessScannerScreenState extends State<MessScannerScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                icon: const Icon(Icons.sync_alt_rounded, size: 16),
                 label: Text(
                   'Change',
                   style: GoogleFonts.outfit(
@@ -732,8 +732,8 @@ class _MessScannerScreenState extends State<MessScannerScreen> {
                             padding: const EdgeInsets.all(7),
                             child: Icon(
                               _torchOn
-                                  ? Icons.flash_on_rounded
-                                  : Icons.flash_off_rounded,
+                                  ? Icons.flash_on
+                                  : Icons.flash_off,
                               color: Colors.white,
                               size: 18,
                             ),

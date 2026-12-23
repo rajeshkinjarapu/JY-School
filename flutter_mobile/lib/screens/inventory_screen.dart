@@ -503,8 +503,8 @@ class _InventoryScreenState extends State<InventoryScreen>
           unselectedLabelColor: Colors.white70,
           labelColor: Colors.white,
           tabs: const [
-            Tab(icon: Icon(Icons.dashboard_rounded, size: 18), text: 'Overview'),
-            Tab(icon: Icon(Icons.inventory_2_rounded, size: 18), text: 'Stock'),
+            Tab(icon: Icon(Icons.grid_view_rounded, size: 18), text: 'Overview'),
+            Tab(icon: Icon(Icons.receipt_long_rounded, size: 18), text: 'Stock'),
             Tab(icon: Icon(Icons.qr_code_scanner_rounded, size: 18), text: 'QR Scan'),
           ],
         ),
@@ -696,7 +696,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                       radius: 17,
                       backgroundColor: (isIn ? _emerald : _amber).withOpacity(0.12),
                       child: Icon(
-                        isIn ? Icons.south_west_rounded : Icons.north_east_rounded,
+                        isIn ? Icons.arrow_back : Icons.arrow_forward,
                         size: 18,
                         color: isIn ? _emerald : _amber,
                       ),
@@ -954,7 +954,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                     backgroundColor: Colors.black54,
                     child: IconButton(
                       icon: Icon(
-                        _torchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                        _torchOn ? Icons.flash_on : Icons.flash_off,
                         color: Colors.white,
                       ),
                       onPressed: () async {
@@ -1121,7 +1121,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 ),
               ),
               onPressed: () => _openServiceLogSheet(a),
-              icon: const Icon(Icons.build_rounded, size: 18),
+              icon: const Icon(Icons.edit_note_rounded, size: 18),
               label: Text(
                 'Log Maintenance / Repair',
                 style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),

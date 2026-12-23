@@ -356,7 +356,7 @@ class FeatureRegistry {
         return AppFeatureMeta(
           key: key,
           title: 'Student Feedback',
-          icon: Icons.rate_review_rounded,
+          icon: Icons.feedback_rounded,
           color: const Color(0xFF4F46E5),
           pageBuilder: (_, __) => const StudentFeedbackScreen(),
         );
@@ -665,7 +665,7 @@ class FeatureRegistry {
           key: key,
           title: isStudent ? 'My Hostel' : 'Hostel',
           subtitle: 'Room, attendance & outpass',
-          icon: Icons.hotel_rounded,
+          icon: Icons.domain_rounded,
           color: const Color(0xFF0284C7),
           pageBuilder: (_, __) => const StudentHostelScreen(),
         );
@@ -674,7 +674,7 @@ class FeatureRegistry {
           key: key,
           title: 'Hostel Warden',
           subtitle: 'Roll call & outpasses',
-          icon: Icons.hotel_rounded,
+          icon: Icons.domain_rounded,
           color: const Color(0xFF00114F),
           pageBuilder: (_, __) => WardenHostelScreen(initialTab: role == 'SECURITY' ? 3 : 0),
         );
@@ -683,7 +683,7 @@ class FeatureRegistry {
           key: key,
           title: 'Mess Scanner',
           subtitle: 'Scan meal QR cards',
-          icon: Icons.restaurant_menu_rounded,
+          icon: Icons.qr_code_scanner_rounded,
           color: const Color(0xFF059669),
           pageBuilder: (_, __) => const MessScannerScreen(),
         );
@@ -692,7 +692,7 @@ class FeatureRegistry {
           key: key,
           title: 'Inventory',
           subtitle: 'Stock & asset QR scan',
-          icon: Icons.inventory_2_rounded,
+          icon: Icons.receipt_long_rounded,
           color: const Color(0xFF0E2666),
           pageBuilder: (_, __) => const InventoryScreen(),
         );

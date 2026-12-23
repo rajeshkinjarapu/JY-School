@@ -148,7 +148,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
       if (canSee('address_data'))
         {'title': 'Address Data', 'icon': Icons.location_on_rounded, 'assetIcon': 'app icons/address data.png', 'color': const Color(0xFF10B981), 'page': StudentAddressCollectionScreen()},
       if (canSee('student_feedback'))
-        {'title': 'Student Feedback', 'icon': Icons.rate_review_rounded, 'color': const Color(0xFF4F46E5), 'page': const StudentFeedbackScreen()},
+        {'title': 'Student Feedback', 'icon': Icons.feedback_rounded, 'color': const Color(0xFF4F46E5), 'page': const StudentFeedbackScreen()},
       if (canSee('gate_pass'))
         {'title': 'Gate Pass', 'icon': Icons.exit_to_app_rounded, 'assetIcon': 'app icons/gate pass.png', 'color': const Color(0xFF8B5CF6), 'page': isTeacher ? const TeacherGatePassScreen() : const GatePassScreen()},
       if (canSee('leave_apply') || (!isTeacher && canSee('leave_approvals')))
@@ -160,9 +160,9 @@ class _ModulesScreenState extends State<ModulesScreen> {
         {'title': 'School Events', 'icon': Icons.festival_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFFD946EF), 'page': const EventsScreen()},
       if (canSee('transport') || canSee('transport_routes'))
         {'title': 'Transport', 'icon': Icons.directions_bus_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFF6366F1), 'page': const TransportScreen()},
-      {'title': 'Hostel Warden', 'icon': Icons.hotel_rounded, 'color': const Color(0xFF00114F), 'page': const WardenHostelScreen()},
-      {'title': 'Mess Scanner', 'icon': Icons.restaurant_menu_rounded, 'color': const Color(0xFF059669), 'page': const MessScannerScreen()},
-      {'title': 'Inventory', 'icon': Icons.inventory_2_rounded, 'color': const Color(0xFF0E2666), 'page': const InventoryScreen()},
+      {'title': 'Hostel Warden', 'icon': Icons.domain_rounded, 'color': const Color(0xFF00114F), 'page': const WardenHostelScreen()},
+      {'title': 'Mess Scanner', 'icon': Icons.qr_code_scanner_rounded, 'color': const Color(0xFF059669), 'page': const MessScannerScreen()},
+      {'title': 'Inventory', 'icon': Icons.receipt_long_rounded, 'color': const Color(0xFF0E2666), 'page': const InventoryScreen()},
       if (isTeacher ? canSee('teacher_salary') : canSee('salary'))
         {'title': 'My Salary', 'icon': Icons.monetization_on_rounded, 'assetIcon': 'app icons/my salary.png', 'color': const Color(0xFF10B981), 'page': const SalaryScreen()},
     ];

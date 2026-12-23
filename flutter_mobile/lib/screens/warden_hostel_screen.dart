@@ -17,11 +17,10 @@ class WardenHostelScreen extends StatefulWidget {
   State<WardenHostelScreen> createState() => _WardenHostelScreenState();
 }
 
-class _WardenHostelScreenState extends State<WardenHostelScreen>
-    with SingleTickerProviderStateMixin {
-  static const Color _navy = Color(0xFF00114F);
-  static const Color _navyDark = Color(0xFF000A30);
-  static const Color _bg = Color(0xFFF4F7FC);
+class _WardenHostelScreenState extends State<WardenHostelScreen> {
+  static const Color _navy = Color(0xFF0E2666);
+  static const Color _navyDark = Color(0xFF081742);
+  static const Color _bg = Color(0xFFF3F6FB);
   static const Color _border = Color(0xFFE2E8F0);
   static const Color _textPrimary = Color(0xFF0F172A);
   static const Color _textMuted = Color(0xFF64748B);
@@ -31,7 +30,15 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
   static const Color _rose = Color(0xFFDC2626);
   static const Color _sky = Color(0xFF0284C7);
 
-  late TabController _tabController;
+  static const List<String> _sectionKeys = [
+    'home',
+    'roll_call',
+    'outpasses',
+    'active_out',
+    'complaints',
+  ];
+
+  String _section = 'home';
 
   String _role = '';
   String _userId = '';
@@ -69,20 +76,35 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
   @override
   void initState() {
     super.initState();
-    final safeTab = widget.initialTab.clamp(0, 4);
-    _tabController = TabController(length: 5, vsync: this, initialIndex: safeTab);
-    _tabController.addListener(() {
-      if (mounted) setState(() {});
-    });
+    final safeIdx = widget.initialTab.clamp(0, _sectionKeys.length - 1);
+    _section = _sectionKeys[safeIdx];
     _initAndLoad();
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
     _attSearchCtrl.dispose();
     _passSearchCtrl.dispose();
     super.dispose();
+  }
+
+  void _openSection(String key) {
+    setState(() => _section = key);
+  }
+
+  String get _sectionTitle {
+    switch (_section) {
+      case 'roll_call':
+        return 'Hostel Roll Call';
+      case 'outpasses':
+        return 'Gate Pass Approvals';
+      case 'active_out':
+        return 'Students Currently Out';
+      case 'complaints':
+        return 'Hostel Complaints';
+      default:
+        return 'Hostel Warden';
+    }
   }
 
   bool get _isAdmin => _role == 'SUPER_ADMIN' || _role == 'ADMIN';
@@ -593,23 +615,30 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
 
   @override
   Widget build(BuildContext context) {
-    final pendingCount = _gatePasses
-        .where((p) => p is Map && p['status']?.toString() == 'PENDING')
-        .length;
-    final outCount = _activePasses.length;
-    final openCompCount = _complaints
-        .where((c) => c is Map && (c['status']?.toString() == 'OPEN' || c['status']?.toString() == 'IN_PROGRESS'))
-        .length;
+    final isHome = _section == 'home';
 
     return Scaffold(
       backgroundColor: _bg,
-      drawer: const AppDrawer(currentRoute: 'hostel_warden'),
+      drawer: isHome ? const AppDrawer(currentRoute: 'hostel_warden') : null,
       appBar: AppBar(
         toolbarHeight: 62,
         backgroundColor: Colors.transparent,
         elevation: 0,
+        automaticallyImplyLeading: false,
         iconTheme: const IconThemeData(color: Colors.white),
         foregroundColor: Colors.white,
+        leading: isHome
+            ? Builder(
+                builder: (ctx) => IconButton(
+                  icon: const Icon(Icons.menu, color: Colors.white),
+                  onPressed: () => Scaffold.of(ctx).openDrawer(),
+                ),
+              )
+            : IconButton(
+                tooltip: 'Back to Warden Hub',
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => _openSection('home'),
+              ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -620,7 +649,7 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
           ),
         ),
         title: Text(
-          'Hostel Warden',
+          _sectionTitle,
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontWeight: FontWeight.w700,
@@ -642,98 +671,25 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
             onPressed: _loadAll,
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: Container(
-            color: _navyDark.withOpacity(0.55),
-            child: TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              indicatorColor: const Color(0xFF38BDF8),
-              indicatorWeight: 3,
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white70,
-              labelStyle: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w700),
-              unselectedLabelStyle: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w500),
-              tabs: [
-                const Tab(text: 'Overview'),
-                const Tab(text: 'Roll Call'),
-                Tab(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Outpasses'),
-                      if (pendingCount > 0) ...[
-                        const SizedBox(width: 6),
-                        _tabBadge('$pendingCount', _amber),
-                      ],
-                    ],
-                  ),
-                ),
-                Tab(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Students Out'),
-                      if (outCount > 0) ...[
-                        const SizedBox(width: 6),
-                        _tabBadge('$outCount', _sky),
-                      ],
-                    ],
-                  ),
-                ),
-                Tab(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Complaints'),
-                      if (openCompCount > 0) ...[
-                        const SizedBox(width: 6),
-                        _tabBadge('$openCompCount', _rose),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
-      body: _loadingOverview && _hostels.isEmpty
-          ? const Center(child: CircularProgressIndicator(color: _navy))
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _buildOverviewTab(),
-                _buildRollCallTab(),
-                _buildOutpassesTab(),
-                _buildStudentsOutTab(),
-                _buildComplaintsTab(),
-              ],
-            ),
-    );
-  }
-
-  Widget _tabBadge(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        text,
-        style: GoogleFonts.outfit(
-          color: Colors.white,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w800,
-        ),
+      body: SafeArea(
+        bottom: true,
+        child: _loadingOverview && _hostels.isEmpty
+            ? const Center(child: CircularProgressIndicator(color: _navy))
+            : _section == 'roll_call'
+                ? _buildRollCallTab()
+                : _section == 'outpasses'
+                    ? _buildOutpassesTab()
+                    : _section == 'active_out'
+                        ? _buildStudentsOutTab()
+                        : _section == 'complaints'
+                            ? _buildComplaintsTab()
+                            : _buildOverviewTab(),
       ),
     );
   }
 
-  // ────────────────────────── TAB 1: OVERVIEW ──────────────────────────
+  // ──────────────────── HOME HUB (ZERO TABS — EXECUTIVE CARDS) ────────────────────
   Widget _buildOverviewTab() {
     final staying = _overviewHostelId.isEmpty
         ? _allAllocations.length
@@ -743,6 +699,12 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
             p is Map &&
             p['status']?.toString() == 'PENDING' &&
             (_overviewHostelId.isEmpty || p['hostelId']?.toString() == _overviewHostelId))
+        .length;
+    final openComplaints = _complaints
+        .where((c) =>
+            c is Map &&
+            (c['status']?.toString() == 'OPEN' || c['status']?.toString() == 'IN_PROGRESS') &&
+            (_overviewHostelId.isEmpty || c['hostelId']?.toString() == _overviewHostelId))
         .length;
     final outNow = _activePasses
         .where((p) =>
@@ -756,56 +718,146 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
 
     return RefreshIndicator(
       onRefresh: _loadAll,
+      color: _navy,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.of(context).padding.bottom),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 26),
         children: [
-          if (_hostels.isNotEmpty) ...[
-            SizedBox(
-              height: 38,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _filterChip(
-                    label: 'All Blocks',
-                    selected: _overviewHostelId.isEmpty,
-                    onTap: () => setState(() => _overviewHostelId = ''),
-                  ),
-                  ..._hostels.whereType<Map>().map((h) {
-                    final hid = (h['id'] ?? '').toString();
-                    return Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: _filterChip(
-                        label: (h['name'] ?? 'Hostel').toString(),
-                        selected: _overviewHostelId == hid,
-                        onTap: () => setState(() => _overviewHostelId = hid),
-                      ),
-                    );
-                  }),
-                ],
+          // Dark Navy Hero Command Card
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [_navy, Color(0xFF1E3A8A), _navyDark],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: _navy.withOpacity(0.28),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.14),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: Colors.white.withOpacity(0.2)),
+                      ),
+                      child: Text(
+                        'RESIDENTIAL COMMAND',
+                        style: GoogleFonts.outfit(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.9,
+                          color: const Color(0xFFBAE6FD),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      DateFormat('dd MMM').format(DateTime.now()),
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '$staying',
+                      style: GoogleFonts.outfit(
+                        fontSize: 38,
+                        fontWeight: FontWeight.w900,
+                        height: 1,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 5),
+                      child: Text(
+                        'Students Staying • $totalRooms Rooms',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _heroMetric('Marked', '$_savedTodayCount/${_roster.length}', const Color(0xFF6EE7B7)),
+                    const SizedBox(width: 10),
+                    _heroMetric('Out Now', '${outNow.length}', const Color(0xFF7DD3FC)),
+                    const SizedBox(width: 10),
+                    _heroMetric('Pending', '$pending', const Color(0xFFFCD34D)),
+                  ],
+                ),
+                if (_hostels.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    height: 32,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        _heroBlockPill('All Blocks', _overviewHostelId.isEmpty, () {
+                          setState(() => _overviewHostelId = '');
+                        }),
+                        ..._hostels.whereType<Map>().map((h) {
+                          final hid = (h['id'] ?? '').toString();
+                          return Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: _heroBlockPill(
+                              (h['name'] ?? 'Hostel').toString(),
+                              _overviewHostelId == hid,
+                              () => setState(() => _overviewHostelId = hid),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
 
-          // Overdue warning strip if any
           if (overdueCount > 0) ...[
+            const SizedBox(height: 14),
             InkWell(
-              onTap: () => _tabController.animateTo(3),
-              borderRadius: BorderRadius.circular(14),
+              onTap: () => _openSection('active_out'),
+              borderRadius: BorderRadius.circular(16),
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFFFECACA)),
                 ),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
                         color: _rose,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 18),
                     ),
@@ -818,12 +870,12 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
                             '$overdueCount Student${overdueCount > 1 ? 's' : ''} Overdue',
                             style: GoogleFonts.outfit(
                               color: _rose,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
                             ),
                           ),
                           Text(
-                            'Expected return time has passed. Tap to view live list.',
+                            'Return deadline passed. Tap to open live list.',
                             style: GoogleFonts.poppins(
                               color: const Color(0xFF991B1B),
                               fontSize: 11.5,
@@ -837,30 +889,41 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
                 ),
               ),
             ),
-            const SizedBox(height: 14),
           ],
 
-          // KPI 2x2 grid
+          const SizedBox(height: 20),
+          Text(
+            'Warden Modules',
+            style: GoogleFonts.outfit(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: _textPrimary,
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // 2x2 Executive Module Grid (Zero Tabs!)
           Row(
             children: [
               Expanded(
-                child: _kpiCard(
-                  label: 'Staying',
-                  value: '$staying',
-                  sub: '$totalRooms rooms',
-                  icon: Icons.groups_rounded,
-                  color: _emerald,
+                child: _moduleHubCard(
+                  title: 'Roll Call',
+                  subtitle: 'Morning & evening',
+                  badge: '$_savedTodayCount/${_roster.length}',
+                  icon: Icons.how_to_reg_rounded,
+                  colors: const [Color(0xFF10B981), Color(0xFF059669)],
+                  onTap: () => _openSection('roll_call'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _kpiCard(
-                  label: 'Marked Today',
-                  value: '$_savedTodayCount/${_roster.length}',
-                  sub: 'Selected block',
-                  icon: Icons.fact_check_rounded,
-                  color: _indigo,
-                  onTap: () => _tabController.animateTo(1),
+                child: _moduleHubCard(
+                  title: 'Outpasses',
+                  subtitle: 'Approve or reject',
+                  badge: '$pending Pending',
+                  icon: Icons.verified_user_rounded,
+                  colors: const [Color(0xFFF59E0B), Color(0xFFD97706)],
+                  onTap: () => _openSection('outpasses'),
                 ),
               ),
             ],
@@ -869,88 +932,112 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
           Row(
             children: [
               Expanded(
-                child: _kpiCard(
-                  label: 'Students Out',
-                  value: '${outNow.length}',
-                  sub: overdueCount > 0 ? '$overdueCount overdue' : 'Active passes',
-                  icon: Icons.directions_walk_rounded,
-                  color: overdueCount > 0 ? _rose : _sky,
-                  onTap: () => _tabController.animateTo(3),
+                child: _moduleHubCard(
+                  title: 'Students Out',
+                  subtitle: overdueCount > 0 ? '$overdueCount overdue!' : 'Live outside list',
+                  badge: '${outNow.length} Out',
+                  icon: Icons.exit_to_app_rounded,
+                  colors: overdueCount > 0
+                      ? const [Color(0xFFEF4444), Color(0xFFDC2626)]
+                      : const [Color(0xFF0EA5E9), Color(0xFF0284C7)],
+                  onTap: () => _openSection('active_out'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _kpiCard(
-                  label: 'Pending Passes',
-                  value: '$pending',
-                  sub: 'Needs review',
-                  icon: Icons.pending_actions_rounded,
-                  color: _amber,
-                  onTap: () => _tabController.animateTo(2),
+                child: _moduleHubCard(
+                  title: 'Complaints',
+                  subtitle: 'Student requests',
+                  badge: '$openComplaints Open',
+                  icon: Icons.report_problem_rounded,
+                  colors: const [Color(0xFFF43F5E), Color(0xFFE11D48)],
+                  onTap: () => _openSection('complaints'),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
 
-          // Quick Actions
-          Text(
-            'Quick Actions',
-            style: GoogleFonts.outfit(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: _textPrimary,
+          const SizedBox(height: 12),
+
+          // Full-width Mess QR Scanner Action Card
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MessScannerScreen()),
+              ),
+              borderRadius: BorderRadius.circular(20),
+              child: Ink(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF4F46E5), Color(0xFF0E2666)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _indigo.withOpacity(0.24),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 26),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Mess QR Scanner',
+                            style: GoogleFonts.outfit(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            'Verify Breakfast, Lunch, Snacks & Dinner cards',
+                            style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.white70),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 24),
+                  ],
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _quickActionTile(
-                  title: 'Roll Call',
-                  icon: Icons.how_to_reg_rounded,
-                  color: _emerald,
-                  onTap: () => _tabController.animateTo(1),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _quickActionTile(
-                  title: 'Outpasses',
-                  icon: Icons.verified_user_rounded,
-                  color: _amber,
-                  onTap: () => _tabController.animateTo(2),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _quickActionTile(
-                  title: 'Mess QR',
-                  icon: Icons.qr_code_scanner_rounded,
-                  color: _indigo,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const MessScannerScreen()),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
+
+          const SizedBox(height: 22),
 
           // Hostel blocks list
           Text(
             'Hostel Blocks',
             style: GoogleFonts.outfit(
               fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: _textPrimary,
             ),
           ),
           const SizedBox(height: 10),
           if (_hostels.isEmpty)
             _emptyState(
-              icon: Icons.apartment_rounded,
+              icon: Icons.domain_rounded,
               title: 'No Hostel Blocks Found',
               subtitle: 'Add hostel blocks and room allocations from the Web Admin portal.',
             )
@@ -964,10 +1051,10 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: _border),
                   boxShadow: [
                     BoxShadow(
@@ -983,13 +1070,15 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
                     Row(
                       children: [
                         Container(
-                          width: 40,
-                          height: 40,
+                          width: 42,
+                          height: 42,
                           decoration: BoxDecoration(
-                            color: _navy.withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(12),
+                            gradient: LinearGradient(
+                              colors: [_navy.withOpacity(0.12), _indigo.withOpacity(0.12)],
+                            ),
+                            borderRadius: BorderRadius.circular(13),
                           ),
-                          child: const Icon(Icons.hotel_rounded, color: _navy, size: 20),
+                          child: const Icon(Icons.domain_rounded, color: _navy, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -999,8 +1088,8 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
                               Text(
                                 (h['name'] ?? 'Hostel').toString(),
                                 style: GoogleFonts.outfit(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
                                   color: _textPrimary,
                                 ),
                               ),
@@ -1013,7 +1102,7 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                           decoration: BoxDecoration(
                             color: _indigo.withOpacity(0.08),
                             borderRadius: BorderRadius.circular(8),
@@ -1069,117 +1158,151 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
     );
   }
 
-  Widget _kpiCard({
-    required String label,
-    required String value,
-    required String sub,
-    required IconData icon,
-    required Color color,
-    VoidCallback? onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.18)),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(0.06),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, color: color, size: 19),
+  Widget _heroMetric(String label, String value, Color color) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.11),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withOpacity(0.14)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: GoogleFonts.outfit(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                  color: color,
                 ),
+              ),
+              Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white70,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _heroBlockPill(String label, bool selected, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.white.withOpacity(0.14),
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.outfit(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: selected ? _navy : Colors.white,
+            ),
+          ),
+        ),
+      );
+
+  Widget _moduleHubCard({
+    required String title,
+    required String subtitle,
+    required String badge,
+    required IconData icon,
+    required List<Color> colors,
+    required VoidCallback onTap,
+  }) =>
+      Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Ink(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _border),
+              boxShadow: [
+                BoxShadow(
+                  color: colors[0].withOpacity(0.08),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: colors,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colors[0].withOpacity(0.28),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Icon(icon, color: Colors.white, size: 22),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8), size: 20),
+                  ],
+                ),
+                const SizedBox(height: 14),
                 Text(
-                  value,
+                  title,
                   style: GoogleFonts.outfit(
-                    fontSize: 22,
+                    fontSize: 15.5,
                     fontWeight: FontWeight.w800,
                     color: _textPrimary,
                   ),
                 ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(fontSize: 11, color: _textMuted),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                  decoration: BoxDecoration(
+                    color: colors[0].withOpacity(0.10),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    badge,
+                    style: GoogleFonts.outfit(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: colors[1],
+                    ),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              style: GoogleFonts.outfit(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: _textPrimary,
-              ),
-            ),
-            Text(
-              sub,
-              style: GoogleFonts.poppins(fontSize: 11, color: color, fontWeight: FontWeight.w500),
-            ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _quickActionTile({
-    required String title,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _border),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 21),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.outfit(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: _textPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      );
 
   // ────────────────────────── TAB 2: ROLL CALL ──────────────────────────
   Widget _buildRollCallTab() {
@@ -1390,7 +1513,7 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
                       padding: const EdgeInsets.all(24),
                       children: [
                         _emptyState(
-                          icon: Icons.bed_outlined,
+                          icon: Icons.people_outline_rounded,
                           title: 'No Hostel Students',
                           subtitle: _hostels.isEmpty
                               ? 'Add hostels and allocate students on the web portal.'
@@ -1753,7 +1876,7 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
                     padding: const EdgeInsets.all(24),
                     children: [
                       _emptyState(
-                        icon: Icons.door_front_door_outlined,
+                        icon: Icons.exit_to_app_rounded,
                         title: 'No Gate Passes Found',
                         subtitle: 'Requests matching this filter will appear here.',
                       ),
@@ -2060,7 +2183,7 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
               padding: const EdgeInsets.all(24),
               children: [
                 _emptyState(
-                  icon: Icons.verified_rounded,
+                  icon: Icons.check_circle_rounded,
                   title: 'Everyone Is Inside',
                   subtitle: 'No students are currently outside on an active hostel gate pass.',
                 ),
@@ -2113,7 +2236,7 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
                             radius: 20,
                             backgroundColor: (overdue ? _rose : _sky).withOpacity(0.12),
                             child: Icon(
-                              overdue ? Icons.warning_amber_rounded : Icons.directions_walk_rounded,
+                              overdue ? Icons.warning_amber_rounded : Icons.exit_to_app_rounded,
                               color: overdue ? _rose : _sky,
                               size: 20,
                             ),
@@ -2504,7 +2627,7 @@ class _WardenHostelScreenState extends State<WardenHostelScreen>
                     padding: const EdgeInsets.all(24),
                     children: [
                       _emptyState(
-                        icon: Icons.support_agent_rounded,
+                        icon: Icons.feedback_rounded,
                         title: 'No Complaints Found',
                         subtitle: 'Student hostel complaints matching this status will appear here.',
                       ),
