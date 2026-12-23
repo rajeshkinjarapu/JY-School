@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -8,6 +9,7 @@ import '../config/app_config.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/custom_network_image.dart';
 import 'create_gate_pass_screen.dart';
 import 'gate_pass_view_screen.dart';
 
@@ -2053,7 +2055,7 @@ class _HistorySearchTabState extends State<_HistorySearchTab> {
 }
 
 // ---------------------------------------------------------
-// Tab 5: Security QR Scanner & Pass Number Verifier
+// Tab 5: Security QR Scanner (Mess Scanner Style) & Pass Verifier
 // ---------------------------------------------------------
 class _QRScannerTab extends StatefulWidget {
   final String? userRole;
@@ -2070,80 +2072,181 @@ class _QRScannerTab extends StatefulWidget {
   State<_QRScannerTab> createState() => _QRScannerTabState();
 }
 
-class _QRScannerTabState extends State<_QRScannerTab> with SingleTickerProviderStateMixin {
-  bool _isProcessing = false;
-  bool _torchOn = false;
+class _QRScannerTabState extends State<_QRScannerTab> {
+  static const Color _navy = Color(0xFF0E2666);
+  static const Color _emerald = Color(0xFF059669);
+  static const Color _amber = Color(0xFFD97706);
+  static const Color _rose = Color(0xFFDC2626);
+
+  MobileScannerController? _cameraController;
   final TextEditingController _manualCodeCtrl = TextEditingController();
-  final MobileScannerController _cameraController = MobileScannerController(
-    detectionSpeed: DetectionSpeed.noDuplicates,
-    facing: CameraFacing.back,
-  );
-  late AnimationController _scanLineCtrl;
+
+  bool _isProcessing = false;
+  bool _isUpdatingStatus = false;
+  bool _manualMode = false;
+  bool _torchOn = false;
+  String? _lastScannedToken;
+  DateTime? _lastScanTime;
+
+  Map<String, dynamic>? _scannedPass;
+  String? _scanError;
+  List<dynamic> _recentPasses = [];
+  bool _loadingPasses = false;
 
   @override
   void initState() {
     super.initState();
-    _scanLineCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
+    _initScanner();
   }
 
   @override
   void dispose() {
-    _cameraController.dispose();
-    _scanLineCtrl.dispose();
+    _disposeScanner();
     _manualCodeCtrl.dispose();
     super.dispose();
   }
 
-  void _onDetect(BarcodeCapture capture) {
-    if (_isProcessing) return;
-    final barcodes = capture.barcodes;
-    if (barcodes.isEmpty) return;
-    final raw = barcodes.first.rawValue;
-    if (raw != null && raw.trim().isNotEmpty) {
-      _verifyAndProcessCode(raw.trim());
+  void _initScanner() {
+    if (_cameraController != null) return;
+    _cameraController = MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+      facing: CameraFacing.back,
+    );
+  }
+
+  void _disposeScanner() {
+    _cameraController?.dispose();
+    _cameraController = null;
+    _torchOn = false;
+  }
+
+  Future<void> _playScanFeedback(bool isPositive) async {
+    try {
+      if (isPositive) {
+        await SystemSound.play(SystemSoundType.click);
+        await HapticFeedback.mediumImpact();
+      } else {
+        await SystemSound.play(SystemSoundType.alert);
+        await HapticFeedback.heavyImpact();
+        await Future.delayed(const Duration(milliseconds: 120));
+        await HapticFeedback.vibrate();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _loadRecentPasses() async {
+    setState(() => _loadingPasses = true);
+    try {
+      final res = await ApiService.getGatePasses(limit: 120);
+      if (mounted) {
+        setState(() {
+          _recentPasses = res['success'] == true && res['data'] is List ? res['data'] as List : [];
+          _loadingPasses = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingPasses = false);
     }
   }
 
+  void _onDetect(BarcodeCapture capture) {
+    if (_isProcessing || _manualMode) return;
+    final code = capture.barcodes
+        .map((b) => (b.rawValue ?? '').trim())
+        .firstWhere((v) => v.isNotEmpty, orElse: () => '');
+    if (code.isEmpty) return;
+
+    final now = DateTime.now();
+    if (_lastScannedToken == code &&
+        _lastScanTime != null &&
+        now.difference(_lastScanTime!).inSeconds < 3) {
+      return;
+    }
+    _lastScannedToken = code;
+    _lastScanTime = now;
+
+    _verifyAndProcessCode(code);
+  }
+
   Future<void> _verifyAndProcessCode(String code) async {
-    if (_isProcessing || code.trim().isEmpty) return;
-    setState(() => _isProcessing = true);
+    final trimmed = code.trim();
+    if (_isProcessing || trimmed.isEmpty) return;
+    setState(() {
+      _isProcessing = true;
+      _scanError = null;
+    });
 
     try {
-      final res = await ApiService.lookupGatePassByCode(code);
+      final res = await ApiService.lookupGatePassByCode(trimmed);
       if (!mounted) return;
 
       if (res['success'] == true && res['data'] is Map) {
-        _manualCodeCtrl.clear();
-        await showGatePassVerificationModal(
-          context: context,
-          pass: Map<String, dynamic>.from(res['data']),
-          isAdmin: widget.isAdmin,
-          canGateManage: true,
-          userRole: widget.userRole,
-          onUpdated: widget.onStatusChanged,
-        );
+        final pass = Map<String, dynamic>.from(res['data'] as Map);
+        final st = (pass['status'] ?? '').toString().toUpperCase();
+        setState(() {
+          _scannedPass = pass;
+          _scanError = null;
+          _isProcessing = false;
+        });
+        _playScanFeedback(st == 'APPROVED' || st == 'ACTIVE');
       } else {
+        setState(() {
+          _scannedPass = null;
+          _scanError = (res['message'] ?? 'No Gate Pass found for "$trimmed"').toString();
+          _isProcessing = false;
+        });
+        _playScanFeedback(false);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _scannedPass = null;
+          _scanError = 'Verification error: $e';
+          _isProcessing = false;
+        });
+        _playScanFeedback(false);
+      }
+    }
+  }
+
+  Future<void> _applyPassStatus(Map<String, dynamic> pass, String nextStatus) async {
+    if (_isUpdatingStatus) return;
+    setState(() => _isUpdatingStatus = true);
+    try {
+      final res = await ApiService.updateGatePass(pass['id'].toString(), {'status': nextStatus});
+      if (!mounted) return;
+      if (res['success'] == true) {
+        final updated = res['data'] is Map
+            ? Map<String, dynamic>.from(res['data'] as Map)
+            : {...pass, 'status': nextStatus};
+        setState(() {
+          _scannedPass = updated;
+          _scanError = null;
+          _isUpdatingStatus = false;
+        });
+        _playScanFeedback(true);
+        widget.onStatusChanged();
+        if (_manualMode) _loadRecentPasses();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(res['message'] ?? 'No Gate Pass found for "$code"'),
-            backgroundColor: const Color(0xFFE11D48),
+            content: Text('Pass ${pass['slipNumber'] ?? ''} updated to $nextStatus'),
+            backgroundColor: _emerald,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else {
+        setState(() => _isUpdatingStatus = false);
+        _playScanFeedback(false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text((res['message'] ?? 'Update failed').toString()),
+            backgroundColor: _rose,
             behavior: SnackBarBehavior.floating,
           ),
         );
       }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Verification error: $e'), backgroundColor: const Color(0xFFE11D48)),
-        );
-      }
-    } finally {
-      Future.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) setState(() => _isProcessing = false);
-      });
+    } catch (_) {
+      if (mounted) setState(() => _isUpdatingStatus = false);
     }
   }
 
@@ -2151,235 +2254,813 @@ class _QRScannerTabState extends State<_QRScannerTab> with SingleTickerProviderS
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Top Camera Viewfinder Section
+        // Compact Top Mode Strip (matching Mess Scanner)
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [_navy, Color(0xFF1E3A8A)]),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'GATE PASS SCANNER',
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                  Text(
+                    _manualMode ? 'Manual Pass Search & Verify' : 'Instant QR Camera Verification',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: _emerald,
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _manualMode = !_manualMode;
+                    if (_manualMode) {
+                      _disposeScanner();
+                      if (_recentPasses.isEmpty) _loadRecentPasses();
+                    } else {
+                      _initScanner();
+                    }
+                  });
+                },
+                style: TextButton.styleFrom(
+                  backgroundColor: _navy.withOpacity(0.08),
+                  foregroundColor: _navy,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                icon: Icon(_manualMode ? Icons.qr_code_scanner_rounded : Icons.search_rounded, size: 16),
+                label: Text(
+                  _manualMode ? 'Camera' : 'Manual',
+                  style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+
         Expanded(
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: _manualMode ? _buildManualSearchView() : _buildSquareCameraAndCard(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSquareCameraAndCard() {
+    final st = (_scannedPass?['status'] ?? '').toString().toUpperCase();
+    Color frameColor = Colors.white;
+    if (_isProcessing) {
+      frameColor = const Color(0xFFFACC15);
+    } else if (_scanError != null || st == 'REJECTED') {
+      frameColor = const Color(0xFFFB7185);
+    } else if (st == 'APPROVED' || st == 'COMPLETED') {
+      frameColor = const Color(0xFF34D399);
+    } else if (st == 'ACTIVE' || st == 'PENDING') {
+      frameColor = const Color(0xFFFBBF24);
+    }
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(18, 16, 18, 28 + MediaQuery.of(context).padding.bottom),
+      child: Column(
+        children: [
+          // Elevated Square Camera Box ONLY (centered at top)
+          Container(
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              color: const Color(0xFF0F172A),
+              borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  color: _navy.withOpacity(0.18),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
                 ),
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(23),
-              child: Stack(
-                children: [
-                  MobileScanner(
-                    controller: _cameraController,
-                    onDetect: _onDetect,
-                  ),
-                  // Top Light Controls Strip inside camera
-                  Positioned(
-                    top: 14,
-                    left: 14,
-                    right: 14,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.92),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.qr_code_scanner_rounded,
-                              color: Color(0xFF4F46E5), size: 20),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Align Gate Pass QR inside box',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF0F172A),
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () {
-                              _cameraController.toggleTorch();
-                              setState(() => _torchOn = !_torchOn);
-                            },
-                            icon: Icon(
-                              _torchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                              color: _torchOn ? const Color(0xFFD97706) : const Color(0xFF475569),
-                              size: 20,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            tooltip: 'Toggle Flash',
-                          ),
-                          IconButton(
-                            onPressed: () => _cameraController.switchCamera(),
-                            icon: const Icon(Icons.cameraswitch_rounded,
-                                color: Color(0xFF475569), size: 20),
-                            visualDensity: VisualDensity.compact,
-                            tooltip: 'Switch Camera',
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Crisp Viewfinder Frame + Animated Laser
-                  Center(
-                    child: SizedBox(
-                      height: 220,
-                      width: 220,
-                      child: Stack(
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(color: const Color(0xFF10B981), width: 3),
-                              borderRadius: BorderRadius.circular(22),
-                            ),
-                          ),
-                          AnimatedBuilder(
-                            animation: _scanLineCtrl,
-                            builder: (context, child) {
-                              return Positioned(
-                                top: 10 + (_scanLineCtrl.value * 195),
-                                left: 12,
-                                right: 12,
-                                child: Container(
-                                  height: 3,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF10B981),
-                                    borderRadius: BorderRadius.circular(2),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF10B981).withOpacity(0.7),
-                                        blurRadius: 10,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  if (_isProcessing)
-                    Container(
-                      color: Colors.white.withOpacity(0.85),
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const CircularProgressIndicator(color: Color(0xFF4F46E5)),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Verifying Gate Pass...',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF0F172A),
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ],
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(
+                width: 224,
+                height: 224,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (_cameraController != null)
+                      MobileScanner(
+                        controller: _cameraController!,
+                        onDetect: _onDetect,
+                      )
+                    else
+                      const Center(child: CircularProgressIndicator(color: Colors.white)),
+                    IgnorePointer(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: CustomPaint(
+                          painter: _GatePassCornerPainter(color: frameColor),
                         ),
                       ),
                     ),
-                ],
+                    // Switch Camera (top-left)
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: Material(
+                        color: Colors.black.withOpacity(0.55),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _cameraController?.switchCamera(),
+                          child: const Padding(
+                            padding: EdgeInsets.all(7),
+                            child: Icon(Icons.cameraswitch_rounded, color: Colors.white, size: 18),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Torch toggle (top-right)
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: Material(
+                        color: Colors.black.withOpacity(0.55),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () async {
+                            await _cameraController?.toggleTorch();
+                            setState(() => _torchOn = !_torchOn);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(7),
+                            child: Icon(
+                              _torchOn ? Icons.flash_on : Icons.flash_off,
+                              color: _torchOn ? const Color(0xFFFACC15) : Colors.white,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_isProcessing)
+                      Container(
+                        color: Colors.black45,
+                        child: const Center(child: CircularProgressIndicator(color: Colors.white)),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
 
-        // Bottom Light-Theme Manual Pass Number Verifier
-        SafeArea(
-          bottom: true,
-          top: false,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-            padding: const EdgeInsets.all(14),
+          const SizedBox(height: 18),
+
+          if (_scanError != null)
+            _buildErrorResultCard(_scanError!)
+          else if (_scannedPass != null)
+            _buildScannedPassCard(_scannedPass!)
+          else
+            _buildReadyCard(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReadyCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              color: _navy.withOpacity(0.07),
+              shape: BoxShape.circle,
             ),
+            child: const Icon(Icons.qr_code_2_rounded, color: _navy, size: 32),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Ready to Scan',
+            style: GoogleFonts.outfit(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Hold the Student or Staff Gate Pass QR inside the square box above, or tap Manual to verify by Pass Number.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 12.5,
+              color: const Color(0xFF64748B),
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorResultCard(String errorMsg) {
+    final timeStr = DateFormat('hh:mm a').format(DateTime.now());
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _rose.withOpacity(0.45), width: 1.8),
+        boxShadow: [
+          BoxShadow(color: _rose.withOpacity(0.14), blurRadius: 18, offset: const Offset(0, 8)),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 11, 10, 11),
+            color: _rose,
+            child: Row(
+              children: [
+                const Icon(Icons.cancel_rounded, color: Colors.white, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'PASS NOT FOUND',
+                    style: GoogleFonts.outfit(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                Text(
+                  timeStr,
+                  style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white70),
+                ),
+                const SizedBox(width: 4),
+                InkWell(
+                  onTap: () => setState(() {
+                    _scanError = null;
+                    _lastScannedToken = null;
+                  }),
+                  borderRadius: BorderRadius.circular(99),
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.22), shape: BoxShape.circle),
+                    child: const Icon(Icons.close_rounded, color: Colors.white, size: 16),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Text(
+              errorMsg,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: _rose),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScannedPassCard(Map<String, dynamic> pass) {
+    final isStudent = (pass['requestType'] ?? 'STUDENT') == 'STUDENT';
+    final name = isStudent
+        ? ((pass['student'] as Map?)?['user']?['name'] ?? 'Student').toString()
+        : ((pass['requester'] as Map?)?['name'] ?? 'Staff Member').toString();
+    final classLabel = isStudent && pass['student']?['class'] != null
+        ? 'Class ${pass['student']['class']['name'] ?? ''} ${pass['student']['class']['section'] ?? ''}'.trim()
+        : 'Staff Member';
+    final rollNo = isStudent ? (pass['student']?['rollNo'] ?? '').toString() : '';
+    final photoRaw = isStudent
+        ? (pass['student'] as Map?)?['user']?['photoUrl']
+        : (pass['requester'] as Map?)?['photoUrl'];
+    final photoUrl = (photoRaw != null && photoRaw.toString().isNotEmpty)
+        ? ApiService.getImageUrl(photoRaw.toString())
+        : '';
+    final slipNumber = (pass['slipNumber'] ?? '-').toString();
+    final status = (pass['status'] ?? 'PENDING').toString().toUpperCase();
+    final reason = (pass['reason'] ?? 'Not specified').toString();
+    final destination = (pass['destination'] ?? '').toString().trim();
+
+    Color accent = _navy;
+    IconData icon = Icons.verified_user_rounded;
+    String headline = status;
+    if (status == 'APPROVED') {
+      accent = _emerald;
+      icon = Icons.check_circle_rounded;
+      headline = 'APPROVED • READY FOR EXIT';
+    } else if (status == 'ACTIVE') {
+      accent = _amber;
+      icon = Icons.directions_walk_rounded;
+      headline = 'OUTSIDE CAMPUS • RETURN PENDING';
+    } else if (status == 'COMPLETED') {
+      accent = const Color(0xFF0284C7);
+      icon = Icons.task_alt_rounded;
+      headline = 'RETURNED TO CAMPUS';
+    } else if (status == 'REJECTED') {
+      accent = _rose;
+      icon = Icons.cancel_rounded;
+      headline = 'PASS REJECTED';
+    } else if (status == 'PENDING') {
+      accent = const Color(0xFF6366F1);
+      icon = Icons.hourglass_top_rounded;
+      headline = 'PENDING ADMIN APPROVAL';
+    }
+
+    final timeStr = DateFormat('hh:mm a').format(DateTime.now());
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: accent.withOpacity(0.45), width: 1.8),
+        boxShadow: [
+          BoxShadow(color: accent.withOpacity(0.16), blurRadius: 20, offset: const Offset(0, 8)),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Top colored status banner
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 11, 10, 11),
+            color: accent,
+            child: Row(
+              children: [
+                Icon(icon, color: Colors.white, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    headline,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.4,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                Text(
+                  timeStr,
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white.withOpacity(0.92),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                InkWell(
+                  onTap: () => setState(() {
+                    _scannedPass = null;
+                    _scanError = null;
+                    _lastScannedToken = null;
+                  }),
+                  borderRadius: BorderRadius.circular(99),
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.22), shape: BoxShape.circle),
+                    child: const Icon(Icons.close_rounded, color: Colors.white, size: 16),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Main Profile + Pass Details Body
+          Padding(
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Or Verify by Gate Pass Number',
-                  style: GoogleFonts.outfit(
-                    color: const Color(0xFF0F172A),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 78,
+                      height: 92,
+                      decoration: BoxDecoration(
+                        color: accent.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: accent.withOpacity(0.28), width: 1.5),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: photoUrl.isNotEmpty
+                          ? CustomNetworkImage(
+                              photoUrl,
+                              width: 78,
+                              height: 92,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(Icons.person_rounded, color: accent, size: 42),
+                            )
+                          : Icon(Icons.person_rounded, color: accent, size: 44),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              fontSize: 19.5,
+                              fontWeight: FontWeight.w900,
+                              height: 1.15,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              _metaChip(slipNumber, _navy),
+                              _metaChip(classLabel, const Color(0xFF475569)),
+                              if (rollNo.isNotEmpty) _metaChip(rollNo, _emerald),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Reason: $reason',
+                        style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w600, color: const Color(0xFF1E293B)),
+                      ),
+                      if (destination.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(
+                            'Destination: $destination',
+                            style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF64748B)),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 14),
                 Row(
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _manualCodeCtrl,
-                        textCapitalization: TextCapitalization.characters,
-                        onSubmitted: _verifyAndProcessCode,
-                        decoration: InputDecoration(
-                          hintText: 'e.g. GP-482910 or 482910',
-                          hintStyle: GoogleFonts.poppins(
-                              color: const Color(0xFF94A3B8), fontSize: 12.5),
-                          prefixIcon: const Icon(Icons.confirmation_number_outlined,
-                              color: Color(0xFF4F46E5), size: 19),
-                          filled: true,
-                          fillColor: const Color(0xFFF8FAFC),
-                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    OutlinedButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => GatePassViewScreen(
+                              pass: pass,
+                              isStudentTab: isStudent,
+                              statusColor: accent,
+                              userRole: widget.userRole,
+                            ),
                           ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF4F46E5)),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _navy,
+                        side: BorderSide(color: _navy.withOpacity(0.28)),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text('Full Slip', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
+                    ),
+                    if (status == 'APPROVED') ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _isUpdatingStatus ? null : () => _applyPassStatus(pass, 'ACTIVE'),
+                          icon: const Icon(Icons.logout_rounded, color: Colors.white, size: 18),
+                          label: Text(
+                            _isUpdatingStatus ? 'Updating...' : 'CONFIRM GATE EXIT',
+                            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _amber,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      height: 48,
-                      child: ElevatedButton.icon(
-                        onPressed: _isProcessing
-                            ? null
-                            : () => _verifyAndProcessCode(_manualCodeCtrl.text),
-                        icon: const Icon(Icons.verified_user_rounded,
-                            color: Colors.white, size: 18),
-                        label: Text(
-                          'Verify Pass',
-                          style: GoogleFonts.outfit(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
+                    ] else if (status == 'ACTIVE') ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _isUpdatingStatus ? null : () => _applyPassStatus(pass, 'COMPLETED'),
+                          icon: const Icon(Icons.login_rounded, color: Colors.white, size: 18),
+                          label: Text(
+                            _isUpdatingStatus ? 'Updating...' : 'CONFIRM RETURNED IN',
+                            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _emerald,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF4F46E5),
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ] else if (widget.isAdmin && status == 'PENDING') ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _isUpdatingStatus ? null : () => _applyPassStatus(pass, 'APPROVED'),
+                          icon: const Icon(Icons.check_rounded, color: Colors.white, size: 18),
+                          label: Text(
+                            _isUpdatingStatus ? 'Approving...' : 'APPROVE PASS',
+                            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _emerald,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _metaChip(String text, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.09),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withOpacity(0.22)),
+        ),
+        child: Text(
+          text,
+          style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.w800, color: color),
+        ),
+      );
+
+  Widget _buildManualSearchView() {
+    final q = _manualCodeCtrl.text.trim().toLowerCase();
+    final filtered = _recentPasses.where((p) {
+      final st = (p['status'] ?? '').toString().toUpperCase();
+      if (q.isEmpty) return st == 'APPROVED' || st == 'ACTIVE';
+      final isStudent = (p['requestType'] ?? 'STUDENT') == 'STUDENT';
+      final name = (isStudent
+              ? ((p['student'] as Map?)?['user']?['name'] ?? '')
+              : ((p['requester'] as Map?)?['name'] ?? ''))
+          .toString()
+          .toLowerCase();
+      final slip = (p['slipNumber'] ?? '').toString().toLowerCase();
+      return name.contains(q) || slip.contains(q);
+    }).toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _manualCodeCtrl,
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: _verifyAndProcessCode,
+                  textCapitalization: TextCapitalization.characters,
+                  style: GoogleFonts.poppins(fontSize: 13.5),
+                  decoration: InputDecoration(
+                    hintText: 'Enter Pass No (GP-...) or student name...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _isProcessing ? null : () => _verifyAndProcessCode(_manualCodeCtrl.text),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _navy,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text('Verify', style: GoogleFonts.outfit(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_scanError != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: _buildErrorResultCard(_scanError!),
+          )
+        else if (_scannedPass != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: _buildScannedPassCard(_scannedPass!),
+          ),
+        Expanded(
+          child: _loadingPasses
+              ? const Center(child: CircularProgressIndicator(color: _navy))
+              : filtered.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No matching active or approved gate passes.',
+                        style: GoogleFonts.poppins(color: const Color(0xFF64748B), fontSize: 13),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: EdgeInsets.fromLTRB(14, 0, 14, 24 + MediaQuery.of(context).padding.bottom),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (ctx, idx) {
+                        final p = Map<String, dynamic>.from(filtered[idx] as Map);
+                        final isStudent = (p['requestType'] ?? 'STUDENT') == 'STUDENT';
+                        final name = (isStudent
+                                ? ((p['student'] as Map?)?['user']?['name'] ?? 'Student')
+                                : ((p['requester'] as Map?)?['name'] ?? 'Staff'))
+                            .toString();
+                        final slip = (p['slipNumber'] ?? '-').toString();
+                        final st = (p['status'] ?? 'PENDING').toString().toUpperCase();
+                        return Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                    Text(
+                                      '$slip • $st',
+                                      style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (st == 'APPROVED')
+                                ElevatedButton(
+                                  onPressed: _isUpdatingStatus ? null : () => _applyPassStatus(p, 'ACTIVE'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _amber,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  child: Text('Mark Exit', style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 12)),
+                                )
+                              else if (st == 'ACTIVE')
+                                ElevatedButton(
+                                  onPressed: _isUpdatingStatus ? null : () => _applyPassStatus(p, 'COMPLETED'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _emerald,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  child: Text('Mark Return', style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 12)),
+                                )
+                              else
+                                OutlinedButton(
+                                  onPressed: () => setState(() => _scannedPass = p),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: _navy,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  child: Text('Inspect', style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 12)),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
         ),
       ],
     );
   }
+}
+
+class _GatePassCornerPainter extends CustomPainter {
+  final Color color;
+  const _GatePassCornerPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    const len = 26.0;
+    final w = size.width;
+    final h = size.height;
+
+    canvas.drawLine(const Offset(0, len), const Offset(0, 0), paint);
+    canvas.drawLine(const Offset(0, 0), const Offset(len, 0), paint);
+    canvas.drawLine(Offset(w - len, 0), Offset(w, 0), paint);
+    canvas.drawLine(Offset(w, 0), Offset(w, len), paint);
+    canvas.drawLine(Offset(0, h - len), Offset(0, h), paint);
+    canvas.drawLine(Offset(0, h), Offset(len, h), paint);
+    canvas.drawLine(Offset(w - len, h), Offset(w, h), paint);
+    canvas.drawLine(Offset(w, h), Offset(w, h - len), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GatePassCornerPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 // ---------------------------------------------------------

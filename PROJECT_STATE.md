@@ -1030,3 +1030,14 @@
   - `flutter_mobile/lib/screens/modules_screen.dart`: హోమ్ 3×3 గ్రిడ్‌లోని 9 తర్వాత ఉన్న Teacher మాడ్యూల్స్ (`fee_reminder`, `online_exam`, `teacher_salary` మొదలైనవి) ఆటోమేటిక్‌గా `More` లో కనిపించేలా అప్‌డేట్ చేశాము.
 - **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Teacher యాప్‌లలోనూ సింక్ అవుతుంది.
 - **Teacher 3×3 Swap (`dashboard_screen.dart`, `modules_screen.dart`, `main_layout.dart`):** Teacher Home 3×3 లో 9వ ఐకాన్‌గా `Fee Reminder` (`fee_reminder`) ను పెట్టి, `Talent Test` (`talent_test`) ను `More` ట్యాబ్‌లోకి మార్చాము (Universal + Teacher సింక్ & Shorebird Patch).
+
+
+## Session Update — 2026-12-23 (Mess-Scanner Style Gate Pass Scanner — Shorebird Patch)
+- **Changes Applied (`flutter_mobile/lib/screens/gate_pass_screen.dart`):**
+  - `_QRScannerTab` ను `MessScannerScreen` స్టైల్‌కు అప్‌డేట్ చేశాము:
+    - పైన `GATE PASS SCANNER` మోడ్ స్ట్రిప్ (`Camera` ↔ `Manual` టోగుల్).
+    - మధ్యలో **Square Camera Box (`224×224`)** + dynamic `_GatePassCornerPainter` స్టేటస్ రంగుల బ్రాకెట్లు + Torch & Switch Camera.
+    - కింద **Persistent Result Card** (`Ready to Scan` → Student/Staff Photo, Name, Pass No, Class, Reason, Status Banner + నేరుగా `CONFIRM GATE EXIT` / `CONFIRM RETURNED IN` / `APPROVE PASS` బటన్లు + `Full Slip`).
+    - Manual Search వ్యూలో పాస్ నంబర్ / పేరు ద్వారా సెర్చ్ చేసి వన్-ట్యాప్ `Mark Exit` / `Mark Return`.
+    - స్కాన్ చేసిన వెంటనే Sound + Haptic ఫీడ్‌బ్యాక్ + 3-సెకన్ల డూప్లికేట్ ప్రొటెక్షన్.
+- **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Security + Admin + Teacher యాప్‌లలోనూ సింక్ అవుతుంది.
