@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Sri Venkateswara JY School — Official Academic, Admissions &amp; ERP Portal</title>
+    <meta name="description" content="Sri Venkateswara JY School, Narasannapeta (Est. 2010) — Nursery to Class X with IIT-JEE / NEET Foundation – Olympiads, Online Fee Payment, Exam Results, Hall Tickets &amp; Digital ERP.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Poppins', 'sans-serif'],
+                        display: ['Poppins', 'Plus Jakarta Sans', 'sans-serif']
+                    },
+                    colors: {
+                        brandBlue: '#0C2E7A',
+                        brandNavy: '#072268',
+                        brandCrimson: '#C81E1E',
+                        brandIndigo: '#1D4ED8',
+                        brandOrange: '#EA580C',
+                        brandGold: '#FACC15'
+                    }
+                }
+            }
+        }
+    </script>
+    <script>
+        (function () {
+            function syncHeaderHeight() {
+                var header = document.getElementById('site-header');
+                if (header) {
+                    document.documentElement.style.setProperty('--site-header-h', header.offsetHeight + 'px');
+                }
+            }
+            function adjustWebsiteViewport() {
+                var root = document.documentElement;
+                if (window.innerWidth >= 1024) {
+                    // Calibrated to crisp 1180x625 visual density so 100% zoom matches bold executive framing across all monitors
+                    var wScale = window.innerWidth / 1180;
+                    var hScale = window.innerHeight / 625;
+                    var scale = Math.min(wScale, hScale);
+                    if (scale < 0.88) scale = 0.88;
+                    if (scale > 1.52) scale = 1.52;
+                    root.style.fontSize = (16 * scale) + 'px';
+                } else {
+                    root.style.fontSize = '';
+                }
+                syncHeaderHeight();
+                if (typeof requestAnimationFrame === 'function') {
+                    requestAnimationFrame(syncHeaderHeight);
+                }
+            }
+            window.addEventListener('resize', adjustWebsiteViewport);
+            window.addEventListener('DOMContentLoaded', adjustWebsiteViewport);
+            window.addEventListener('load', adjustWebsiteViewport);
+            adjustWebsiteViewport();
+        })();
+    </script>
+    <style>
+        /* ===== LIGHT EXECUTIVE ROYAL-BLUE & GOLD THEME ===== */
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: hidden;
+            font-family: 'Plus Jakarta Sans', 'Poppins', sans-serif;
+            background: #F8FAFC;
+            color: #1E293B;
+        }
+        h1, h2, h3, .font-display { font-family: 'Poppins', 'Plus Jakarta Sans', sans-serif; }
+
+        .screen-fit {
+            width: 100%;
+            max-width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            padding-left: clamp(14px, 2.4vw, 42px);
+            padding-right: clamp(14px, 2.4vw, 42px);
+        }
+
+        /* ===== TOP ROYAL-BLUE EXECUTIVE COMPACT DROPDOWNS ===== */
+        .nav-item { position: relative; height: 100%; display: flex; align-items: center; }
+        .nav-dropdown {
+            position: absolute;
+            top: calc(100% + 0.25rem);
+            left: 0;
+            width: max-content;
+            min-width: 11.75rem;
+            max-width: 17.5rem;
+            background: #FFFFFF;
+            border-radius: 0.72rem;
+            box-shadow: 0 12px 28px -8px rgba(12, 46, 122, 0.18), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+            border: 1px solid #DBEAFE;
+            padding: 0.28rem;
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-6px) scale(0.98);
+            transform-origin: top left;
+            transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+            pointer-events: none;
+        }
+        .nav-dropdown::before {
+            content: '';
+            position: absolute;
+            top: -0.28rem;
+            left: 1.35rem;
+            width: 0.54rem;
+            height: 0.54rem;
+            background: #FFFFFF;
+            border-left: 1px solid #DBEAFE;
+            border-top: 1px solid #DBEAFE;
+            transform: rotate(45deg);
+        }
+        .nav-dropdown-right {
+            left: auto;
+            right: 0;
+            transform-origin: top right;
+        }
+        .nav-dropdown-right::before {
+            left: auto;
+            right: 1.35rem;
+        }
+        /* Invisible bridge so hover stays active over the 0.25rem gap */
+        .nav-dropdown::after {
+            content: '';
+            position: absolute;
+            top: -0.5rem;
+            left: 0;
+            right: 0;
+            height: 0.55rem;
+        }
+        .nav-item:hover:not(.nav-force-closed) .nav-dropdown {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+        .nav-dropdown-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.16rem 0.42rem 0.2rem;
+            margin-bottom: 0.12rem;
+            border-bottom: 1px solid #EEF2FF;
+            font-size: 0.54rem;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #64748B;
+        }
+        .nav-dropdown a {
+            display: flex;
+            align-items: center;
+            gap: 0.46rem;
+            padding: 0.28rem 0.42rem;
+            border-radius: 0.5rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #1E293B;
+            text-decoration: none;
+            border: 1px solid transparent;
+            outline: none;
+            transition: all 0.14s ease;
+        }
+        .nav-dropdown a:focus,
+        .nav-dropdown a:focus-visible {
+            outline: none;
+            border-color: #BFDBFE;
+            background: #EFF6FF;
+        }
+        .nav-dropdown a .dd-icon {
+            width: 1.4rem;
+            height: 1.4rem;
+            border-radius: 0.42rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.66rem;
+            flex-shrink: 0;
+            transition: transform 0.14s ease;
+        }
+        .nav-dropdown a .dd-text {
+            flex: 1;
+            min-width: 0;
+            line-height: 1.2;
+        }
+        .nav-dropdown a .dd-title {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #0F172A;
+            white-space: nowrap;
+        }
+        .nav-dropdown a .dd-sub {
+            display: none;
+        }
+        .nav-dropdown a .dd-arrow {
+            font-size: 0.6rem;
+            color: #94A3B8;
+            opacity: 0;
+            transform: translateX(-3px);
+            transition: all 0.14s ease;
+        }
+        .nav-dropdown a:hover {
+            background: #EFF6FF;
+            border-color: #BFDBFE;
+            transform: translateX(2px);
+        }
+        .nav-dropdown a:hover .dd-icon {
+            transform: scale(1.08);
+        }
+        .nav-dropdown a:hover .dd-title {
+            color: #0C2E7A;
+        }
+        .nav-dropdown a:hover .dd-arrow {
+            opacity: 1;
+            transform: translateX(0);
+            color: #0C2E7A;
+        }
+
+        /* Active Navigation Pill States on Royal Blue Navbar */
+        .header-nav-link {
+            color: rgba(255, 255, 255, 0.94);
+            transition: all 0.18s ease;
+        }
+        .header-nav-link:hover {
+            background: rgba(255, 255, 255, 0.14);
+            color: #FFFFFF;
+        }
+        .header-nav-link.active-gold {
+            background: linear-gradient(180deg, #FDE047 0%, #FACC15 100%) !important;
+            color: #0F172A !important;
+            font-weight: 800 !important;
+            box-shadow: 0 4px 12px rgba(250, 204, 21, 0.35);
+        }
+        .header-nav-link.active-sub {
+            background: rgba(255, 255, 255, 0.22) !important;
+            color: #FFFFFF !important;
+            font-weight: 800 !important;
+        }
+
+        /* Mobile Slide-Over Sidebar Drawer & Accordion */
+        #mobile-drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 110;
+            background: rgba(51, 65, 85, 0.32);
+            backdrop-filter: blur(3px);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.24s ease, visibility 0.24s ease;
+        }
+        #mobile-drawer-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+        #mobile-menu {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: min(86vw, 330px);
+            z-index: 120;
+            background: #FFFFFF;
+            box-shadow: -12px 0 36px rgba(12, 46, 122, 0.16);
+            transform: translateX(100%);
+            transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        #mobile-menu.open {
+            transform: translateX(0);
+        }
+        .mob-sub {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.28s ease;
+        }
+        .mob-sub.open { max-height: 540px; }
+
+        /* ===== HERO BANNER & SUBTLE DOT MATRIX ===== */
+        .hero-banner-shell {
+            position: relative;
+            background: #072268;
+            overflow: hidden;
+        }
+        .hero-left-gradient {
+            background: linear-gradient(
+                90deg,
+                rgba(6, 31, 95, 0.96) 0%,
+                rgba(8, 39, 114, 0.86) 26%,
+                rgba(11, 49, 138, 0.28) 43%,
+                rgba(12, 54, 146, 0.04) 56%,
+                rgba(12, 54, 146, 0.00) 70%
+            );
+        }
+        .hero-dot-overlay {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+            background-size: 10px 10px;
+            mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.25) 26%, transparent 45%);
+            -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.25) 26%, transparent 45%);
+        }
+        @media (max-width: 1023px) {
+            .hero-left-gradient {
+                background: linear-gradient(
+                    180deg,
+                    rgba(6, 31, 95, 0.92) 0%,
+                    rgba(8, 39, 114, 0.84) 55%,
+                    rgba(8, 39, 114, 0.65) 100%
+                );
+            }
+        }
+
+        .hero-slide { animation: slideFade 0.36s ease; }
+        .hero-slide.hidden-slide { display: none; }
+        @keyframes slideFade {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== FLOATING 6 SHORTCUT DOCK CARDS (EXACT MOCKUP STYLE) ===== */
+        .dock-card {
+            position: relative;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 1rem;
+            padding: 0.95rem 0.75rem 0.9rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-align: center;
+            text-decoration: none;
+            box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
+            transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.22s ease;
+        }
+        .dock-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 18px 34px -10px rgba(12, 46, 122, 0.2);
+        }
+        .dock-card.dock-apply {
+            background: linear-gradient(180deg, #FFFDFD 0%, #FFF1F2 100%);
+            border-color: #FECDD3;
+        }
+        .dock-accent-bar {
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            right: 10%;
+            height: 4px;
+            border-radius: 9999px 9999px 0 0;
+        }
+
+        /* ===== LIGHT EXECUTIVE METRIC CARDS & HOVER EFFECTS ===== */
+        .hover-lift {
+            transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+        }
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 38px -12px rgba(12, 46, 122, 0.14);
+            border-color: #BFDBFE;
+        }
+        .metric-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            padding: 13px 16px;
+            box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
+            transition: all 0.2s ease;
+        }
+        .metric-card:hover {
+            transform: translateY(-3px);
+            border-color: #BFDBFE;
+            box-shadow: 0 14px 28px -10px rgba(12, 46, 122, 0.12);
+        }
+
+        .hero-page-2 {
+            background: #FFFFFF;
+            border-top: 1px solid #E2E8F0;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .hero-page-3 {
+            background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%);
+        }
+        .section-title {
+            font-size: clamp(1.45rem, 2.4vw, 2.15rem);
+            font-weight: 900;
+            color: #0F172A;
+            letter-spacing: -0.015em;
+        }
+
+        /* Full Viewport Sub-Page Shell so Footer Only Appears on Scroll Down */
+        #page-view {
+            min-height: calc(100dvh - var(--site-header-h, 108px) + 8px);
+        }
+
+        /* Mobile Bottom Navigation Safe Spacing & Focused Event Registration Header Hide */
+        @media (max-width: 1023px) {
+            body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+            body.pay-fees-mode, body.focused-portal-mode { padding-bottom: 0 !important; }
+            body.event-reg-mobile-mode #site-header { display: none !important; }
+        }
+        .bnav-item.active {
+            color: #0C2E7A;
+            background: #EFF6FF;
+        }
+
+        /* ===== INSTITUTIONAL FOOTER ===== */
+        .site-footer {
+            position: relative;
+            isolation: isolate;
+            color: #E2E8F0;
+            background:
+                radial-gradient(820px 240px at 6% -20%, rgba(250, 204, 21, 0.18), transparent 58%),
+                radial-gradient(640px 260px at 100% 0%, rgba(56, 189, 248, 0.14), transparent 52%),
+                linear-gradient(180deg, #0B246E 0%, #07153F 100%);
+            overflow: hidden;
+        }
+        .site-footer::before {
+            content: '';
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 3px;
+            background: linear-gradient(90deg, #C81E1E 0%, #FACC15 32%, #FEF3C7 50%, #FACC15 68%, #38BDF8 100%);
+            z-index: 2;
+        }
+        .footer-watermark {
+            position: absolute;
+            right: -1.5rem;
+            bottom: -2.4rem;
+            width: 15rem;
+            opacity: 0.055;
+            pointer-events: none;
+            z-index: 0;
+            filter: grayscale(0.2);
+        }
+        .footer-inner { position: relative; z-index: 1; padding-top: 1.7rem; padding-bottom: 1.15rem; }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.35rem 1.75rem;
+        }
+        @media (min-width: 640px) {
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .footer-brand { grid-column: 1 / -1; }
+        }
+        @media (min-width: 1024px) {
+            .footer-grid { grid-template-columns: 1.35fr 0.9fr 1fr 1.05fr; }
+            .footer-brand { grid-column: auto; }
+        }
+        .footer-brand-head { display: flex; align-items: center; gap: 0.75rem; }
+        .footer-logo-ring {
+            width: 3.15rem;
+            height: 3.15rem;
+            border-radius: 1rem;
+            padding: 0.22rem;
+            background: linear-gradient(145deg, #FDE68A, #FACC15 45%, #C81E1E);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+            flex-shrink: 0;
+        }
+        .footer-logo-ring img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #fff;
+            border-radius: 0.78rem;
+            padding: 0.18rem;
+        }
+        .footer-kicker {
+            display: block;
+            font-size: 0.58rem;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #FDE68A;
+        }
+        .footer-name {
+            display: block;
+            margin-top: 0.05rem;
+            font-family: 'Poppins', 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+            line-height: 1.05;
+            color: #FFFFFF;
+        }
+        .footer-blurb {
+            margin-top: 0.75rem;
+            max-width: 28rem;
+            font-size: 0.75rem;
+            line-height: 1.55;
+            font-weight: 600;
+            color: #CBD5E1;
+        }
+        .footer-address {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+            max-width: 28rem;
+            padding: 0.55rem 0.7rem;
+            border-radius: 0.85rem;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.72rem;
+            font-weight: 700;
+            line-height: 1.4;
+            color: #F8FAFC;
+        }
+        .footer-address i { color: #FACC15; margin-top: 0.12rem; }
+        .footer-socials { display: flex; gap: 0.45rem; margin-top: 0.8rem; }
+        .footer-social {
+            width: 2.05rem;
+            height: 2.05rem;
+            border-radius: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+        }
+        .footer-social:hover { transform: translateY(-2px); color: #fff; }
+        .footer-social.fb:hover { background: #1877F2; border-color: #1877F2; }
+        .footer-social.ig:hover { background: linear-gradient(135deg, #F58529, #DD2A7B 55%, #8134AF); border-color: transparent; }
+        .footer-social.yt:hover { background: #FF0033; border-color: #FF0033; }
+        .footer-col h4 {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            margin-bottom: 0.7rem;
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+            color: #FFFFFF;
+        }
+        .footer-col h4 i { color: #FACC15; font-size: 0.72rem; }
+        .footer-col h4::after {
+            content: '';
+            width: 1.35rem;
+            height: 2px;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #FACC15, transparent);
+        }
+        .footer-links { display: flex; flex-direction: column; gap: 0.38rem; }
+        .footer-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            width: fit-content;
+            max-width: 100%;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #CBD5E1;
+            line-height: 1.35;
+            transition: color 0.15s ease, transform 0.15s ease;
+        }
+        .footer-links a:hover { color: #FDE68A; transform: translateX(3px); }
+        .footer-chip {
+            margin-top: 0.15rem;
+            padding: 0.28rem 0.55rem;
+            border-radius: 999px;
+            font-weight: 800 !important;
+        }
+        .footer-chip-pay {
+            color: #ECFDF5 !important;
+            background: linear-gradient(180deg, #10B981, #047857);
+            box-shadow: 0 6px 14px rgba(16, 185, 129, 0.28);
+        }
+        .footer-chip-pay:hover { color: #fff !important; transform: translateY(-1px); }
+        .footer-chip-wa {
+            color: #D1FAE5 !important;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+        .footer-chip-wa:hover { color: #fff !important; background: #059669; }
+        .footer-bar {
+            margin-top: 1.25rem;
+            padding-top: 0.85rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            align-items: flex-start;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #94A3B8;
+        }
+        @media (min-width: 640px) {
+            .footer-bar { flex-direction: row; justify-content: space-between; align-items: center; }
+        }
+        .footer-bar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.85rem; }
+        .footer-bar a { color: #FDE68A; font-weight: 700; }
+        .footer-bar a:hover { color: #FFFFFF; }
+        .footer-place { display: inline-flex; align-items: center; gap: 0.35rem; }
+        .footer-place i { color: #FACC15; font-size: 0.65rem; }
+
+        /* Official Print Styles */
+        @media print {
+            body * { visibility: hidden; }
+            #printable-portal-area, #printable-portal-area * { visibility: visible; }
+            #printable-portal-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #FFFFFF;
+                padding: 20px;
+                box-shadow: none !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased selection:bg-blue-100 selection:text-brandBlue">
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         TWO-TIER STICKY HEADER (Exact Mockup Match)
+         Row 1: White Utility Brand Header | Row 2: Royal Blue Nav Bar
+    ════════════════════════════════════════════════════════════════════════ -->
+    <header id="site-header" class="sticky top-0 z-50 bg-white shadow-md">
+
+        <!-- ROW 1: WHITE SCHOOL IDENTITY & UTILITY BAR -->
+        <div class="bg-white border-b border-slate-100">
+            <div class="screen-fit py-3 lg:py-2 flex items-center justify-between gap-2.5 sm:gap-3">
+
+                <!-- Left: School Emblem + Stacked 3-Line School Identity -->
+                <a href="#/home" onclick="navigateTo('/home'); return false;" class="flex items-center gap-2.5 shrink-0 min-w-0 group">
+                    <img src="./logo_.png" alt="Sri Venkateswara JY School Logo"
+                         class="w-12 h-12 lg:w-[3.05rem] lg:h-[3.05rem] object-contain shrink-0 transition-transform group-hover:scale-105">
+                    <div class="leading-none">
+                        <span id="header-brand-super" class="block text-[9.5px] sm:text-[0.68rem] font-extrabold text-[#0F2A6B] tracking-[0.06em] uppercase font-display">
+                            SRI VENKATESWARA
+                        </span>
+                        <span id="header-brand-main" class="block text-[18px] sm:text-[1.35rem] font-black text-[#C81E1E] tracking-tight leading-[1.03] uppercase font-display">
+                            JY SCHOOL
+                        </span>
+                        <span id="header-brand-sub" class="block text-[9.5px] sm:text-[0.66rem] font-extrabold text-[#0F2A6B] tracking-[0.08em] uppercase font-display mt-0.5">
+                            NARASANNAPETA
+                        </span>
+                    </div>
+                </a>
+
+                <!-- Center: Balanced Academic Excellence Pill -->
+                <div id="header-tagline-wrap" class="hidden lg:flex items-center justify-center">
+                    <div class="flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#FFFBEB] border border-blue-100/90 shadow-2xs">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0E368B] to-[#1D4ED8] text-[#FACC15] flex items-center justify-center shadow-xs shrink-0">
+                            <i class="fa-solid fa-graduation-cap text-sm"></i>
+                        </div>
+                        <div class="leading-tight text-left">
+                            <div id="header-tagline-title" class="text-[0.76rem] font-black text-[#0F2A6B] tracking-tight font-display">
+                                IIT-JEE / NEET &bull; Foundation – Olympiads
+                            </div>
+                            <div id="header-tagline-sub" class="text-[0.63rem] font-bold text-slate-600">
+                                Nursery to Class X &bull; Concept-First English Medium
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Social Icons + Pay Fees + Apply Now + ERP Login + Mobile Hamburger -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- Social Media Icons (MD+ Desktop) -->
+                    <div id="header-socials-wrap" class="hidden md:flex items-center gap-1.5 pr-1">
+                        <a id="social-youtube-header" href="#hero-page-3" aria-label="YouTube"
+                           class="w-[1.85rem] h-[1.45rem] rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-youtube text-[0.74rem]"></i>
+                        </a>
+                        <a id="social-facebook-header" href="#hero-page-3" aria-label="Facebook"
+                           class="w-[1.75rem] h-[1.75rem] rounded-full bg-[#1877F2] hover:bg-[#145DBB] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-facebook-f text-[0.74rem]"></i>
+                        </a>
+                        <a id="social-instagram-header" href="#hero-page-3" aria-label="Instagram"
+                           class="w-[1.75rem] h-[1.75rem] rounded-lg bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-instagram text-[0.78rem]"></i>
+                        </a>
+                    </div>
+
+                    <div id="header-socials-divider" class="hidden md:block h-6 w-px bg-slate-200 mr-0.5"></div>
+
+                    <!-- Pay Fees High-Priority Emerald Pill Button -->
+                    <a id="header-pay-fees-btn" href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;"
+                       class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-[0.42rem] rounded-full bg-gradient-to-b from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white text-[0.78rem] font-extrabold shadow-sm border border-emerald-700/40 transition hover:-translate-y-0.5"
+                       title="Pay School Fees Online via UPI / QR / Bank">
+                        <i class="fa-solid fa-indian-rupee-sign text-xs"></i>
+                        <span>Pay Fees</span>
+                    </a>
+
+                    <!-- Apply Now Golden Yellow Pill Button -->
+                    <a id="header-apply-now-btn" href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
+                       class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-[0.42rem] rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] hover:from-[#FACC15] hover:to-[#EAB308] text-[#0F172A] text-[0.78rem] font-extrabold shadow-sm border border-[#EAB308]/60 transition hover:-translate-y-0.5">
+                        <i class="fa-regular fa-pen-to-square text-xs"></i>
+                        <span>Apply Now</span>
+                    </a>
+
+                    <!-- ERP Login Pill Button (Staff / Parent Portal) -->
+                    <a id="header-login-btn" href="http://66.116.252.191:19999/login"
+                       class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 lg:py-[0.42rem] rounded-full bg-gradient-to-b from-[#0E368B] to-[#082463] hover:from-[#1D4ED8] hover:to-[#0C2E7A] text-white text-xs sm:text-[0.78rem] font-extrabold shadow-sm border border-[#0C2E7A] transition hover:-translate-y-0.5"
+                       title="School ERP Login for Parents, Students &amp; Staff">
+                        <i class="fa-solid fa-right-to-bracket text-xs text-[#FACC15]"></i>
+                        <span>Login</span>
+                    </a>
+
+                    <!-- Mobile Sidebar Hamburger Button -->
+                    <button id="mobile-menu-btn" type="button" aria-label="Open Navigation Sidebar"
+                            class="lg:hidden w-10 h-10 rounded-xl border border-blue-200 bg-[#EFF6FF] text-[#0C2E7A] flex items-center justify-center hover:bg-blue-100 active:scale-95 transition cursor-pointer shadow-2xs">
+                        <i id="hamburger-icon" class="fa-solid fa-bars text-base"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ROW 2: ROYAL BLUE PRIMARY NAVIGATION BAR -->
+        <nav id="primary-desktop-nav" class="hidden lg:block bg-gradient-to-b from-[#0E368B] to-[#082463] border-t border-[#1D4ED8]/30">
+            <div id="primary-desktop-nav-inner" class="screen-fit h-[2.5rem] flex items-center justify-between gap-0.5 text-[0.74rem] font-bold">
+
+                <!-- 1. Home (Golden Yellow Pill when Active on /home) -->
+                <div class="nav-item">
+                    <a href="#/home" onclick="navigateTo('/home'); return false;" data-nav-root="/home"
+                       class="header-nav-link active-gold inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap">
+                        <i class="fa-solid fa-house text-xs"></i>
+                        <span>Home</span>
+                    </a>
+                </div>
+
+                <!-- 2. About Us Dropdown -->
+                <div class="nav-item">
+                    <button type="button" data-nav-root="/about"
+                            class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
+                        <i class="fa-solid fa-users text-xs text-blue-200"></i>
+                        <span>About Us</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown">
+                        <div class="nav-dropdown-head">
+                            <span>About Our School</span>
+                            <i class="fa-solid fa-school text-amber-500"></i>
+                        </div>
+                        <a href="#/about/vision" onclick="navigateTo('/about/vision'); return false;">
+                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-bullseye"></i></span>
+                            <span class="dd-text"><span class="dd-title">Our Vision &amp; Mission</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/about/principal" onclick="navigateTo('/about/principal'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-user-tie"></i></span>
+                            <span class="dd-text"><span class="dd-title">Principal's Message</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/about/history" onclick="navigateTo('/about/history'); return false;">
+                            <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-landmark"></i></span>
+                            <span class="dd-text"><span class="dd-title">History of the School</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/about/management" onclick="navigateTo('/about/management'); return false;">
+                            <span class="dd-icon bg-purple-50 text-purple-600"><i class="fa-solid fa-people-group"></i></span>
+                            <span class="dd-text"><span class="dd-title">Management Committee</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/facilities/awards" onclick="navigateTo('/facilities/awards'); return false;">
+                            <span class="dd-icon bg-rose-50 text-rose-600"><i class="fa-solid fa-trophy"></i></span>
+                            <span class="dd-text"><span class="dd-title">Achievements &amp; Awards</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/staffs" onclick="navigateTo('/staffs'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-[#0C2E7A]"><i class="fa-solid fa-chalkboard-user"></i></span>
+                            <span class="dd-text"><span class="dd-title">Faculty / Teachers List</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 3. Academics Dropdown -->
+                <div class="nav-item">
+                    <button type="button" data-nav-root="/academics"
+                            class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
+                        <i class="fa-solid fa-book-open text-xs text-blue-200"></i>
+                        <span>Academics</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown">
+                        <div class="nav-dropdown-head">
+                            <span>Academic Excellence</span>
+                            <i class="fa-solid fa-graduation-cap text-purple-600"></i>
+                        </div>
+                        <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;">
+                            <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-book-open-reader"></i></span>
+                            <span class="dd-text"><span class="dd-title">Curriculum (CBSE / State Board)</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/academics/syllabus" onclick="navigateTo('/academics/syllabus'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-list-ul"></i></span>
+                            <span class="dd-text"><span class="dd-title">Class-wise Syllabus</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); return false;">
+                            <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-calendar-days"></i></span>
+                            <span class="dd-text"><span class="dd-title">Academic Calendar</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/academics/exams" onclick="navigateTo('/academics/exams'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-file-pen"></i></span>
+                            <span class="dd-text"><span class="dd-title">Exam Schedule &amp; Results</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/student-life/co-curricular" onclick="navigateTo('/student-life/co-curricular'); return false;">
+                            <span class="dd-icon bg-purple-50 text-purple-600"><i class="fa-solid fa-robot"></i></span>
+                            <span class="dd-text"><span class="dd-title">Co-Curricular Activities</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/academics/library-labs" onclick="navigateTo('/academics/library-labs'); return false;">
+                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-microscope"></i></span>
+                            <span class="dd-text"><span class="dd-title">Library &amp; Lab Details</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 4. Admissions Dropdown -->
+                <div class="nav-item">
+                    <button type="button" data-nav-root="/admission"
+                            class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
+                        <i class="fa-solid fa-file-signature text-xs text-blue-200"></i>
+                        <span>Admissions</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown">
+                        <div class="nav-dropdown-head">
+                            <span>Admissions Guide</span>
+                            <i class="fa-solid fa-file-signature text-[#C81E1E]"></i>
+                        </div>
+                        <a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); return false;">
+                            <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-list-check"></i></span>
+                            <span class="dd-text"><span class="dd-title">Admission Process</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/eligibility" onclick="navigateTo('/admission/eligibility'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-child-reaching"></i></span>
+                            <span class="dd-text"><span class="dd-title">Eligibility Criteria</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-700"><i class="fa-solid fa-table-list"></i></span>
+                            <span class="dd-text"><span class="dd-title">Fee Structure</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="bg-rose-50/70 border border-rose-100">
+                            <span class="dd-icon bg-[#C81E1E] text-white"><i class="fa-solid fa-user-plus"></i></span>
+                            <span class="dd-text"><span class="dd-title !text-[#C81E1E]">Online Application Form</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/documents" onclick="navigateTo('/admission/documents'); return false;">
+                            <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-folder-open"></i></span>
+                            <span class="dd-text"><span class="dd-title">Required Documents</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/faqs" onclick="navigateTo('/admission/faqs'); return false;">
+                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-circle-question"></i></span>
+                            <span class="dd-text"><span class="dd-title">FAQs</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 5. Facilities Dropdown -->
+                <div class="nav-item">
+                    <button type="button" data-nav-root="/facilities"
+                            class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
+                        <i class="fa-solid fa-landmark text-xs text-blue-200"></i>
+                        <span>Facilities</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown">
+                        <div class="nav-dropdown-head">
+                            <span>Campus Facilities</span>
+                            <i class="fa-solid fa-building-columns text-teal-600"></i>
+                        </div>
+                        <a href="#/facilities/smart-classrooms" onclick="navigateTo('/facilities/smart-classrooms'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-tv"></i></span>
+                            <span class="dd-text"><span class="dd-title">Smart Classrooms</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); return false;">
+                            <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-flask"></i></span>
+                            <span class="dd-text"><span class="dd-title">Science &amp; Computer Labs</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); return false;">
+                            <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-futbol"></i></span>
+                            <span class="dd-text"><span class="dd-title">Sports Ground</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); return false;">
+                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-bus"></i></span>
+                            <span class="dd-text"><span class="dd-title">Transport / Bus Facility</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/facilities/hostel" onclick="navigateTo('/facilities/hostel'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-bed"></i></span>
+                            <span class="dd-text"><span class="dd-title">Hostel &amp; Study Care</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/facilities/safety" onclick="navigateTo('/facilities/safety'); return false;">
+                            <span class="dd-icon bg-rose-50 text-rose-600"><i class="fa-solid fa-shield-halved"></i></span>
+                            <span class="dd-text"><span class="dd-title">Safety &amp; Security</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 6. Student Portal Dropdown (Hall Ticket, Results, Fees, Exam Reg, Attendance) -->
+                <div class="nav-item">
+                    <button type="button" data-nav-root="/student-portal"
+                            class="header-nav-link inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg cursor-pointer whitespace-nowrap bg-white/10 border border-white/15">
+                        <i class="fa-solid fa-user-graduate text-xs text-[#FACC15]"></i>
+                        <span>Student Portal</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown">
+                        <div class="nav-dropdown-head">
+                            <span>Student &amp; Parent Self-Service</span>
+                            <i class="fa-solid fa-shield-check text-emerald-600"></i>
+                        </div>
+                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;">
+                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-ticket"></i></span>
+                            <span class="dd-text"><span class="dd-title">Download Hall Ticket</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'results'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-[#0C2E7A]"><i class="fa-solid fa-square-poll-vertical"></i></span>
+                            <span class="dd-text"><span class="dd-title">View Results / Mark Sheets</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="bg-emerald-50/70 border border-emerald-100">
+                            <span class="dd-icon bg-emerald-600 text-white"><i class="fa-solid fa-credit-card"></i></span>
+                            <span class="dd-text"><span class="dd-title !text-emerald-800">Pay School Fees</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/srinivasa-ramanujan-talent-test" onclick="navigateTo('/srinivasa-ramanujan-talent-test'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-file-pen"></i></span>
+                            <span class="dd-text"><span class="dd-title">Exam Registration</span></span>
+                            <span id="nav-exam-reg-badge" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">Open</span>
+                        </a>
+                        <a href="#/events" onclick="navigateTo('/events'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-calendar-check"></i></span>
+                            <span class="dd-text"><span class="dd-title">All Events &amp; Tests</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); return false;">
+                            <span class="dd-icon bg-purple-50 text-purple-600"><i class="fa-solid fa-calendar-check"></i></span>
+                            <span class="dd-text"><span class="dd-title">Attendance Report</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 7. Gallery (Direct Link - Interactive Photo/Video/Annual Day/Sports Tabs Inside) -->
+                <div class="nav-item">
+                    <a href="#/gallery" onclick="navigateTo('/gallery'); return false;" data-nav-root="/gallery"
+                       class="header-nav-link inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg whitespace-nowrap">
+                        <i class="fa-regular fa-image text-xs text-blue-200"></i>
+                        <span>Gallery</span>
+                    </a>
+                </div>
+
+                <!-- 7. News & Events Dropdown -->
+                <div class="nav-item">
+                    <button type="button" data-nav-root="/news"
+                            class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
+                        <i class="fa-regular fa-newspaper text-xs text-blue-200"></i>
+                        <span>News &amp; Events</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown">
+                        <div class="nav-dropdown-head">
+                            <span>Campus Updates</span>
+                            <i class="fa-regular fa-calendar-check text-[#0C2E7A]"></i>
+                        </div>
+                        <a href="#/news/events" onclick="navigateTo('/news/events'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-calendar-day"></i></span>
+                            <span class="dd-text"><span class="dd-title">Upcoming Events</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/news/announcements" onclick="navigateTo('/news/announcements'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-bullhorn"></i></span>
+                            <span class="dd-text"><span class="dd-title">Recent Announcements</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/downloads" onclick="navigateTo('/downloads'); return false;">
+                            <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-file-lines"></i></span>
+                            <span class="dd-text"><span class="dd-title">Circulars / Notices</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); return false;">
+                            <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-calendar-days"></i></span>
+                            <span class="dd-text"><span class="dd-title">Holiday List</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 8. Contact Us Dropdown -->
+                <div class="nav-item">
+                    <button type="button" data-nav-root="/contact"
+                            class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
+                        <i class="fa-solid fa-phone-volume text-xs text-blue-200"></i>
+                        <span>Contact Us</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown nav-dropdown-right">
+                        <div class="nav-dropdown-head">
+                            <span>Get In Touch</span>
+                            <i class="fa-solid fa-location-dot text-[#C81E1E]"></i>
+                        </div>
+                        <a href="#/contact" onclick="navigateTo('/contact'); return false;">
+                            <span class="dd-icon bg-rose-50 text-rose-600"><i class="fa-solid fa-map-location-dot"></i></span>
+                            <span class="dd-text"><span class="dd-title">Address with Google Map</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/contact/enquiry" onclick="navigateTo('/contact/enquiry'); return false;">
+                            <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-envelope-open-text"></i></span>
+                            <span class="dd-text"><span class="dd-title">Enquiry Form</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+    </header>
+
+    <!-- MOBILE SLIDE-OVER SIDEBAR BACKDROP & DRAWER MENU -->
+    <div id="mobile-drawer-backdrop" class="lg:hidden" onclick="closeMobileMenu()" aria-hidden="true"></div>
+    <aside id="mobile-menu" class="lg:hidden border-l border-slate-200 flex flex-col" aria-label="Mobile Navigation Sidebar">
+        <div class="sticky top-0 z-10 bg-white border-b border-slate-100 px-4 py-3.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <img src="./logo_.png" alt="Logo" class="w-9 h-9 object-contain">
+                <div class="leading-none">
+                    <span class="block text-[9px] font-extrabold text-[#0F2A6B] uppercase tracking-wider">SRI VENKATESWARA</span>
+                    <span class="block text-sm font-black text-[#C81E1E] uppercase">JY SCHOOL</span>
+                </div>
+            </div>
+            <button type="button" onclick="closeMobileMenu()" aria-label="Close Sidebar"
+                    class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+        </div>
+
+        <div id="mobile-quick-actions" class="px-4 py-3 border-b border-slate-100 bg-[#F8FAFC] grid grid-cols-2 gap-2">
+            <a id="mobile-pay-fees-btn" href="#/pay-fees" onclick="navigateTo('/pay-fees'); closeMobileMenu(); return false;"
+               class="py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-2xs">
+                <i class="fa-solid fa-indian-rupee-sign"></i><span>Pay Fees</span>
+            </a>
+            <a id="mobile-apply-now-btn" href="#/admission/register" onclick="navigateTo('/admission/register'); closeMobileMenu(); return false;"
+               class="py-2.5 px-3 rounded-xl bg-[#FACC15] text-[#0F172A] text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-2xs">
+                <i class="fa-regular fa-pen-to-square"></i><span>Apply Now</span>
+            </a>
+        </div>
+
+        <div id="mobile-menu-nav-list" class="px-4 py-3 pb-24 space-y-1.5 text-sm flex-1">
+            <a href="#/home" onclick="navigateTo('/home'); closeMobileMenu(); return false;"
+               class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-amber-100 text-[#0F172A] font-extrabold">
+                <i class="fa-solid fa-house text-brandBlue"></i> Home
+            </a>
+
+            <button type="button" onclick="toggleMobSub('mob-about')"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                <span><i class="fa-solid fa-users text-brandBlue mr-2"></i>About Us</span>
+                <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+            </button>
+            <div id="mob-about" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                <a href="#/about/vision" onclick="navigateTo('/about/vision'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Our Vision &amp; Mission</a>
+                <a href="#/about/principal" onclick="navigateTo('/about/principal'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Principal's Message</a>
+                <a href="#/about/history" onclick="navigateTo('/about/history'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">History of the School</a>
+                <a href="#/about/management" onclick="navigateTo('/about/management'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Management Committee</a>
+                <a href="#/facilities/awards" onclick="navigateTo('/facilities/awards'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Achievements &amp; Awards</a>
+                <a href="#/staffs" onclick="navigateTo('/staffs'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Faculty / Teachers List</a>
+            </div>
+
+            <button type="button" onclick="toggleMobSub('mob-acad')"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                <span><i class="fa-solid fa-book-open text-purple-600 mr-2"></i>Academics</span>
+                <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+            </button>
+            <div id="mob-acad" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Curriculum (CBSE / State Board)</a>
+                <a href="#/academics/syllabus" onclick="navigateTo('/academics/syllabus'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Class-wise Syllabus</a>
+                <a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Academic Calendar</a>
+                <a href="#/academics/exams" onclick="navigateTo('/academics/exams'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Exam Schedule &amp; Results</a>
+                <a href="#/student-life/co-curricular" onclick="navigateTo('/student-life/co-curricular'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Co-Curricular Activities</a>
+                <a href="#/academics/library-labs" onclick="navigateTo('/academics/library-labs'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Library &amp; Lab Details</a>
+            </div>
+
+            <button type="button" onclick="toggleMobSub('mob-adm')"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                <span><i class="fa-solid fa-file-signature text-[#C81E1E] mr-2"></i>Admissions</span>
+                <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+            </button>
+            <div id="mob-adm" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                <a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Admission Process</a>
+                <a href="#/admission/eligibility" onclick="navigateTo('/admission/eligibility'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Eligibility Criteria</a>
+                <a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Fee Structure</a>
+                <a href="#/admission/register" onclick="navigateTo('/admission/register'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg text-[#C81E1E] font-extrabold">Online Application Form</a>
+                <a href="#/admission/documents" onclick="navigateTo('/admission/documents'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Required Documents</a>
+                <a href="#/admission/faqs" onclick="navigateTo('/admission/faqs'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">FAQs</a>
+            </div>
+
+            <button type="button" onclick="toggleMobSub('mob-fac')"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                <span><i class="fa-solid fa-landmark text-teal-600 mr-2"></i>Facilities</span>
+                <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+            </button>
+            <div id="mob-fac" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                <a href="#/facilities/smart-classrooms" onclick="navigateTo('/facilities/smart-classrooms'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Smart Classrooms</a>
+                <a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Science &amp; Computer Labs</a>
+                <a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Sports Ground</a>
+                <a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Transport / Bus Facility</a>
+                <a href="#/facilities/hostel" onclick="navigateTo('/facilities/hostel'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Hostel &amp; Study Care</a>
+                <a href="#/facilities/safety" onclick="navigateTo('/facilities/safety'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Safety &amp; Security</a>
+            </div>
+
+            <a href="#/gallery" onclick="navigateTo('/gallery'); closeMobileMenu(); return false;"
+               class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                <span><i class="fa-regular fa-image text-blue-600 mr-2"></i>Gallery</span>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+            </a>
+
+            <button type="button" onclick="toggleMobSub('mob-portal')"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 font-extrabold text-[#0C2E7A]">
+                <span><i class="fa-solid fa-user-graduate text-[#0C2E7A] mr-2"></i>Student Portal</span>
+                <i class="fa-solid fa-chevron-down text-xs text-[#0C2E7A]"></i>
+            </button>
+            <div id="mob-portal" class="mob-sub open pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Download Hall Ticket</a>
+                <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'results'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">View Results / Mark Sheets</a>
+                <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg text-emerald-700 font-extrabold hover:bg-emerald-50">Pay School Fees</a>
+                <a href="#/srinivasa-ramanujan-talent-test" onclick="navigateTo('/srinivasa-ramanujan-talent-test'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg text-amber-800 font-bold hover:bg-amber-50">Exam Registration</a>
+                <a href="#/events" onclick="navigateTo('/events'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg text-indigo-800 font-bold hover:bg-indigo-50">All Events &amp; Tests</a>
+                <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Attendance Report</a>
+            </div>
+
+            <button type="button" onclick="toggleMobSub('mob-news')"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                <span><i class="fa-regular fa-newspaper text-indigo-600 mr-2"></i>News &amp; Events</span>
+                <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+            </button>
+            <div id="mob-news" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                <a href="#/news/events" onclick="navigateTo('/news/events'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Upcoming Events</a>
+                <a href="#/news/announcements" onclick="navigateTo('/news/announcements'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Recent Announcements</a>
+                <a href="#/downloads" onclick="navigateTo('/downloads'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Circulars / Notices</a>
+                <a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Holiday List</a>
+            </div>
+
+            <button type="button" onclick="toggleMobSub('mob-contact')"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                <span><i class="fa-solid fa-phone-volume text-emerald-600 mr-2"></i>Contact Us</span>
+                <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+            </button>
+            <div id="mob-contact" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                <a href="#/contact" onclick="navigateTo('/contact'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Address with Google Map</a>
+                <a href="#/contact/enquiry" onclick="navigateTo('/contact/enquiry'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Enquiry Form</a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         HOME VIEW (Matches Reference Mockup Hero + 6 Floating Cards + Executive Pages)
+    ════════════════════════════════════════════════════════════════════════ -->
+    <main id="home-view" class="w-full">
+
+        <!-- ── ABOVE-THE-FOLD FIRST MONITOR VIEW (Exact 100dvh Fit on All Desktop/Laptop Screens) ── -->
+        <section id="hero-page-1" class="relative bg-[#F8FAFC]">
+            <div id="above-the-fold" class="min-h-[calc(100dvh-var(--site-header-h,108px)+8px)] lg:h-[calc(100dvh-var(--site-header-h,108px)+4px)] flex flex-col justify-between bg-[#F8FAFC]">
+            <div class="hero-banner-shell flex-1 min-h-[340px] sm:min-h-[390px] lg:min-h-0 flex items-center">
+
+                <!-- Full-Bleed Campus + Students Background Photograph (Framed cleanly on Building Signage + Smiling Students) -->
+                <img id="hero-image"
+                     src="./hero-campus.jpg"
+                     onerror="this.onerror=null; this.src='./image.png';"
+                     alt="Sri Venkateswara JY School Campus and Students"
+                     class="absolute inset-0 w-full h-full object-cover object-[82%_58%] lg:object-[100%_58%] select-none pointer-events-none">
+
+                <!-- Smooth Left-to-Right Royal Navy Gradient Overlay -->
+                <div class="hero-left-gradient absolute inset-0 pointer-events-none"></div>
+                <div class="hero-dot-overlay absolute inset-0 pointer-events-none"></div>
+
+                <!-- Left & Right Translucent Carousel Arrow Buttons -->
+                <button type="button" onclick="prevHeroSlide()" aria-label="Previous Hero Slide"
+                        class="hidden sm:flex absolute left-3 lg:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full border border-white/65 bg-[#072268]/35 hover:bg-[#072268]/75 text-white items-center justify-center backdrop-blur-xs transition cursor-pointer">
+                    <i class="fa-solid fa-chevron-left text-sm"></i>
+                </button>
+                <button type="button" onclick="nextHeroSlide()" aria-label="Next Hero Slide"
+                        class="hidden sm:flex absolute right-3 lg:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full border border-white/65 bg-[#072268]/35 hover:bg-[#072268]/75 text-white items-center justify-center backdrop-blur-xs transition cursor-pointer">
+                    <i class="fa-solid fa-chevron-right text-sm"></i>
+                </button>
+
+                <!-- Hero Foreground Content Container -->
+                <div id="hero-slides-container" class="screen-fit relative z-10 w-full py-6 sm:py-8 lg:pl-14 pb-14 sm:pb-16">
+
+                    <!-- SLIDE 1: EXACT MOCKUP HERO COPY & CTA -->
+                    <div id="hero-slide-1" class="hero-slide max-w-[36rem]">
+                        <div class="flex items-stretch">
+                            <!-- Left Vertical Golden Accent Bar -->
+                            <div class="w-1.5 sm:w-[0.35rem] bg-[#FACC15] rounded-full mr-3.5 sm:mr-4 my-1.5 shrink-0 shadow-[0_0_12px_rgba(250,204,21,0.5)]"></div>
+
+                            <h1 id="hero-title" class="font-display font-black tracking-tight leading-[1.09] text-[2.05rem] sm:text-[2.85rem] lg:text-[3.35rem] text-white drop-shadow-sm">
+                                <span class="block">Shape a</span>
+                                <span class="block text-[#FACC15]">Brighter Future</span>
+                                <span class="block relative pb-1.5">
+                                    for Your Child
+                                    <!-- Golden Curved Underline Brush Stroke -->
+                                    <svg viewBox="0 0 320 22" class="w-[14rem] sm:w-[19.5rem] h-4 mt-1" fill="none" aria-hidden="true">
+                                        <path d="M4 15 Q160 2 316 11" stroke="#FACC15" stroke-width="5" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
+                            </h1>
+                        </div>
+
+                        <p id="hero-subtitle" class="mt-3.5 ml-1 flex items-start gap-2.5 text-sm sm:text-[1.12rem] font-semibold text-white/95 leading-snug max-w-md">
+                            <i class="fa-solid fa-graduation-cap text-[#FACC15] text-lg sm:text-xl mt-0.5 shrink-0"></i>
+                            <span>Academic Excellence with Values &amp; Discipline</span>
+                        </p>
+
+                        <!-- Hidden description container kept cleanly for CMS compatibility -->
+                        <p id="hero-description" class="sr-only">
+                            Nursery to Class X with IIT-JEE / NEET Foundation, Olympiad Coaching, Smart Digital Classrooms &amp; Parent ERP Portal at Narasannapeta.
+                        </p>
+
+                        <!-- Golden Yellow Admissions Open Pill Button -->
+                        <div class="mt-5 flex flex-wrap items-center gap-3">
+                            <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
+                               class="inline-flex items-center gap-3.5 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] hover:from-[#FEF08A] hover:to-[#FACC15] shadow-[0_12px_28px_rgba(7,34,104,0.45)] border-2 border-[#FEF08A]/70 transition-transform hover:-translate-y-0.5">
+                                <i class="fa-regular fa-calendar-days text-[#0F172A] text-2xl sm:text-[1.65rem]"></i>
+                                <span class="leading-none text-left">
+                                    <span class="block text-xs sm:text-[0.95rem] font-extrabold text-[#0F172A]">Admissions Open</span>
+                                    <span id="hero-admissions-year" class="block text-lg sm:text-[1.45rem] font-black text-[#C81E1E] tracking-tight mt-0.5">2026 - 2027</span>
+                                </span>
+                            </a>
+
+                            <button id="hero-video-btn" type="button" onclick="openHeroVideo()"
+                                    class="hidden inline-flex items-center gap-2 px-4 py-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/40 text-white text-xs font-extrabold backdrop-blur-xs transition cursor-pointer">
+                                <i class="fa-solid fa-circle-play text-[#FACC15] text-base"></i> Watch Campus Film
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SLIDE 2: IIT-JEE / NEET & OLYMPIAD FOUNDATION -->
+                    <div id="hero-slide-2" class="hero-slide hidden-slide max-w-[36rem]">
+                        <div class="flex items-stretch">
+                            <div class="w-1.5 sm:w-[0.35rem] bg-[#FACC15] rounded-full mr-3.5 sm:mr-4 my-1.5 shrink-0"></div>
+                            <h2 class="font-display font-black tracking-tight leading-[1.09] text-[1.95rem] sm:text-[2.75rem] lg:text-[3.2rem] text-white drop-shadow-sm">
+                                <span class="block">Integrated</span>
+                                <span class="block text-[#FACC15]">IIT-JEE &amp; NEET</span>
+                                <span class="block relative pb-1.5">
+                                    Foundation Wing
+                                    <svg viewBox="0 0 320 22" class="w-[13.5rem] sm:w-[18rem] h-4 mt-1" fill="none" aria-hidden="true">
+                                        <path d="M4 15 Q160 2 316 11" stroke="#FACC15" stroke-width="5" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
+                            </h2>
+                        </div>
+                        <p class="mt-3.5 ml-1 flex items-start gap-2.5 text-sm sm:text-[1.06rem] font-semibold text-white/95 leading-snug max-w-md">
+                            <i class="fa-solid fa-atom text-[#FACC15] text-lg mt-0.5 shrink-0"></i>
+                            <span>Concept-First Coaching for JEE, NEET, Navodaya &amp; National Olympiads (Classes VI–X)</span>
+                        </p>
+                        <div class="mt-5 flex flex-wrap items-center gap-3">
+                            <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;"
+                               class="inline-flex items-center gap-3 px-6 py-2.5 sm:py-3 rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] text-[#0F172A] shadow-lg transition hover:-translate-y-0.5">
+                                <i class="fa-solid fa-book-open text-lg"></i>
+                                <span class="text-left leading-tight">
+                                    <span class="block text-xs font-extrabold">Explore Syllabus &amp;</span>
+                                    <span class="block text-base sm:text-lg font-black text-[#C81E1E]">Foundation Tracks</span>
+                                </span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- SLIDE 3: DIGITAL PARENT PORTAL & ONLINE FEES -->
+                    <div id="hero-slide-3" class="hero-slide hidden-slide max-w-[36rem]">
+                        <div class="flex items-stretch">
+                            <div class="w-1.5 sm:w-[0.35rem] bg-[#FACC15] rounded-full mr-3.5 sm:mr-4 my-1.5 shrink-0"></div>
+                            <h2 class="font-display font-black tracking-tight leading-[1.09] text-[1.95rem] sm:text-[2.75rem] lg:text-[3.2rem] text-white drop-shadow-sm">
+                                <span class="block">Connected</span>
+                                <span class="block text-[#FACC15]">Smart Digital</span>
+                                <span class="block relative pb-1.5">
+                                    Parent Portal
+                                    <svg viewBox="0 0 320 22" class="w-[13.5rem] sm:w-[18rem] h-4 mt-1" fill="none" aria-hidden="true">
+                                        <path d="M4 15 Q160 2 316 11" stroke="#FACC15" stroke-width="5" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
+                            </h2>
+                        </div>
+                        <p class="mt-3.5 ml-1 flex items-start gap-2.5 text-sm sm:text-[1.06rem] font-semibold text-white/95 leading-snug max-w-md">
+                            <i class="fa-solid fa-indian-rupee-sign text-[#FACC15] text-lg mt-0.5 shrink-0"></i>
+                            <span>Instant UPI Fee Checkout, Exam Results, Admit Cards &amp; Live Campus Alerts</span>
+                        </p>
+                        <div class="mt-5 flex flex-wrap items-center gap-3">
+                            <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;"
+                               class="inline-flex items-center gap-3 px-6 py-2.5 sm:py-3 rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] text-[#0F172A] shadow-lg transition hover:-translate-y-0.5">
+                                <i class="fa-solid fa-qrcode text-xl"></i>
+                                <span class="text-left leading-tight">
+                                    <span class="block text-xs font-extrabold">Instant Online</span>
+                                    <span class="block text-base sm:text-lg font-black text-[#C81E1E]">Pay Fees Portal</span>
+                                </span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 Centered Slide Indicator Dots -->
+                <div id="hero-dots-container" class="absolute bottom-[1.75rem] sm:bottom-[2.45rem] left-1/2 -translate-x-1/2 z-20 flex items-center gap-[0.6rem]">
+                    <button type="button" id="slide-dot-1" onclick="switchHeroSlide(1)" aria-label="Slide 1"
+                            class="w-3.5 h-3.5 rounded-full bg-[#FACC15] ring-2 ring-white/55 shadow transition cursor-pointer"></button>
+                    <button type="button" id="slide-dot-2" onclick="switchHeroSlide(2)" aria-label="Slide 2"
+                            class="w-3 h-3 rounded-full bg-white/90 hover:bg-white shadow transition cursor-pointer"></button>
+                    <button type="button" id="slide-dot-3" onclick="switchHeroSlide(3)" aria-label="Slide 3"
+                            class="w-3 h-3 rounded-full bg-white/90 hover:bg-white shadow transition cursor-pointer"></button>
+                </div>
+
+                <!-- Smooth Curved White Bottom Edge with Gold Accent Border (Exact Mockup Arch) -->
+                <svg viewBox="0 0 1440 72" preserveAspectRatio="none" aria-hidden="true"
+                     class="absolute bottom-0 left-0 right-0 w-full h-[2.1rem] sm:h-[2.9rem] z-10 pointer-events-none">
+                    <!-- White lower curve filling cleanly into light background below -->
+                    <path d="M0,12 Q720,70 1440,12 L1440,72 L0,72 Z" fill="#F8FAFC"/>
+                    <!-- Crisp Golden Accent Strip tracing the arch -->
+                    <path d="M0,12 Q720,70 1440,12" fill="none" stroke="#FACC15" stroke-width="6"/>
+                </svg>
+            </div>
+
+            <!-- ── ROW 4: FLOATING 6-CARD SHORTCUT DOCK (Pinned cleanly inside 100dvh fold) ── -->
+            <div id="dock-cards-wrapper" class="screen-fit shrink-0 relative z-20 -mt-[1.15rem] sm:-mt-[1.6rem] pb-[0.8rem] sm:pb-[0.95rem]">
+                <div id="dock-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+
+                    <!-- 1. Our Vision -->
+                    <a href="#/about/vision"
+                       onclick="navigateTo('/about/vision'); return false;"
+                       class="dock-card">
+                        <div class="w-11 h-11 rounded-2xl bg-sky-50 flex items-center justify-center text-[#0284C7]">
+                            <i class="fa-solid fa-bullseye text-[1.6rem]"></i>
+                        </div>
+                        <span class="text-xs sm:text-[0.92rem] font-extrabold text-[#0F172A] tracking-tight">Our Vision</span>
+                        <span class="dock-accent-bar bg-gradient-to-r from-sky-200 via-[#0284C7] to-sky-200"></span>
+                    </a>
+
+                    <!-- 2. Academics -->
+                    <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;"
+                       class="dock-card">
+                        <div class="w-11 h-11 rounded-2xl bg-violet-50 flex items-center justify-center text-[#6D28D9]">
+                            <i class="fa-solid fa-book-open text-[1.5rem]"></i>
+                        </div>
+                        <span class="text-xs sm:text-[0.92rem] font-extrabold text-[#0F172A] tracking-tight">Academics</span>
+                        <span class="dock-accent-bar bg-gradient-to-r from-violet-200 via-[#6D28D9] to-violet-200"></span>
+                    </a>
+
+                    <!-- 3. Infrastructure -->
+                    <a href="#/admission/campus" onclick="navigateTo('/admission/campus'); return false;"
+                       class="dock-card">
+                        <div class="w-11 h-11 rounded-2xl bg-teal-50 flex items-center justify-center text-[#0F4C81]">
+                            <i class="fa-solid fa-school text-[1.5rem]"></i>
+                        </div>
+                        <span class="text-xs sm:text-[0.92rem] font-extrabold text-[#0F172A] tracking-tight">Infrastructure</span>
+                        <span class="dock-accent-bar bg-gradient-to-r from-emerald-200 via-emerald-600 to-emerald-200"></span>
+                    </a>
+
+                    <!-- 4. Achievements -->
+                    <a href="#/facilities/awards" onclick="navigateTo('/facilities/awards'); return false;"
+                       class="dock-card">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-50 flex items-center justify-center text-[#D97706]">
+                            <i class="fa-solid fa-trophy text-[1.5rem]"></i>
+                        </div>
+                        <span class="text-xs sm:text-[0.92rem] font-extrabold text-[#0F172A] tracking-tight">Achievements</span>
+                        <span class="dock-accent-bar bg-gradient-to-r from-amber-200 via-[#F59E0B] to-amber-200"></span>
+                    </a>
+
+                    <!-- 5. Student Life -->
+                    <a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); return false;"
+                       class="dock-card">
+                        <div class="w-11 h-11 rounded-2xl bg-purple-50 flex items-center justify-center text-[#7C3AED]">
+                            <i class="fa-solid fa-users text-[1.5rem]"></i>
+                        </div>
+                        <span class="text-xs sm:text-[0.92rem] font-extrabold text-[#0F172A] tracking-tight">Student Life</span>
+                        <span class="dock-accent-bar bg-gradient-to-r from-fuchsia-200 via-[#7C3AED] to-fuchsia-200"></span>
+                    </a>
+
+                    <!-- 6. Apply Now (Warm Blush Highlight + Crimson Accent) -->
+                    <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
+                       class="dock-card dock-apply">
+                        <div class="w-11 h-11 rounded-2xl bg-rose-100/80 flex items-center justify-center text-[#C81E1E]">
+                            <i class="fa-regular fa-pen-to-square text-[1.5rem]"></i>
+                        </div>
+                        <span class="text-xs sm:text-[0.92rem] font-extrabold text-[#0F172A] tracking-tight">Apply Now</span>
+                        <span class="dock-accent-bar bg-gradient-to-r from-rose-200 via-[#C81E1E] to-rose-200"></span>
+                    </a>
+                </div>
+            </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         DEDICATED SUB-PAGE VIEW (Always Fills Initial Viewport — Footer on Scroll)
+    ════════════════════════════════════════════════════════════════════════ -->
+    <main id="page-view" class="hidden pb-8"></main>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         PREMIUM DARK NAVY INSTITUTIONAL FOOTER (CMS Customizable)
+    ════════════════════════════════════════════════════════════════════════ -->
+    <style>
+        /* ===== Premium Footer — Deep Navy + Gold Accents ===== */
+        #site-footer { position: relative; overflow: hidden; background: linear-gradient(180deg, #0B1B44 0%, #081231 55%, #050C22 100%); }
+        #site-footer .sf-watermark {
+            position: absolute; right: -3rem; bottom: -4.5rem; pointer-events: none; user-select: none;
+            font-size: clamp(6rem, 16vw, 13rem); font-weight: 900; letter-spacing: 0.02em; line-height: 1;
+            color: rgba(255,255,255,0.03); text-transform: uppercase; z-index: 0;
+        }
+        #site-footer .sf-glow { position: absolute; width: 34rem; height: 34rem; border-radius: 9999px; filter: blur(90px); pointer-events: none; z-index: 0; }
+        #site-footer .sf-content { position: relative; z-index: 1; }
+        #site-footer .sf-card {
+            background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09);
+            border-radius: 1.4rem; backdrop-filter: blur(6px); transition: transform .25s ease, border-color .25s ease;
+        }
+        #site-footer .sf-card:hover { transform: translateY(-2px); border-color: rgba(250,204,21,0.35); }
+        #site-footer .sf-kicker { color: #FACC15; letter-spacing: 0.22em; }
+        #site-footer .sf-name { color: #FFFFFF; }
+        #site-footer .sf-blurb { color: #A9B8D8; }
+        #site-footer .sf-icon-box { width: 1.75rem; height: 1.75rem; border-radius: 0.6rem; display: inline-flex; align-items: center; justify-content: center; background: rgba(250,204,21,0.12); color: #FACC15; flex-shrink: 0; }
+        #site-footer .sf-link { color: #B9C6E2; transition: color .2s ease, transform .2s ease; }
+        #site-footer .sf-link:hover { color: #FDE68A; transform: translateX(3px); }
+        #site-footer .sf-head { color: #FFFFFF; }
+        #site-footer .sf-head-bar { width: 0.3rem; height: 1.05rem; border-radius: 9999px; background: linear-gradient(180deg, #FACC15, #F59E0B); }
+        #site-footer .sf-head-rule { border-bottom: 2px solid rgba(255,255,255,0.10); }
+        #site-footer .sf-social {
+            width: 2.1rem; height: 2.1rem; border-radius: 0.75rem; display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #CBD6EE; transition: all .2s ease;
+        }
+        #site-footer .sf-social:hover { transform: translateY(-2px); color: #fff; }
+        #site-footer #social-facebook-footer:hover { background: #1877F2; border-color: #1877F2; }
+        #site-footer #social-instagram-footer:hover { background: linear-gradient(135deg,#F58529,#DD2A7B 55%,#8134AF); border-color: transparent; }
+        #site-footer #social-youtube-footer:hover { background: #FF0033; border-color: #FF0033; }
+        #site-footer .sf-divider { border-top: 1px solid rgba(255,255,255,0.09); }
+        #site-footer .sf-bar { color: #93A5C9; }
+        #site-footer .sf-bar a { color: #FDE68A; font-weight: 700; }
+        #site-footer .sf-bar a:hover { color: #FFFFFF; }
+        #site-footer .sf-badge { background: rgba(255,255,255,0.06); border: 1px solid rgba(250,204,21,0.28); color: #FDE68A; }
+        #site-footer .sf-erp {
+            background: linear-gradient(135deg, #FACC15, #F59E0B); color: #0B1B44 !important; font-weight: 900;
+            border-radius: 0.75rem; box-shadow: 0 8px 20px -8px rgba(250,204,21,0.5); transition: transform .2s ease, box-shadow .2s ease;
+        }
+        #site-footer .sf-erp:hover { transform: translateY(-1px); box-shadow: 0 12px 26px -8px rgba(250,204,21,0.65); color: #081231 !important; }
+        #site-footer .sf-newsletter input {
+            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); color: #E6ECFA;
+            border-radius: 0.75rem; outline: none; transition: border-color .2s ease;
+        }
+        #site-footer .sf-newsletter input::placeholder { color: #7E90B8; }
+        #site-footer .sf-newsletter input:focus { border-color: #FACC15; }
+    </style>
+    <footer id="site-footer" class="relative text-slate-300">
+        <!-- Top Architectural Accent Strip -->
+        <div class="h-1 w-full bg-gradient-to-r from-[#FACC15] via-[#4F46E5] to-[#0EA5E9] relative z-10"></div>
+
+        <!-- Ambient Decoration -->
+        <div class="sf-glow -top-40 -left-40 bg-indigo-600/20"></div>
+        <div class="sf-glow top-1/3 right-0 bg-amber-400/10"></div>
+        <div class="sf-watermark">JY</div>
+
+        <div class="sf-content screen-fit pt-12 pb-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-9 sf-divider">
+
+                <!-- Left: School Identity & Contact Card (4 cols) -->
+                <div class="lg:col-span-4 sf-card p-6 flex flex-col justify-between space-y-5">
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-14 h-14 rounded-2xl bg-white/95 ring-2 ring-[#FACC15]/60 shadow-lg flex items-center justify-center shrink-0 overflow-hidden">
+                                <img src="./logo_.png" alt="Logo" class="w-11 h-11 object-contain p-1">
+                            </span>
+                            <div class="leading-none">
+                                <span id="footer-brand-super" class="sf-kicker block text-[10px] font-extrabold uppercase tracking-[0.22em]">TRUSTED SINCE 2010</span>
+                                <span id="footer-brand-main" class="sf-name block text-xl font-black uppercase tracking-tight mt-1">JY SCHOOL</span>
+                                <span id="footer-brand-sub" class="sf-blurb block text-[10px] font-bold uppercase tracking-[0.18em] mt-1">NARASANNAPETA</span>
+                            </div>
+                        </div>
+
+                        <p id="footer-tagline" class="sf-blurb text-[12.5px] leading-relaxed font-medium">
+                            Est. 2010 &bull; Nursery to Class X &bull; Integrated IIT-JEE, NEET, Navodaya &amp; Olympiad Foundation &bull; Recognized by Govt. of Andhra Pradesh.
+                        </p>
+
+                        <div class="space-y-2.5 pt-1 text-[12.5px]">
+                            <div id="footer-address" class="flex items-start gap-2.5 sf-blurb font-semibold leading-snug">
+                                <span class="sf-icon-box mt-0.5"><i class="fa-solid fa-location-dot text-[11px]"></i></span>
+                                <span>Opposite Hero Showroom, SVL Paradise Campus, Narasannapeta, AP</span>
+                            </div>
+                            <a id="footer-phone" href="tel:+919502924437" class="flex items-center gap-2.5 text-white font-bold hover:text-[#FDE68A] transition">
+                                <span class="sf-icon-box"><i class="fa-solid fa-phone text-[10px]"></i></span>
+                                <span>+91 95029 24437</span>
+                            </a>
+                            <a id="footer-email" href="mailto:info@svjyschool.edu.in" class="flex items-center gap-2.5 sf-blurb font-semibold hover:text-[#FDE68A] transition">
+                                <span class="sf-icon-box"><i class="fa-solid fa-envelope text-[10px]"></i></span>
+                                <span>info@svjyschool.edu.in</span>
+                            </a>
+                            <div id="footer-hours" class="flex items-center gap-2.5 text-[11.5px] font-bold text-[#8FA1C7] pt-0.5">
+                                <span class="sf-icon-box"><i class="fa-regular fa-clock text-[10px]"></i></span>
+                                <span>Mon – Sat: 8:30 AM – 4:30 PM</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="footer-socials" class="flex flex-wrap items-center justify-between gap-2.5 pt-4 sf-divider">
+                        <div class="flex items-center gap-2">
+                            <a id="social-facebook-footer" href="#" target="_blank" rel="noopener" aria-label="Facebook" class="sf-social"><i class="fa-brands fa-facebook-f text-xs"></i></a>
+                            <a id="social-instagram-footer" href="#" target="_blank" rel="noopener" aria-label="Instagram" class="sf-social"><i class="fa-brands fa-instagram text-xs"></i></a>
+                            <a id="social-youtube-footer" href="#" target="_blank" rel="noopener" aria-label="YouTube" class="sf-social"><i class="fa-brands fa-youtube text-xs"></i></a>
+                        </div>
+                        <a id="footer-wa-helpdesk" href="https://wa.me/919502924437?text=Hello%20JY%20School%20Helpdesk!" target="_blank" rel="noopener"
+                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black shadow-lg shadow-emerald-900/40 transition">
+                            <i class="fa-brands fa-whatsapp text-xs"></i>
+                            <span>WhatsApp Helpdesk</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Center: Quick Navigation Columns (hydrated dynamically from CMS) -->
+                <div id="footer-columns-container" class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-7 sm:gap-5 pt-1">
+                    <div>
+                        <h4 class="sf-head sf-head-rule text-[12px] font-black uppercase tracking-wider pb-2.5 mb-3.5 inline-flex items-center gap-2">
+                            <span class="sf-head-bar"></span>
+                            <span>Admissions</span>
+                        </h4>
+                        <ul class="space-y-2.5 text-[12.5px] font-semibold">
+                            <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Existing Student Portal</a></li>
+                            <li><a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Admission Procedure</a></li>
+                            <li><a href="#/admission/campus" onclick="navigateTo('/admission/campus'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>School Campus Tour</a></li>
+                            <li><a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Online Application Form</a></li>
+                            <li><a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Fee Structure &amp; FAQs</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h4 class="sf-head sf-head-rule text-[12px] font-black uppercase tracking-wider pb-2.5 mb-3.5 inline-flex items-center gap-2">
+                            <span class="sf-head-bar"></span>
+                            <span>Student Life</span>
+                        </h4>
+                        <ul class="space-y-2.5 text-[12.5px] font-semibold">
+                            <li><a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Academics &amp; Calendar</a></li>
+                            <li><a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Sports &amp; Houses</a></li>
+                            <li><a href="#/facilities/smart-classrooms" onclick="navigateTo('/facilities/smart-classrooms'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Smart Classrooms</a></li>
+                            <li><a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Science &amp; Computer Labs</a></li>
+                            <li><a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Transport &amp; Safety</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h4 class="sf-head sf-head-rule text-[12px] font-black uppercase tracking-wider pb-2.5 mb-3.5 inline-flex items-center gap-2">
+                            <span class="sf-head-bar"></span>
+                            <span>Portals &amp; Helpdesk</span>
+                        </h4>
+                        <ul id="footer-links-list" class="space-y-2.5 text-[12.5px] font-semibold">
+                            <li><a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Pay Fees Online</a></li>
+                            <li><a href="#/srinivasa-ramanujan-talent-test" onclick="navigateTo('/srinivasa-ramanujan-talent-test'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Exam Registration</a></li>
+                            <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Attendance Report</a></li>
+                            <li><a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Faculty &amp; Staffs</a></li>
+                            <li><a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Circulars &amp; Downloads</a></li>
+                            <li><a href="#/contact" onclick="navigateTo('/contact'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Contact Campus</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Right: ERP CTA + Newsletter Column (3 cols) -->
+                <div class="lg:col-span-3 flex flex-col gap-5 pt-1">
+                    <div>
+                        <h4 class="sf-head sf-head-rule text-[12px] font-black uppercase tracking-wider pb-2.5 mb-3.5 inline-flex items-center gap-2">
+                            <span class="sf-head-bar"></span>
+                            <span>Quick Access</span>
+                        </h4>
+                        <a href="http://66.116.252.191:19999/login"
+                           class="sf-erp inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 text-[12.5px]">
+                            <i class="fa-solid fa-right-to-bracket text-[11px]"></i>
+                            <span>School ERP Login</span>
+                        </a>
+                        <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
+                           class="mt-3 inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl border border-white/15 text-white text-[12.5px] font-bold hover:border-[#FACC15]/60 hover:text-[#FDE68A] transition">
+                            <i class="fa-solid fa-user-plus text-[11px] text-[#FACC15]"></i>
+                            <span>Apply for Admission 2026–27</span>
+                        </a>
+                    </div>
+
+                    <div class="sf-card p-4">
+                        <p class="sf-head text-[12px] font-black uppercase tracking-wider mb-1.5"><i class="fa-regular fa-envelope-open text-[#FACC15] mr-1.5"></i>Stay Updated</p>
+                        <p class="sf-blurb text-[11.5px] leading-relaxed mb-3">Get school circulars, event alerts &amp; results straight to your inbox.</p>
+                        <form class="sf-newsletter flex items-center gap-2" onsubmit="event.preventDefault(); const i=this.querySelector('input'); if(i&&i.value.trim()){alert('Thank you! You will receive updates at '+i.value.trim()+'.'); i.value='';}">
+                            <input type="email" required placeholder="you@example.com" class="flex-1 min-w-0 px-3 py-2 text-[12px] font-semibold">
+                            <button type="submit" aria-label="Subscribe" class="shrink-0 w-9 h-9 rounded-xl bg-[#FACC15] text-[#0B1B44] hover:bg-[#FDE68A] transition font-black"><i class="fa-solid fa-paper-plane text-[11px]"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Legal & Location Bar -->
+            <div class="sf-bar pt-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11.5px] font-semibold">
+                <span id="footer-copyright">&copy; 2026 SRI VENKATESWARA JY SCHOOL. All Rights Reserved.</span>
+                <div class="flex flex-wrap items-center justify-center gap-4">
+                    <a id="footer-privacy-link" href="#/privacy" onclick="navigateTo('/privacy'); return false;" class="hover:text-white underline underline-offset-2">Privacy Policy</a>
+                    <span id="footer-location-badge" class="sf-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-[11px]">
+                        <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                        <span>Narasannapeta, Srikakulam Dist., Andhra Pradesh</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         MOBILE BOTTOM NAVIGATION BAR (App-Style Dock for Mobile / Tablet)
+    ════════════════════════════════════════════════════════════════════════ -->
+    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-6px_24px_rgba(15,23,42,0.08)]"
+         style="padding-bottom: env(safe-area-inset-bottom);">
+        <div class="grid grid-cols-5 h-[62px] items-center px-1">
+            <a href="#/home" onclick="navigateTo('/home'); return false;" data-bnav="/home"
+               class="bnav-item active flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 gap-0.5">
+                <i class="fa-solid fa-house text-sm"></i>
+                <span class="text-[10px] font-bold">Home</span>
+            </a>
+            <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" data-bnav="/admission"
+               class="bnav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 gap-0.5">
+                <i class="fa-solid fa-user-plus text-sm"></i>
+                <span class="text-[10px] font-bold">Apply</span>
+            </a>
+            <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" data-bnav="/pay-fees"
+               class="flex flex-col items-center justify-center -mt-4">
+                <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg flex items-center justify-center border-2 border-white">
+                    <i class="fa-solid fa-indian-rupee-sign text-base"></i>
+                </span>
+                <span class="text-[10px] font-black text-emerald-700 mt-0.5">Pay Fees</span>
+            </a>
+            <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); return false;" data-bnav="/admission/existing-student"
+               class="bnav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 gap-0.5">
+                <i class="fa-solid fa-award text-sm"></i>
+                <span class="text-[10px] font-bold">Portals</span>
+            </a>
+            <button type="button" onclick="toggleMobileDrawer()"
+                    class="bnav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 gap-0.5">
+                <i class="fa-solid fa-border-all text-sm"></i>
+                <span class="text-[10px] font-bold">More</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Custom Page Modal -->
+    <div id="custom-page-modal" class="hidden fixed inset-0 z-[100] bg-slate-700/35 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeCustomPage()">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-blue-100 p-6 sm:p-7" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-start gap-4 border-b border-slate-100 pb-4 mb-4">
+                <div>
+                    <span id="cp-category" class="px-3 py-1 rounded-full bg-blue-50 text-[#0C2E7A] text-[10px] font-black uppercase"></span>
+                    <h2 id="cp-title" class="text-xl sm:text-2xl font-black text-slate-900 mt-2"></h2>
+                    <p id="cp-subtitle" class="text-xs text-slate-500 font-semibold mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeCustomPage()" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="cp-content" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line mb-5"></div>
+            <a id="cp-pdf-btn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0C2E7A] text-white text-xs font-black">
+                <i class="fa-solid fa-file-pdf"></i> Download Official PDF Document
+            </a>
+        </div>
+    </div>
+
+    <!-- Video Player Modal -->
+    <div id="video-modal" class="hidden fixed inset-0 z-[100] bg-slate-700/40 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeVideoModal()">
+        <div class="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-200 p-4" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3 px-2">
+                <h3 id="video-modal-title" class="text-base font-black text-slate-900">Campus Video</h3>
+                <button type="button" onclick="closeVideoModal()" class="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="video-player-container" class="aspect-video w-full rounded-2xl overflow-hidden bg-slate-100"></div>
+        </div>
+    </div>
+
+    <script src="./pages.js?v=20261208"></script>
+    <script src="./cms.js?v=20261208"></script>
+</body>
+</html>
