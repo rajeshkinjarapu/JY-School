@@ -7,6 +7,7 @@ import {
   DoorOpen,
   UtensilsCrossed,
   MessageSquareWarning,
+  BarChart3,
 } from 'lucide-react';
 
 interface NavItem {
@@ -59,6 +60,13 @@ const NAV_ITEMS: NavItem[] = [
     Icon: DoorOpen,
     activeCls: 'bg-gradient-to-r from-sky-600 to-cyan-600 text-white shadow-md shadow-sky-600/25',
     iconBg: 'bg-sky-100 text-sky-700',
+  },
+  {
+    label: 'Reports',
+    to: '/hostel/reports',
+    Icon: BarChart3,
+    activeCls: 'bg-gradient-to-r from-slate-800 to-indigo-900 text-white shadow-md shadow-slate-800/25',
+    iconBg: 'bg-slate-200 text-slate-700',
   },
 ];
 

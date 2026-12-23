@@ -188,6 +188,7 @@ const HostelTransferPage = lazy(() => import('../pages/hostel/HostelTransferPage
 const HostelAttendancePage = lazy(() => import('../pages/hostel/HostelAttendancePage'));
 const HostelMessPage = lazy(() => import('../pages/hostel/HostelMessPage'));
 const HostelComplaintsPage = lazy(() => import('../pages/hostel/HostelComplaintsPage'));
+const HostelReportsPage = lazy(() => import('../pages/hostel/HostelReportsPage'));
 const HostelGatePassPage = lazy(() => import('../pages/hostel/HostelGatePassPage'));
 const HostelGatePassRequestPage = lazy(() => import('../pages/hostel/HostelGatePassRequestPage'));
 
@@ -1317,6 +1318,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <HostelComplaintsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hostel/reports',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <HostelReportsPage />
           </ProtectedRoute>
         ),
       },
