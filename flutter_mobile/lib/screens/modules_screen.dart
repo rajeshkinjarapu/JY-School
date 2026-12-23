@@ -143,7 +143,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
         {'title': 'Attendance', 'icon': Icons.how_to_reg_rounded, 'assetIcon': 'app icons/mark attendance.png', 'color': const Color(0xFFD97706), 'page': const AttendanceScreen()},
       if (canSee('homework'))
         {'title': 'Home Work', 'icon': Icons.edit_document, 'assetIcon': 'app icons/home work.png', 'color': const Color(0xFFD79F17), 'page': const HomeworkScreen()},
-      if (canSee('subjects'))
+      if (canSee('subjects') && !isTeacher)
         {'title': 'Subjects', 'icon': Icons.menu_book_rounded, 'assetIcon': 'app icons/subjects.png', 'color': const Color(0xFF7CB342), 'page': const SubjectsScreen()},
       if (canSee('address_data'))
         {'title': 'Address Data', 'icon': Icons.location_on_rounded, 'assetIcon': 'app icons/address data.png', 'color': const Color(0xFF10B981), 'page': StudentAddressCollectionScreen()},
@@ -158,11 +158,11 @@ class _ModulesScreenState extends State<ModulesScreen> {
       if (!isTeacher && canSee('app_installs')) {'title': 'App Installs', 'icon': Icons.install_mobile_rounded, 'assetIcon': 'app icons/app installs.png', 'color': const Color(0xFF673AB7), 'page': const AdminAppInstallsScreen()},
       if (canSee('school_events'))
         {'title': 'School Events', 'icon': Icons.festival_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFFD946EF), 'page': const EventsScreen()},
-      if (canSee('transport') || canSee('transport_routes'))
+      if (!isTeacher && (canSee('transport') || canSee('transport_routes')))
         {'title': 'Transport', 'icon': Icons.directions_bus_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFF6366F1), 'page': const TransportScreen()},
-      {'title': 'Hostel Warden', 'icon': Icons.domain_rounded, 'color': const Color(0xFF00114F), 'page': const WardenHostelScreen()},
-      {'title': 'Mess Scanner', 'icon': Icons.qr_code_scanner_rounded, 'color': const Color(0xFF059669), 'page': const MessScannerScreen()},
-      {'title': 'Inventory', 'icon': Icons.receipt_long_rounded, 'color': const Color(0xFF0E2666), 'page': const InventoryScreen()},
+      if (!isTeacher) {'title': 'Hostel Warden', 'icon': Icons.domain_rounded, 'color': const Color(0xFF00114F), 'page': const WardenHostelScreen()},
+      if (!isTeacher) {'title': 'Mess Scanner', 'icon': Icons.qr_code_scanner_rounded, 'color': const Color(0xFF059669), 'page': const MessScannerScreen()},
+      if (!isTeacher) {'title': 'Inventory', 'icon': Icons.receipt_long_rounded, 'color': const Color(0xFF0E2666), 'page': const InventoryScreen()},
       if (isTeacher ? canSee('teacher_salary') : canSee('salary'))
         {'title': 'My Salary', 'icon': Icons.monetization_on_rounded, 'assetIcon': 'app icons/my salary.png', 'color': const Color(0xFF10B981), 'page': const SalaryScreen()},
     ];
@@ -219,19 +219,13 @@ class _ModulesScreenState extends State<ModulesScreen> {
               'talent_test': 'DASHBOARD',
               'online_exam': 'DASHBOARD',
               'teacher_salary': 'DASHBOARD',
-              'admissions': 'MORE',
+              'admissions': 'BOTTOM_NAV',
               'question_papers': 'MORE',
               'answer_keys': 'MORE',
-              'teacher_attendance': 'MORE',
-              'subjects': 'MORE',
               'address_data': 'MORE',
               'student_feedback': 'MORE',
               'gate_pass': 'MORE',
-              'hostel_warden': 'MORE',
-              'inventory': 'MORE',
               'school_events': 'MORE',
-              'transport': 'MORE',
-              'competitive_quiz': 'MORE',
               'announcements': 'MORE',
               'messages': 'MORE',
             }
@@ -320,11 +314,27 @@ class _ModulesScreenState extends State<ModulesScreen> {
                   'salary': 'MORE',
                 };
 
-      final moreKeys = AppPermissionsService.instance.keysForZone(
+      final rawMoreKeys = AppPermissionsService.instance.keysForZone(
         'MORE',
         defaultZones.keys.toList(),
         defaultZones,
       );
+
+      const blockedTeacherMoreKeys = {
+        'tab_quiz',
+        'competitive_quiz',
+        'teacher_attendance',
+        'subjects',
+        'transport',
+        'transport_routes',
+        'hostel_warden',
+        'inventory',
+        'mess_scanner',
+      };
+
+      final moreKeys = isTeacher
+          ? rawMoreKeys.where((k) => !blockedTeacherMoreKeys.contains(k)).toList()
+          : rawMoreKeys;
 
       modules = moreKeys
           .map((k) => FeatureRegistry.resolve(k, _userRole, _userMap))

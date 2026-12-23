@@ -468,20 +468,6 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const TeacherGatePassScreen(), 'gatepass'),
                     ),
                     _buildDrawerItem(
-                      icon: Icons.domain_rounded,
-                      title: 'Hostel Warden',
-                      routeName: 'hostel_warden',
-                      isActive: widget.currentRoute == 'hostel_warden',
-                      onTap: () => _navigateTo(const WardenHostelScreen(), 'hostel_warden'),
-                    ),
-                    _buildDrawerItem(
-                      icon: Icons.receipt_long_rounded,
-                      title: 'Inventory & Assets',
-                      routeName: 'inventory',
-                      isActive: widget.currentRoute == 'inventory',
-                      onTap: () => _navigateTo(const InventoryScreen(), 'inventory'),
-                    ),
-                    _buildDrawerItem(
                       icon: Icons.person_off_outlined,
                       title: 'Leave',
                       routeName: 'leave',
@@ -497,7 +483,7 @@ class _AppDrawerState extends State<AppDrawer> {
                     ),
                     _buildDrawerItem(
                       icon: Icons.campaign_outlined,
-                      title: 'Announcements',
+                      title: 'Notices',
                       routeName: 'announcements',
                       isActive: widget.currentRoute == 'announcements',
                       onTap: () => _navigateTo(const AnnouncementsScreen(), 'announcements'),

@@ -865,15 +865,44 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
       );
     }
 
-    final tabs = _isAdmin
-        ? const [
-            Tab(icon: Icon(Icons.admin_panel_settings_rounded, size: 18), text: 'Admin Review'),
-            Tab(icon: Icon(Icons.rate_review_rounded, size: 18), text: 'Add Feedback'),
-          ]
-        : const [
-            Tab(icon: Icon(Icons.rate_review_rounded, size: 18), text: 'Submit Feedback'),
-            Tab(icon: Icon(Icons.history_rounded, size: 18), text: 'My Submitted'),
-          ];
+    if (!_isAdmin) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF4F7FC),
+        appBar: AppBar(
+          elevation: 0,
+          iconTheme: const IconThemeData(color: Colors.white),
+          title: Text(
+            'Student Feedback',
+            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 19),
+          ),
+          actions: [
+            IconButton(
+              onPressed: _loadFeedbacks,
+              icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+              tooltip: 'Refresh',
+            ),
+          ],
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF00114F), Color(0xFF000A30)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+            ),
+          ),
+        ),
+        body: SafeArea(
+          bottom: true,
+          child: _buildFeedbackListView(isAdminView: false),
+        ),
+      );
+    }
+
+    final tabs = const [
+      Tab(icon: Icon(Icons.admin_panel_settings_rounded, size: 18), text: 'Admin Review'),
+      Tab(icon: Icon(Icons.rate_review_rounded, size: 18), text: 'Add Feedback'),
+    ];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FC),
@@ -881,16 +910,15 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
-          _isAdmin ? 'Student Feedback & Review' : 'Student Feedback Entry',
+          'Student Feedback & Review',
           style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 19),
         ),
         actions: [
-          if (_isAdmin)
-            IconButton(
-              onPressed: _printFullReportPdf,
-              icon: const Icon(Icons.print_rounded, color: Colors.white),
-              tooltip: 'Print Full Report',
-            ),
+          IconButton(
+            onPressed: _printFullReportPdf,
+            icon: const Icon(Icons.print_rounded, color: Colors.white),
+            tooltip: 'Print Full Report',
+          ),
           IconButton(
             onPressed: _loadFeedbacks,
             icon: const Icon(Icons.refresh_rounded, color: Colors.white),
@@ -920,9 +948,7 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
         bottom: true,
         child: TabBarView(
           controller: _tabController,
-          children: _isAdmin
-              ? [_buildFeedbackListView(isAdminView: true), _buildEntryFormView()]
-              : [_buildEntryFormView(), _buildFeedbackListView(isAdminView: false)],
+          children: [_buildFeedbackListView(isAdminView: true), _buildEntryFormView()],
         ),
       ),
     );
@@ -1697,7 +1723,7 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
                   tooltip: 'WhatsApp Parent',
                 ),
               ],
-              if (isAdminView || status == 'PENDING')
+              if (isAdminView)
                 IconButton(
                   onPressed: () => _deleteFeedback(fb),
                   icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE11D48)),

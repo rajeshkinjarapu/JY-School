@@ -972,3 +972,17 @@
      - ఫారమ్ కింద `SafeArea(bottom: true)` లో **`Pay Now (₹Fee)`** బటన్ పెట్టాము.
      - ట్యాప్ చేయగానే ఫారమ్ వాలిడేట్ చేసి Bottom Sheet లో: QR Code + కనెక్ట్ అయిన **UPI ID (`COPY`)** + **`Pay ₹Fee Directly via UPI App`** (`upi://pay?pa=...` direct app launch) + **`Upload Payment Screenshot`** (live progress bar & preview) + optional UTR + **`Confirm Payment & Submit`** ఫ్లోను ఒకే చోట అందించాము (Cash Received ఆప్షన్ కూడా అందుబాటులో ఉంది).
 - **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Teacher + Admin అన్ని యాప్‌లలోనూ సింక్ అవుతుంది.
+
+
+## Session Update — 2026-12-23 (Teacher App Cleanup, Admissions Bottom Tab, Notices Rename, View-Only Feedback & Finance Header — Shorebird Patch)
+- **Bottom Nav & Quiz Hub Removal (`main_layout.dart`, `feature_registry.dart`, `dashboard_screen.dart`):**
+  - Teacher లాగిన్‌లో `tab_quiz` మరియు `competitive_quiz` (`TeacherQuizHubScreen`) ను పూర్తిగా తొలగించి, Bottom Bar లో **`Admissions`** (`AdmissionRegistrationScreen`) యాడ్ చేశాము (`Home | Finance | Exam | Admissions | More`).
+- **More & Drawer Cleanup (`modules_screen.dart`, `app_drawer.dart`, `feature_registry.dart`):**
+  - `Announcements` పేరును Teacher Drawer & `More` లో **`Notices`** గా మార్చాము.
+  - Teacher లాగిన్ నుండి `Hostel Warden`, `Staff Attendance` (`teacher_attendance`), `Subjects`, `Transport`, `Inventory`, `Mess Scanner`, `Quiz Hub` లను పూర్తిగా తొలగించాము (Admin/Student/Security రోల్స్‌కు ఎలాంటి మార్పు లేదు).
+- **Student Feedback View-Only (`student_feedback_screen.dart`):**
+  - Teacher కు `Submit Feedback` ట్యాబ్ & Delete బటన్ తొలగించి కేవలం **View-Only** లిస్ట్ (మరియు Print) మాత్రమే ఉంచాము. Admin ఫీచర్లు పూర్తిగా అలాగే ఉన్నాయి.
+- **Teacher Finance Header & Salary Currency Fix (`teacher_finance_hub_screen.dart`, `salary_screen.dart`):**
+  - `TeacherFinanceHubScreen` లో Dark Navy Gradient AppBar (`#00114F → #1E1B4B`) + ప్రీమియం Navy Salary Snapshot Card + Error/Retry స్టేటస్ యాడ్ చేశాము.
+  - `SalaryScreen` లోని `?` → `₹` బగ్‌ను ఫిక్స్ చేశాము.
+- **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Teacher అన్ని యాప్‌లలోనూ సింక్ అవుతుంది.

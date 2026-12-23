@@ -14,7 +14,6 @@ import 'accountant_dashboard_screen.dart';
 import 'security_dashboard_screen.dart';
 import 'front_office_dashboard_screen.dart';
 import 'teacher_finance_hub_screen.dart';
-import 'teacher_quiz_hub_screen.dart';
 import '../services/app_permissions_service.dart';
 import '../services/feature_registry.dart';
 
@@ -105,7 +104,7 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
             'tab_home': 'BOTTOM_NAV',
             'tab_finance': 'BOTTOM_NAV',
             'tab_exam': 'BOTTOM_NAV',
-            'tab_quiz': 'BOTTOM_NAV',
+            'admissions': 'BOTTOM_NAV',
             'tab_more': 'BOTTOM_NAV',
             'mark_attendance': 'DASHBOARD',
             'my_students': 'DASHBOARD',
@@ -119,17 +118,12 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
             'talent_test': 'DASHBOARD',
             'online_exam': 'DASHBOARD',
             'teacher_salary': 'DASHBOARD',
-            'admissions': 'MORE',
             'question_papers': 'MORE',
             'answer_keys': 'MORE',
-            'teacher_attendance': 'MORE',
-            'subjects': 'MORE',
             'address_data': 'MORE',
             'student_feedback': 'MORE',
             'gate_pass': 'MORE',
             'school_events': 'MORE',
-            'transport': 'MORE',
-            'competitive_quiz': 'MORE',
             'announcements': 'MORE',
             'messages': 'MORE',
           }
@@ -266,6 +260,18 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
     final List<String> navKeys;
     if (isSecurity) {
       navKeys = securityOrder.where(allNavKeys.contains).toList();
+    } else if (isTeacher) {
+      const blockedTeacherTabs = {'tab_quiz', 'competitive_quiz', 'tab_transport'};
+      final otherKeys = allNavKeys
+          .where((k) => k != 'tab_more' && !blockedTeacherTabs.contains(k))
+          .toList();
+      if (!otherKeys.contains('admissions')) {
+        otherKeys.add('admissions');
+      }
+      navKeys = [
+        ...otherKeys.take(4),
+        if (moreEnabled || moreInList) 'tab_more',
+      ];
     } else {
       final otherKeys = allNavKeys.where((k) => k != 'tab_more').take(4).toList();
       navKeys = [

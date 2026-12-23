@@ -48,7 +48,6 @@ import '../screens/student_feedback_screen.dart';
 import '../screens/teacher_talent_test_screen.dart';
 import '../screens/examination_dashboard_screen.dart';
 import '../screens/teacher_finance_hub_screen.dart';
-import '../screens/teacher_quiz_hub_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/campus_directory_screen.dart';
@@ -416,12 +415,13 @@ class FeatureRegistry {
           pageBuilder: (_, __) => const MessagesScreen(),
         );
       case 'competitive_quiz':
+        if (isTeacher) return null;
         return AppFeatureMeta(
           key: key,
           title: 'CBT Exams',
           icon: Icons.quiz_rounded,
           color: const Color(0xFF0EA5E9),
-          pageBuilder: (_, __) => isTeacher ? const TeacherQuizHubScreen() : CompetitiveExamsListScreen(isStaff: false),
+          pageBuilder: (_, __) => const CompetitiveExamsListScreen(isStaff: false),
         );
       case 'tab_finance':
         return AppFeatureMeta(
@@ -442,12 +442,13 @@ class FeatureRegistry {
           pageBuilder: (_, u) => isStudent ? StudentExamsDashboardScreen(user: u) : const ExaminationDashboardScreen(),
         );
       case 'tab_quiz':
+        if (isTeacher) return null;
         return AppFeatureMeta(
           key: key,
           title: 'Quiz',
           icon: Icons.quiz_rounded,
           color: const Color(0xFF0EA5E9),
-          pageBuilder: (_, __) => isTeacher ? const TeacherQuizHubScreen() : const CompetitiveExamsListScreen(isStaff: false),
+          pageBuilder: (_, __) => const CompetitiveExamsListScreen(isStaff: false),
         );
       case 'tab_transport':
         return AppFeatureMeta(

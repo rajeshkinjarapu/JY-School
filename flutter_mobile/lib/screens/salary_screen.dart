@@ -157,7 +157,7 @@ class _SalaryScreenState extends State<SalaryScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '?${amount.toStringAsFixed(0)}',
+                        '₹${amount.toStringAsFixed(0)}',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFF1E293B),
                           fontSize: 24,

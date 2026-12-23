@@ -14,6 +14,7 @@ class TeacherFinanceHubScreen extends StatefulWidget {
 
 class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
   bool _isLoading = true;
+  String? _errorMessage;
   List<dynamic> _salaries = [];
 
   @override
@@ -23,13 +24,32 @@ class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
   }
 
   Future<void> _loadSalarySnapshot() async {
-    setState(() => _isLoading = true);
-    final res = await ApiService.getSalary();
-    if (!mounted) return;
     setState(() {
-      _salaries = res['success'] == true && res['data'] is List ? res['data'] : [];
-      _isLoading = false;
+      _isLoading = true;
+      _errorMessage = null;
     });
+    try {
+      final res = await ApiService.getSalary();
+      if (!mounted) return;
+      if (res['success'] == true) {
+        setState(() {
+          _salaries = res['data'] is List ? res['data'] : [];
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage = (res['message'] ?? 'Failed to load salary records.').toString();
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Network error while loading finance details.';
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -37,66 +57,93 @@ class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
     final latest = _salaries.isNotEmpty ? _salaries.first : null;
     final latestAmt = latest != null ? (double.tryParse(latest['amount']?.toString() ?? '0') ?? 0) : 0;
     final latestMonth = latest != null ? (latest['month'] ?? 'Recent').toString() : 'N/A';
-    final latestStatus = latest != null ? (latest['status'] ?? 'PENDING').toString() : 'NO RECORD';
+    final latestStatus = latest != null ? (latest['status'] ?? 'PENDING').toString().toUpperCase() : 'NO RECORD';
+    final isPaid = latestStatus == 'PAID';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FE),
       drawer: const AppDrawer(currentRoute: 'finance'),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
-        title: Text(
-          'Teacher Finance & Payroll',
-          style: GoogleFonts.outfit(
-            color: const Color(0xFF0F172A),
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
+        toolbarHeight: 62,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Finance & Payroll',
+              style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              'Salary & Student Fee Reminders',
+              style: GoogleFonts.poppins(
+                color: Colors.white70,
+                fontSize: 11,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF1E1B4B)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
           ),
         ),
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF4F46E5)),
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
             onPressed: _loadSalarySnapshot,
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE2E8F0)),
-        ),
       ),
       body: RefreshIndicator(
         onRefresh: _loadSalarySnapshot,
-        color: const Color(0xFF4F46E5),
+        color: const Color(0xFF00114F),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 20 + MediaQuery.of(context).padding.bottom),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.of(context).padding.bottom),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Light-Theme Salary Overview Card
+              // Premium Navy Salary Snapshot Card
               Container(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFEEF2FF), Color(0xFFF0FDF4)],
+                    colors: [Color(0xFF00114F), Color(0xFF312E81)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFC7D2FE)),
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF00114F).withOpacity(0.22),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(13),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Colors.white.withOpacity(0.14),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE0E7FF)),
+                        border: Border.all(color: Colors.white24),
                       ),
-                      child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF4F46E5), size: 28),
+                      child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 28),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -106,7 +153,7 @@ class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
                           Text(
                             'LATEST SALARY SNAPSHOT',
                             style: GoogleFonts.poppins(
-                              color: const Color(0xFF4338CA),
+                              color: Colors.white70,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.7,
@@ -117,12 +164,14 @@ class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
                               ? const SizedBox(
                                   height: 22,
                                   width: 22,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
                               : Text(
-                                  latest != null ? '₹${latestAmt.toStringAsFixed(0)} ($latestMonth)' : 'No Payroll Record',
+                                  latest != null ? '₹${latestAmt.toStringAsFixed(0)} • $latestMonth' : 'No Payroll Record',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.outfit(
-                                    color: const Color(0xFF0F172A),
+                                    color: Colors.white,
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -134,14 +183,14 @@ class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: latestStatus == 'PAID' ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                          color: isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           latestStatus,
                           style: GoogleFonts.poppins(
-                            color: latestStatus == 'PAID' ? const Color(0xFF15803D) : const Color(0xFFB45309),
-                            fontSize: 11,
+                            color: Colors.white,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -185,14 +234,14 @@ class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
 
               // Recent Salary History
               Text(
                 'Recent Salary History',
                 style: GoogleFonts.outfit(
                   color: const Color(0xFF0F172A),
-                  fontSize: 16,
+                  fontSize: 17,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -201,7 +250,33 @@ class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
                 const Center(
                   child: Padding(
                     padding: EdgeInsets.all(24),
-                    child: CircularProgressIndicator(color: Color(0xFF4F46E5)),
+                    child: CircularProgressIndicator(color: Color(0xFF00114F)),
+                  ),
+                )
+              else if (_errorMessage != null)
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.cloud_off_rounded, color: Color(0xFFEF4444), size: 32),
+                      const SizedBox(height: 8),
+                      Text(
+                        _errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(color: const Color(0xFF991B1B), fontSize: 12.5, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton.icon(
+                        onPressed: _loadSalarySnapshot,
+                        icon: const Icon(Icons.refresh_rounded, size: 17),
+                        label: Text('Retry', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+                      ),
+                    ],
                   ),
                 )
               else if (_salaries.isEmpty)
@@ -222,7 +297,7 @@ class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
               else
                 ..._salaries.take(6).map((item) {
                   final amt = double.tryParse(item['amount']?.toString() ?? '0') ?? 0;
-                  final st = (item['status'] ?? 'PENDING').toString();
+                  final st = (item['status'] ?? 'PENDING').toString().toUpperCase();
                   final month = (item['month'] ?? 'Month').toString();
                   final paidDate = item['paymentDate'] != null
                       ? item['paymentDate'].toString().split('T')[0]
@@ -244,7 +319,7 @@ class _TeacherFinanceHubScreenState extends State<TeacherFinanceHubScreen> {
                             color: const Color(0xFFEEF2FF),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.currency_rupee_rounded, color: Color(0xFF4F46E5), size: 22),
+                          child: const Icon(Icons.currency_rupee_rounded, color: Color(0xFF00114F), size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
