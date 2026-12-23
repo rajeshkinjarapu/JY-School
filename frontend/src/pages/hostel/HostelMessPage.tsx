@@ -40,6 +40,8 @@ const PLAN_BADGES: Record<string, string> = {
   NONE: 'bg-slate-100 text-slate-500 border-slate-200',
 };
 
+const unwrap = (res: any) => (res?.data?.data !== undefined ? res.data.data : res?.data);
+
 export const HostelMessPage: React.FC = () => {
   const [tab, setTab] = useState<TabKey>('live');
   const [loading, setLoading] = useState(true);
@@ -78,16 +80,19 @@ export const HostelMessPage: React.FC = () => {
         api.get('/api/classes').catch(() => null),
         api.get('/api/hostel/menu/weekly').catch(() => null),
       ]);
-      setStats(statsRes?.data?.data || null);
-      setEntries(entriesRes?.data?.data || []);
+      setStats(unwrap(statsRes) || null);
+      const entryData = unwrap(entriesRes);
+      setEntries(Array.isArray(entryData) ? entryData : []);
       if (plansRes) {
         setPlansError(null);
-        setPlans(plansRes?.data?.data || []);
+        const planData = unwrap(plansRes);
+        setPlans(Array.isArray(planData) ? planData : []);
       }
-      setSessions(sessionsRes?.data?.data || []);
-      const clsData = classesRes?.data?.data || classesRes?.data || [];
+      const sessData = unwrap(sessionsRes);
+      setSessions(Array.isArray(sessData) ? sessData : []);
+      const clsData = unwrap(classesRes);
       setClasses(Array.isArray(clsData) ? clsData : []);
-      const menuPayload = menuRes?.data?.data;
+      const menuPayload = unwrap(menuRes);
       if (menuPayload?.today) setTodayDay(menuPayload.today);
       if (Array.isArray(menuPayload?.menu)) {
         const map: Record<string, { items: string; specialNotes: string }> = {};
