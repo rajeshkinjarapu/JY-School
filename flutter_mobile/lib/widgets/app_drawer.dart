@@ -28,6 +28,7 @@ import '../screens/student_gate_pass_screen.dart';
 import '../screens/student_hostel_screen.dart';
 import '../screens/warden_hostel_screen.dart';
 import '../screens/mess_scanner_screen.dart';
+import '../screens/inventory_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
 import '../screens/competitive_exams_list_screen.dart';
 import '../screens/salary_screen.dart';
@@ -303,11 +304,25 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const WardenHostelScreen(), 'hostel_warden'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.inventory_2_rounded,
+                      title: 'Inventory & Assets',
+                      routeName: 'inventory',
+                      isActive: widget.currentRoute == 'inventory',
+                      onTap: () => _navigateTo(const InventoryScreen(), 'inventory'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.restaurant_menu_rounded,
                       title: 'Mess QR Scanner',
                       routeName: 'mess_scanner',
                       isActive: widget.currentRoute == 'mess_scanner',
                       onTap: () => _navigateTo(const MessScannerScreen(), 'mess_scanner'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.inventory_2_rounded,
+                      title: 'Inventory & Assets',
+                      routeName: 'inventory',
+                      isActive: widget.currentRoute == 'inventory',
+                      onTap: () => _navigateTo(const InventoryScreen(), 'inventory'),
                     ),
                     _buildDrawerItem(
                       icon: Icons.person_off_outlined,
@@ -460,6 +475,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const WardenHostelScreen(), 'hostel_warden'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.inventory_2_rounded,
+                      title: 'Inventory & Assets',
+                      routeName: 'inventory',
+                      isActive: widget.currentRoute == 'inventory',
+                      onTap: () => _navigateTo(const InventoryScreen(), 'inventory'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.person_off_outlined,
                       title: 'Leave',
                       routeName: 'leave',
@@ -588,6 +610,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const MessScannerScreen(), 'mess_scanner'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.inventory_2_rounded,
+                      title: 'Inventory & Assets',
+                      routeName: 'inventory',
+                      isActive: widget.currentRoute == 'inventory',
+                      onTap: () => _navigateTo(const InventoryScreen(), 'inventory'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.qr_code_2_rounded,
                       title: 'Gate Pass Desk',
                       routeName: 'gatepass',
@@ -615,6 +644,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       routeName: 'fees',
                       isActive: widget.currentRoute == 'fees',
                       onTap: () => _navigateTo(const FinanceScreen(), 'fees'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.inventory_2_rounded,
+                      title: 'Inventory & Assets',
+                      routeName: 'inventory',
+                      isActive: widget.currentRoute == 'inventory',
+                      onTap: () => _navigateTo(const InventoryScreen(), 'inventory'),
                     ),
                     _buildDrawerItem(
                       icon: Icons.campaign_outlined,

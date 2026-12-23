@@ -126,6 +126,74 @@ const INVENTORY_DDL_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "SchoolExpense_category_idx" ON "SchoolExpense"("category")`,
   `CREATE INDEX IF NOT EXISTS "SchoolExpense_sourceType_idx" ON "SchoolExpense"("sourceType")`,
   `CREATE INDEX IF NOT EXISTS "SchoolExpense_expenseDate_idx" ON "SchoolExpense"("expenseDate")`,
+
+  // ── Phase 3: Fixed Assets Register & QR Labels ──
+  `CREATE TABLE IF NOT EXISTS "InventoryAsset" (
+    "id" TEXT PRIMARY KEY,
+    "assetTag" TEXT NOT NULL UNIQUE,
+    "name" TEXT NOT NULL,
+    "category" TEXT NOT NULL DEFAULT 'ELECTRONICS',
+    "serialNumber" TEXT,
+    "brand" TEXT,
+    "location" TEXT,
+    "assignedTo" TEXT,
+    "purchaseDate" TIMESTAMP(3),
+    "purchaseCost" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "vendorName" TEXT,
+    "warrantyExpiry" TIMESTAMP(3),
+    "amcExpiry" TIMESTAMP(3),
+    "condition" TEXT NOT NULL DEFAULT 'GOOD',
+    "notes" TEXT,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS "InventoryAsset_category_idx" ON "InventoryAsset"("category")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryAsset_condition_idx" ON "InventoryAsset"("condition")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryAsset_isActive_idx" ON "InventoryAsset"("isActive")`,
+
+  `CREATE TABLE IF NOT EXISTS "InventoryAssetLog" (
+    "id" TEXT PRIMARY KEY,
+    "assetId" TEXT NOT NULL,
+    "logType" TEXT NOT NULL DEFAULT 'MAINTENANCE',
+    "description" TEXT NOT NULL,
+    "cost" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "vendorName" TEXT,
+    "performedBy" TEXT,
+    "logDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "nextServiceDate" TIMESTAMP(3),
+    "syncedToExpense" BOOLEAN NOT NULL DEFAULT false,
+    "createdBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS "InventoryAssetLog_assetId_idx" ON "InventoryAssetLog"("assetId")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryAssetLog_logDate_idx" ON "InventoryAssetLog"("logDate")`,
+
+  // ── Phase 3: Student Uniform & Books Distribution ──
+  `CREATE TABLE IF NOT EXISTS "InventoryDistribution" (
+    "id" TEXT PRIMARY KEY,
+    "receiptNo" TEXT NOT NULL UNIQUE,
+    "studentId" TEXT,
+    "studentName" TEXT NOT NULL,
+    "rollNo" TEXT,
+    "className" TEXT,
+    "itemId" TEXT NOT NULL,
+    "itemName" TEXT NOT NULL,
+    "unit" TEXT NOT NULL DEFAULT 'pcs',
+    "quantity" DOUBLE PRECISION NOT NULL DEFAULT 1,
+    "unitPrice" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "totalAmount" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "paymentStatus" TEXT NOT NULL DEFAULT 'PAID',
+    "paymentMode" TEXT NOT NULL DEFAULT 'CASH',
+    "issuedDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "remarks" TEXT,
+    "createdBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS "InventoryDist_studentId_idx" ON "InventoryDistribution"("studentId")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryDist_itemId_idx" ON "InventoryDistribution"("itemId")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryDist_paymentStatus_idx" ON "InventoryDistribution"("paymentStatus")`,
+  `CREATE INDEX IF NOT EXISTS "InventoryDist_issuedDate_idx" ON "InventoryDistribution"("issuedDate")`,
 ];
 
 export const ensureInventoryTables = async (): Promise<void> => {

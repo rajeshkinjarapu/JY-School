@@ -23,6 +23,8 @@ import {
   Store,
   FileSpreadsheet,
   Wallet,
+  QrCode,
+  Shirt,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -30,8 +32,9 @@ import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import api from '../../api/axios';
 import { SCHOOL_NAME } from '../../config/branding';
 import { VendorsTab, PurchaseOrdersTab, ExpensesAnalyticsTab } from './InventoryPhase2Tabs';
+import { FixedAssetsTab, UniformBooksTab } from './InventoryPhase3Tabs';
 
-type TabKey = 'dashboard' | 'items' | 'issue' | 'vendors' | 'po' | 'expenses' | 'reports';
+type TabKey = 'dashboard' | 'items' | 'issue' | 'vendors' | 'po' | 'expenses' | 'assets' | 'uniforms' | 'reports';
 
 const unwrap = (res: any) => (res?.data?.data !== undefined ? res.data.data : res?.data);
 
@@ -56,6 +59,8 @@ const TABS: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ clas
   { key: 'vendors', label: 'Vendors', Icon: Store, activeCls: 'bg-gradient-to-r from-sky-600 to-blue-700 text-white shadow-md shadow-sky-600/25', iconBg: 'bg-sky-100 text-sky-700' },
   { key: 'po', label: 'Purchase Orders', Icon: FileSpreadsheet, activeCls: 'bg-gradient-to-r from-indigo-600 to-blue-700 text-white shadow-md shadow-indigo-600/25', iconBg: 'bg-indigo-100 text-indigo-700' },
   { key: 'expenses', label: 'Expenses', Icon: Wallet, activeCls: 'bg-gradient-to-r from-teal-600 to-emerald-700 text-white shadow-md shadow-teal-600/25', iconBg: 'bg-teal-100 text-teal-700' },
+  { key: 'assets', label: 'Fixed Assets', Icon: QrCode, activeCls: 'bg-gradient-to-r from-slate-800 to-[#0E2666] text-white shadow-md shadow-slate-900/25', iconBg: 'bg-slate-200 text-slate-800' },
+  { key: 'uniforms', label: 'Uniform / Books', Icon: Shirt, activeCls: 'bg-gradient-to-r from-fuchsia-600 to-purple-700 text-white shadow-md shadow-purple-600/25', iconBg: 'bg-fuchsia-100 text-fuchsia-700' },
   { key: 'reports', label: 'Reports', Icon: FileBarChart2, activeCls: 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md shadow-violet-600/25', iconBg: 'bg-violet-100 text-violet-700' },
 ];
 
@@ -76,6 +81,13 @@ export const InventoryPage: React.FC = () => {
     syncedCount: 0,
   });
   const [deptAnalytics, setDeptAnalytics] = useState<any>(null);
+  const [assets, setAssets] = useState<any[]>([]);
+  const [distributionsData, setDistributionsData] = useState<{ distributions: any[]; totalCollected: number; totalPending: number }>({
+    distributions: [],
+    totalCollected: 0,
+    totalPending: 0,
+  });
+  const [students, setStudents] = useState<any[]>([]);
 
   const [itemSearch, setItemSearch] = useState('');
   const [itemCatFilter, setItemCatFilter] = useState('ALL');
@@ -108,7 +120,7 @@ export const InventoryPage: React.FC = () => {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [sumRes, itemRes, txRes, venRes, poRes, expRes, anaRes] = await Promise.all([
+      const [sumRes, itemRes, txRes, venRes, poRes, expRes, anaRes, astRes, distRes, stuRes] = await Promise.all([
         api.get('/api/inventory/summary').catch(() => null),
         api.get('/api/inventory/items').catch(() => null),
         api.get('/api/inventory/transactions').catch(() => null),
@@ -116,6 +128,9 @@ export const InventoryPage: React.FC = () => {
         api.get('/api/inventory/purchase-orders').catch(() => null),
         api.get('/api/inventory/expenses').catch(() => null),
         api.get('/api/inventory/analytics/departments').catch(() => null),
+        api.get('/api/inventory/assets').catch(() => null),
+        api.get('/api/inventory/distributions').catch(() => null),
+        api.get('/api/students?limit=500').catch(() => null),
       ]);
       setSummary(unwrap(sumRes) || null);
       const itData = unwrap(itemRes);
@@ -129,6 +144,17 @@ export const InventoryPage: React.FC = () => {
       const expData = unwrap(expRes);
       setExpensesData(expData && Array.isArray(expData.expenses) ? expData : { expenses: [], totalAmount: 0, syncedCount: 0 });
       setDeptAnalytics(unwrap(anaRes) || null);
+      const astData = unwrap(astRes);
+      setAssets(Array.isArray(astData) ? astData : []);
+      const distData = unwrap(distRes);
+      setDistributionsData(
+        distData && Array.isArray(distData.distributions)
+          ? distData
+          : { distributions: [], totalCollected: 0, totalPending: 0 },
+      );
+      const stuData = unwrap(stuRes);
+      const stuList = Array.isArray(stuData) ? stuData : Array.isArray(stuData?.students) ? stuData.students : [];
+      setStudents(stuList);
     } catch {
       toast.error('Failed to load inventory data');
     } finally {
@@ -836,6 +862,8 @@ export const InventoryPage: React.FC = () => {
             {tab === 'vendors' && <VendorsTab vendors={vendors} onRefresh={loadAll} />}
             {tab === 'po' && <PurchaseOrdersTab orders={purchaseOrders} vendors={vendors} items={items} onRefresh={loadAll} />}
             {tab === 'expenses' && <ExpensesAnalyticsTab expensesData={expensesData} analytics={deptAnalytics} onRefresh={loadAll} />}
+            {tab === 'assets' && <FixedAssetsTab assets={assets} onRefresh={loadAll} />}
+            {tab === 'uniforms' && <UniformBooksTab distributionsData={distributionsData} items={items} students={students} onRefresh={loadAll} />}
 
             {/* ── TAB 4: PURCHASES & REPORTS ── */}
             {tab === 'reports' && (

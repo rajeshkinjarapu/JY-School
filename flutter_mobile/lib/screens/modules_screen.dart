@@ -48,6 +48,7 @@ import 'student_feedback_screen.dart';
 import 'teacher_talent_test_screen.dart';
 import 'mess_scanner_screen.dart';
 import 'warden_hostel_screen.dart';
+import 'inventory_screen.dart';
 
 class ModulesScreen extends StatefulWidget {
   const ModulesScreen({super.key});
@@ -161,6 +162,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
         {'title': 'Transport', 'icon': Icons.directions_bus_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFF6366F1), 'page': const TransportScreen()},
       {'title': 'Hostel Warden', 'icon': Icons.hotel_rounded, 'color': const Color(0xFF00114F), 'page': const WardenHostelScreen()},
       {'title': 'Mess Scanner', 'icon': Icons.restaurant_menu_rounded, 'color': const Color(0xFF059669), 'page': const MessScannerScreen()},
+      {'title': 'Inventory', 'icon': Icons.inventory_2_rounded, 'color': const Color(0xFF0E2666), 'page': const InventoryScreen()},
       if (isTeacher ? canSee('teacher_salary') : canSee('salary'))
         {'title': 'My Salary', 'icon': Icons.monetization_on_rounded, 'assetIcon': 'app icons/my salary.png', 'color': const Color(0xFF10B981), 'page': const SalaryScreen()},
     ];
@@ -226,6 +228,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
               'student_feedback': 'MORE',
               'gate_pass': 'MORE',
               'hostel_warden': 'MORE',
+              'inventory': 'MORE',
               'school_events': 'MORE',
               'transport': 'MORE',
               'competitive_quiz': 'MORE',
@@ -280,6 +283,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
                           'postal_dispatch': 'MORE',
                           'complaint_register': 'MORE',
                           'front_office_setup': 'MORE',
+                          'inventory': 'MORE',
                         }
                       : const {
                   'fees_collect': 'DASHBOARD',
@@ -308,6 +312,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
                   'gate_pass': 'MORE',
                   'hostel_warden': 'MORE',
                   'mess_scanner': 'MORE',
+                  'inventory': 'MORE',
                   'timetable': 'MORE',
                   'app_installs': 'MORE',
                   'school_events': 'MORE',

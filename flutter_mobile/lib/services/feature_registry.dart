@@ -28,6 +28,7 @@ import '../screens/student_gate_pass_screen.dart';
 import '../screens/student_hostel_screen.dart';
 import '../screens/warden_hostel_screen.dart';
 import '../screens/mess_scanner_screen.dart';
+import '../screens/inventory_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
 import '../screens/events_screen.dart';
 import '../screens/salary_screen.dart';
@@ -685,6 +686,15 @@ class FeatureRegistry {
           icon: Icons.restaurant_menu_rounded,
           color: const Color(0xFF059669),
           pageBuilder: (_, __) => const MessScannerScreen(),
+        );
+      case 'inventory':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Inventory',
+          subtitle: 'Stock & asset QR scan',
+          icon: Icons.inventory_2_rounded,
+          color: const Color(0xFF0E2666),
+          pageBuilder: (_, __) => const InventoryScreen(),
         );
       default:
         return null;
