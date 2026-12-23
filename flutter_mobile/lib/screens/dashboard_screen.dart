@@ -613,41 +613,31 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               child: SafeArea(
                 child: userRole == 'STUDENT'
                     ? _buildStudentDashboard(userName, metaLabel, metaValue)
-                    : SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildProfileCard(userName, userRole, metaLabel, metaValue),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (userRole == 'SUPER_ADMIN' || userRole == 'ADMIN') ...[
-                                    _buildAdminCombinedGrid(context),
-                                    const SizedBox(height: 24),
-                                    _buildRecentPayments(),
-                                    const SizedBox(height: 24),
-                                    _buildAnnouncements(),
-                                  ] else if (userRole == 'TEACHER') ...[
-                                    _buildTeacherAnnouncementBanner(),
-                                    const SizedBox(height: 10),
-                                    _buildMenuGrid(userRole),
-                                    const SizedBox(height: 20),
-                                    _buildTimetableToday(),
-                                    const SizedBox(height: 24),
-                                    _buildRecentHomework(),
-                                    const SizedBox(height: 24),
-                                    _buildAnnouncements(),
-                                  ],
-                                  SizedBox(height: 30 + MediaQuery.of(context).padding.bottom),
-                                ],
-                              ),
-                            )
-                          ],
-                        ),
-                      ),
+                    : userRole == 'TEACHER'
+                        ? _buildTeacherDashboard(userName, metaLabel, metaValue)
+                        : SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildProfileCard(userName, userRole, metaLabel, metaValue),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      _buildAdminCombinedGrid(context),
+                                      const SizedBox(height: 24),
+                                      _buildRecentPayments(),
+                                      const SizedBox(height: 24),
+                                      _buildAnnouncements(),
+                                      SizedBox(height: 30 + MediaQuery.of(context).padding.bottom),
+                                    ],
+                                  ),
+                                )
+                              ],
+                            ),
+                          ),
               ),
             ),
     );
@@ -690,8 +680,195 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     );
   }
 
+  Widget _buildTeacherDashboard(String userName, String metaLabel, String metaValue) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          child: SizedBox(
+            height: constraints.maxHeight,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildStudentHero(userName, metaLabel, metaValue),
+                const SizedBox(height: 12),
+                _buildStudentAnnouncement(),
+                const SizedBox(height: 14),
+                Expanded(child: _buildTeacherFavouritesGrid()),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTeacherFavouritesGrid() {
+    final perms = AppPermissionsService.instance;
+    final userMap = _user ?? <String, dynamic>{};
+    final keys = perms
+        .keysForZone(
+          'DASHBOARD',
+          _teacherDefaultZones.keys.toList(),
+          _teacherDefaultZones,
+        )
+        .take(9)
+        .toList();
+
+    final List<AppFeatureMeta> items = keys
+        .map((k) => FeatureRegistry.resolve(k, 'TEACHER', userMap))
+        .whereType<AppFeatureMeta>()
+        .toList();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Quick Access',
+            style: GoogleFonts.poppins(
+              color: const Color(0xFF1E293B),
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            'Everything at a glance',
+            style: GoogleFonts.poppins(
+              color: const Color(0xFF94A3B8),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                const int crossAxis = 3;
+                const double spacing = 10;
+                final int rows = (items.length / crossAxis).ceil().clamp(1, 3);
+                final double tileW = (c.maxWidth - spacing * (crossAxis - 1)) / crossAxis;
+                final double tileH = (c.maxHeight - spacing * (rows - 1)) / rows;
+                final double ratio = (tileH <= 0) ? 1.0 : (tileW / tileH);
+
+                return GridView.builder(
+                  padding: EdgeInsets.zero,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: crossAxis,
+                    crossAxisSpacing: spacing,
+                    mainAxisSpacing: spacing,
+                    childAspectRatio: ratio,
+                  ),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final meta = items[index];
+                    return _buildTeacherQuickTile(
+                      meta: meta,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => meta.pageBuilder('TEACHER', userMap)),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTeacherQuickTile({
+    required AppFeatureMeta meta,
+    required VoidCallback onTap,
+  }) {
+    final bool hasAsset = meta.assetIcon != null && meta.assetIcon!.isNotEmpty;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: meta.color.withOpacity(0.18)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF64748B).withOpacity(0.10),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: hasAsset
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(13),
+                        child: CustomNetworkImage(
+                          ApiService.getAppIconUrl(meta.assetIcon!),
+                          fit: BoxFit.cover,
+                          errorBuilder: (c, e, s) => Container(
+                            decoration: BoxDecoration(
+                              color: meta.color.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(meta.icon, color: meta.color, size: 28),
+                          ),
+                        ),
+                      )
+                    : Container(
+                        decoration: BoxDecoration(
+                          color: meta.color.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        alignment: Alignment.center,
+                        child: FractionallySizedBox(
+                          widthFactor: 0.56,
+                          heightFactor: 0.56,
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: Icon(meta.icon, color: meta.color),
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 15,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  meta.title,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: GoogleFonts.poppins(
+                    color: const Color(0xFF1E293B),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildStudentHero(String userName, String metaLabel, String metaValue) {
-    final String rollNo = (_user?['student']?['rollNo'] ?? '').toString();
+    final String rollNo = (_user?['student']?['rollNo'] ??
+            _user?['teacher']?['employeeId'] ??
+            '')
+        .toString();
     final String avatar = (_user?['avatar'] ?? _user?['photoUrl'] ?? _user?['photo'] ?? '').toString();
     final bool hasAvatar = avatar.isNotEmpty && avatar != 'null' && avatar != 'undefined';
 
@@ -2588,12 +2765,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     'marks_entry': 'DASHBOARD',
     'results': 'DASHBOARD',
     'progress_cards': 'DASHBOARD',
-    'fee_reminder': 'DASHBOARD',
     'homework': 'DASHBOARD',
     'leave_apply': 'DASHBOARD',
     'talent_test': 'DASHBOARD',
-    'online_exam': 'DASHBOARD',
-    'teacher_salary': 'DASHBOARD',
+    'fee_reminder': 'MORE',
+    'online_exam': 'MORE',
+    'teacher_salary': 'MORE',
     'admissions': 'BOTTOM_NAV',
     'question_papers': 'MORE',
     'answer_keys': 'MORE',

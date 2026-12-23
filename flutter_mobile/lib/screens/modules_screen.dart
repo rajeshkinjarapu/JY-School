@@ -213,12 +213,12 @@ class _ModulesScreenState extends State<ModulesScreen> {
               'marks_entry': 'DASHBOARD',
               'results': 'DASHBOARD',
               'progress_cards': 'DASHBOARD',
-              'fee_reminder': 'DASHBOARD',
               'homework': 'DASHBOARD',
               'leave_apply': 'DASHBOARD',
               'talent_test': 'DASHBOARD',
-              'online_exam': 'DASHBOARD',
-              'teacher_salary': 'DASHBOARD',
+              'fee_reminder': 'MORE',
+              'online_exam': 'MORE',
+              'teacher_salary': 'MORE',
               'admissions': 'BOTTOM_NAV',
               'question_papers': 'MORE',
               'answer_keys': 'MORE',
@@ -319,6 +319,13 @@ class _ModulesScreenState extends State<ModulesScreen> {
         defaultZones,
       );
 
+      final overflowDashboardKeys = isTeacher
+          ? AppPermissionsService.instance
+              .keysForZone('DASHBOARD', defaultZones.keys.toList(), defaultZones)
+              .skip(9)
+              .toList()
+          : const <String>[];
+
       const blockedTeacherMoreKeys = {
         'tab_quiz',
         'competitive_quiz',
@@ -337,7 +344,9 @@ class _ModulesScreenState extends State<ModulesScreen> {
       };
 
       final moreKeys = isTeacher
-          ? rawMoreKeys.where((k) => !blockedTeacherMoreKeys.contains(k)).toList()
+          ? {...overflowDashboardKeys, ...rawMoreKeys}
+              .where((k) => !blockedTeacherMoreKeys.contains(k))
+              .toList()
           : (isStudent
               ? rawMoreKeys.where((k) => !blockedStudentMoreKeys.contains(k)).toList()
               : rawMoreKeys);

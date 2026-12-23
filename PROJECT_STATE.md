@@ -1022,3 +1022,10 @@
   - `createPayment` & `approveFeePayment` (`status === 'PAID'`) లో ఆటోమేటిక్‌గా పర్సనలైజ్డ్ `Fee Received` బ్యానర్ జనరేట్ చేసి Student App కి Push Notification పంపుతుంది.
   - కొత్త `POST /api/fees/send-reminder` (`sendFeeDueReminder`) ఎండ్‌పాయింట్ ద్వారా ఒక్క స్టూడెంట్‌కు లేదా క్లాస్ మొత్తానికి Fee Due Reminder బ్యానర్ Push పంపవచ్చు.
 - **Setup Required:** యూజర్ `fee_paid_banner_template.jpg` (మరియు `fee_due_banner_template.jpg` జనరేట్ అయ్యాక) ను `backend/assets/` లోకి కాపీ చేసి Git Push + VPS Backend Deploy చేయాలి.
+
+
+## Session Update — 2026-12-23 (Teacher Dashboard Single-Page Student-Style 3×3 Layout — Shorebird Patch)
+- **Changes Applied:**
+  - `flutter_mobile/lib/screens/dashboard_screen.dart`: Teacher లాగిన్ కోసం Student App లాంటిదే సింగిల్-వ్యూపోర్ట్ `_buildTeacherDashboard` (Hero Card with `employeeId` & `Subject` chips + Announcement Hero Banner `_buildStudentAnnouncement` + **Quick Access 3×3 Grid (`_buildTeacherFavouritesGrid`)**) యాడ్ చేశాము. ఇప్పటికే ఉన్న Teacher 3D `assetIcon` ఐకాన్లను మార్చకుండా అలాగే వాడాము.
+  - `flutter_mobile/lib/screens/modules_screen.dart`: హోమ్ 3×3 గ్రిడ్‌లోని 9 తర్వాత ఉన్న Teacher మాడ్యూల్స్ (`fee_reminder`, `online_exam`, `teacher_salary` మొదలైనవి) ఆటోమేటిక్‌గా `More` లో కనిపించేలా అప్‌డేట్ చేశాము.
+- **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Teacher యాప్‌లలోనూ సింక్ అవుతుంది.
