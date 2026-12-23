@@ -293,6 +293,7 @@ export const MCQPaperGeneratorPage = () => {
   const [fontSize, setFontSize] = useState<string>(() => localStorage.getItem('mcq_exam_font_size') || 'medium');
   const [questionSpacing, setQuestionSpacing] = useState<string>(() => localStorage.getItem('mcq_exam_spacing') || 'normal');
   const [showPaperHeader, setShowPaperHeader] = useState<boolean>(() => localStorage.getItem('mcq_exam_show_header') !== 'false');
+  const [showSubjectHeadings, setShowSubjectHeadings] = useState<boolean>(() => localStorage.getItem('mcq_exam_show_subject_headings') !== 'false');
 
   // Customizable School Header & Logo (per-paper when paperId is set; scratch defaults otherwise)
   const mcqBranding = getSchoolBranding();
@@ -1255,6 +1256,7 @@ export const MCQPaperGeneratorPage = () => {
         fontSize,
         questionSpacing,
         showPaperHeader,
+        showSubjectHeadings,
         maxMarks,
         time,
         headerSubject,
@@ -1658,6 +1660,7 @@ export const MCQPaperGeneratorPage = () => {
       setFontSize(localStorage.getItem('mcq_exam_font_size') || 'medium');
       setQuestionSpacing(localStorage.getItem('mcq_exam_spacing') || 'normal');
       setShowPaperHeader(localStorage.getItem('mcq_exam_show_header') !== 'false');
+      setShowSubjectHeadings(localStorage.getItem('mcq_exam_show_subject_headings') !== 'false');
       setSchoolName(localStorage.getItem('mcq_draft_school_name_v2') ?? DEFAULT_SCHOOL_NAME);
       setSchoolSubtitle(localStorage.getItem('mcq_draft_school_subtitle_v2') ?? DEFAULT_SCHOOL_SUBTITLE);
       setSchoolAddress(localStorage.getItem('mcq_draft_school_address_v2') ?? DEFAULT_SCHOOL_ADDRESS);
@@ -1730,6 +1733,7 @@ export const MCQPaperGeneratorPage = () => {
           setFontSize(settings.fontSize || 'medium');
           setQuestionSpacing(settings.questionSpacing || 'normal');
           setShowPaperHeader(settings.showPaperHeader !== undefined ? settings.showPaperHeader : true);
+          setShowSubjectHeadings(settings.showSubjectHeadings !== undefined ? settings.showSubjectHeadings : true);
           setMaxMarks(settings.maxMarks || (p.time && !isNaN(Number(p.time)) ? p.time : '100'));
           setTime(p.time || settings.time || '3 Hours');
           setHeaderSubject(settings.headerSubject ?? '');
@@ -1746,6 +1750,7 @@ export const MCQPaperGeneratorPage = () => {
           setFontSize('medium');
           setQuestionSpacing('normal');
           setShowPaperHeader(true);
+          setShowSubjectHeadings(true);
           setHeaderSubject('');
           setSchoolName(DEFAULT_SCHOOL_NAME);
           setSchoolSubtitle(DEFAULT_SCHOOL_SUBTITLE);
@@ -1906,6 +1911,7 @@ export const MCQPaperGeneratorPage = () => {
       localStorage.setItem('mcq_exam_font_size', fontSize);
       localStorage.setItem('mcq_exam_spacing', questionSpacing);
       localStorage.setItem('mcq_exam_show_header', showPaperHeader ? 'true' : 'false');
+      localStorage.setItem('mcq_exam_show_subject_headings', showSubjectHeadings ? 'true' : 'false');
       localStorage.setItem('mcq_draft_school_name_v2', schoolName);
       localStorage.setItem('mcq_draft_school_subtitle_v2', schoolSubtitle);
       localStorage.setItem('mcq_draft_school_address_v2', schoolAddress);
@@ -1962,6 +1968,7 @@ export const MCQPaperGeneratorPage = () => {
               fontSize,
               questionSpacing,
               showPaperHeader,
+              showSubjectHeadings,
               maxMarks,
               time,
               headerSubject,
@@ -2649,6 +2656,24 @@ export const MCQPaperGeneratorPage = () => {
                     </label>
                   </div>
 
+                  <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <span className="text-xs font-bold text-slate-700">Show Subject Headings</span>
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        className="sr-only peer"
+                        checked={showSubjectHeadings}
+                        onChange={(e) => {
+                          setShowSubjectHeadings(e.target.checked);
+                          if (!paperId) {
+                            localStorage.setItem('mcq_exam_show_subject_headings', e.target.checked ? 'true' : 'false');
+                          }
+                        }}
+                      />
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </label>
+                  </div>
+
                   <div className="pt-2 flex items-center gap-2">
                     <button
                       type="button"
@@ -2795,1690 +2820,1710 @@ export const MCQPaperGeneratorPage = () => {
         </div>
       )}
 
-          {/* Actions Toolbar (Editor & Preview View) */}
-          {!isSettingsOpen && (
-            <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-2 md:gap-3 print:hidden shadow-sm z-10 overflow-x-auto whitespace-nowrap custom-scrollbar">
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <button
-                  onClick={() => window.dispatchEvent(new CustomEvent('toggleDesktopSidebar'))}
-                  className="p-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-xl transition-colors hidden lg:flex items-center justify-center border border-indigo-200 cursor-pointer"
-                  title="Toggle Sidebar"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => navigate(returnToPath)}
-                  className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors flex items-center justify-center cursor-pointer"
-                  title={returnToPath.includes('competitive-exams') ? 'Back to Master Question Bank' : 'Go Back'}
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-              </div>
+      {/* Actions Toolbar (Editor & Preview View) */}
+      {!isSettingsOpen && (
+        <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-2 md:gap-3 print:hidden shadow-sm z-10 overflow-x-auto whitespace-nowrap custom-scrollbar">
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent('toggleDesktopSidebar'))}
+              className="p-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-xl transition-colors hidden lg:flex items-center justify-center border border-indigo-200 cursor-pointer"
+              title="Toggle Sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <button
+              onClick={() => navigate(returnToPath)}
+              className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors flex items-center justify-center cursor-pointer"
+              title={returnToPath.includes('competitive-exams') ? 'Back to Master Question Bank' : 'Go Back'}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          </div>
 
-              <div className="flex items-center gap-3 flex-shrink-0">
-                <button
-                  onClick={() => navigate('/question-bank/saved-papers')}
-                  className="p-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-all flex items-center gap-2 text-sm font-medium cursor-pointer"
-                  title="Saved Papers"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span className="hidden sm:inline">Saved Papers</span>
-                </button>
-                <button
-                  onClick={toggleFullScreen}
-                  className="p-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-all flex items-center gap-2 cursor-pointer"
-                  title="Full Screen"
-                >
-                  <Maximize className="w-5 h-5" />
-                </button>
-                <div className="w-px h-6 bg-slate-200 mx-1 hidden md:block"></div>
-                <button
-                  onClick={openSettingsPage}
-                  className="px-4 py-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl font-medium transition-all items-center gap-2 hidden md:flex cursor-pointer"
-                >
-                  <Settings className="w-4 h-4" />
-                  Paper Settings
-                </button>
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <button
+              onClick={() => navigate('/question-bank/saved-papers')}
+              className="p-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-all flex items-center gap-2 text-sm font-medium cursor-pointer"
+              title="Saved Papers"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span className="hidden sm:inline">Saved Papers</span>
+            </button>
+            <button
+              onClick={toggleFullScreen}
+              className="p-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-all flex items-center gap-2 cursor-pointer"
+              title="Full Screen"
+            >
+              <Maximize className="w-5 h-5" />
+            </button>
+            <div className="w-px h-6 bg-slate-200 mx-1 hidden md:block"></div>
+            <button
+              onClick={openSettingsPage}
+              className="px-4 py-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl font-medium transition-all items-center gap-2 hidden md:flex cursor-pointer"
+            >
+              <Settings className="w-4 h-4" />
+              Paper Settings
+            </button>
 
-                <button
-                  onClick={() => setIsBankModalOpen(true)}
-                  className="px-3 py-1.5 md:px-4 md:py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg md:rounded-xl hover:shadow-lg hover:shadow-blue-500/30 font-bold text-xs md:text-sm md:font-medium transition-all flex items-center gap-1.5 md:gap-2 shadow-sm cursor-pointer"
-                >
-                  <Database className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="hidden sm:inline">Import from Bank</span>
-                </button>
+            <button
+              onClick={() => setIsBankModalOpen(true)}
+              className="px-3 py-1.5 md:px-4 md:py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg md:rounded-xl hover:shadow-lg hover:shadow-blue-500/30 font-bold text-xs md:text-sm md:font-medium transition-all flex items-center gap-1.5 md:gap-2 shadow-sm cursor-pointer"
+            >
+              <Database className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              <span className="hidden sm:inline">Import from Bank</span>
+            </button>
 
-                <button
-                  onClick={() => {
-                    if (isDemoSandbox) {
-                      toast.error('AI Question Generation is locked in the Live Demo Sandbox. It does not work in Demo mode.');
-                      return;
-                    }
-                    setIsAiModalOpen(true);
-                  }}
-                  title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Generate questions with AI'}
-                  className={`px-3 py-1.5 md:px-4 md:py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg md:rounded-xl hover:shadow-lg hover:shadow-purple-500/30 font-bold text-xs md:text-sm md:font-medium transition-all flex items-center gap-1.5 md:gap-2 shadow-sm cursor-pointer ${isDemoSandbox ? 'opacity-80' : ''}`}
-                >
-                  {isDemoSandbox ? <Lock className="w-3.5 h-3.5 md:w-4 md:h-4 text-amber-300" /> : <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4" />}
-                  <span className="hidden sm:inline">AI Gen</span>
-                </button>
+            <button
+              onClick={() => {
+                if (isDemoSandbox) {
+                  toast.error('AI Question Generation is locked in the Live Demo Sandbox. It does not work in Demo mode.');
+                  return;
+                }
+                setIsAiModalOpen(true);
+              }}
+              title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Generate questions with AI'}
+              className={`px-3 py-1.5 md:px-4 md:py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg md:rounded-xl hover:shadow-lg hover:shadow-purple-500/30 font-bold text-xs md:text-sm md:font-medium transition-all flex items-center gap-1.5 md:gap-2 shadow-sm cursor-pointer ${isDemoSandbox ? 'opacity-80' : ''}`}
+            >
+              {isDemoSandbox ? <Lock className="w-3.5 h-3.5 md:w-4 md:h-4 text-amber-300" /> : <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4" />}
+              <span className="hidden sm:inline">AI Gen</span>
+            </button>
 
-                <button
-                  onClick={handleDownloadPdf}
-                  disabled={isDownloadingPdf}
-                  title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Download PDF'}
-                  className={`px-3 py-1.5 md:hidden bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg shadow-sm font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60 active:scale-95 ${isDemoSandbox ? 'opacity-80' : ''}`}
-                >
-                  {isDownloadingPdf ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : isDemoSandbox ? (
-                    <Lock className="w-3.5 h-3.5 text-amber-200" />
-                  ) : (
-                    <Download className="w-3.5 h-3.5" />
-                  )}
-                  <span>{isDownloadingPdf ? 'Wait...' : 'PDF'}</span>
-                </button>
+            <button
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Download PDF'}
+              className={`px-3 py-1.5 md:hidden bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg shadow-sm font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60 active:scale-95 ${isDemoSandbox ? 'opacity-80' : ''}`}
+            >
+              {isDownloadingPdf ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : isDemoSandbox ? (
+                <Lock className="w-3.5 h-3.5 text-amber-200" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
+              <span>{isDownloadingPdf ? 'Wait...' : 'PDF'}</span>
+            </button>
 
-                <button
-                  onClick={handleSave}
-                  disabled={isSaving}
-                  className="px-3 py-1.5 md:px-4 md:py-2 bg-indigo-600 text-white rounded-lg md:rounded-xl hover:bg-indigo-700 font-bold text-xs md:text-sm md:font-medium transition-all flex items-center gap-1.5 md:gap-2 disabled:opacity-60 shadow-sm cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="hidden sm:inline">{isSaving ? 'Saving...' : paperId ? 'Update' : 'Save'}</span>
-                </button>
+            <button
+              onClick={handleSave}
+              disabled={isSaving}
+              className="px-3 py-1.5 md:px-4 md:py-2 bg-indigo-600 text-white rounded-lg md:rounded-xl hover:bg-indigo-700 font-bold text-xs md:text-sm md:font-medium transition-all flex items-center gap-1.5 md:gap-2 disabled:opacity-60 shadow-sm cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              <span className="hidden sm:inline">{isSaving ? 'Saving...' : paperId ? 'Update' : 'Save'}</span>
+            </button>
 
-                <button
-                  onClick={handleDownloadPdf}
-                  disabled={isDownloadingPdf}
-                  className={`px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl font-bold text-sm shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/30 transition-all items-center gap-2 hidden md:flex disabled:opacity-60 cursor-pointer active:scale-95 ${isDemoSandbox ? 'opacity-80' : ''}`}
-                  title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Download PDF directly to device (Instant Vector PDF)'}
-                >
-                  {isDownloadingPdf ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-white" />
-                  ) : isDemoSandbox ? (
-                    <Lock className="w-4 h-4 text-amber-200" />
-                  ) : (
-                    <Download className="w-4 h-4" />
-                  )}
-                  <span>{isDownloadingPdf ? 'Opening PDF...' : 'Download PDF'}</span>
-                </button>
+            <button
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              className={`px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl font-bold text-sm shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/30 transition-all items-center gap-2 hidden md:flex disabled:opacity-60 cursor-pointer active:scale-95 ${isDemoSandbox ? 'opacity-80' : ''}`}
+              title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Download PDF directly to device (Instant Vector PDF)'}
+            >
+              {isDownloadingPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin text-white" />
+              ) : isDemoSandbox ? (
+                <Lock className="w-4 h-4 text-amber-200" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              <span>{isDownloadingPdf ? 'Opening PDF...' : 'Download PDF'}</span>
+            </button>
 
-                <button
-                  onClick={handlePrint}
-                  disabled={isDownloadingPdf}
-                  title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Print A4'}
-                  className={`px-4 py-2 bg-slate-800 text-white rounded-xl hover:bg-slate-900 font-medium transition-all items-center gap-2 hidden md:flex cursor-pointer ${isDemoSandbox ? 'opacity-80' : ''}`}
-                >
-                  {isDemoSandbox ? <Lock className="w-4 h-4 text-amber-300" /> : <Printer className="w-4 h-4" />}
-                  Print A4
-                </button>
-              </div>
-            </div>
-          )}
+            <button
+              onClick={handlePrint}
+              disabled={isDownloadingPdf}
+              title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Print A4'}
+              className={`px-4 py-2 bg-slate-800 text-white rounded-xl hover:bg-slate-900 font-medium transition-all items-center gap-2 hidden md:flex cursor-pointer ${isDemoSandbox ? 'opacity-80' : ''}`}
+            >
+              {isDemoSandbox ? <Lock className="w-4 h-4 text-amber-300" /> : <Printer className="w-4 h-4" />}
+              Print A4
+            </button>
+          </div>
+        </div>
+      )}
 
-          {/* Main Dual Layout Content */}
-          {!isSettingsOpen && (
-            <div className="flex-1 flex overflow-hidden print:overflow-visible h-[calc(100vh-80px)] print:h-auto print:block">
-              <style>{`
+      {/* Main Dual Layout Content */}
+      {!isSettingsOpen && (
+        <div className="flex-1 flex overflow-hidden print:overflow-visible h-[calc(100vh-80px)] print:h-auto print:block">
+          <style>{`
   @media screen and (min-width: 768px) {
     .split-left { width: ${leftWidth}% !important; }
     .split-right { width: ${100 - leftWidth}% !important; }
   }
 `}</style>
-              {/* Left Side: Editor (Hidden on Print) */}
-              <div className={`w-full split-left p-4 md:p-6 overflow-y-auto border-slate-200 bg-white print:hidden custom-scrollbar pb-24 md:pb-6 ${mobileTab === 'editor' ? 'block' : 'hidden md:block'}`}>
-                <div className="h-full flex flex-col pb-20">
+          {/* Left Side: Editor (Hidden on Print) */}
+          <div className={`w-full split-left p-4 md:p-6 overflow-y-auto border-slate-200 bg-white print:hidden custom-scrollbar pb-24 md:pb-6 ${mobileTab === 'editor' ? 'block' : 'hidden md:block'}`}>
+            <div className="h-full flex flex-col pb-20">
 
-                  {/* Desktop Editor Header Toolbar */}
-                  <div className="border-b border-slate-100 pb-3 mb-3 hidden md:flex items-center justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <input
-                        type="file"
-                        ref={imageInputRef}
-                        accept="image/*"
-                        onChange={handleImageUploadForEditor}
-                        className="hidden"
-                      />
-
-                      {/* 1. Insert Image Button */}
-                      <button
-                        type="button"
-                        onClick={() => imageInputRef.current?.click()}
-                        className="px-3.5 py-2 bg-gradient-to-r from-purple-600 via-purple-700 to-indigo-700 hover:from-purple-700 hover:to-indigo-800 text-white text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 shadow-sm shadow-purple-500/25 hover:shadow-md hover:shadow-purple-500/35 hover:scale-[1.02] active:scale-95 cursor-pointer border border-purple-400/30"
-                        title="Insert or Upload Image"
-                      >
-                        <div className="w-5 h-5 rounded-lg bg-white/20 flex items-center justify-center">
-                          <ImagePlus className="w-3.5 h-3.5 text-white" />
-                        </div>
-                        <span>Insert Image</span>
-                      </button>
-
-                      {/* 2. Image Sizes & Move Button */}
-                      <button
-                        type="button"
-                        onClick={() => setIsImageSizeModalOpen(true)}
-                        className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 border shadow-sm cursor-pointer hover:scale-[1.02] active:scale-95 ${(activeImages.length > 0 || floatingImagesList.length > 0)
-                          ? 'bg-gradient-to-r from-indigo-600 via-indigo-700 to-pink-600 hover:from-indigo-700 hover:to-pink-700 text-white border-indigo-400/30 shadow-indigo-500/25 hover:shadow-md'
-                          : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-indigo-600 border-slate-200 hover:border-indigo-300 shadow-slate-200/50 hover:shadow-xs'
-                          }`}
-                        title="Change Image Sizes, Alignments & Question Positions"
-                      >
-                        <div className={`w-5 h-5 rounded-lg flex items-center justify-center ${(activeImages.length > 0 || floatingImagesList.length > 0)
-                          ? 'bg-white/20 text-white'
-                          : 'bg-indigo-50 text-indigo-600'
-                          }`}>
-                          <Sliders className="w-3.5 h-3.5" />
-                        </div>
-                        <span>Image Sizes & Move</span>
-                        {(activeImages.length + floatingImagesList.length) > 0 ? (
-                          <span className="bg-white text-indigo-700 font-black rounded-full px-2 py-0.5 text-[10px] leading-tight shadow-xs">
-                            {activeImages.length + floatingImagesList.length}
-                          </span>
-                        ) : (
-                          <span className="bg-slate-100 text-slate-500 font-semibold rounded-full px-1.5 py-0.5 text-[10px]">
-                            0
-                          </span>
-                        )}
-                      </button>
-
-                      {/* 3. Auto-Align Format Button */}
-                      <button
-                        type="button"
-                        onClick={autoFormatText}
-                        className="px-3.5 py-2 bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 shadow-sm shadow-blue-500/25 hover:shadow-md hover:shadow-blue-500/35 hover:scale-[1.02] active:scale-95 cursor-pointer border border-cyan-400/30"
-                        title="Auto-align Options (A), (B), (C), (D) and Clean Formatting"
-                      >
-                        <div className="w-5 h-5 rounded-lg bg-white/20 flex items-center justify-center">
-                          <Wand2 className="w-3.5 h-3.5 text-white" />
-                        </div>
-                        <span>Auto-Align Format</span>
-                      </button>
-
-                      {/* 4. Option Layouts Button (1x4 / 2x2 / 1x1 Visual Manager) */}
-                      <button
-                        type="button"
-                        onClick={() => setIsOptionLayoutModalOpen(true)}
-                        className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 border shadow-sm cursor-pointer hover:scale-[1.02] active:scale-95 ${customLayoutCount > 0
-                          ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-700 hover:to-cyan-700 text-white border-emerald-400/30 shadow-emerald-500/25 hover:shadow-md'
-                          : 'bg-white hover:bg-emerald-50/60 text-slate-700 hover:text-emerald-700 border-slate-200 hover:border-emerald-300 shadow-slate-200/50 hover:shadow-xs'
-                          }`}
-                        title="Choose 1x4, 2x2, 1x1, or Auto option layout for any question without typing tags"
-                      >
-                        <div className={`w-5 h-5 rounded-lg flex items-center justify-center ${customLayoutCount > 0
-                          ? 'bg-white/20 text-white'
-                          : 'bg-emerald-50 text-emerald-600'
-                          }`}>
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                            <rect width="7" height="7" x="3" y="3" rx="1.5" />
-                            <rect width="7" height="7" x="14" y="3" rx="1.5" />
-                            <rect width="7" height="7" x="14" y="14" rx="1.5" />
-                            <rect width="7" height="7" x="3" y="14" rx="1.5" />
-                          </svg>
-                        </div>
-                        <span>Option Layouts</span>
-                        {customLayoutCount > 0 && (
-                          <span className="bg-white text-emerald-700 font-black rounded-full px-2 py-0.5 text-[10px] leading-tight shadow-xs">
-                            {customLayoutCount}
-                          </span>
-                        )}
-                      </button>
-
-                      {/* 5. Shuffle Questions Button (subject-wise) */}
-                      <button
-                        type="button"
-                        onClick={openShuffleModal}
-                        className="px-3.5 py-2 bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 shadow-sm shadow-fuchsia-500/25 hover:shadow-md hover:shadow-fuchsia-500/35 hover:scale-[1.02] active:scale-95 cursor-pointer border border-fuchsia-400/30"
-                        title="Shuffle question order subject-wise (options, LaTeX, images and answer key stay correct)"
-                      >
-                        <div className="w-5 h-5 rounded-lg bg-white/20 flex items-center justify-center">
-                          <Shuffle className="w-3.5 h-3.5 text-white" />
-                        </div>
-                        <span>Shuffle Questions</span>
-                      </button>
-                    </div>
-
-                    {/* Status / Question Count indicator */}
-                    <div className="text-[11px] font-semibold text-slate-400 hidden xl:flex items-center gap-2">
-                      <span className="bg-slate-100 px-2.5 py-1 rounded-lg text-slate-700 font-bold border border-slate-200/70">{availableQuestions.length} Questions</span>
-                      <span className="text-slate-300">•</span>
-                      <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/60 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        LaTeX & Math Supported
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Mobile Quick Action Buttons Bar */}
-                  <div className="md:hidden flex items-center justify-between gap-1.5 pb-2.5 border-b border-slate-100 mb-2.5 flex-wrap">
-                    <span className="text-xs font-bold text-slate-700">Questions Editor</span>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <button
-                        onClick={() => imageInputRef.current?.click()}
-                        className="px-2.5 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1"
-                      >
-                        <ImagePlus className="w-3 h-3" /> Image
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIsImageSizeModalOpen(true)}
-                        className={`px-2.5 py-1.5 text-xs font-bold rounded-lg shadow-xs flex items-center gap-1 ${(activeImages.length + floatingImagesList.length) > 0
-                          ? 'bg-gradient-to-r from-indigo-600 to-pink-600 text-white'
-                          : 'bg-white text-slate-700 border border-slate-200'
-                          }`}
-                      >
-                        <Sliders className="w-3 h-3" /> Sizes {(activeImages.length + floatingImagesList.length) > 0 && `(${activeImages.length + floatingImagesList.length})`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIsOptionLayoutModalOpen(true)}
-                        className={`px-2.5 py-1.5 text-xs font-bold rounded-lg shadow-xs flex items-center gap-1 ${customLayoutCount > 0
-                          ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white'
-                          : 'bg-white text-slate-700 border border-slate-200'
-                          }`}
-                      >
-                        <span>Layouts {customLayoutCount > 0 && `(${customLayoutCount})`}</span>
-                      </button>
-                      <button
-                        onClick={autoFormatText}
-                        className="px-2.5 py-1.5 bg-gradient-to-r from-blue-600 to-teal-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1"
-                      >
-                        <Wand2 className="w-3 h-3" /> Align
-                      </button>
-                      <button
-                        type="button"
-                        onClick={openShuffleModal}
-                        className="px-2.5 py-1.5 bg-gradient-to-r from-violet-600 to-pink-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1"
-                      >
-                        <Shuffle className="w-3 h-3" /> Shuffle
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Subject Buttons Bar - Premium Executive Styling */}
-                  <div className="flex items-center gap-2 mt-1 mb-3.5 p-1.5 bg-slate-100/80 border border-slate-200/80 rounded-2xl overflow-x-auto custom-scrollbar flex-shrink-0 shadow-inner">
-                    <div className="flex items-center gap-1.5 px-2 py-1 text-slate-500 text-[11px] font-black uppercase tracking-wider flex-shrink-0 select-none">
-                      <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>Subjects:</span>
-                    </div>
-
-                    {(selectedSubjects.length > 0 ? selectedSubjects : ['General']).map(subj => {
-                      const content = subjectContents[subj] || '';
-                      const hasContent = content.trim() !== '';
-                      const subjQuestions = (content.match(/^\s*(?:\d+|Q\d+|Question\s*\d+)[\.\)]/gim) || []).length;
-                      const isActive = activeSubjectTab === subj;
-
-                      return (
-                        <button
-                          key={subj}
-                          onClick={() => setActiveSubjectTab(subj)}
-                          type="button"
-                          className={`px-4 py-2 rounded-xl font-bold text-xs md:text-sm transition-all duration-200 whitespace-nowrap flex-shrink-0 flex items-center gap-2 cursor-pointer ${isActive
-                            ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 text-white shadow-md shadow-blue-500/25 border border-indigo-400/40 scale-[1.02]'
-                            : hasContent
-                              ? 'bg-white text-slate-800 border border-slate-200 hover:border-indigo-300 hover:text-indigo-600 shadow-2xs hover:shadow-xs'
-                              : 'bg-slate-50/80 text-slate-500 hover:text-slate-800 hover:bg-white border border-transparent hover:border-slate-200'
-                            }`}
-                        >
-                          <span className="tracking-wide">{subj}</span>
-
-                          {/* Question Count or Status Badge */}
-                          {subjQuestions > 0 ? (
-                            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${isActive
-                              ? 'bg-white/20 text-white border border-white/30'
-                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              }`}>
-                              {subjQuestions} Qs
-                            </span>
-                          ) : hasContent ? (
-                            <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-white animate-pulse' : 'bg-emerald-500'
-                              }`} />
-                          ) : null}
-
-                          {/* Remove Subject Button (X) if multiple subjects exist */}
-                          {selectedSubjects.length > 1 && (
-                            <span
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleRemoveSubject(subj);
-                              }}
-                              className={`ml-1 p-0.5 rounded-md transition-colors hover:bg-rose-500 hover:text-white ${isActive ? 'text-white/70 hover:text-white' : 'text-slate-400 hover:text-white'
-                                }`}
-                              title={`Remove ${subj} from paper`}
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-
-                    {/* Add / Manage Subjects Button */}
-                    <button
-                      type="button"
-                      onClick={openSettingsPage}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-dashed border-slate-300 hover:border-indigo-400 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shadow-2xs flex-shrink-0"
-                      title="Add or manage subjects in Paper Settings"
-                    >
-                      <Plus className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>Manage Subjects</span>
-                    </button>
-                  </div>
-
-                  {/* Clean Editor Textarea - Full vertical space */}
-                  <textarea
-                    ref={textareaRef}
-                    value={subjectContents[activeSubjectTab] || ''}
-                    onChange={(e) => setSubjectContents({ ...subjectContents, [activeSubjectTab]: e.target.value })}
-                    onPaste={handleEditorPaste}
-                    onKeyDown={(e) => handleEditorKeyDown(e, subjectContents[activeSubjectTab] || '', (val) => setSubjectContents({ ...subjectContents, [activeSubjectTab]: val }))}
-                    className="w-full flex-1 rounded-2xl border border-slate-200 bg-slate-50 p-5 font-mono text-sm leading-relaxed focus:ring-2 focus:ring-blue-500/20 outline-none min-h-[450px] resize-none shadow-inner"
-                    placeholder={`Enter questions for ${activeSubjectTab}...\n1.Question text\n(A) Option A\n(B) Option B\n(C) Option C\n(D) Option D`}
+              {/* Desktop Editor Header Toolbar */}
+              <div className="border-b border-slate-100 pb-3 mb-3 hidden md:flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <input
+                    type="file"
+                    ref={imageInputRef}
+                    accept="image/*"
+                    onChange={handleImageUploadForEditor}
+                    className="hidden"
                   />
-                </div>
-              </div>
 
-              {/* Resizer */}
-              <div
-                className="w-2.5 bg-slate-100 hover:bg-blue-100 active:bg-blue-200 cursor-col-resize flex flex-col justify-center items-center group transition-colors print:hidden hidden md:flex border-l border-r border-slate-200 z-10"
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  const startX = e.clientX;
-                  const startWidth = leftWidth;
-                  const containerWidth = containerRef.current?.offsetWidth || window.innerWidth;
-
-                  const onMove = (eMove: PointerEvent) => {
-                    const deltaX = eMove.clientX - startX;
-                    const deltaPct = (deltaX / containerWidth) * 100;
-                    let newWidth = startWidth + deltaPct;
-                    if (newWidth < 20) newWidth = 20;
-                    if (newWidth > 80) newWidth = 80;
-                    setLeftWidth(newWidth);
-                  };
-
-                  const onUp = () => {
-                    window.removeEventListener('pointermove', onMove);
-                    window.removeEventListener('pointerup', onUp);
-                  };
-
-                  window.addEventListener('pointermove', onMove);
-                  window.addEventListener('pointerup', onUp);
-                }}
-              >
-                <div className="flex flex-col gap-1 items-center justify-center h-8 w-4 rounded-full bg-white shadow-sm border border-slate-300 text-slate-400 group-hover:text-blue-500 group-hover:border-blue-400 transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18-6-6 6-6" /><path d="m15 6 6 6-6 6" /></svg>
-                </div>
-              </div>
-
-              {/* Right Side: Live Preview */}
-              <div className={`w-full split-right h-full bg-slate-100 print:w-full print:h-auto print:bg-white flex-col relative overflow-hidden print:overflow-visible print:block ${mobileTab === 'preview' ? 'flex' : 'hidden md:flex'}`}>
-
-                {/* Dedicated Non-Scrolling Executive Header Toolbar (Separated from Paper Scroll Area) */}
-                <div className="flex-shrink-0 relative z-30 bg-white border-b border-slate-200 print:hidden shadow-xs">
-                  <div className="px-3 md:px-5 py-2 flex justify-between items-center gap-2 flex-nowrap">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                      </span>
-                      <h3 className="font-bold text-slate-800 text-xs md:text-sm tracking-wide whitespace-nowrap">
-                        Live Preview
-                      </h3>
-                      <span className="text-[11px] text-slate-400 font-medium hidden xl:inline whitespace-nowrap">
-                        • A4 Page Layout
-                      </span>
-                    </div>
-
-                    {/* Professional Zoom Control Toolbar */}
-                    <div className="flex items-center gap-1 md:gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200 shadow-inner flex-shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setZoomLevel(z => Math.max(0.3, Number((z - 0.1).toFixed(2))))}
-                        className="p-1.5 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 rounded-lg transition-all cursor-pointer shadow-2xs border border-slate-200/80 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
-                        title="Zoom Out (-10%)"
-                        disabled={zoomLevel <= 0.3}
-                      >
-                        <ZoomOut className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                      </button>
-
-                      <span className="text-xs font-black text-slate-800 min-w-[48px] text-center bg-white py-1 px-2 rounded-lg border border-slate-200/90 shadow-2xs select-none font-mono">
-                        {Math.round(zoomLevel * 100)}%
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => setZoomLevel(z => Math.min(1.8, Number((z + 0.1).toFixed(2))))}
-                        className="p-1.5 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 rounded-lg transition-all cursor-pointer shadow-2xs border border-slate-200/80 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
-                        title="Zoom In (+10%)"
-                        disabled={zoomLevel >= 1.8}
-                      >
-                        <ZoomIn className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                      </button>
-
-                      <div className="h-5 w-[1px] bg-slate-200 mx-0.5 md:mx-1" />
-
-                      {/* Dedicated 100% Button */}
-                      <button
-                        type="button"
-                        onClick={() => setZoomLevel(1.0)}
-                        className={`px-2.5 md:px-3 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 whitespace-nowrap ${Math.round(zoomLevel * 100) === 100
-                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xs border border-indigo-500/50'
-                          : 'bg-white hover:bg-indigo-50/50 text-slate-700 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300'
-                          }`}
-                        title="Actual 100% A4 Print Size"
-                      >
-                        <span>100%</span>
-                      </button>
-
-                      {/* Dedicated Fit Button */}
-                      <button
-                        type="button"
-                        onClick={() => setZoomLevel(window.innerWidth <= 768 ? 0.52 : 0.85)}
-                        className={`px-2.5 md:px-3 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 whitespace-nowrap ${(window.innerWidth <= 768 ? Math.round(zoomLevel * 100) === 52 : Math.round(zoomLevel * 100) === 85)
-                          ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-xs border border-blue-500/50'
-                          : 'bg-blue-50/80 hover:bg-blue-100/80 text-blue-700 hover:text-blue-800 border border-blue-200/80'
-                          }`}
-                        title="Fit to Screen Width"
-                      >
-                        <Maximize className="w-3 h-3" />
-                        <span>Fit</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Clean Subject Filter Strip (Always readable without overlapping Zoom or Title) */}
-                  {selectedSubjects.length > 1 && (
-                    <div className="px-3 md:px-5 py-1.5 bg-slate-50/90 border-t border-slate-200/70 flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewSubjectFilter('all')}
-                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex-shrink-0 ${previewSubjectFilter === 'all'
-                          ? 'bg-blue-600 text-white shadow-xs'
-                          : 'text-slate-600 hover:text-blue-600 bg-white border border-slate-200/80'
-                          }`}
-                        title="Preview and Print ALL subjects combined"
-                      >
-                        All ({selectedSubjects.length})
-                      </button>
-                      {selectedSubjects.map(subj => {
-                        const count = (subjectContents[subj]?.match(/^\s*(?:\d+|Q\d+)[\.\)]/gim) || []).length;
-                        const isFilterActive = previewSubjectFilter === subj;
-                        return (
-                          <button
-                            key={subj}
-                            type="button"
-                            onClick={() => setPreviewSubjectFilter(subj)}
-                            className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${isFilterActive
-                              ? 'bg-indigo-600 text-white shadow-xs'
-                              : 'text-slate-600 hover:text-indigo-600 bg-white border border-slate-200/80'
-                              }`}
-                            title={`Preview and Print ONLY ${subj} paper`}
-                          >
-                            <span>{subj}</span>
-                            {count > 0 && (
-                              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${isFilterActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                                }`}>
-                                {count}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto custom-scrollbar print:p-0 print:block print:overflow-visible">
-                  <div className="min-w-full w-fit flex justify-center items-start p-2 md:p-8 pb-40 md:pb-10 print:p-0 print:block">
-                    <div
-                      className="dynamic-paper-scale origin-top transition-all duration-150 print:!transform-none"
-                      style={{
-                        zoom: zoomLevel,
-                        ['--paper-zoom' as any]: zoomLevel,
-                      }}
-                    >
-                      <LiveLatexPreview
-                        subjectContents={subjectContents}
-                        examName={examName}
-                        examDate={examDate}
-                        examClass={examClass}
-                        realSubject={headerSubject.trim()}
-                        hideHeaderSubjectIfEmpty={true}
-                        examSubject={selectedSubjects.join(', ')}
-                        selectedSubjects={
-                          previewSubjectFilter !== 'all'
-                            ? [previewSubjectFilter]
-                            : selectedSubjects.length > 0
-                              ? selectedSubjects
-                              : Object.keys(subjectContents).length > 0
-                                ? Object.keys(subjectContents)
-                                : ['General']
-                        }
-                        logoBase64={logoBase64}
-                        schoolName={schoolName}
-                        schoolSubtitle={schoolSubtitle}
-                        schoolAddress={schoolAddress}
-                        headerTextScale={headerTextScale}
-                        headerLogoSize={headerLogoSize}
-                        headerMode={headerMode}
-                        headerBannerBase64={headerBannerBase64}
-                        bannerShowMetaRow={bannerShowMetaRow}
-                        maxMarks={maxMarks}
-                        time={time}
-                        instructions={instructions.split('\n').filter(i => i.trim() !== '')}
-                        isDoubleColumn={false}
-                        inlineImages={inlineImages}
-                        onImageUpdate={(id, updates) => setInlineImages(prev => ({ ...prev, [id]: { ...(prev[id] as FloatingImage), ...updates } }))}
-                        onImageDelete={(id) => {
-                          setInlineImages(prev => {
-                            const newImgs = { ...prev };
-                            delete newImgs[id];
-                            return newImgs;
-                          });
-                        }}
-                        fontSize={fontSize}
-                        questionSpacing={questionSpacing}
-                        showHeader={showPaperHeader}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-          )}
-
-          {/* Mobile Bottom Navigation */}
-          {!isSettingsOpen && (
-            <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-between items-center px-4 py-3 pb-[max(20px,env(safe-area-inset-bottom))] z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.08)] rounded-t-3xl print:hidden">
-              <button
-                onClick={() => setMobileTab('editor')}
-                className={`flex-1 flex flex-col items-center justify-center p-2 rounded-2xl transition-all ${mobileTab === 'editor' ? 'text-blue-600 bg-blue-50 scale-105' : 'text-slate-500 hover:bg-slate-50'}`}
-              >
-                <div className="w-6 h-6 mb-1"><PenTool className="w-full h-full" /></div>
-                <span className="text-[11px] font-black tracking-wide">Edit</span>
-              </button>
-              <button
-                onClick={() => setMobileTab('preview')}
-                className={`flex-1 flex flex-col items-center justify-center p-2 rounded-2xl transition-all ${mobileTab === 'preview' ? 'text-emerald-600 bg-emerald-50 scale-105' : 'text-slate-500 hover:bg-slate-50'}`}
-              >
-                <div className="w-6 h-6 mb-1"><Eye className="w-full h-full" /></div>
-                <span className="text-[11px] font-black tracking-wide">Preview</span>
-              </button>
-              <button
-                onClick={openSettingsPage}
-                className="flex-1 flex flex-col items-center justify-center p-2 rounded-2xl transition-all text-slate-500 hover:bg-slate-50 hover:text-indigo-600"
-              >
-                <div className="w-6 h-6 mb-1"><Settings className="w-full h-full" /></div>
-                <span className="text-[11px] font-black tracking-wide">Settings</span>
-              </button>
-            </div>
-          )}
-
-          {/* Dedicated Image Size, Position & Move Modal */}
-          {isImageSizeModalOpen && (
-            <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 animate-in fade-in duration-200">
-              <div className="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
-                {/* Modal Header */}
-                <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white flex-shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-white/20 rounded-xl backdrop-blur-md">
-                      <Sliders className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                      <h2 className="font-bold text-base md:text-lg text-white">
-                        Image Sizes &amp; Position Controls
-                      </h2>
-                      <p className="text-xs text-purple-100">
-                        Subject: <span className="font-bold underline">{activeSubjectTab}</span> • {activeImages.length} inline images {floatingImagesList.length > 0 && `• ${floatingImagesList.length} free drag`}
-                      </p>
-                    </div>
-                  </div>
+                  {/* 1. Insert Image Button */}
                   <button
-                    onClick={() => setIsImageSizeModalOpen(false)}
-                    className="p-2 hover:bg-white/20 rounded-full transition-colors text-white cursor-pointer"
+                    type="button"
+                    onClick={() => imageInputRef.current?.click()}
+                    className="px-3.5 py-2 bg-gradient-to-r from-purple-600 via-purple-700 to-indigo-700 hover:from-purple-700 hover:to-indigo-800 text-white text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 shadow-sm shadow-purple-500/25 hover:shadow-md hover:shadow-purple-500/35 hover:scale-[1.02] active:scale-95 cursor-pointer border border-purple-400/30"
+                    title="Insert or Upload Image"
                   >
-                    <X className="w-5 h-5" />
+                    <div className="w-5 h-5 rounded-lg bg-white/20 flex items-center justify-center">
+                      <ImagePlus className="w-3.5 h-3.5 text-white" />
+                    </div>
+                    <span>Insert Image</span>
                   </button>
-                </div>
 
-                {/* Quick Bulk Actions Bar */}
-                {activeImages.length > 1 && (
-                  <div className="px-6 py-3 bg-indigo-50/80 border-b border-indigo-100 flex items-center justify-between flex-wrap gap-2 flex-shrink-0">
-                    <span className="text-xs font-bold text-indigo-900">
-                      Apply to All Images:
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          let content = subjectContents[activeSubjectTab] || '';
-                          activeImages.forEach(img => {
-                            content = content.replace(img.fullMatch, `[IMAGE:${img.id}| large]`);
-                          });
-                          setSubjectContents(prev => ({ ...prev, [activeSubjectTab]: content }));
-                          toast.success('All images set to Large (380px)! ⭐');
-                        }}
-                        className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
-                      >
-                        All Large (380px) ⭐
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          let content = subjectContents[activeSubjectTab] || '';
-                          activeImages.forEach(img => {
-                            content = content.replace(img.fullMatch, `[IMAGE:${img.id}| full]`);
-                          });
-                          setSubjectContents(prev => ({ ...prev, [activeSubjectTab]: content }));
-                          toast.success('All images set to Full Width (100%)!');
-                        }}
-                        className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
-                      >
-                        All Full Width (100%)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          let content = subjectContents[activeSubjectTab] || '';
-                          activeImages.forEach(img => {
-                            content = content.replace(img.fullMatch, `[IMAGE:${img.id}]`);
-                          });
-                          setSubjectContents(prev => ({ ...prev, [activeSubjectTab]: content }));
-                          toast.success('All images reset to Medium (240px)!');
-                        }}
-                        className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg transition-all cursor-pointer"
-                      >
-                        Reset All (Medium)
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Modal Body: List of Images */}
-                <div className="p-4 md:p-6 overflow-y-auto flex-1 custom-scrollbar space-y-5">
-
-                  {/* Free-Floating Images List if any */}
-                  {floatingImagesList.length > 0 && (
-                    <div className="space-y-3 p-4 bg-purple-50/70 border border-purple-200 rounded-2xl">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-purple-900 flex items-center gap-1.5">
-                          <Move className="w-4 h-4 text-purple-600" />
-                          Free-Floating Images on Paper:
-                        </span>
-                        <span className="text-[11px] text-purple-700">
-                          (Drag anywhere on the preview paper using your mouse)
-                        </span>
-                      </div>
-                      {floatingImagesList.map(([id, imgObj]) => {
-                        const fImg = imgObj as FloatingImage;
-                        return (
-                          <div key={id} className="flex items-center justify-between bg-white p-3 rounded-xl border border-purple-100 shadow-xs flex-wrap gap-2">
-                            <div className="flex items-center gap-3">
-                              <div className="w-12 h-12 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden flex-shrink-0 flex items-center justify-center p-1">
-                                <img src={fImg.dataUrl} alt="Floating" className="max-w-full max-h-full object-contain" />
-                              </div>
-                              <div>
-                                <span className="font-mono text-xs font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-md">
-                                  [IMG:{id}]
-                                </span>
-                                <span className="text-xs text-slate-500 ml-2">X: {Math.round(fImg.x)}px, Y: {Math.round(fImg.y)}px</span>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => convertToInline(id)}
-                              className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg border border-indigo-200 transition-colors cursor-pointer"
-                            >
-                              📌 Convert Back to Inline Text
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {activeImages.length === 0 && floatingImagesList.length === 0 ? (
-                    <div className="text-center py-12 text-slate-400">
-                      <ImagePlus className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-                      <p className="font-semibold text-slate-700">No images found in this subject</p>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Click &quot;Insert Image&quot; in the toolbar above or paste an image directly (Ctrl+V).
-                      </p>
-                    </div>
-                  ) : (
-                    activeImages.map((img, idx) => {
-                      const currentSize = (img.size || '').toLowerCase();
-                      const currentAlign = (img.align || 'center').toLowerCase();
-                      const imgData = inlineImages[img.id];
-                      const imgSrc = typeof imgData === 'string' ? imgData : (imgData ? (imgData as FloatingImage).dataUrl : '');
-
-                      return (
-                        <div
-                          key={idx}
-                          className="p-4 md:p-5 rounded-2xl border border-slate-200 bg-white hover:border-purple-300 shadow-sm transition-all flex flex-col gap-4"
-                        >
-                          {/* Top Row: Thumbnail + Info + Free Drag Toggle */}
-                          <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-100">
-                            <div className="flex items-center gap-3">
-                              {imgSrc ? (
-                                <div className="w-16 h-16 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex-shrink-0 flex items-center justify-center p-1">
-                                  <img src={imgSrc} alt="Preview" className="max-w-full max-h-full object-contain" />
-                                </div>
-                              ) : (
-                                <div className="w-16 h-16 rounded-xl border border-purple-100 bg-purple-50 flex-shrink-0 flex items-center justify-center text-purple-600 font-bold text-xs">
-                                  IMG #{idx + 1}
-                                </div>
-                              )}
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <span className="font-mono text-xs font-black text-purple-800 bg-purple-100 px-2.5 py-0.5 rounded-lg border border-purple-200">
-                                    [IMAGE:{img.id}]
-                                  </span>
-                                  <span className="text-xs font-bold text-slate-700">
-                                    Image {idx + 1}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
-                                  <span>Size: <strong className="text-indigo-600 uppercase font-black">{img.size || 'medium'}</strong></span>
-                                  <span>•</span>
-                                  <span>Align: <strong className="text-purple-700 uppercase font-black">{currentAlign || 'center'}</strong></span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Free Drag on Paper Toggle */}
-                            <button
-                              type="button"
-                              onClick={() => convertToFreeFloating(img.fullMatch, img.id)}
-                              className="px-3 py-1.5 text-xs font-bold rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                              title="Convert to mouse draggable anywhere on preview paper"
-                            >
-                              <Move className="w-3.5 h-3.5" />
-                              <span>Enable Free Drag</span>
-                            </button>
-                          </div>
-
-                          {/* Control Section 1: Size Options */}
-                          <div>
-                            <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block mb-1.5">
-                              1. Image Size:
-                            </span>
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {[
-                                { label: 'Small (130px)', val: 'small' },
-                                { label: 'Medium (240px)', val: 'medium' },
-                                { label: 'Large (380px) ⭐', val: 'large' },
-                                { label: 'Full Width (100%)', val: 'full' },
-                              ].map((opt) => {
-                                const isActive = (currentSize === opt.val) || (opt.val === 'medium' && (!img.size || currentSize === 'medium'));
-                                return (
-                                  <button
-                                    key={opt.val}
-                                    type="button"
-                                    onClick={() => {
-                                      updateImageTag(img.fullMatch, img.id, { size: opt.val });
-                                      toast.success(`Image[${img.id}] size set to ${opt.label}!`);
-                                    }}
-                                    className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${isActive
-                                      ? 'bg-purple-600 text-white shadow-xs scale-105'
-                                      : 'bg-slate-100 hover:bg-purple-50 text-slate-700 border border-slate-200'
-                                      }`}
-                                  >
-                                    {opt.label}
-                                  </button>
-                                );
-                              })}
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const customWidth = window.prompt('Enter custom pixel width (e.g. 300px, 400px):', '350px');
-                                  if (customWidth) {
-                                    const cleanWidth = customWidth.trim().toLowerCase().endsWith('px') ? customWidth.trim() : `${customWidth.trim()}px`;
-                                    updateImageTag(img.fullMatch, img.id, { size: cleanWidth });
-                                    toast.success(`Image[${img.id}] width set to ${cleanWidth}!`);
-                                  }
-                                }}
-                                className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 cursor-pointer"
-                              >
-                                Custom px...
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Control Section 2: Horizontal Alignment */}
-                          <div>
-                            <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block mb-1.5">
-                              2. Alignment / Position:
-                            </span>
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {[
-                                { label: 'Left', val: 'left', icon: <AlignLeft className="w-3.5 h-3.5" /> },
-                                { label: 'Center', val: 'center', icon: <AlignCenter className="w-3.5 h-3.5" /> },
-                                { label: 'Right', val: 'right', icon: <AlignRight className="w-3.5 h-3.5" /> },
-                                { label: 'Float Right (Beside Text)', val: 'float-right', icon: <AlignRight className="w-3.5 h-3.5" /> },
-                              ].map((alignOpt) => {
-                                const isAlignActive = (currentAlign === alignOpt.val) || (alignOpt.val === 'center' && (!img.align || currentAlign === 'center'));
-                                return (
-                                  <button
-                                    key={alignOpt.val}
-                                    type="button"
-                                    onClick={() => {
-                                      updateImageTag(img.fullMatch, img.id, { align: alignOpt.val });
-                                      toast.success(`Image[${img.id}] aligned ${alignOpt.label}!`);
-                                    }}
-                                    className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${isAlignActive
-                                      ? 'bg-indigo-600 text-white shadow-xs scale-105'
-                                      : 'bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200'
-                                      }`}
-                                  >
-                                    {alignOpt.icon}
-                                    <span>{alignOpt.label}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          {/* Control Section 3: Move to Any Question */}
-                          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-                            <span className="text-[11px] font-black uppercase text-slate-500 tracking-wider block mb-2">
-                              3. Move Image to Any Question:
-                            </span>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <select
-                                id={`move-select-${img.id}`}
-                                className="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 shadow-xs"
-                                defaultValue=""
-                              >
-                                <option value="" disabled>Select Question...</option>
-                                <option value="top">⬆️ Top of Paper</option>
-                                {availableQuestions.map((qNum) => (
-                                  <option key={qNum} value={qNum}>
-                                    📌 Under Question {qNum}
-                                  </option>
-                                ))}
-                                <option value="bottom">⬇️ End of Paper</option>
-                              </select>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const sel = document.getElementById(`move-select-${img.id}`) as HTMLSelectElement;
-                                  if (!sel || !sel.value) {
-                                    toast.error('Please select a target question');
-                                    return;
-                                  }
-                                  const val = sel.value === 'top' || sel.value === 'bottom' ? sel.value : parseInt(sel.value, 10);
-                                  moveImageToQuestion(img.fullMatch, val);
-                                  toast.success(`Image[${img.id}] moved ${sel.options[sel.selectedIndex].text}!`);
-                                }}
-                                className="px-3 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
-                              >
-                                <Pin className="w-3.5 h-3.5" />
-                                <span>Move Here</span>
-                              </button>
-
-                              <div className="flex items-center gap-1 ml-auto">
-                                <button
-                                  type="button"
-                                  onClick={() => shiftImagePosition(img.fullMatch, 'up')}
-                                  className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 flex items-center gap-1 transition-all cursor-pointer shadow-xs"
-                                  title="Move Up"
-                                >
-                                  <ArrowUp className="w-3.5 h-3.5 text-indigo-600" />
-                                  <span>Up</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => shiftImagePosition(img.fullMatch, 'down')}
-                                  className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 flex items-center gap-1 transition-all cursor-pointer shadow-xs"
-                                  title="Move Down"
-                                >
-                                  <ArrowDown className="w-3.5 h-3.5 text-indigo-600" />
-                                  <span>Down</span>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                {/* Modal Footer */}
-                <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-between items-center flex-shrink-0">
-                  <span className="text-xs text-slate-500">
-                    Changes reflect immediately in the live preview
-                  </span>
+                  {/* 2. Image Sizes & Move Button */}
                   <button
-                    onClick={() => setIsImageSizeModalOpen(false)}
-                    className="px-6 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                    type="button"
+                    onClick={() => setIsImageSizeModalOpen(true)}
+                    className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 border shadow-sm cursor-pointer hover:scale-[1.02] active:scale-95 ${(activeImages.length > 0 || floatingImagesList.length > 0)
+                      ? 'bg-gradient-to-r from-indigo-600 via-indigo-700 to-pink-600 hover:from-indigo-700 hover:to-pink-700 text-white border-indigo-400/30 shadow-indigo-500/25 hover:shadow-md'
+                      : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-indigo-600 border-slate-200 hover:border-indigo-300 shadow-slate-200/50 hover:shadow-xs'
+                      }`}
+                    title="Change Image Sizes, Alignments & Question Positions"
                   >
-                    Done
+                    <div className={`w-5 h-5 rounded-lg flex items-center justify-center ${(activeImages.length > 0 || floatingImagesList.length > 0)
+                      ? 'bg-white/20 text-white'
+                      : 'bg-indigo-50 text-indigo-600'
+                      }`}>
+                      <Sliders className="w-3.5 h-3.5" />
+                    </div>
+                    <span>Image Sizes & Move</span>
+                    {(activeImages.length + floatingImagesList.length) > 0 ? (
+                      <span className="bg-white text-indigo-700 font-black rounded-full px-2 py-0.5 text-[10px] leading-tight shadow-xs">
+                        {activeImages.length + floatingImagesList.length}
+                      </span>
+                    ) : (
+                      <span className="bg-slate-100 text-slate-500 font-semibold rounded-full px-1.5 py-0.5 text-[10px]">
+                        0
+                      </span>
+                    )}
                   </button>
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* Option Layouts Manager Modal (1x4 / 1x3 / 2x2 / 1x1 / Auto) */}
-          {isOptionLayoutModalOpen && (
-            <div className="fixed inset-0 z-[200] bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
-              <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200">
-                {/* Modal Header */}
-                <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white flex-shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                  {/* 3. Auto-Align Format Button */}
+                  <button
+                    type="button"
+                    onClick={autoFormatText}
+                    className="px-3.5 py-2 bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 shadow-sm shadow-blue-500/25 hover:shadow-md hover:shadow-blue-500/35 hover:scale-[1.02] active:scale-95 cursor-pointer border border-cyan-400/30"
+                    title="Auto-align Options (A), (B), (C), (D) and Clean Formatting"
+                  >
+                    <div className="w-5 h-5 rounded-lg bg-white/20 flex items-center justify-center">
+                      <Wand2 className="w-3.5 h-3.5 text-white" />
+                    </div>
+                    <span>Auto-Align Format</span>
+                  </button>
+
+                  {/* 4. Option Layouts Button (1x4 / 2x2 / 1x1 Visual Manager) */}
+                  <button
+                    type="button"
+                    onClick={() => setIsOptionLayoutModalOpen(true)}
+                    className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 border shadow-sm cursor-pointer hover:scale-[1.02] active:scale-95 ${customLayoutCount > 0
+                      ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-700 hover:to-cyan-700 text-white border-emerald-400/30 shadow-emerald-500/25 hover:shadow-md'
+                      : 'bg-white hover:bg-emerald-50/60 text-slate-700 hover:text-emerald-700 border-slate-200 hover:border-emerald-300 shadow-slate-200/50 hover:shadow-xs'
+                      }`}
+                    title="Choose 1x4, 2x2, 1x1, or Auto option layout for any question without typing tags"
+                  >
+                    <div className={`w-5 h-5 rounded-lg flex items-center justify-center ${customLayoutCount > 0
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-50 text-emerald-600'
+                      }`}>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
                         <rect width="7" height="7" x="3" y="3" rx="1.5" />
                         <rect width="7" height="7" x="14" y="3" rx="1.5" />
                         <rect width="7" height="7" x="14" y="14" rx="1.5" />
                         <rect width="7" height="7" x="3" y="14" rx="1.5" />
                       </svg>
                     </div>
-                    <div>
-                      <h2 className="font-bold text-base md:text-lg">
-                        Option Layouts Manager
-                      </h2>
-                      <p className="text-xs text-emerald-50">
-                        Subject: <span className="font-bold underline">{activeSubjectTab}</span> • {mcqLayoutItems.length} MCQs • {customLayoutCount} custom overrides
-                      </p>
-                    </div>
-                  </div>
+                    <span>Option Layouts</span>
+                    {customLayoutCount > 0 && (
+                      <span className="bg-white text-emerald-700 font-black rounded-full px-2 py-0.5 text-[10px] leading-tight shadow-xs">
+                        {customLayoutCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* 5. Shuffle Questions Button (subject-wise) */}
                   <button
                     type="button"
-                    onClick={() => setIsOptionLayoutModalOpen(false)}
-                    className="p-2 hover:bg-white/20 rounded-full transition-colors text-white cursor-pointer"
+                    onClick={openShuffleModal}
+                    className="px-3.5 py-2 bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 shadow-sm shadow-fuchsia-500/25 hover:shadow-md hover:shadow-fuchsia-500/35 hover:scale-[1.02] active:scale-95 cursor-pointer border border-fuchsia-400/30"
+                    title="Shuffle question order subject-wise (options, LaTeX, images and answer key stay correct)"
                   >
-                    <X className="w-5 h-5" />
+                    <div className="w-5 h-5 rounded-lg bg-white/20 flex items-center justify-center">
+                      <Shuffle className="w-3.5 h-3.5 text-white" />
+                    </div>
+                    <span>Shuffle Questions</span>
                   </button>
                 </div>
 
-                {/* Bulk Apply + Search/Filter Toolbar */}
-                {mcqLayoutItems.length > 0 && (
-                  <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 space-y-2.5 flex-shrink-0">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <span className="text-xs font-bold text-slate-700">
-                        Apply to All ({mcqLayoutItems.length} Questions):
-                      </span>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={() => handleSetAllQuestionOptionLayouts('auto')}
-                          className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer"
-                        >
-                          All Auto (Smart)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSetAllQuestionOptionLayouts('1x4')}
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
-                        >
-                          All 1x4 (1 Row)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSetAllQuestionOptionLayouts('2x2')}
-                          className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
-                        >
-                          All 2x2 (2 Rows)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSetAllQuestionOptionLayouts('1x1')}
-                          className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer"
-                        >
-                          All 1x1 (Vertical)
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <input
-                        type="text"
-                        value={optionLayoutSearch}
-                        onChange={(e) => setOptionLayoutSearch(e.target.value)}
-                        placeholder="Filter by question number or text (e.g. 51, periodic)..."
-                        className="flex-1 min-w-[200px] bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/15 outline-none"
-                      />
-                      <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200">
-                        <button
-                          type="button"
-                          onClick={() => setOptionLayoutFilter('all')}
-                          className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${optionLayoutFilter === 'all'
-                            ? 'bg-emerald-600 text-white shadow-2xs'
-                            : 'text-slate-600 hover:bg-slate-50'
-                            }`}
-                        >
-                          All ({mcqLayoutItems.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setOptionLayoutFilter('custom')}
-                          className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${optionLayoutFilter === 'custom'
-                            ? 'bg-indigo-600 text-white shadow-2xs'
-                            : 'text-slate-600 hover:bg-slate-50'
-                            }`}
-                        >
-                          Custom ({customLayoutCount})
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Modal Body: Question Cards */}
-                <div className="p-4 md:p-5 overflow-y-auto flex-1 custom-scrollbar space-y-2.5 bg-slate-50/50">
-                  {mcqLayoutItems.length === 0 ? (
-                    <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">
-                      <p className="font-semibold text-slate-700">No MCQ questions with (A)-(C)/(D) options found in {activeSubjectTab}</p>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Add numbered MCQ questions with options (A), (B), (C), (D) to configure their grid layout here.
-                      </p>
-                    </div>
-                  ) : (
-                    (() => {
-                      const qSearch = optionLayoutSearch.trim().toLowerCase();
-                      const filtered = mcqLayoutItems.filter((item) => {
-                        if (optionLayoutFilter === 'custom' && item.layout === 'auto') return false;
-                        if (!qSearch) return true;
-                        return (
-                          item.qNum.toLowerCase().includes(qSearch) ||
-                          item.questionPreview.toLowerCase().includes(qSearch) ||
-                          item.optionsPreview.toLowerCase().includes(qSearch)
-                        );
-                      });
-
-                      if (filtered.length === 0) {
-                        return (
-                          <div className="text-center py-10 bg-white rounded-2xl border border-slate-200 text-slate-400 text-sm font-medium">
-                            No matching questions found.
-                          </div>
-                        );
-                      }
-
-                      const layoutChoices: { val: OptionLayoutChoice; label: string; hint: string }[] = [
-                        { val: 'auto', label: 'Auto', hint: 'Auto-fit based on option length' },
-                        { val: '1x4', label: '1x4', hint: 'All 4 options in 1 horizontal row' },
-                        { val: '1x3', label: '1x3', hint: '3 options in 1 horizontal row' },
-                        { val: '2x2', label: '2x2', hint: '2 options per row (2 rows)' },
-                        { val: '1x1', label: '1x1', hint: '1 option per line (vertical)' },
-                      ];
-
-                      return filtered.map((item) => (
-                        <div
-                          key={`${item.index}-${item.qNum}`}
-                          className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-300 shadow-2xs transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex items-start gap-2">
-                              <span className={`px-2 py-0.5 rounded-md text-xs font-black flex-shrink-0 ${item.layout !== 'auto'
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                : 'bg-slate-100 text-slate-700 border border-slate-200'
-                                }`}>
-                                Q{item.qNum}
-                              </span>
-                              <p className="text-xs font-semibold text-slate-800 line-clamp-2 leading-relaxed">
-                                {item.questionPreview || '(Question text)'}
-                              </p>
-                            </div>
-                            {item.optionsPreview && (
-                              <p className="text-[11px] font-mono text-slate-500 truncate pl-9">
-                                {item.optionsPreview}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1 flex-shrink-0 bg-slate-50 p-1 rounded-xl border border-slate-200 self-end lg:self-center">
-                            {layoutChoices.map((choice) => {
-                              const isActive = item.layout === choice.val;
-                              return (
-                                <button
-                                  key={choice.val}
-                                  type="button"
-                                  onClick={() => handleSetQuestionOptionLayout(item.index, choice.val)}
-                                  title={choice.hint}
-                                  className={`px-2.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${isActive
-                                    ? choice.val === 'auto'
-                                      ? 'bg-indigo-600 text-white shadow-xs'
-                                      : 'bg-emerald-600 text-white shadow-xs'
-                                    : 'bg-white text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200/80'
-                                    }`}
-                                >
-                                  {choice.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ));
-                    })()
-                  )}
-                </div>
-
-                {/* Modal Footer */}
-                <div className="px-6 py-3.5 border-t border-slate-200 bg-white flex justify-between items-center gap-3 flex-shrink-0">
-                  <span className="text-xs text-slate-500 font-medium">
-                    1x4 = 1 Row • 2x2 = 2x2 Grid • 1x1 = Vertical • Updates Live Preview immediately
+                {/* Status / Question Count indicator */}
+                <div className="text-[11px] font-semibold text-slate-400 hidden xl:flex items-center gap-2">
+                  <span className="bg-slate-100 px-2.5 py-1 rounded-lg text-slate-700 font-bold border border-slate-200/70">{availableQuestions.length} Questions</span>
+                  <span className="text-slate-300">•</span>
+                  <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/60 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    LaTeX & Math Supported
                   </span>
+                </div>
+              </div>
+
+              {/* Mobile Quick Action Buttons Bar */}
+              <div className="md:hidden flex items-center justify-between gap-1.5 pb-2.5 border-b border-slate-100 mb-2.5 flex-wrap">
+                <span className="text-xs font-bold text-slate-700">Questions Editor</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    onClick={() => imageInputRef.current?.click()}
+                    className="px-2.5 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1"
+                  >
+                    <ImagePlus className="w-3 h-3" /> Image
+                  </button>
                   <button
                     type="button"
-                    onClick={() => setIsOptionLayoutModalOpen(false)}
-                    className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                    onClick={() => setIsImageSizeModalOpen(true)}
+                    className={`px-2.5 py-1.5 text-xs font-bold rounded-lg shadow-xs flex items-center gap-1 ${(activeImages.length + floatingImagesList.length) > 0
+                      ? 'bg-gradient-to-r from-indigo-600 to-pink-600 text-white'
+                      : 'bg-white text-slate-700 border border-slate-200'
+                      }`}
                   >
-                    Done
+                    <Sliders className="w-3 h-3" /> Sizes {(activeImages.length + floatingImagesList.length) > 0 && `(${activeImages.length + floatingImagesList.length})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsOptionLayoutModalOpen(true)}
+                    className={`px-2.5 py-1.5 text-xs font-bold rounded-lg shadow-xs flex items-center gap-1 ${customLayoutCount > 0
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white'
+                      : 'bg-white text-slate-700 border border-slate-200'
+                      }`}
+                  >
+                    <span>Layouts {customLayoutCount > 0 && `(${customLayoutCount})`}</span>
+                  </button>
+                  <button
+                    onClick={autoFormatText}
+                    className="px-2.5 py-1.5 bg-gradient-to-r from-blue-600 to-teal-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1"
+                  >
+                    <Wand2 className="w-3 h-3" /> Align
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openShuffleModal}
+                    className="px-2.5 py-1.5 bg-gradient-to-r from-violet-600 to-pink-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1"
+                  >
+                    <Shuffle className="w-3 h-3" /> Shuffle
                   </button>
                 </div>
               </div>
-            </div>
-          )}
 
-          {/* AI Generate Modal */}
-          {isAiModalOpen && (
-            <div className="fixed inset-0 z-[200] bg-black/50 flex items-center justify-center p-0 md:p-4">
-              <div className="bg-white md:rounded-2xl w-full h-full md:h-auto md:max-w-2xl flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-                <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 flex-shrink-0">
-                  <h2 className="font-bold text-lg text-slate-800 flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-purple-600" /> AI Generate
-                  </h2>
-                  <button onClick={() => setIsAiModalOpen(false)} className="p-2 hover:bg-slate-200 rounded-full transition-colors cursor-pointer">
-                    <X className="w-5 h-5 text-slate-500" />
+              {/* Subject Buttons Bar - Premium Executive Styling */}
+              <div className="flex items-center gap-2 mt-1 mb-3.5 p-1.5 bg-slate-100/80 border border-slate-200/80 rounded-2xl overflow-x-auto custom-scrollbar flex-shrink-0 shadow-inner">
+                <div className="flex items-center gap-1.5 px-2 py-1 text-slate-500 text-[11px] font-black uppercase tracking-wider flex-shrink-0 select-none">
+                  <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>Subjects:</span>
+                </div>
+
+                {(selectedSubjects.length > 0 ? selectedSubjects : ['General']).map(subj => {
+                  const content = subjectContents[subj] || '';
+                  const hasContent = content.trim() !== '';
+                  const subjQuestions = (content.match(/^\s*(?:\d+|Q\d+|Question\s*\d+)[\.\)]/gim) || []).length;
+                  const isActive = activeSubjectTab === subj;
+
+                  return (
+                    <button
+                      key={subj}
+                      onClick={() => setActiveSubjectTab(subj)}
+                      type="button"
+                      className={`px-4 py-2 rounded-xl font-bold text-xs md:text-sm transition-all duration-200 whitespace-nowrap flex-shrink-0 flex items-center gap-2 cursor-pointer ${isActive
+                        ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 text-white shadow-md shadow-blue-500/25 border border-indigo-400/40 scale-[1.02]'
+                        : hasContent
+                          ? 'bg-white text-slate-800 border border-slate-200 hover:border-indigo-300 hover:text-indigo-600 shadow-2xs hover:shadow-xs'
+                          : 'bg-slate-50/80 text-slate-500 hover:text-slate-800 hover:bg-white border border-transparent hover:border-slate-200'
+                        }`}
+                    >
+                      <span className="tracking-wide">{subj}</span>
+
+                      {/* Question Count or Status Badge */}
+                      {subjQuestions > 0 ? (
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${isActive
+                          ? 'bg-white/20 text-white border border-white/30'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          }`}>
+                          {subjQuestions} Qs
+                        </span>
+                      ) : hasContent ? (
+                        <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-white animate-pulse' : 'bg-emerald-500'
+                          }`} />
+                      ) : null}
+
+                      {/* Remove Subject Button (X) if multiple subjects exist */}
+                      {selectedSubjects.length > 1 && (
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemoveSubject(subj);
+                          }}
+                          className={`ml-1 p-0.5 rounded-md transition-colors hover:bg-rose-500 hover:text-white ${isActive ? 'text-white/70 hover:text-white' : 'text-slate-400 hover:text-white'
+                            }`}
+                          title={`Remove ${subj} from paper`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {/* Add / Manage Subjects Button */}
+                <button
+                  type="button"
+                  onClick={openSettingsPage}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-dashed border-slate-300 hover:border-indigo-400 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shadow-2xs flex-shrink-0"
+                  title="Add or manage subjects in Paper Settings"
+                >
+                  <Plus className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>Manage Subjects</span>
+                </button>
+              </div>
+
+              {/* Clean Editor Textarea - Full vertical space */}
+              <textarea
+                ref={textareaRef}
+                value={subjectContents[activeSubjectTab] || ''}
+                onChange={(e) => setSubjectContents({ ...subjectContents, [activeSubjectTab]: e.target.value })}
+                onPaste={handleEditorPaste}
+                onKeyDown={(e) => handleEditorKeyDown(e, subjectContents[activeSubjectTab] || '', (val) => setSubjectContents({ ...subjectContents, [activeSubjectTab]: val }))}
+                className="w-full flex-1 rounded-2xl border border-slate-200 bg-slate-50 p-5 font-mono text-sm leading-relaxed focus:ring-2 focus:ring-blue-500/20 outline-none min-h-[450px] resize-none shadow-inner"
+                placeholder={`Enter questions for ${activeSubjectTab}...\n1.Question text\n(A) Option A\n(B) Option B\n(C) Option C\n(D) Option D`}
+              />
+            </div>
+          </div>
+
+          {/* Resizer */}
+          <div
+            className="w-2.5 bg-slate-100 hover:bg-blue-100 active:bg-blue-200 cursor-col-resize flex flex-col justify-center items-center group transition-colors print:hidden hidden md:flex border-l border-r border-slate-200 z-10"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              const startX = e.clientX;
+              const startWidth = leftWidth;
+              const containerWidth = containerRef.current?.offsetWidth || window.innerWidth;
+
+              const onMove = (eMove: PointerEvent) => {
+                const deltaX = eMove.clientX - startX;
+                const deltaPct = (deltaX / containerWidth) * 100;
+                let newWidth = startWidth + deltaPct;
+                if (newWidth < 20) newWidth = 20;
+                if (newWidth > 80) newWidth = 80;
+                setLeftWidth(newWidth);
+              };
+
+              const onUp = () => {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+              };
+
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onUp);
+            }}
+          >
+            <div className="flex flex-col gap-1 items-center justify-center h-8 w-4 rounded-full bg-white shadow-sm border border-slate-300 text-slate-400 group-hover:text-blue-500 group-hover:border-blue-400 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18-6-6 6-6" /><path d="m15 6 6 6-6 6" /></svg>
+            </div>
+          </div>
+
+          {/* Right Side: Live Preview */}
+          <div className={`w-full split-right h-full bg-slate-100 print:w-full print:h-auto print:bg-white flex-col relative overflow-hidden print:overflow-visible print:block ${mobileTab === 'preview' ? 'flex' : 'hidden md:flex'}`}>
+
+            {/* Dedicated Non-Scrolling Executive Header Toolbar (Separated from Paper Scroll Area) */}
+            <div className="flex-shrink-0 relative z-30 bg-white border-b border-slate-200 print:hidden shadow-xs">
+              <div className="px-3 md:px-5 py-2 flex justify-between items-center gap-2 flex-nowrap">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                  </span>
+                  <h3 className="font-bold text-slate-800 text-xs md:text-sm tracking-wide whitespace-nowrap">
+                    Live Preview
+                  </h3>
+                  <span className="text-[11px] text-slate-400 font-medium hidden xl:inline whitespace-nowrap">
+                    • A4 Page Layout
+                  </span>
+                </div>
+
+                {/* Professional Zoom Control Toolbar */}
+                <div className="flex items-center gap-1 md:gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200 shadow-inner flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel(z => Math.max(0.3, Number((z - 0.1).toFixed(2))))}
+                    className="p-1.5 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 rounded-lg transition-all cursor-pointer shadow-2xs border border-slate-200/80 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
+                    title="Zoom Out (-10%)"
+                    disabled={zoomLevel <= 0.3}
+                  >
+                    <ZoomOut className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  </button>
+
+                  <span className="text-xs font-black text-slate-800 min-w-[48px] text-center bg-white py-1 px-2 rounded-lg border border-slate-200/90 shadow-2xs select-none font-mono">
+                    {Math.round(zoomLevel * 100)}%
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel(z => Math.min(1.8, Number((z + 0.1).toFixed(2))))}
+                    className="p-1.5 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 rounded-lg transition-all cursor-pointer shadow-2xs border border-slate-200/80 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
+                    title="Zoom In (+10%)"
+                    disabled={zoomLevel >= 1.8}
+                  >
+                    <ZoomIn className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  </button>
+
+                  <div className="h-5 w-[1px] bg-slate-200 mx-0.5 md:mx-1" />
+
+                  {/* Dedicated 100% Button */}
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel(1.0)}
+                    className={`px-2.5 md:px-3 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 whitespace-nowrap ${Math.round(zoomLevel * 100) === 100
+                      ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xs border border-indigo-500/50'
+                      : 'bg-white hover:bg-indigo-50/50 text-slate-700 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300'
+                      }`}
+                    title="Actual 100% A4 Print Size"
+                  >
+                    <span>100%</span>
+                  </button>
+
+                  {/* Dedicated Fit Button */}
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel(window.innerWidth <= 768 ? 0.52 : 0.85)}
+                    className={`px-2.5 md:px-3 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 whitespace-nowrap ${(window.innerWidth <= 768 ? Math.round(zoomLevel * 100) === 52 : Math.round(zoomLevel * 100) === 85)
+                      ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-xs border border-blue-500/50'
+                      : 'bg-blue-50/80 hover:bg-blue-100/80 text-blue-700 hover:text-blue-800 border border-blue-200/80'
+                      }`}
+                    title="Fit to Screen Width"
+                  >
+                    <Maximize className="w-3 h-3" />
+                    <span>Fit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSubjectHeadings((prev) => {
+                        const next = !prev;
+                        if (!paperId) {
+                          localStorage.setItem('mcq_exam_show_subject_headings', next ? 'true' : 'false');
+                        }
+                        return next;
+                      });
+                    }}
+                    className={`px-2 py-1 text-[11px] font-bold rounded-md flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap border ${showSubjectHeadings
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                      : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+                      }`}
+                    title="Show or hide subject headings (like TELUGU, MATHS) on the paper"
+                  >
+                    <span>Heading: {showSubjectHeadings ? 'ON' : 'OFF'}</span>
                   </button>
                 </div>
+              </div>
 
-                <div className="p-4 md:p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar pb-24 md:pb-6">
-                  {/* Source Tabs */}
-                  <div className="flex gap-2 p-1 bg-slate-100 rounded-lg">
-                    <button
-                      onClick={() => setAiSourceType('text')}
-                      className={`flex-1 py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${aiSourceType === 'text' ? 'bg-white shadow text-blue-600' : 'text-slate-600 hover:text-slate-800'}`}
-                    >
-                      📝 Text Prompt
-                    </button>
-                    <button
-                      onClick={() => setAiSourceType('file')}
-                      className={`flex-1 py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${aiSourceType === 'file' ? 'bg-white shadow text-blue-600' : 'text-slate-600 hover:text-slate-800'}`}
-                    >
-                      📄 Upload File
-                    </button>
-                    <button
-                      onClick={() => setAiSourceType('url')}
-                      className={`flex-1 py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${aiSourceType === 'url' ? 'bg-white shadow text-blue-600' : 'text-slate-600 hover:text-slate-800'}`}
-                    >
-                      🔗 Website Link
-                    </button>
+              {/* Clean Subject Filter Strip (Always readable without overlapping Zoom or Title) */}
+              {selectedSubjects.length > 1 && (
+                <div className="px-3 md:px-5 py-1.5 bg-slate-50/90 border-t border-slate-200/70 flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewSubjectFilter('all')}
+                    className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex-shrink-0 ${previewSubjectFilter === 'all'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-blue-600 bg-white border border-slate-200/80'
+                      }`}
+                    title="Preview and Print ALL subjects combined"
+                  >
+                    All ({selectedSubjects.length})
+                  </button>
+                  {selectedSubjects.map(subj => {
+                    const count = (subjectContents[subj]?.match(/^\s*(?:\d+|Q\d+)[\.\)]/gim) || []).length;
+                    const isFilterActive = previewSubjectFilter === subj;
+                    return (
+                      <button
+                        key={subj}
+                        type="button"
+                        onClick={() => setPreviewSubjectFilter(subj)}
+                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${isFilterActive
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-indigo-600 bg-white border border-slate-200/80'
+                          }`}
+                        title={`Preview and Print ONLY ${subj} paper`}
+                      >
+                        <span>{subj}</span>
+                        {count > 0 && (
+                          <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${isFilterActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                            }`}>
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto custom-scrollbar print:p-0 print:block print:overflow-visible">
+              <div className="min-w-full w-fit flex justify-center items-start p-2 md:p-8 pb-40 md:pb-10 print:p-0 print:block">
+                <div
+                  className="dynamic-paper-scale origin-top transition-all duration-150 print:!transform-none"
+                  style={{
+                    zoom: zoomLevel,
+                    ['--paper-zoom' as any]: zoomLevel,
+                  }}
+                >
+                  <LiveLatexPreview
+                    subjectContents={subjectContents}
+                    examName={examName}
+                    examDate={examDate}
+                    examClass={examClass}
+                    realSubject={headerSubject.trim()}
+                    hideHeaderSubjectIfEmpty={true}
+                    examSubject={selectedSubjects.join(', ')}
+                    selectedSubjects={
+                      previewSubjectFilter !== 'all'
+                        ? [previewSubjectFilter]
+                        : selectedSubjects.length > 0
+                          ? selectedSubjects
+                          : Object.keys(subjectContents).length > 0
+                            ? Object.keys(subjectContents)
+                            : ['General']
+                    }
+                    logoBase64={logoBase64}
+                    schoolName={schoolName}
+                    schoolSubtitle={schoolSubtitle}
+                    schoolAddress={schoolAddress}
+                    headerTextScale={headerTextScale}
+                    headerLogoSize={headerLogoSize}
+                    headerMode={headerMode}
+                    headerBannerBase64={headerBannerBase64}
+                    bannerShowMetaRow={bannerShowMetaRow}
+                    maxMarks={maxMarks}
+                    time={time}
+                    instructions={instructions.split('\n').filter(i => i.trim() !== '')}
+                    isDoubleColumn={false}
+                    inlineImages={inlineImages}
+                    onImageUpdate={(id, updates) => setInlineImages(prev => ({ ...prev, [id]: { ...(prev[id] as FloatingImage), ...updates } }))}
+                    onImageDelete={(id) => {
+                      setInlineImages(prev => {
+                        const newImgs = { ...prev };
+                        delete newImgs[id];
+                        return newImgs;
+                      });
+                    }}
+                    fontSize={fontSize}
+                    questionSpacing={questionSpacing}
+                    showHeader={showPaperHeader}
+                    showSubjectHeadings={showSubjectHeadings}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      )}
+
+      {/* Mobile Bottom Navigation */}
+      {!isSettingsOpen && (
+        <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-between items-center px-4 py-3 pb-[max(20px,env(safe-area-inset-bottom))] z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.08)] rounded-t-3xl print:hidden">
+          <button
+            onClick={() => setMobileTab('editor')}
+            className={`flex-1 flex flex-col items-center justify-center p-2 rounded-2xl transition-all ${mobileTab === 'editor' ? 'text-blue-600 bg-blue-50 scale-105' : 'text-slate-500 hover:bg-slate-50'}`}
+          >
+            <div className="w-6 h-6 mb-1"><PenTool className="w-full h-full" /></div>
+            <span className="text-[11px] font-black tracking-wide">Edit</span>
+          </button>
+          <button
+            onClick={() => setMobileTab('preview')}
+            className={`flex-1 flex flex-col items-center justify-center p-2 rounded-2xl transition-all ${mobileTab === 'preview' ? 'text-emerald-600 bg-emerald-50 scale-105' : 'text-slate-500 hover:bg-slate-50'}`}
+          >
+            <div className="w-6 h-6 mb-1"><Eye className="w-full h-full" /></div>
+            <span className="text-[11px] font-black tracking-wide">Preview</span>
+          </button>
+          <button
+            onClick={openSettingsPage}
+            className="flex-1 flex flex-col items-center justify-center p-2 rounded-2xl transition-all text-slate-500 hover:bg-slate-50 hover:text-indigo-600"
+          >
+            <div className="w-6 h-6 mb-1"><Settings className="w-full h-full" /></div>
+            <span className="text-[11px] font-black tracking-wide">Settings</span>
+          </button>
+        </div>
+      )}
+
+      {/* Dedicated Image Size, Position & Move Modal */}
+      {isImageSizeModalOpen && (
+        <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white flex-shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/20 rounded-xl backdrop-blur-md">
+                  <Sliders className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h2 className="font-bold text-base md:text-lg text-white">
+                    Image Sizes &amp; Position Controls
+                  </h2>
+                  <p className="text-xs text-purple-100">
+                    Subject: <span className="font-bold underline">{activeSubjectTab}</span> • {activeImages.length} inline images {floatingImagesList.length > 0 && `• ${floatingImagesList.length} free drag`}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsImageSizeModalOpen(false)}
+                className="p-2 hover:bg-white/20 rounded-full transition-colors text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Quick Bulk Actions Bar */}
+            {activeImages.length > 1 && (
+              <div className="px-6 py-3 bg-indigo-50/80 border-b border-indigo-100 flex items-center justify-between flex-wrap gap-2 flex-shrink-0">
+                <span className="text-xs font-bold text-indigo-900">
+                  Apply to All Images:
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      let content = subjectContents[activeSubjectTab] || '';
+                      activeImages.forEach(img => {
+                        content = content.replace(img.fullMatch, `[IMAGE:${img.id}| large]`);
+                      });
+                      setSubjectContents(prev => ({ ...prev, [activeSubjectTab]: content }));
+                      toast.success('All images set to Large (380px)! ⭐');
+                    }}
+                    className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
+                  >
+                    All Large (380px) ⭐
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      let content = subjectContents[activeSubjectTab] || '';
+                      activeImages.forEach(img => {
+                        content = content.replace(img.fullMatch, `[IMAGE:${img.id}| full]`);
+                      });
+                      setSubjectContents(prev => ({ ...prev, [activeSubjectTab]: content }));
+                      toast.success('All images set to Full Width (100%)!');
+                    }}
+                    className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
+                  >
+                    All Full Width (100%)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      let content = subjectContents[activeSubjectTab] || '';
+                      activeImages.forEach(img => {
+                        content = content.replace(img.fullMatch, `[IMAGE:${img.id}]`);
+                      });
+                      setSubjectContents(prev => ({ ...prev, [activeSubjectTab]: content }));
+                      toast.success('All images reset to Medium (240px)!');
+                    }}
+                    className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg transition-all cursor-pointer"
+                  >
+                    Reset All (Medium)
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Modal Body: List of Images */}
+            <div className="p-4 md:p-6 overflow-y-auto flex-1 custom-scrollbar space-y-5">
+
+              {/* Free-Floating Images List if any */}
+              {floatingImagesList.length > 0 && (
+                <div className="space-y-3 p-4 bg-purple-50/70 border border-purple-200 rounded-2xl">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-purple-900 flex items-center gap-1.5">
+                      <Move className="w-4 h-4 text-purple-600" />
+                      Free-Floating Images on Paper:
+                    </span>
+                    <span className="text-[11px] text-purple-700">
+                      (Drag anywhere on the preview paper using your mouse)
+                    </span>
                   </div>
+                  {floatingImagesList.map(([id, imgObj]) => {
+                    const fImg = imgObj as FloatingImage;
+                    return (
+                      <div key={id} className="flex items-center justify-between bg-white p-3 rounded-xl border border-purple-100 shadow-xs flex-wrap gap-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden flex-shrink-0 flex items-center justify-center p-1">
+                            <img src={fImg.dataUrl} alt="Floating" className="max-w-full max-h-full object-contain" />
+                          </div>
+                          <div>
+                            <span className="font-mono text-xs font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-md">
+                              [IMG:{id}]
+                            </span>
+                            <span className="text-xs text-slate-500 ml-2">X: {Math.round(fImg.x)}px, Y: {Math.round(fImg.y)}px</span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => convertToInline(id)}
+                          className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg border border-indigo-200 transition-colors cursor-pointer"
+                        >
+                          📌 Convert Back to Inline Text
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
-                  {/* Dynamic Input Area */}
-                  {aiSourceType === 'text' && (
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Paste text, or <span className="text-blue-600 font-bold">Paste an Image (Ctrl+V)</span></label>
-                      <textarea
-                        value={aiInput}
-                        onChange={(e) => setAiInput(e.target.value)}
-                        onPaste={handleAiPaste}
-                        className="w-full rounded-lg border-slate-200 bg-white border p-3 text-sm focus:ring-2 focus:ring-purple-500/20 outline-none resize-none h-32 transition-all custom-scrollbar"
-                        placeholder="E.g., Generate 10 MCQ Model questions..."
-                      />
-                      {aiImageBase64 && (
-                        <div className="mt-3 relative inline-block">
-                          <img src={`data:${aiImageMimeType};base64,${aiImageBase64}`} alt="Pasted" className="h-24 rounded-lg shadow-sm border border-slate-200 object-contain" />
-                          <button onClick={() => { setAiImageBase64(''); setAiImageMimeType(''); }} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow-md cursor-pointer">
-                            <X className="w-3 h-3" />
+              {activeImages.length === 0 && floatingImagesList.length === 0 ? (
+                <div className="text-center py-12 text-slate-400">
+                  <ImagePlus className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+                  <p className="font-semibold text-slate-700">No images found in this subject</p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Click &quot;Insert Image&quot; in the toolbar above or paste an image directly (Ctrl+V).
+                  </p>
+                </div>
+              ) : (
+                activeImages.map((img, idx) => {
+                  const currentSize = (img.size || '').toLowerCase();
+                  const currentAlign = (img.align || 'center').toLowerCase();
+                  const imgData = inlineImages[img.id];
+                  const imgSrc = typeof imgData === 'string' ? imgData : (imgData ? (imgData as FloatingImage).dataUrl : '');
+
+                  return (
+                    <div
+                      key={idx}
+                      className="p-4 md:p-5 rounded-2xl border border-slate-200 bg-white hover:border-purple-300 shadow-sm transition-all flex flex-col gap-4"
+                    >
+                      {/* Top Row: Thumbnail + Info + Free Drag Toggle */}
+                      <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-100">
+                        <div className="flex items-center gap-3">
+                          {imgSrc ? (
+                            <div className="w-16 h-16 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex-shrink-0 flex items-center justify-center p-1">
+                              <img src={imgSrc} alt="Preview" className="max-w-full max-h-full object-contain" />
+                            </div>
+                          ) : (
+                            <div className="w-16 h-16 rounded-xl border border-purple-100 bg-purple-50 flex-shrink-0 flex items-center justify-center text-purple-600 font-bold text-xs">
+                              IMG #{idx + 1}
+                            </div>
+                          )}
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs font-black text-purple-800 bg-purple-100 px-2.5 py-0.5 rounded-lg border border-purple-200">
+                                [IMAGE:{img.id}]
+                              </span>
+                              <span className="text-xs font-bold text-slate-700">
+                                Image {idx + 1}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
+                              <span>Size: <strong className="text-indigo-600 uppercase font-black">{img.size || 'medium'}</strong></span>
+                              <span>•</span>
+                              <span>Align: <strong className="text-purple-700 uppercase font-black">{currentAlign || 'center'}</strong></span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Free Drag on Paper Toggle */}
+                        <button
+                          type="button"
+                          onClick={() => convertToFreeFloating(img.fullMatch, img.id)}
+                          className="px-3 py-1.5 text-xs font-bold rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                          title="Convert to mouse draggable anywhere on preview paper"
+                        >
+                          <Move className="w-3.5 h-3.5" />
+                          <span>Enable Free Drag</span>
+                        </button>
+                      </div>
+
+                      {/* Control Section 1: Size Options */}
+                      <div>
+                        <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block mb-1.5">
+                          1. Image Size:
+                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {[
+                            { label: 'Small (130px)', val: 'small' },
+                            { label: 'Medium (240px)', val: 'medium' },
+                            { label: 'Large (380px) ⭐', val: 'large' },
+                            { label: 'Full Width (100%)', val: 'full' },
+                          ].map((opt) => {
+                            const isActive = (currentSize === opt.val) || (opt.val === 'medium' && (!img.size || currentSize === 'medium'));
+                            return (
+                              <button
+                                key={opt.val}
+                                type="button"
+                                onClick={() => {
+                                  updateImageTag(img.fullMatch, img.id, { size: opt.val });
+                                  toast.success(`Image[${img.id}] size set to ${opt.label}!`);
+                                }}
+                                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${isActive
+                                  ? 'bg-purple-600 text-white shadow-xs scale-105'
+                                  : 'bg-slate-100 hover:bg-purple-50 text-slate-700 border border-slate-200'
+                                  }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const customWidth = window.prompt('Enter custom pixel width (e.g. 300px, 400px):', '350px');
+                              if (customWidth) {
+                                const cleanWidth = customWidth.trim().toLowerCase().endsWith('px') ? customWidth.trim() : `${customWidth.trim()}px`;
+                                updateImageTag(img.fullMatch, img.id, { size: cleanWidth });
+                                toast.success(`Image[${img.id}] width set to ${cleanWidth}!`);
+                              }
+                            }}
+                            className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 cursor-pointer"
+                          >
+                            Custom px...
                           </button>
                         </div>
-                      )}
-                    </div>
-                  )}
-                  {aiSourceType === 'file' && (
-                    <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100 transition-colors relative cursor-pointer group">
-                      <input type="file" accept="image/*,application/pdf,.tex,.txt,.csv,.md,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={handleAiFileUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                      <div className="p-3 bg-white rounded-full shadow-sm mb-3 group-hover:scale-110 transition-transform">
-                        <Upload className="w-6 h-6 text-blue-500" />
                       </div>
-                      <p className="text-sm font-medium text-slate-700">Click to upload a file</p>
-                      <p className="text-xs text-slate-500 mt-1">Supports JPG, PNG, PDF, <strong className="text-purple-600">DOCX (Word with Equations)</strong>, TEX and more (Max 20MB)</p>
-                    </div>
-                  )}
-                  {aiSourceType === 'url' && (
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Website URL</label>
-                      <input
-                        type="url"
-                        value={aiInput}
-                        onChange={(e) => setAiInput(e.target.value)}
-                        className="w-full rounded-lg border-slate-200 bg-white border p-3 text-sm focus:ring-2 focus:ring-purple-500/20 outline-none transition-all"
-                        placeholder="https://example.com/article"
-                      />
-                    </div>
-                  )}
 
-                  {/* Specific Instructions */}
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Custom AI Instructions (Optional)</label>
-                    <input
-                      type="text"
-                      value={aiInstructions}
-                      onChange={(e) => setAiInstructions(e.target.value)}
-                      className="w-full rounded-lg border-slate-200 bg-white border p-3 text-sm focus:ring-2 focus:ring-purple-500/20 outline-none transition-all"
-                      placeholder="E.g., Only extract multiple choice questions, ignore theory..."
-                    />
+                      {/* Control Section 2: Horizontal Alignment */}
+                      <div>
+                        <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block mb-1.5">
+                          2. Alignment / Position:
+                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {[
+                            { label: 'Left', val: 'left', icon: <AlignLeft className="w-3.5 h-3.5" /> },
+                            { label: 'Center', val: 'center', icon: <AlignCenter className="w-3.5 h-3.5" /> },
+                            { label: 'Right', val: 'right', icon: <AlignRight className="w-3.5 h-3.5" /> },
+                            { label: 'Float Right (Beside Text)', val: 'float-right', icon: <AlignRight className="w-3.5 h-3.5" /> },
+                          ].map((alignOpt) => {
+                            const isAlignActive = (currentAlign === alignOpt.val) || (alignOpt.val === 'center' && (!img.align || currentAlign === 'center'));
+                            return (
+                              <button
+                                key={alignOpt.val}
+                                type="button"
+                                onClick={() => {
+                                  updateImageTag(img.fullMatch, img.id, { align: alignOpt.val });
+                                  toast.success(`Image[${img.id}] aligned ${alignOpt.label}!`);
+                                }}
+                                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${isAlignActive
+                                  ? 'bg-indigo-600 text-white shadow-xs scale-105'
+                                  : 'bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200'
+                                  }`}
+                              >
+                                {alignOpt.icon}
+                                <span>{alignOpt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Control Section 3: Move to Any Question */}
+                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+                        <span className="text-[11px] font-black uppercase text-slate-500 tracking-wider block mb-2">
+                          3. Move Image to Any Question:
+                        </span>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <select
+                            id={`move-select-${img.id}`}
+                            className="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 shadow-xs"
+                            defaultValue=""
+                          >
+                            <option value="" disabled>Select Question...</option>
+                            <option value="top">⬆️ Top of Paper</option>
+                            {availableQuestions.map((qNum) => (
+                              <option key={qNum} value={qNum}>
+                                📌 Under Question {qNum}
+                              </option>
+                            ))}
+                            <option value="bottom">⬇️ End of Paper</option>
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const sel = document.getElementById(`move-select-${img.id}`) as HTMLSelectElement;
+                              if (!sel || !sel.value) {
+                                toast.error('Please select a target question');
+                                return;
+                              }
+                              const val = sel.value === 'top' || sel.value === 'bottom' ? sel.value : parseInt(sel.value, 10);
+                              moveImageToQuestion(img.fullMatch, val);
+                              toast.success(`Image[${img.id}] moved ${sel.options[sel.selectedIndex].text}!`);
+                            }}
+                            className="px-3 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Pin className="w-3.5 h-3.5" />
+                            <span>Move Here</span>
+                          </button>
+
+                          <div className="flex items-center gap-1 ml-auto">
+                            <button
+                              type="button"
+                              onClick={() => shiftImagePosition(img.fullMatch, 'up')}
+                              className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 flex items-center gap-1 transition-all cursor-pointer shadow-xs"
+                              title="Move Up"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>Up</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => shiftImagePosition(img.fullMatch, 'down')}
+                              className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 flex items-center gap-1 transition-all cursor-pointer shadow-xs"
+                              title="Move Down"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>Down</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-between items-center flex-shrink-0">
+              <span className="text-xs text-slate-500">
+                Changes reflect immediately in the live preview
+              </span>
+              <button
+                onClick={() => setIsImageSizeModalOpen(false)}
+                className="px-6 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Option Layouts Manager Modal (1x4 / 1x3 / 2x2 / 1x1 / Auto) */}
+      {isOptionLayoutModalOpen && (
+        <div className="fixed inset-0 z-[200] bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
+          <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white flex-shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                    <rect width="7" height="7" x="3" y="3" rx="1.5" />
+                    <rect width="7" height="7" x="14" y="3" rx="1.5" />
+                    <rect width="7" height="7" x="14" y="14" rx="1.5" />
+                    <rect width="7" height="7" x="3" y="14" rx="1.5" />
+                  </svg>
+                </div>
+                <div>
+                  <h2 className="font-bold text-base md:text-lg">
+                    Option Layouts Manager
+                  </h2>
+                  <p className="text-xs text-emerald-50">
+                    Subject: <span className="font-bold underline">{activeSubjectTab}</span> • {mcqLayoutItems.length} MCQs • {customLayoutCount} custom overrides
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsOptionLayoutModalOpen(false)}
+                className="p-2 hover:bg-white/20 rounded-full transition-colors text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Bulk Apply + Search/Filter Toolbar */}
+            {mcqLayoutItems.length > 0 && (
+              <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 space-y-2.5 flex-shrink-0">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-xs font-bold text-slate-700">
+                    Apply to All ({mcqLayoutItems.length} Questions):
+                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSetAllQuestionOptionLayouts('auto')}
+                      className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer"
+                    >
+                      All Auto (Smart)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetAllQuestionOptionLayouts('1x4')}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
+                    >
+                      All 1x4 (1 Row)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetAllQuestionOptionLayouts('2x2')}
+                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
+                    >
+                      All 2x2 (2 Rows)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetAllQuestionOptionLayouts('1x1')}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer"
+                    >
+                      All 1x1 (Vertical)
+                    </button>
                   </div>
                 </div>
 
-                <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3 flex-shrink-0 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <input
+                    type="text"
+                    value={optionLayoutSearch}
+                    onChange={(e) => setOptionLayoutSearch(e.target.value)}
+                    placeholder="Filter by question number or text (e.g. 51, periodic)..."
+                    className="flex-1 min-w-[200px] bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/15 outline-none"
+                  />
+                  <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setOptionLayoutFilter('all')}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${optionLayoutFilter === 'all'
+                        ? 'bg-emerald-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                    >
+                      All ({mcqLayoutItems.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOptionLayoutFilter('custom')}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${optionLayoutFilter === 'custom'
+                        ? 'bg-indigo-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                    >
+                      Custom ({customLayoutCount})
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Modal Body: Question Cards */}
+            <div className="p-4 md:p-5 overflow-y-auto flex-1 custom-scrollbar space-y-2.5 bg-slate-50/50">
+              {mcqLayoutItems.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">
+                  <p className="font-semibold text-slate-700">No MCQ questions with (A)-(C)/(D) options found in {activeSubjectTab}</p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Add numbered MCQ questions with options (A), (B), (C), (D) to configure their grid layout here.
+                  </p>
+                </div>
+              ) : (
+                (() => {
+                  const qSearch = optionLayoutSearch.trim().toLowerCase();
+                  const filtered = mcqLayoutItems.filter((item) => {
+                    if (optionLayoutFilter === 'custom' && item.layout === 'auto') return false;
+                    if (!qSearch) return true;
+                    return (
+                      item.qNum.toLowerCase().includes(qSearch) ||
+                      item.questionPreview.toLowerCase().includes(qSearch) ||
+                      item.optionsPreview.toLowerCase().includes(qSearch)
+                    );
+                  });
+
+                  if (filtered.length === 0) {
+                    return (
+                      <div className="text-center py-10 bg-white rounded-2xl border border-slate-200 text-slate-400 text-sm font-medium">
+                        No matching questions found.
+                      </div>
+                    );
+                  }
+
+                  const layoutChoices: { val: OptionLayoutChoice; label: string; hint: string }[] = [
+                    { val: 'auto', label: 'Auto', hint: 'Auto-fit based on option length' },
+                    { val: '1x4', label: '1x4', hint: 'All 4 options in 1 horizontal row' },
+                    { val: '1x3', label: '1x3', hint: '3 options in 1 horizontal row' },
+                    { val: '2x2', label: '2x2', hint: '2 options per row (2 rows)' },
+                    { val: '1x1', label: '1x1', hint: '1 option per line (vertical)' },
+                  ];
+
+                  return filtered.map((item) => (
+                    <div
+                      key={`${item.index}-${item.qNum}`}
+                      className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-300 shadow-2xs transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-start gap-2">
+                          <span className={`px-2 py-0.5 rounded-md text-xs font-black flex-shrink-0 ${item.layout !== 'auto'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            : 'bg-slate-100 text-slate-700 border border-slate-200'
+                            }`}>
+                            Q{item.qNum}
+                          </span>
+                          <p className="text-xs font-semibold text-slate-800 line-clamp-2 leading-relaxed">
+                            {item.questionPreview || '(Question text)'}
+                          </p>
+                        </div>
+                        {item.optionsPreview && (
+                          <p className="text-[11px] font-mono text-slate-500 truncate pl-9">
+                            {item.optionsPreview}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1 flex-shrink-0 bg-slate-50 p-1 rounded-xl border border-slate-200 self-end lg:self-center">
+                        {layoutChoices.map((choice) => {
+                          const isActive = item.layout === choice.val;
+                          return (
+                            <button
+                              key={choice.val}
+                              type="button"
+                              onClick={() => handleSetQuestionOptionLayout(item.index, choice.val)}
+                              title={choice.hint}
+                              className={`px-2.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${isActive
+                                ? choice.val === 'auto'
+                                  ? 'bg-indigo-600 text-white shadow-xs'
+                                  : 'bg-emerald-600 text-white shadow-xs'
+                                : 'bg-white text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200/80'
+                                }`}
+                            >
+                              {choice.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ));
+                })()
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-3.5 border-t border-slate-200 bg-white flex justify-between items-center gap-3 flex-shrink-0">
+              <span className="text-xs text-slate-500 font-medium">
+                1x4 = 1 Row • 2x2 = 2x2 Grid • 1x1 = Vertical • Updates Live Preview immediately
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsOptionLayoutModalOpen(false)}
+                className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Generate Modal */}
+      {isAiModalOpen && (
+        <div className="fixed inset-0 z-[200] bg-black/50 flex items-center justify-center p-0 md:p-4">
+          <div className="bg-white md:rounded-2xl w-full h-full md:h-auto md:max-w-2xl flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 flex-shrink-0">
+              <h2 className="font-bold text-lg text-slate-800 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-purple-600" /> AI Generate
+              </h2>
+              <button onClick={() => setIsAiModalOpen(false)} className="p-2 hover:bg-slate-200 rounded-full transition-colors cursor-pointer">
+                <X className="w-5 h-5 text-slate-500" />
+              </button>
+            </div>
+
+            <div className="p-4 md:p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar pb-24 md:pb-6">
+              {/* Source Tabs */}
+              <div className="flex gap-2 p-1 bg-slate-100 rounded-lg">
+                <button
+                  onClick={() => setAiSourceType('text')}
+                  className={`flex-1 py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${aiSourceType === 'text' ? 'bg-white shadow text-blue-600' : 'text-slate-600 hover:text-slate-800'}`}
+                >
+                  📝 Text Prompt
+                </button>
+                <button
+                  onClick={() => setAiSourceType('file')}
+                  className={`flex-1 py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${aiSourceType === 'file' ? 'bg-white shadow text-blue-600' : 'text-slate-600 hover:text-slate-800'}`}
+                >
+                  📄 Upload File
+                </button>
+                <button
+                  onClick={() => setAiSourceType('url')}
+                  className={`flex-1 py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${aiSourceType === 'url' ? 'bg-white shadow text-blue-600' : 'text-slate-600 hover:text-slate-800'}`}
+                >
+                  🔗 Website Link
+                </button>
+              </div>
+
+              {/* Dynamic Input Area */}
+              {aiSourceType === 'text' && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Paste text, or <span className="text-blue-600 font-bold">Paste an Image (Ctrl+V)</span></label>
+                  <textarea
+                    value={aiInput}
+                    onChange={(e) => setAiInput(e.target.value)}
+                    onPaste={handleAiPaste}
+                    className="w-full rounded-lg border-slate-200 bg-white border p-3 text-sm focus:ring-2 focus:ring-purple-500/20 outline-none resize-none h-32 transition-all custom-scrollbar"
+                    placeholder="E.g., Generate 10 MCQ Model questions..."
+                  />
+                  {aiImageBase64 && (
+                    <div className="mt-3 relative inline-block">
+                      <img src={`data:${aiImageMimeType};base64,${aiImageBase64}`} alt="Pasted" className="h-24 rounded-lg shadow-sm border border-slate-200 object-contain" />
+                      <button onClick={() => { setAiImageBase64(''); setAiImageMimeType(''); }} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow-md cursor-pointer">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {aiSourceType === 'file' && (
+                <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100 transition-colors relative cursor-pointer group">
+                  <input type="file" accept="image/*,application/pdf,.tex,.txt,.csv,.md,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={handleAiFileUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                  <div className="p-3 bg-white rounded-full shadow-sm mb-3 group-hover:scale-110 transition-transform">
+                    <Upload className="w-6 h-6 text-blue-500" />
+                  </div>
+                  <p className="text-sm font-medium text-slate-700">Click to upload a file</p>
+                  <p className="text-xs text-slate-500 mt-1">Supports JPG, PNG, PDF, <strong className="text-purple-600">DOCX (Word with Equations)</strong>, TEX and more (Max 20MB)</p>
+                </div>
+              )}
+              {aiSourceType === 'url' && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Website URL</label>
+                  <input
+                    type="url"
+                    value={aiInput}
+                    onChange={(e) => setAiInput(e.target.value)}
+                    className="w-full rounded-lg border-slate-200 bg-white border p-3 text-sm focus:ring-2 focus:ring-purple-500/20 outline-none transition-all"
+                    placeholder="https://example.com/article"
+                  />
+                </div>
+              )}
+
+              {/* Specific Instructions */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Custom AI Instructions (Optional)</label>
+                <input
+                  type="text"
+                  value={aiInstructions}
+                  onChange={(e) => setAiInstructions(e.target.value)}
+                  className="w-full rounded-lg border-slate-200 bg-white border p-3 text-sm focus:ring-2 focus:ring-purple-500/20 outline-none transition-all"
+                  placeholder="E.g., Only extract multiple choice questions, ignore theory..."
+                />
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3 flex-shrink-0 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
+              <button
+                onClick={() => setIsAiModalOpen(false)}
+                className="px-6 py-2 bg-white border border-slate-300 text-slate-700 font-medium rounded-xl hover:bg-slate-50 transition-colors shadow-sm cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setIsAiModalOpen(false);
+                  handleAiGenerate();
+                }}
+                disabled={isGenerating}
+                className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-medium rounded-xl hover:shadow-lg transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                Generate Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LaTeX Help Modal */}
+      {isLatexHelpOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsLatexHelpOpen(false)}></div>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl relative z-10 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="flex justify-between items-center p-6 border-b border-slate-100 bg-slate-50/50">
+              <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+                <HelpCircle className="text-amber-500 w-6 h-6" /> LaTeX Formatting Guide
+              </h2>
+              <button onClick={() => setIsLatexHelpOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6 overflow-y-auto custom-scrollbar text-sm text-slate-700">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <h3 className="font-bold text-slate-800 mb-2 border-b pb-1">Text Formatting</h3>
+                  <ul className="space-y-3 font-mono">
+                    <li><span className="text-blue-600">\textbf&#123;Bold Text&#125;</span> &rarr; <strong>Bold Text</strong></li>
+                    <li><span className="text-blue-600">\textit&#123;Italic Text&#125;</span> &rarr; <em>Italic Text</em></li>
+                    <li><span className="text-blue-600">\underline&#123;Underline&#125;</span> &rarr; <u>Underline</u></li>
+                  </ul>
+                </div>
+
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <h3 className="font-bold text-slate-800 mb-2 border-b pb-1">Math & Equations</h3>
+                  <ul className="space-y-3 font-mono">
+                    <li>Inline math: <span className="text-blue-600">$x^2 + y^2 = z^2$</span></li>
+                    <li>Fractions: <span className="text-blue-600">$\frac&#123;1&#125;&#123;2&#125;$</span></li>
+                    <li>Roots: <span className="text-blue-600">$\sqrt&#123;x&#125;$</span></li>
+                    <li>Angles: <span className="text-blue-600">$45^\circ$</span></li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                <h3 className="font-bold text-slate-800 mb-2 border-b pb-1">Images &amp; Resizing</h3>
+                <p className="mb-2">Click <strong>Insert Image</strong> button or paste an image (Ctrl+V). An image code like <code className="bg-white px-1.5 py-0.5 rounded text-purple-700 font-bold border border-purple-200">[IMAGE:code]</code> is inserted.</p>
+                <p className="font-semibold text-slate-800 text-xs mb-1">How to Resize &amp; Move Images:</p>
+                <ul className="text-xs space-y-1 list-disc pl-4 text-slate-600 mb-2">
+                  <li>Click the <strong>[Image Sizes &amp; Move]</strong> button above the editor to adjust size, horizontal alignment, or move under any question.</li>
+                  <li>Or edit the inline tag directly: <code className="bg-white px-1 py-0.5 text-blue-600 font-bold border rounded">[IMAGE:id|large|center]</code>, <code className="bg-white px-1 py-0.5 text-blue-600 font-bold border rounded">[IMAGE:id|full]</code>, or <code className="bg-white px-1 py-0.5 text-blue-600 font-bold border rounded">[IMAGE:id|380px|right]</code></li>
+                </ul>
+              </div>
+
+              <div className="bg-blue-50 text-blue-800 p-4 rounded-xl border border-blue-100">
+                <h3 className="font-bold mb-1">Tip: Auto-Align Format</h3>
+                <p>Use the <strong>Auto-Align Format</strong> button to automatically fix the spacing and alignment of all multiple-choice options (A, B, C, D) in your text.</p>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+              <button
+                onClick={() => setIsLatexHelpOpen(false)}
+                className="px-6 py-2 bg-slate-800 text-white font-medium rounded-xl hover:bg-slate-900 transition-colors shadow-sm cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Import from Bank Modal */}
+      {isBankModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsBankModalOpen(false)}></div>
+          <div className="relative bg-white w-full max-w-5xl h-[85vh] rounded-2xl shadow-2xl flex flex-col border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-white">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
+                  <Database className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">Import from Master Question Bank</h2>
+                  <p className="text-sm text-slate-500">Select questions to add to {activeSubjectTab}</p>
+                </div>
+              </div>
+              <button onClick={() => setIsBankModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+
+            <div className="flex flex-1 overflow-hidden">
+              {/* Left Sidebar: Filters */}
+              <div className="w-64 bg-slate-50 border-r border-slate-100 p-5 overflow-y-auto hidden md:block">
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Filters</h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Class</label>
+                    <select className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" value={bankFilters.classId} onChange={e => setBankFilters({ ...bankFilters, classId: e.target.value })}>
+                      <option value="">All Classes</option>
+                      {bankClasses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Subject</label>
+                    <select className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" value={bankFilters.subjectId} onChange={e => setBankFilters({ ...bankFilters, subjectId: e.target.value })}>
+                      <option value="">All Subjects</option>
+                      {bankSubjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Difficulty</label>
+                    <select className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" value={bankFilters.difficulty} onChange={e => setBankFilters({ ...bankFilters, difficulty: e.target.value })}>
+                      <option value="">All Difficulties</option>
+                      <option value="EASY">Easy</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HARD">Hard</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Side: Questions List */}
+              <div className="flex-1 bg-white flex flex-col overflow-hidden">
+                <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+                  {bankLoading ? (
+                    <div className="flex items-center justify-center h-full text-slate-400">Loading questions...</div>
+                  ) : bankQuestions.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-slate-400">
+                      <Database className="w-12 h-12 mb-3 text-slate-200" />
+                      <p>No questions found.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {bankQuestions.map(q => {
+                        const isSelected = bankSelectedIds.has(q.id);
+                        return (
+                          <div
+                            key={q.id}
+                            onClick={() => toggleBankSelection(q.id)}
+                            className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex gap-4 ${isSelected ? 'border-indigo-500 bg-indigo-50/30' : 'border-slate-100 hover:border-slate-300 bg-white'}`}
+                          >
+                            <div className="mt-1">
+                              {isSelected ? <CheckSquare className="w-5 h-5 text-indigo-600" /> : <Square className="w-5 h-5 text-slate-300" />}
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1.5">
+                                <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-md">{q.subject?.name}</span>
+                                <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-md">{q.chapterName}</span>
+                                <span className={`px-2 py-0.5 text-[10px] font-bold rounded-md ${q.difficulty === 'HARD' ? 'bg-rose-50 text-rose-600' : q.difficulty === 'MEDIUM' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}`}>{q.difficulty}</span>
+                              </div>
+                              <p className="text-sm font-semibold text-slate-800 line-clamp-2">{q.questionText}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer Action */}
+                <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-between items-center">
+                  <div className="text-sm font-medium text-slate-600">
+                    <span className="font-bold text-indigo-600">{bankSelectedIds.size}</span> questions selected
+                  </div>
+                  <div className="flex gap-3">
+                    <button onClick={() => setIsBankModalOpen(false)} className="px-4 py-2 bg-white border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 cursor-pointer">
+                      Cancel
+                    </button>
+                    <button onClick={handleImportSelected} disabled={bankSelectedIds.size === 0} className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors cursor-pointer">
+                      Add to Paper
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shuffle Questions Modal (subject-wise) */}
+      {isShuffleModalOpen && (() => {
+        const shuffleSubjectList = selectedSubjects.length > 0 ? selectedSubjects : [activeSubjectTab];
+        const selectedCount = shuffleSubjectList.filter((subj) => shuffleTargets[subj]).length;
+        const totalShuffleQuestions = shuffleSubjectList.reduce(
+          (sum, subj) => sum + (shuffleTargets[subj] ? countQuestionsInSubject(subj) : 0),
+          0,
+        );
+
+        return (
+          <div className="fixed inset-0 z-[200] bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
+            <div className="bg-white rounded-2xl w-full max-w-lg flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200">
+              {/* Modal Header */}
+              <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 text-white flex-shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                    <Shuffle className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="font-bold text-base md:text-lg">Shuffle Questions</h2>
+                    <p className="text-xs text-fuchsia-50">Subject-wise random order • safe for print preview</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsShuffleModalOpen(false)}
+                  className="p-2 hover:bg-white/20 rounded-full transition-colors text-white cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Subject Picker */}
+              <div className="p-5 space-y-3 overflow-y-auto flex-1 custom-scrollbar">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">Shuffle these subjects</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const all: Record<string, boolean> = {};
+                        shuffleSubjectList.forEach((subj) => { all[subj] = true; });
+                        setShuffleTargets(all);
+                      }}
+                      className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Select All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const none: Record<string, boolean> = {};
+                        shuffleSubjectList.forEach((subj) => { none[subj] = false; });
+                        setShuffleTargets(none);
+                      }}
+                      className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {shuffleSubjectList.map((subj) => {
+                    const qCount = countQuestionsInSubject(subj);
+                    const checked = !!shuffleTargets[subj];
+                    const disabled = qCount < 2;
+                    return (
+                      <button
+                        key={subj}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setShuffleTargets((prev) => ({ ...prev, [subj]: !prev[subj] }))}
+                        className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-all ${disabled
+                          ? 'bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed'
+                          : checked
+                            ? 'bg-fuchsia-50/70 border-fuchsia-300 shadow-2xs cursor-pointer'
+                            : 'bg-white border-slate-200 hover:border-fuchsia-200 cursor-pointer'
+                          }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${checked ? 'bg-fuchsia-600 border-fuchsia-600 text-white' : 'bg-white border-slate-300'
+                            }`}>
+                            {checked && <Check className="w-3.5 h-3.5" />}
+                          </span>
+                          <span className="font-bold text-sm text-slate-800 truncate">{subj}</span>
+                        </span>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full flex-shrink-0 ${disabled ? 'bg-slate-100 text-slate-400' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          }`}>
+                          {qCount} Qs
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-800 leading-relaxed">
+                  <p className="font-bold mb-0.5">What changes?</p>
+                  <p>
+                    Only the <strong>order</strong> of the numbered questions. Options (A)-(D), LaTeX, images and layout tags stay
+                    attached to their own question, and the answer key is re-numbered to match. Passages and section headings keep
+                    their position. Each subject is shuffled independently.
+                  </p>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3 flex-shrink-0">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {selectedCount} subject{selectedCount === 1 ? '' : 's'} • {totalShuffleQuestions} questions
+                </span>
+                <div className="flex items-center gap-2">
                   <button
-                    onClick={() => setIsAiModalOpen(false)}
-                    className="px-6 py-2 bg-white border border-slate-300 text-slate-700 font-medium rounded-xl hover:bg-slate-50 transition-colors shadow-sm cursor-pointer"
+                    type="button"
+                    onClick={() => setIsShuffleModalOpen(false)}
+                    className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
-                    onClick={() => {
-                      setIsAiModalOpen(false);
-                      handleAiGenerate();
-                    }}
-                    disabled={isGenerating}
-                    className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-medium rounded-xl hover:shadow-lg transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
+                    type="button"
+                    onClick={handleApplyShuffle}
+                    disabled={selectedCount === 0}
+                    className="px-4 py-2 bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <Sparkles className="w-4 h-4" />
-                    Generate Now
+                    <Shuffle className="w-3.5 h-3.5" /> Shuffle Now
                   </button>
                 </div>
               </div>
             </div>
-          )}
+          </div>
+        );
+      })()}
 
-          {/* LaTeX Help Modal */}
-          {isLatexHelpOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsLatexHelpOpen(false)}></div>
-              <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl relative z-10 overflow-hidden flex flex-col max-h-[90vh]">
-                <div className="flex justify-between items-center p-6 border-b border-slate-100 bg-slate-50/50">
-                  <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                    <HelpCircle className="text-amber-500 w-6 h-6" /> LaTeX Formatting Guide
-                  </h2>
-                  <button onClick={() => setIsLatexHelpOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
-                    <X className="w-5 h-5" />
-                  </button>
+      {/* Answer Key Modal */}
+      {isAnswerKeyModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 print:block print:inset-auto print:relative print:p-0">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm print:hidden" onClick={() => setIsAnswerKeyModalOpen(false)}></div>
+          <div className="relative bg-white w-full max-w-3xl max-h-[85vh] rounded-2xl shadow-2xl flex flex-col border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200 print:shadow-none print:border-none print:h-auto print:max-h-none print:max-w-none">
+            <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-white print:hidden">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center text-teal-600">
+                  <CheckSquare className="w-5 h-5" />
                 </div>
-
-                <div className="p-6 space-y-6 overflow-y-auto custom-scrollbar text-sm text-slate-700">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                      <h3 className="font-bold text-slate-800 mb-2 border-b pb-1">Text Formatting</h3>
-                      <ul className="space-y-3 font-mono">
-                        <li><span className="text-blue-600">\textbf&#123;Bold Text&#125;</span> &rarr; <strong>Bold Text</strong></li>
-                        <li><span className="text-blue-600">\textit&#123;Italic Text&#125;</span> &rarr; <em>Italic Text</em></li>
-                        <li><span className="text-blue-600">\underline&#123;Underline&#125;</span> &rarr; <u>Underline</u></li>
-                      </ul>
-                    </div>
-
-                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                      <h3 className="font-bold text-slate-800 mb-2 border-b pb-1">Math & Equations</h3>
-                      <ul className="space-y-3 font-mono">
-                        <li>Inline math: <span className="text-blue-600">$x^2 + y^2 = z^2$</span></li>
-                        <li>Fractions: <span className="text-blue-600">$\frac&#123;1&#125;&#123;2&#125;$</span></li>
-                        <li>Roots: <span className="text-blue-600">$\sqrt&#123;x&#125;$</span></li>
-                        <li>Angles: <span className="text-blue-600">$45^\circ$</span></li>
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                    <h3 className="font-bold text-slate-800 mb-2 border-b pb-1">Images &amp; Resizing</h3>
-                    <p className="mb-2">Click <strong>Insert Image</strong> button or paste an image (Ctrl+V). An image code like <code className="bg-white px-1.5 py-0.5 rounded text-purple-700 font-bold border border-purple-200">[IMAGE:code]</code> is inserted.</p>
-                    <p className="font-semibold text-slate-800 text-xs mb-1">How to Resize &amp; Move Images:</p>
-                    <ul className="text-xs space-y-1 list-disc pl-4 text-slate-600 mb-2">
-                      <li>Click the <strong>[Image Sizes &amp; Move]</strong> button above the editor to adjust size, horizontal alignment, or move under any question.</li>
-                      <li>Or edit the inline tag directly: <code className="bg-white px-1 py-0.5 text-blue-600 font-bold border rounded">[IMAGE:id|large|center]</code>, <code className="bg-white px-1 py-0.5 text-blue-600 font-bold border rounded">[IMAGE:id|full]</code>, or <code className="bg-white px-1 py-0.5 text-blue-600 font-bold border rounded">[IMAGE:id|380px|right]</code></li>
-                    </ul>
-                  </div>
-
-                  <div className="bg-blue-50 text-blue-800 p-4 rounded-xl border border-blue-100">
-                    <h3 className="font-bold mb-1">Tip: Auto-Align Format</h3>
-                    <p>Use the <strong>Auto-Align Format</strong> button to automatically fix the spacing and alignment of all multiple-choice options (A, B, C, D) in your text.</p>
-                  </div>
-                </div>
-
-                <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end">
-                  <button
-                    onClick={() => setIsLatexHelpOpen(false)}
-                    className="px-6 py-2 bg-slate-800 text-white font-medium rounded-xl hover:bg-slate-900 transition-colors shadow-sm cursor-pointer"
-                  >
-                    Close
-                  </button>
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">Answer Key</h2>
+                  <p className="text-sm text-slate-500">Correct answers for imported questions</p>
                 </div>
               </div>
+              <button onClick={() => setIsAnswerKeyModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
             </div>
-          )}
 
-          {/* Import from Bank Modal */}
-          {isBankModalOpen && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-              <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsBankModalOpen(false)}></div>
-              <div className="relative bg-white w-full max-w-5xl h-[85vh] rounded-2xl shadow-2xl flex flex-col border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
-                <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-white">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
-                      <Database className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-xl font-bold text-slate-800">Import from Master Question Bank</h2>
-                      <p className="text-sm text-slate-500">Select questions to add to {activeSubjectTab}</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setIsBankModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
-                    <X className="w-5 h-5 text-slate-400" />
-                  </button>
+            <div className="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar print:bg-white print:p-0 print:overflow-visible">
+              <div className="hidden print:block text-center mb-6">
+                <div className="flex flex-col items-center border-b-2 border-black pb-4 mb-4">
+                  {logoBase64 && <img src={logoBase64} alt="School Logo" className="w-16 h-16 object-contain mb-2" />}
+                  <h1 className="text-2xl font-black uppercase font-serif tracking-wide">{schoolName || mcqBranding.schoolName}</h1>
+                  <h2 className="text-sm font-bold">{schoolSubtitle || mcqBranding.tagline}</h2>
+                  <h3 className="text-xs font-semibold mt-1">{schoolAddress || mcqBranding.address}</h3>
+                  <h2 className="text-lg font-bold mt-2 uppercase">{examName}</h2>
+                  <h3 className="text-md font-bold mt-1 underline">ANSWER KEY</h3>
                 </div>
-
-                <div className="flex flex-1 overflow-hidden">
-                  {/* Left Sidebar: Filters */}
-                  <div className="w-64 bg-slate-50 border-r border-slate-100 p-5 overflow-y-auto hidden md:block">
-                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Filters</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Class</label>
-                        <select className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" value={bankFilters.classId} onChange={e => setBankFilters({ ...bankFilters, classId: e.target.value })}>
-                          <option value="">All Classes</option>
-                          {bankClasses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Subject</label>
-                        <select className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" value={bankFilters.subjectId} onChange={e => setBankFilters({ ...bankFilters, subjectId: e.target.value })}>
-                          <option value="">All Subjects</option>
-                          {bankSubjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Difficulty</label>
-                        <select className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" value={bankFilters.difficulty} onChange={e => setBankFilters({ ...bankFilters, difficulty: e.target.value })}>
-                          <option value="">All Difficulties</option>
-                          <option value="EASY">Easy</option>
-                          <option value="MEDIUM">Medium</option>
-                          <option value="HARD">Hard</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Side: Questions List */}
-                  <div className="flex-1 bg-white flex flex-col overflow-hidden">
-                    <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
-                      {bankLoading ? (
-                        <div className="flex items-center justify-center h-full text-slate-400">Loading questions...</div>
-                      ) : bankQuestions.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-full text-slate-400">
-                          <Database className="w-12 h-12 mb-3 text-slate-200" />
-                          <p>No questions found.</p>
+              </div>
+              {Object.keys(answerKeys).length === 0 || Object.values(answerKeys).every(obj => Object.keys(obj).length === 0) ? (
+                <div className="flex flex-col items-center justify-center py-12 text-slate-400 print:hidden">
+                  <BookOpen className="w-12 h-12 mb-3 text-slate-200" />
+                  <p>No answers available. Click "AI Auto-Solve" or import questions from the bank.</p>
+                </div>
+              ) : (
+                <div className="space-y-6 print:space-y-0 print:grid print:grid-cols-3 print:gap-8">
+                  {Object.entries(answerKeys).map(([subject, keys]) => {
+                    if (Object.keys(keys).length === 0) return null;
+                    return (
+                      <div key={subject} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm print:shadow-none print:border-none print:break-inside-avoid">
+                        <div className="bg-slate-100 px-4 py-2 border-b border-slate-200 font-bold text-slate-700 print:bg-white print:border-b-2 print:border-black print:px-0 text-center print:text-lg">
+                          {subject}
                         </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {bankQuestions.map(q => {
-                            const isSelected = bankSelectedIds.has(q.id);
-                            return (
-                              <div
-                                key={q.id}
-                                onClick={() => toggleBankSelection(q.id)}
-                                className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex gap-4 ${isSelected ? 'border-indigo-500 bg-indigo-50/30' : 'border-slate-100 hover:border-slate-300 bg-white'}`}
-                              >
-                                <div className="mt-1">
-                                  {isSelected ? <CheckSquare className="w-5 h-5 text-indigo-600" /> : <Square className="w-5 h-5 text-slate-300" />}
-                                </div>
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-1.5">
-                                    <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-md">{q.subject?.name}</span>
-                                    <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-md">{q.chapterName}</span>
-                                    <span className={`px-2 py-0.5 text-[10px] font-bold rounded-md ${q.difficulty === 'HARD' ? 'bg-rose-50 text-rose-600' : q.difficulty === 'MEDIUM' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}`}>{q.difficulty}</span>
-                                  </div>
-                                  <p className="text-sm font-semibold text-slate-800 line-clamp-2">{q.questionText}</p>
-                                </div>
-                              </div>
-                            );
-                          })}
+                        <div className="p-4 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-4 print:p-0 print:mt-3 print:flex print:flex-col print:gap-1.5">
+                          {Object.entries(keys).sort((a, b) => parseInt(a[0]) - parseInt(b[0])).map(([qNum, ans]) => (
+                            <div key={qNum} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100 print:border-none print:bg-white print:p-0 print:w-3/4 print:mx-auto">
+                              <span className="text-xs font-semibold text-slate-500 print:text-black print:font-bold print:text-sm">{qNum}.</span>
+                              <span className="text-sm font-bold text-teal-600 print:text-black print:text-sm">{ans}</span>
+                            </div>
+                          ))}
                         </div>
-                      )}
-                    </div>
-
-                    {/* Footer Action */}
-                    <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-between items-center">
-                      <div className="text-sm font-medium text-slate-600">
-                        <span className="font-bold text-indigo-600">{bankSelectedIds.size}</span> questions selected
                       </div>
-                      <div className="flex gap-3">
-                        <button onClick={() => setIsBankModalOpen(false)} className="px-4 py-2 bg-white border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 cursor-pointer">
-                          Cancel
-                        </button>
-                        <button onClick={handleImportSelected} disabled={bankSelectedIds.size === 0} className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors cursor-pointer">
-                          Add to Paper
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+                    );
+                  })}
                 </div>
-              </div>
+              )}
             </div>
-          )}
 
-          {/* Shuffle Questions Modal (subject-wise) */}
-          {isShuffleModalOpen && (() => {
-            const shuffleSubjectList = selectedSubjects.length > 0 ? selectedSubjects : [activeSubjectTab];
-            const selectedCount = shuffleSubjectList.filter((subj) => shuffleTargets[subj]).length;
-            const totalShuffleQuestions = shuffleSubjectList.reduce(
-              (sum, subj) => sum + (shuffleTargets[subj] ? countQuestionsInSubject(subj) : 0),
-              0,
-            );
-
-            return (
-              <div className="fixed inset-0 z-[200] bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
-                <div className="bg-white rounded-2xl w-full max-w-lg flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200">
-                  {/* Modal Header */}
-                  <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 text-white flex-shrink-0">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
-                        <Shuffle className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h2 className="font-bold text-base md:text-lg">Shuffle Questions</h2>
-                        <p className="text-xs text-fuchsia-50">Subject-wise random order • safe for print preview</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsShuffleModalOpen(false)}
-                      className="p-2 hover:bg-white/20 rounded-full transition-colors text-white cursor-pointer"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-
-                  {/* Subject Picker */}
-                  <div className="p-5 space-y-3 overflow-y-auto flex-1 custom-scrollbar">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">Shuffle these subjects</span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const all: Record<string, boolean> = {};
-                            shuffleSubjectList.forEach((subj) => { all[subj] = true; });
-                            setShuffleTargets(all);
-                          }}
-                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
-                        >
-                          Select All
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const none: Record<string, boolean> = {};
-                            shuffleSubjectList.forEach((subj) => { none[subj] = false; });
-                            setShuffleTargets(none);
-                          }}
-                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
-                        >
-                          Clear
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      {shuffleSubjectList.map((subj) => {
-                        const qCount = countQuestionsInSubject(subj);
-                        const checked = !!shuffleTargets[subj];
-                        const disabled = qCount < 2;
-                        return (
-                          <button
-                            key={subj}
-                            type="button"
-                            disabled={disabled}
-                            onClick={() => setShuffleTargets((prev) => ({ ...prev, [subj]: !prev[subj] }))}
-                            className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-all ${disabled
-                              ? 'bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed'
-                              : checked
-                                ? 'bg-fuchsia-50/70 border-fuchsia-300 shadow-2xs cursor-pointer'
-                                : 'bg-white border-slate-200 hover:border-fuchsia-200 cursor-pointer'
-                              }`}
-                          >
-                            <span className="flex items-center gap-2.5 min-w-0">
-                              <span className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${checked ? 'bg-fuchsia-600 border-fuchsia-600 text-white' : 'bg-white border-slate-300'
-                                }`}>
-                                {checked && <Check className="w-3.5 h-3.5" />}
-                              </span>
-                              <span className="font-bold text-sm text-slate-800 truncate">{subj}</span>
-                            </span>
-                            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full flex-shrink-0 ${disabled ? 'bg-slate-100 text-slate-400' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              }`}>
-                              {qCount} Qs
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-800 leading-relaxed">
-                      <p className="font-bold mb-0.5">What changes?</p>
-                      <p>
-                        Only the <strong>order</strong> of the numbered questions. Options (A)-(D), LaTeX, images and layout tags stay
-                        attached to their own question, and the answer key is re-numbered to match. Passages and section headings keep
-                        their position. Each subject is shuffled independently.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Modal Footer */}
-                  <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3 flex-shrink-0">
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      {selectedCount} subject{selectedCount === 1 ? '' : 's'} • {totalShuffleQuestions} questions
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setIsShuffleModalOpen(false)}
-                        className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleApplyShuffle}
-                        disabled={selectedCount === 0}
-                        className="px-4 py-2 bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        <Shuffle className="w-3.5 h-3.5" /> Shuffle Now
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* Answer Key Modal */}
-          {isAnswerKeyModalOpen && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 print:block print:inset-auto print:relative print:p-0">
-              <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm print:hidden" onClick={() => setIsAnswerKeyModalOpen(false)}></div>
-              <div className="relative bg-white w-full max-w-3xl max-h-[85vh] rounded-2xl shadow-2xl flex flex-col border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200 print:shadow-none print:border-none print:h-auto print:max-h-none print:max-w-none">
-                <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-white print:hidden">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center text-teal-600">
-                      <CheckSquare className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-xl font-bold text-slate-800">Answer Key</h2>
-                      <p className="text-sm text-slate-500">Correct answers for imported questions</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setIsAnswerKeyModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
-                    <X className="w-5 h-5 text-slate-400" />
-                  </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar print:bg-white print:p-0 print:overflow-visible">
-                  <div className="hidden print:block text-center mb-6">
-                    <div className="flex flex-col items-center border-b-2 border-black pb-4 mb-4">
-                      {logoBase64 && <img src={logoBase64} alt="School Logo" className="w-16 h-16 object-contain mb-2" />}
-                      <h1 className="text-2xl font-black uppercase font-serif tracking-wide">{schoolName || mcqBranding.schoolName}</h1>
-                      <h2 className="text-sm font-bold">{schoolSubtitle || mcqBranding.tagline}</h2>
-                      <h3 className="text-xs font-semibold mt-1">{schoolAddress || mcqBranding.address}</h3>
-                      <h2 className="text-lg font-bold mt-2 uppercase">{examName}</h2>
-                      <h3 className="text-md font-bold mt-1 underline">ANSWER KEY</h3>
-                    </div>
-                  </div>
-                  {Object.keys(answerKeys).length === 0 || Object.values(answerKeys).every(obj => Object.keys(obj).length === 0) ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-slate-400 print:hidden">
-                      <BookOpen className="w-12 h-12 mb-3 text-slate-200" />
-                      <p>No answers available. Click "AI Auto-Solve" or import questions from the bank.</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-6 print:space-y-0 print:grid print:grid-cols-3 print:gap-8">
-                      {Object.entries(answerKeys).map(([subject, keys]) => {
-                        if (Object.keys(keys).length === 0) return null;
-                        return (
-                          <div key={subject} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm print:shadow-none print:border-none print:break-inside-avoid">
-                            <div className="bg-slate-100 px-4 py-2 border-b border-slate-200 font-bold text-slate-700 print:bg-white print:border-b-2 print:border-black print:px-0 text-center print:text-lg">
-                              {subject}
-                            </div>
-                            <div className="p-4 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-4 print:p-0 print:mt-3 print:flex print:flex-col print:gap-1.5">
-                              {Object.entries(keys).sort((a, b) => parseInt(a[0]) - parseInt(b[0])).map(([qNum, ans]) => (
-                                <div key={qNum} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100 print:border-none print:bg-white print:p-0 print:w-3/4 print:mx-auto">
-                                  <span className="text-xs font-semibold text-slate-500 print:text-black print:font-bold print:text-sm">{qNum}.</span>
-                                  <span className="text-sm font-bold text-teal-600 print:text-black print:text-sm">{ans}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-4 border-t border-slate-100 bg-white flex justify-end print:hidden gap-3">
-                  <button
-                    onClick={handleAiSolve}
-                    disabled={isAiSolving}
-                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-medium rounded-xl hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
-                  >
-                    <Wand2 className="w-4 h-4" /> {isAiSolving ? 'Solving...' : 'AI Auto-Solve'}
-                  </button>
-                  <button
-                    onClick={() => window.print()}
-                    className="px-4 py-2 bg-slate-800 text-white font-medium rounded-xl hover:bg-slate-900 transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
-                  >
-                    <Printer className="w-4 h-4" /> Print Key
-                  </button>
-                </div>
-              </div>
+            <div className="p-4 border-t border-slate-100 bg-white flex justify-end print:hidden gap-3">
+              <button
+                onClick={handleAiSolve}
+                disabled={isAiSolving}
+                className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-medium rounded-xl hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                <Wand2 className="w-4 h-4" /> {isAiSolving ? 'Solving...' : 'AI Auto-Solve'}
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="px-4 py-2 bg-slate-800 text-white font-medium rounded-xl hover:bg-slate-900 transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
+              >
+                <Printer className="w-4 h-4" /> Print Key
+              </button>
             </div>
-          )}
+          </div>
+        </div>
+      )}
 
-          <style>{`
+      <style>{`
     .dynamic-paper-scale {
       zoom: var(--paper-zoom, 0.85);
       transform-origin: top center;
@@ -4508,8 +4553,8 @@ export const MCQPaperGeneratorPage = () => {
       #root { display: block !important; background: white !important; height: auto !important; min-height: 100% !important; }
     }
   `}</style>
-        </div>
-      );
+    </div>
+  );
 };
 
-      export default MCQPaperGeneratorPage;
+export default MCQPaperGeneratorPage;
