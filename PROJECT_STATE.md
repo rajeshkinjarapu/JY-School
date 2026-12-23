@@ -925,3 +925,12 @@
   - `flutter_mobile/lib/services/notification_service.dart`: `_showHeroBanner` లో `NotificationVisibility.public`, `AndroidNotificationCategory.message`, `enableVibration: true`, `enableLights: true`, మరియు expanded `BigTextStyleInformation` (`contentTitle`, `summaryText`) యాడ్ చేసాము. `channelId: 'jyschool_alerts_v3'` మ్యాచ్ ఉంచాము.
   - ఇది అన్ని యాప్ ఫ్లేవర్లలో (**Universal + Student / Teacher / Admin**) ఒకేలా వర్తిస్తుంది.
 - **Deploy Needed:** Backend మార్పులను VPS లో pull & build + PM2 restart చేయాలి; Flutter మార్పును **Shorebird Patch** ద్వారా విడుదల చేయవచ్చు (కొత్త APK అవసరం లేదు).
+
+
+## Session Update — 2026-12-23 (Teacher Attendance → Instant Student App Notification)
+- **Root Cause Found:** `backend/src/controllers/attendance.controller.ts` లో `markBulk` మునుపు కేవలం `ABSENT` అయిన విద్యార్థులకు మాత్రమే నోటిఫికేషన్ పంపుతోంది (`PRESENT`, `LATE`, `EXCUSED` వారికి వెళ్ళడం లేదు) మరియు లూప్‌లో విడివిడిగా DB క్వెరీలు చేస్తోంది.
+- **Backend Fix Applied (`backend/src/controllers/attendance.controller.ts`):**
+  - `markBulk` లో `students` క్వెరీలోనే `user: { name, deviceToken }` మరియు `existingAttendance` (మునుపటి స్టేటస్) ఒకేసారి తెచ్చుకున్నాము.
+  - కొత్తగా మార్క్ చేసిన లేదా స్టేటస్ మారిన **ప్రతి విద్యార్థికీ** (`PRESENT`, `ABSENT`, `LATE`, `EXCUSED`) తక్షణమే DB notification (`createMany`), **FCM Push** (`route: 'attendance'`, `priority: 'high'`, `visibility: 'public'`), మరియు Web Push (`url: '/attendance'`) బ్యాక్‌గ్రౌండ్‌లో (`runWithTenantDb` తో multi-tenant సేఫ్‌గా, 20-బ్యాచ్ `Promise.allSettled`) వెళ్ళేలా మార్చాము.
+  - Admin & Super Admin నోటిఫికేషన్‌లో `Present / Absent / Late / Excused` సమ్మరీ కౌంట్లను యాడ్ చేశాము.
+- **Optional Flutter Follow-up (Pending User Approval):** `flutter_mobile/lib/services/notification_service.dart` లో `_navigateToRoute` లో ప్రస్తుతం `'attendance'` రౌట్ లేదు (ట్యాప్ చేస్తే `AnnouncementsScreen` ఓపెన్ అవుతోంది). యూజర్ అనుమతిస్తే **Shorebird Patch** ద్వారా `AttendanceScreen` కి నేరుగా రౌట్ చేయవచ్చు.

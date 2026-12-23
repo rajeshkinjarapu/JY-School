@@ -1,7 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey, runWithTenantDb } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { Role } from '../types/enums';
 import { sortClasses } from '../utils/sortClasses';
@@ -99,11 +99,25 @@ export const markBulk = async (req: AuthRequest, res: Response, next: NextFuncti
   }
 
   const studentIds = records.map(r => r.studentId);
-  const students = await prisma.student.findMany({
-    where: { id: { in: studentIds } },
-    select: { id: true, classId: true, userId: true },
-  });
+  const [students, existingAttendance] = await Promise.all([
+    prisma.student.findMany({
+      where: { id: { in: studentIds } },
+      select: {
+        id: true,
+        classId: true,
+        userId: true,
+        user: { select: { name: true, deviceToken: true } },
+      },
+    }),
+    prisma.attendance.findMany({
+      where: { studentId: { in: studentIds }, date: targetDate },
+      select: { studentId: true, status: true },
+    }),
+  ]);
   const studentMap = new Map(students.map(s => [s.id, s]));
+  const existingStatusMap = new Map(
+    existingAttendance.map(a => [a.studentId, String(a.status || '').toUpperCase()])
+  );
 
   const upsertOps = records.map((r) => {
     const actualClassId = studentMap.get(r.studentId)?.classId || classId;
@@ -125,45 +139,140 @@ export const markBulk = async (req: AuthRequest, res: Response, next: NextFuncti
   await prisma.$transaction(upsertOps);
   clearDashboardCache();
 
-  // 1. Notify Admin and Super Admin when teacher marks attendance
-  const teacherName = req.user?.name || 'Teacher';
-  createSystemNotification({
-    role: 'ADMIN',
-    title: '👩‍🏫 Attendance Marked',
-    message: `Teacher ${teacherName} marked attendance for ${className} on ${date}.`,
-    type: 'ATTENDANCE',
-    link: '/attendance',
-  });
-  createSystemNotification({
-    role: 'SUPER_ADMIN',
-    title: '👩‍🏫 Attendance Marked',
-    message: `Teacher ${teacherName} marked attendance for ${className} on ${date}.`,
-    type: 'ATTENDANCE',
-    link: '/attendance',
-  });
+  // Compute summary counts & build per-student notifications for newly marked or changed records
+  const counts = { PRESENT: 0, ABSENT: 0, LATE: 0, EXCUSED: 0 };
+  const studentNotifications: {
+    userId: string;
+    deviceToken: string | null;
+    status: string;
+    title: string;
+    message: string;
+  }[] = [];
 
-  // 2. Trigger absent notification for absent students
-  const absentRecords = records.filter((r: any) => r.status === 'ABSENT');
-  if (absentRecords.length > 0) {
-    const studentIds = absentRecords.map((r: any) => r.studentId);
-    const students = await prisma.student.findMany({
-      where: { id: { in: studentIds } },
-      select: { userId: true },
-    });
-    for (const s of students) {
-      if (s.userId) {
-        createSystemNotification({
-          userId: s.userId,
-          title: '⚠️ Attendance Alert',
-          message: `You were marked ABSENT today (${date}).`,
-          type: 'ATTENDANCE',
-          link: '/dashboard',
-        });
-      }
+  for (const r of records) {
+    const statusUpper = String(r.status || '').toUpperCase();
+    if (statusUpper in counts) {
+      counts[statusUpper as keyof typeof counts]++;
     }
+
+    const previousStatus = existingStatusMap.get(r.studentId);
+    const shouldNotify = !previousStatus || previousStatus !== statusUpper;
+    if (!shouldNotify) continue;
+
+    const student = studentMap.get(r.studentId);
+    if (!student?.userId) continue;
+
+    const studentName = student.user?.name || 'Student';
+    const noteText = r.note && r.note.trim() ? ` Note: ${r.note.trim()}` : '';
+
+    let title = '📋 Attendance Updated';
+    let message = `Dear ${studentName}, your attendance was marked ${statusUpper} for ${className} on ${date}.${noteText}`;
+
+    if (statusUpper === 'PRESENT') {
+      title = '✅ Attendance Marked: Present';
+      message = `Dear ${studentName}, you were marked PRESENT for ${className} on ${date}.${noteText}`;
+    } else if (statusUpper === 'ABSENT') {
+      title = '⚠️ Attendance Alert: Absent';
+      message = `Dear ${studentName}, you were marked ABSENT for ${className} on ${date}.${noteText}`;
+    } else if (statusUpper === 'LATE') {
+      title = '⏰ Attendance Alert: Late';
+      message = `Dear ${studentName}, you were marked LATE for ${className} on ${date}.${noteText}`;
+    } else if (statusUpper === 'EXCUSED') {
+      title = '📝 Attendance Update: Excused';
+      message = `Dear ${studentName}, your attendance was marked EXCUSED for ${className} on ${date}.${noteText}`;
+    }
+
+    studentNotifications.push({
+      userId: student.userId,
+      deviceToken: student.user?.deviceToken || null,
+      status: statusUpper,
+      title,
+      message,
+    });
   }
 
-  successResponse(res, null, `Attendance marked for ${records.length} students`);
+  // Dispatch Admin + Student notifications asynchronously without blocking API response
+  const teacherName = req.user?.name || 'Teacher';
+  const dbKey = getCurrentDbKey();
+  const activeDbName = dbKey === 'MASTER' ? undefined : dbKey;
+  const adminMessage = `Teacher ${teacherName} marked attendance for ${className} on ${date} (Present: ${counts.PRESENT}, Absent: ${counts.ABSENT}, Late: ${counts.LATE}, Excused: ${counts.EXCUSED}).`;
+
+  runWithTenantDb(activeDbName, async () => {
+    // 1. Notify Admin and Super Admin
+    await Promise.allSettled([
+      createSystemNotification({
+        role: 'ADMIN',
+        title: '👩‍🏫 Attendance Marked',
+        message: adminMessage,
+        type: 'ATTENDANCE',
+        link: '/attendance',
+      }),
+      createSystemNotification({
+        role: 'SUPER_ADMIN',
+        title: '👩‍🏫 Attendance Marked',
+        message: adminMessage,
+        type: 'ATTENDANCE',
+        link: '/attendance',
+      }),
+    ]);
+
+    // 2. Notify all newly marked / status-changed students immediately
+    if (studentNotifications.length > 0) {
+      await prisma.notification.createMany({
+        data: studentNotifications.map((n) => ({
+          userId: n.userId,
+          title: n.title,
+          message: n.message,
+          type: 'ATTENDANCE',
+          link: 'attendance',
+        })),
+      });
+
+      const { sendPushNotification } = await import('../utils/firebase');
+      const { sendWebPushNotification } = await import('../utils/push');
+
+      const BATCH_SIZE = 20;
+      for (let i = 0; i < studentNotifications.length; i += BATCH_SIZE) {
+        const batch = studentNotifications.slice(i, i + BATCH_SIZE);
+        await Promise.allSettled(
+          batch.flatMap((n) => {
+            const tasks: Promise<unknown>[] = [];
+            if (n.deviceToken) {
+              const shortBody = n.message.length > 140 ? `${n.message.substring(0, 137)}...` : n.message;
+              tasks.push(
+                sendPushNotification(n.deviceToken, n.title, shortBody, {
+                  route: 'attendance',
+                  type: 'ATTENDANCE',
+                  status: n.status,
+                  date,
+                })
+              );
+            }
+            tasks.push(
+              sendWebPushNotification(
+                { userIds: [n.userId] },
+                {
+                  title: n.title,
+                  message: n.message,
+                  url: '/attendance',
+                  tag: `attendance-${date}`,
+                }
+              )
+            );
+            return tasks;
+          })
+        );
+      }
+    }
+  }).catch((err) => {
+    console.error('Error dispatching attendance notifications:', err);
+  });
+
+  successResponse(
+    res,
+    { total: records.length, notified: studentNotifications.length },
+    `Attendance marked for ${records.length} students`
+  );
 };
 
 export const getReport = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
