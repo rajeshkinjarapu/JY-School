@@ -21,7 +21,7 @@ import { getPhotoUrl } from '../../utils/photo';
 import type { ExamHubCardCustomItem } from '../../config/examHubCardsCatalog';
 import { AdmitCardTab } from './AdmitCardTab';
 import { ProgressCardTab } from './ProgressCardTab';
-import { ResultsTab } from './ResultsTab';
+import { ResultsTab, formatSubjectShortCode } from './ResultsTab';
 import { JEEProgressCardTab } from './JEEProgressCardTab';
 import { ExamStatusTab } from './ExamStatusTab';
 import { ExamSettingsTab } from './ExamSettingsTab';
@@ -546,7 +546,7 @@ export const ExamListPage: React.FC = () => {
       doc.setFontSize(10);
       doc.text(`Exam: ${exam.name}   |   Class: ${classObj.name} ${classObj.section ? `(${classObj.section})` : ''}`, doc.internal.pageSize.getWidth() / 2, 55, { align: 'center' });
 
-      const head = [["S.No", "Student ID", "Student Name", ...subjectNames]];
+      const head = [["S.No", "Student ID", "Student Name", ...subjectNames.map((s) => formatSubjectShortCode(s))]];
       const body = sortedStudents.map((st: any, idx: number) => [
         (idx + 1).toString(),
         st.rollNo || st.rollNumber || st.id.substring(0, 8),
