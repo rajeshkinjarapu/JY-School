@@ -1003,3 +1003,11 @@
   - Web Admin లో ఇప్పటికే **Announcements → Send Push Notification (`SendCustomNotificationModal.tsx`)** లో Banner Image అప్‌లోడ్ & Live Mobile Preview సిద్ధంగా ఉంది.
 - **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Student / Teacher / Admin అన్ని యాప్‌లలోనూ సింక్ అవుతుంది.
 - **Flavor Entrypoints Synced:** `main_student.dart`, `main_teacher.dart`, `main_admin.dart` లోనూ `_firebaseMessagingBackgroundHandler` కు `NotificationService().showBackgroundMessage(message)` సింక్ చేశాము (Universal + అన్ని Flavor Apps ఒకేలా పనిచేసేలా).
+
+
+## Session Update — 2026-12-23 (Personalized Absent Student Image Banner Notification Generator)
+- **New Service Created:** `backend/src/services/attendanceBanner.service.ts` (`sharp` ఆధారిత డైనమిక్ బ్యానర్ జనరేటర్)
+  - యూజర్ ఇచ్చిన 16:9 (`1280×720`) టెంప్లేట్ (`backend/assets/absent_banner_template.jpg`) పైన ఎడమవైపు రౌండెడ్ బాక్స్‌లో Student Photo (`photoUrl` నుండి — లేకపోతే ఇనీషియల్స్ అవతార్), మధ్యలో **Student Name Pill** + **Class & Date** (`Class: ... • DD MMM YYYY`) ప్రింట్ చేసి `/uploads/attendance-banners/` లో సేవ్ చేస్తుంది (48 గంటల తర్వాత పాత బ్యానర్లను ఆటో-క్లీన్ చేస్తుంది).
+- **Updated Controller:** `backend/src/controllers/attendance.controller.ts` (`markBulk`)
+  - `ABSENT` గా మార్క్ అయిన విద్యార్థుల కోసం బ్యాక్‌గ్రౌండ్‌లో `generateAbsentBanner` రన్ చేసి, ఆ ఇమేజ్ URL తో FCM Push (`imageUrl`) మరియు DB Notification (`attendance|imageUrl`) పంపుతుంది.
+- **Setup Required:** యూజర్ తమ టెంప్లేట్ ఇమేజ్‌ను `backend/assets/absent_banner_template.jpg` గా కాపీ చేసి Git Push + VPS Backend Deploy చేయాలి (Flutter App లో ఎలాంటి కొత్త మార్పు/APK అవసరం లేదు).

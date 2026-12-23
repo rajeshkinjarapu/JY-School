@@ -7,6 +7,7 @@ import { Role } from '../types/enums';
 import { sortClasses } from '../utils/sortClasses';
 import { createSystemNotification } from './notifications.controller';
 import { clearDashboardCache } from './dashboard.controller';
+import { generateAbsentBanner } from '../services/attendanceBanner.service';
 
 export const getByClass = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const { classId, date } = req.query as { classId: string; date: string };
@@ -106,7 +107,8 @@ export const markBulk = async (req: AuthRequest, res: Response, next: NextFuncti
         id: true,
         classId: true,
         userId: true,
-        user: { select: { name: true, deviceToken: true } },
+        class: { select: { name: true, section: true } },
+        user: { select: { name: true, deviceToken: true, photoUrl: true } },
       },
     }),
     prisma.attendance.findMany({
@@ -142,11 +144,16 @@ export const markBulk = async (req: AuthRequest, res: Response, next: NextFuncti
   // Compute summary counts & build per-student notifications for newly marked or changed records
   const counts = { PRESENT: 0, ABSENT: 0, LATE: 0, EXCUSED: 0 };
   const studentNotifications: {
+    studentId: string;
     userId: string;
+    studentName: string;
+    classLabel: string;
+    photoUrl: string | null;
     deviceToken: string | null;
     status: string;
     title: string;
     message: string;
+    imageUrl?: string;
   }[] = [];
 
   for (const r of records) {
@@ -163,27 +170,34 @@ export const markBulk = async (req: AuthRequest, res: Response, next: NextFuncti
     if (!student?.userId) continue;
 
     const studentName = student.user?.name || 'Student';
+    const studentClassLabel = student.class
+      ? `${student.class.name}-${student.class.section}`
+      : className;
     const noteText = r.note && r.note.trim() ? ` Note: ${r.note.trim()}` : '';
 
     let title = '📋 Attendance Updated';
-    let message = `Dear ${studentName}, your attendance was marked ${statusUpper} for ${className} on ${date}.${noteText}`;
+    let message = `Dear ${studentName}, your attendance was marked ${statusUpper} for ${studentClassLabel} on ${date}.${noteText}`;
 
     if (statusUpper === 'PRESENT') {
       title = '✅ Attendance Marked: Present';
-      message = `Dear ${studentName}, you were marked PRESENT for ${className} on ${date}.${noteText}`;
+      message = `Dear ${studentName}, you were marked PRESENT for ${studentClassLabel} on ${date}.${noteText}`;
     } else if (statusUpper === 'ABSENT') {
       title = '⚠️ Attendance Alert: Absent';
-      message = `Dear ${studentName}, you were marked ABSENT for ${className} on ${date}.${noteText}`;
+      message = `Dear ${studentName}, you were marked ABSENT for ${studentClassLabel} on ${date}.${noteText}`;
     } else if (statusUpper === 'LATE') {
       title = '⏰ Attendance Alert: Late';
-      message = `Dear ${studentName}, you were marked LATE for ${className} on ${date}.${noteText}`;
+      message = `Dear ${studentName}, you were marked LATE for ${studentClassLabel} on ${date}.${noteText}`;
     } else if (statusUpper === 'EXCUSED') {
       title = '📝 Attendance Update: Excused';
-      message = `Dear ${studentName}, your attendance was marked EXCUSED for ${className} on ${date}.${noteText}`;
+      message = `Dear ${studentName}, your attendance was marked EXCUSED for ${studentClassLabel} on ${date}.${noteText}`;
     }
 
     studentNotifications.push({
+      studentId: student.id,
       userId: student.userId,
+      studentName,
+      classLabel: studentClassLabel,
+      photoUrl: student.user?.photoUrl || null,
       deviceToken: student.user?.deviceToken || null,
       status: statusUpper,
       title,
@@ -216,15 +230,32 @@ export const markBulk = async (req: AuthRequest, res: Response, next: NextFuncti
       }),
     ]);
 
-    // 2. Notify all newly marked / status-changed students immediately
+    // 2. Generate personalized Absent banners & notify all newly marked / status-changed students
     if (studentNotifications.length > 0) {
+      const absentItems = studentNotifications.filter((n) => n.status === 'ABSENT');
+      const BANNER_BATCH = 10;
+      for (let i = 0; i < absentItems.length; i += BANNER_BATCH) {
+        const batch = absentItems.slice(i, i + BANNER_BATCH);
+        await Promise.allSettled(
+          batch.map(async (item) => {
+            item.imageUrl = await generateAbsentBanner({
+              studentId: item.studentId,
+              studentName: item.studentName,
+              className: item.classLabel,
+              date,
+              photoUrl: item.photoUrl,
+            });
+          })
+        );
+      }
+
       await prisma.notification.createMany({
         data: studentNotifications.map((n) => ({
           userId: n.userId,
           title: n.title,
           message: n.message,
           type: 'ATTENDANCE',
-          link: 'attendance',
+          link: n.imageUrl ? `attendance|${n.imageUrl}` : 'attendance',
         })),
       });
 
@@ -240,12 +271,19 @@ export const markBulk = async (req: AuthRequest, res: Response, next: NextFuncti
             if (n.deviceToken) {
               const shortBody = n.message.length > 140 ? `${n.message.substring(0, 137)}...` : n.message;
               tasks.push(
-                sendPushNotification(n.deviceToken, n.title, shortBody, {
-                  route: 'attendance',
-                  type: 'ATTENDANCE',
-                  status: n.status,
-                  date,
-                })
+                sendPushNotification(
+                  n.deviceToken,
+                  n.title,
+                  shortBody,
+                  {
+                    route: 'attendance',
+                    type: 'ATTENDANCE',
+                    status: n.status,
+                    date,
+                    ...(n.imageUrl ? { imageUrl: n.imageUrl } : {}),
+                  },
+                  n.imageUrl
+                )
               );
             }
             tasks.push(
