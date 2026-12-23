@@ -767,3 +767,9 @@
 - **మార్పులు:**
   - [ExamTemplatesModal.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamTemplatesModal.tsx) — `matchesStreamFilter()` ఎక్స్‌పోర్ట్, కస్టమ్ కార్డులకు `onSelectStream('TPL:' + tpl.id)`, `ExamStreamDrillHeader` లో కస్టమ్ టెంప్లేట్ పేరు & `+ Create Exam` బటన్.
   - [ExamListPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamListPage.tsx) — మొత్తం 6 ట్యాబ్‌లలో (`written-exam`, `status-overview`, `admit-card`, `progress-card / jee-progress-card`, `results`, `examination`) `matchesStreamFilter(ex, examCategoryFilter)` యాక్టివ్ చేశాము.
+
+
+## చివరి సంభాషణ - Match-the-Following Custom Header Support (December 23, 2026)
+- **మార్పు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L845-L960)):**
+  - `Electronic Configuration | Block` వంటి ఏ కస్టమ్ హెడ్డింగ్ పేర్లనైనా `hasCustomHeaderBeforeItems` ద్వారా ఆటోమేటిక్‌గా గుర్తించి టేబుల్ హెడర్‌గా రెండర్ చేసేలా అప్‌డేట్ చేశాము (హార్డ్‌కోడెడ్ `List - A` / `List - B` సమస్య పోయింది).
+  - హెడర్ కింద క్రిస్ప్ **`border-b-[1.5px] border-black`**, పూర్తి వెడల్పు, మరియు విశాలమైన రో స్పేసింగ్ (`py-[5px]`) తో యూజర్ పంపిన ఎగ్జాక్ట్ క్లాసిక్ ఎగ్జామ్-పేపర్ లుక్ సెట్ చేశాము (`printPaper` & KaTeX 100% సేఫ్).

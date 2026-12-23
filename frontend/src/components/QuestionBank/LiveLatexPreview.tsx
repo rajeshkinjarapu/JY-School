@@ -843,12 +843,20 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
       const allTwoCols = normalizedRows.every((r) => r.length === 2);
       const firstRow = normalizedRows[0] || [];
+      const itemPrefixRe = /^\s*(?:\*\*|__)?(?:\([A-Za-z0-9]{1,5}\)|(?:\d{1,2}|[A-Za-z]|[ivxlcdmIVXLCDM]{1,5})[\.\)])(?:\*\*|__)?\s+\S/;
+      const hasCustomHeaderBeforeItems =
+        normalizedRows.length >= 2 &&
+        firstRow.length >= 2 &&
+        !itemPrefixRe.test(firstRow[0] || '') &&
+        !itemPrefixRe.test(firstRow[1] || '') &&
+        (itemPrefixRe.test(normalizedRows[1]?.[0] || '') || itemPrefixRe.test(normalizedRows[1]?.[1] || ''));
       const hasHeaderRow =
         firstRow.length >= 2 &&
         (/^\s*(?:column|col\.?|list|group|part|set|section|\u0C1C\u0C3E\u0C2C\u0C3F\u0C24\u0C3E|\u0C35\u0C3F\u0C2D\u0C3E\u0C17\u0C02|\u0938\u094D\u0924\u0902\u092D|\u0938\u0942\u091A\u0940|\u092D\u093E\u0917)\b/i.test(
           firstRow[0],
         ) ||
-          /\b(?:column|col\.?|list|group|part|set)\s*[-–:]?\s*[AB12I]\b/i.test(firstRow.join(' ')));
+          /\b(?:column|col\.?|list|group|part|set)\s*[-–:]?\s*[AB12I]\b/i.test(firstRow.join(' ')) ||
+          hasCustomHeaderBeforeItems);
       const dataStartIdx = hasHeaderRow ? 1 : 0;
       const bodyRows = normalizedRows.slice(dataStartIdx);
       const precedingSuggestsMatch =
@@ -913,18 +921,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         segments.push(
           <table
             key={`match-tbl-${keyIdx}`}
-            className="w-full max-w-[560px] border-collapse my-1.5 break-inside-avoid"
+            className="w-full border-collapse my-2 break-inside-avoid"
             style={{ fontSize: `${bodyBasePt}pt` }}
           >
             <thead>
               <tr>
-                <th className={`${leftWidthClass} text-left font-bold pb-1 ${isMcqMatchLayout ? 'pr-4' : 'pr-2'} align-bottom border-b border-black/50`}>
+                <th className={`${leftWidthClass} text-left font-bold pb-1.5 ${isMcqMatchLayout ? 'pr-6' : 'pr-2'} align-bottom border-b-[1.5px] border-black`}>
                   <span dangerouslySetInnerHTML={{ __html: renderLatex(headerLeft) }} />
                 </th>
                 {!isMcqMatchLayout && (
-                  <th className="w-[16%] pb-1 border-b border-black/50" aria-hidden="true" />
+                  <th className="w-[16%] pb-1.5 border-b-[1.5px] border-black" aria-hidden="true" />
                 )}
-                <th className={`${rightWidthClass} text-left font-bold pb-1 ${isMcqMatchLayout ? 'pl-4' : 'pl-2'} align-bottom border-b border-black/50`}>
+                <th className={`${rightWidthClass} text-left font-bold pb-1.5 ${isMcqMatchLayout ? 'pl-6' : 'pl-2'} align-bottom border-b-[1.5px] border-black`}>
                   <span dangerouslySetInnerHTML={{ __html: renderLatex(headerRight) }} />
                 </th>
               </tr>
@@ -938,10 +946,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 );
                 return (
                   <tr key={rIdx} className="align-baseline">
-                    <td className={`${leftWidthClass} py-[3px] ${isMcqMatchLayout ? 'pr-4' : 'pr-2'} align-baseline`}>
+                    <td className={`${leftWidthClass} ${rIdx === 0 ? 'pt-2 pb-[5px]' : 'py-[5px]'} ${isMcqMatchLayout ? 'pr-6' : 'pr-2'} align-baseline`}>
                       {leftItem.text && (
                         <div className="grid grid-cols-[1.9rem_minmax(0,1fr)] items-baseline gap-x-1">
-                          <span className="font-semibold text-left whitespace-nowrap">
+                          <span className="font-normal text-left whitespace-nowrap">
                             {leftItem.prefix}
                           </span>
                           <span
@@ -952,14 +960,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       )}
                     </td>
                     {!isMcqMatchLayout && (
-                      <td className="w-[16%] py-[3px] text-center align-baseline whitespace-nowrap font-semibold">
+                      <td className={`w-[16%] ${rIdx === 0 ? 'pt-2 pb-[5px]' : 'py-[5px]'} text-center align-baseline whitespace-nowrap font-semibold`}>
                         {leftItem.text ? '[\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0]' : ''}
                       </td>
                     )}
-                    <td className={`${rightWidthClass} py-[3px] ${isMcqMatchLayout ? 'pl-4' : 'pl-2'} align-baseline`}>
+                    <td className={`${rightWidthClass} ${rIdx === 0 ? 'pt-2 pb-[5px]' : 'py-[5px]'} ${isMcqMatchLayout ? 'pl-6' : 'pl-2'} align-baseline`}>
                       {rightItem.text && (
                         <div className="grid grid-cols-[1.85rem_minmax(0,1fr)] items-baseline gap-x-1">
-                          <span className="font-semibold text-left whitespace-nowrap">
+                          <span className="font-normal text-left whitespace-nowrap">
                             {rightItem.prefix}
                           </span>
                           <span
