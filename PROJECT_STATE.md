@@ -830,3 +830,7 @@
 - **సమస్య:** Universal app లాగిన్ స్క్రీన్‌లో `SCHOOL ERP CLOUD`, `UNIVERSAL SCHOOL APP`, `Have a School Code? (Optional)` కనిపిస్తున్నాయని యూజర్ అభ్యర్థించారు; అలాగే VPS `backend` లో Phase 1 `mess.controller.ts` GitHub push మిస్ అవ్వడం వల్ల 6,227 సార్లు క్రాష్ అయి `Connection refused` Login ఎర్రర్ వచ్చింది.
 - **మార్పు ([login_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/login_screen.dart#L183)):** `_canSwitchSchool => false;` — ఇప్పుడు **JY SCHOOL లోగో (`assets/images/logo.png`), `JY SCHOOL`, `EXCELLENCE IN EDUCATION` & `© 2026 JY SCHOOL`** మాత్రమే కనిపిస్తాయి (School Code & Switch తొలగించబడ్డాయి). `DEMO`/`ANAND` ఫిక్స్‌డ్ ఫ్లేవర్లపై ప్రభావం లేదు.
 - **Delivery:** **Shorebird Patch (OTA)** (`pubspec.yaml` `1.0.4+5` మార్చలేదు).
+
+
+## చివరి సంభాషణ - MCQ Answer Line Red Below Option (C) (December 23, 2026)
+- **మార్పు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** ప్రశ్నలో `Answer:` / `Ans:` / `జవాబు:` లైన్ ఉంటే, అది `(D)` ఆప్షన్ కింద కలవకుండా ఆప్షన్ల కింద ప్రత్యేక లైన్‌లో **ఖచ్చితంగా `(A)`/`(C)` అలైన్‌మెంట్‌లో (`ml-8 md:ml-9`) ఎరుపు రంగు (`#dc2626`)** లో కనిపించేలా చేశాము. `Answer:` లేని ప్రశ్నల లేఅవుట్ 100% యథాతథంగా ఉంటుంది (`printPaper` & KaTeX సేఫ్).

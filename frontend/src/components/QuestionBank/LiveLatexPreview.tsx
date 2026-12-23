@@ -1497,7 +1497,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }
               const rawQuestionText = block.substring(0, splitIndexA);
               const questionText = rawQuestionText.replace(layoutTagRegex, '').trimEnd();
-              const optionsText = block.substring(splitIndexA);
+              const rawOptionsText = block.substring(splitIndexA);
+              const answerLineRegex = /(?:^|\n)\s*((?:Answer|Ans|జవాబు)\s*:\s*[^\n]+)\s*$/i;
+              const answerLineMatch = rawOptionsText.match(answerLineRegex);
+              const extractedAnswerLine = answerLineMatch ? answerLineMatch[1].trim() : '';
+              const optionsText = answerLineMatch
+                ? rawOptionsText.slice(0, answerLineMatch.index).trimEnd()
+                : rawOptionsText;
 
               const matchA = optionsText.match(optARegex);
               const matchB = optionsText.match(optBRegex);
@@ -1669,6 +1675,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(D)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optD) }} /></div>
                     )}
                   </div>
+                  {extractedAnswerLine && (
+                    <div
+                      className="question-answer-line ml-8 md:ml-9 mt-1 font-semibold whitespace-pre-wrap"
+                      style={{ color: '#dc2626' }}
+                      dangerouslySetInnerHTML={{ __html: renderLatex(extractedAnswerLine) }}
+                    />
+                  )}
                 </div>
               );
             })()
