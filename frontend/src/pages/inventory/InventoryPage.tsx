@@ -25,6 +25,8 @@ import {
   Wallet,
   QrCode,
   Shirt,
+  ArrowLeft,
+  ChevronRight,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -397,10 +399,33 @@ export const InventoryPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#EEF2FA] via-[#F5F7FC] to-[#F8FAFC] text-slate-800 pb-16">
       <PageHeader
-        title="Inventory Management"
+        title={tab === 'dashboard' ? 'Inventory Management' : (TABS.find((t) => t.key === tab)?.label || 'Inventory')}
         icon={<Package className="w-5 h-5" />}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {tab !== 'dashboard' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setTab('dashboard')}
+                  className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Inventory Hub
+                </button>
+                <select
+                  value={tab}
+                  onChange={(e) => setTab(e.target.value as TabKey)}
+                  aria-label="Switch inventory module"
+                  className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold cursor-pointer outline-none"
+                >
+                  {TABS.map((t) => (
+                    <option key={t.key} value={t.key} className="text-slate-900 bg-white">
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
             <button
               type="button"
               onClick={openAddItem}
@@ -413,6 +438,7 @@ export const InventoryPage: React.FC = () => {
               onClick={loadAll}
               disabled={loading}
               className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              title="Refresh"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -420,36 +446,12 @@ export const InventoryPage: React.FC = () => {
         }
       />
 
-      {/* Floating Glass Pill Navigation */}
-      <div className="w-full px-4 sm:px-6 lg:px-8 pt-4">
-        <nav className="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl p-1.5 shadow-[0_6px_24px_-10px_rgba(15,23,42,0.12)] flex items-center gap-1.5 overflow-x-auto">
-          {TABS.map(({ key, label, Icon, activeCls, iconBg }) => {
-            const active = tab === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                className={`flex-1 min-w-[128px] flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-[12.5px] font-extrabold whitespace-nowrap transition-all cursor-pointer ${
-                  active ? activeCls : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-                }`}
-              >
-                <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${active ? 'bg-white/20 text-white' : iconBg}`}>
-                  <Icon className="w-4 h-4" />
-                </span>
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
       <div className="w-full px-4 sm:px-6 lg:px-8 pt-5 space-y-6">
         {loading && items.length === 0 ? (
           <div className="py-20 bg-white rounded-3xl border border-slate-200"><LoadingSpinner size="lg" /></div>
         ) : (
           <>
-            {/* ── TAB 1: DASHBOARD ── */}
+            {/* ── HUB HOME: EXECUTIVE DASHBOARD + 8 MODULE CARDS ── */}
             {tab === 'dashboard' && (
               <div className="space-y-6">
                 {/* Hero Command Banner */}
@@ -459,28 +461,35 @@ export const InventoryPage: React.FC = () => {
                   <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div>
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-black uppercase tracking-wider">
-                        <Package className="w-3 h-3 text-amber-300" /> School Assets &amp; Stock Control
+                        <Package className="w-3 h-3 text-amber-300" /> School Assets &amp; Stock Command Center
                       </span>
                       <h2 className="text-3xl sm:text-4xl font-black tracking-tight mt-2">
                         {inr(summary?.totalStockValue || 0)}
                       </h2>
                       <p className="text-xs sm:text-sm font-medium text-indigo-100/90 mt-1">
-                        Total Current Stock Value across {summary?.totalItems || 0} active items
+                        Total live stock value across {summary?.totalItems || 0} items &bull; {assets.length} QR assets &bull; {vendors.length} vendors
                       </p>
                       <div className="mt-4 flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={openAddItem}
-                          className="px-4 py-2 rounded-xl bg-white text-[#0E2666] text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-white text-[#0E2666] hover:bg-indigo-50 text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" /> Add New Item
                         </button>
                         <button
                           type="button"
-                          onClick={() => setTab('items')}
+                          onClick={() => setTab('po')}
                           className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-extrabold cursor-pointer"
                         >
-                          Browse All Stock →
+                          Purchase Orders →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTab('assets')}
+                          className="px-4 py-2 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-300/30 text-white text-xs font-extrabold cursor-pointer"
+                        >
+                          Asset QR Stickers →
                         </button>
                       </div>
                     </div>
@@ -494,7 +503,7 @@ export const InventoryPage: React.FC = () => {
                       ].map((k) => {
                         const Icon = k.icon;
                         return (
-                          <div key={k.label} className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 min-w-[110px]">
+                          <div key={k.label} className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 min-w-[112px]">
                             <Icon className={`w-4 h-4 ${k.color} mb-1.5`} />
                             <div className="text-xl font-black leading-none">{k.value}</div>
                             <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-100/80 mt-1">{k.label}</div>
@@ -502,6 +511,127 @@ export const InventoryPage: React.FC = () => {
                         );
                       })}
                     </div>
+                  </div>
+                </div>
+
+                {/* 8-Card Executive Module Hub Grid (4 x 2) */}
+                <div>
+                  <div className="flex items-center justify-between mb-3 px-1">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
+                      Inventory Modules
+                    </h3>
+                    <span className="text-[11px] font-bold text-slate-400">Select any module to open</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {[
+                      {
+                        key: 'items' as TabKey,
+                        title: 'Items & Stock',
+                        desc: 'Catalog, stock levels & restock entries',
+                        badge: `${items.length} Items`,
+                        Icon: Boxes,
+                        grad: 'from-emerald-500 to-teal-600',
+                        ring: 'hover:border-emerald-300',
+                        pill: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                      },
+                      {
+                        key: 'issue' as TabKey,
+                        title: 'Issue & Return',
+                        desc: 'Staff & class allocation tracking',
+                        badge: `${transactions.filter((t) => t.type === 'ISSUE' && t.status === 'ISSUED').length} Out`,
+                        Icon: ArrowLeftRight,
+                        grad: 'from-amber-500 to-orange-600',
+                        ring: 'hover:border-amber-300',
+                        pill: 'bg-amber-50 text-amber-700 border-amber-200',
+                      },
+                      {
+                        key: 'vendors' as TabKey,
+                        title: 'Vendors & Suppliers',
+                        desc: 'GST directory, contacts & total spend',
+                        badge: `${vendors.length} Active`,
+                        Icon: Store,
+                        grad: 'from-sky-500 to-blue-600',
+                        ring: 'hover:border-sky-300',
+                        pill: 'bg-sky-50 text-sky-700 border-sky-200',
+                      },
+                      {
+                        key: 'po' as TabKey,
+                        title: 'Purchase Orders',
+                        desc: 'Approvals, bill upload & auto stock-in',
+                        badge: `${purchaseOrders.filter((p) => p.status === 'PENDING' || p.status === 'APPROVED').length} Open`,
+                        Icon: FileSpreadsheet,
+                        grad: 'from-indigo-600 to-blue-700',
+                        ring: 'hover:border-indigo-300',
+                        pill: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                      },
+                      {
+                        key: 'expenses' as TabKey,
+                        title: 'Expenses & Analytics',
+                        desc: 'Finance sync, 6-mo trend & depts',
+                        badge: inr(expensesData.totalAmount || 0),
+                        Icon: Wallet,
+                        grad: 'from-teal-600 to-emerald-700',
+                        ring: 'hover:border-teal-300',
+                        pill: 'bg-teal-50 text-teal-700 border-teal-200',
+                      },
+                      {
+                        key: 'assets' as TabKey,
+                        title: 'Fixed Assets (QR)',
+                        desc: 'QR stickers, warranty & repair logs',
+                        badge: `${assets.length} Assets`,
+                        Icon: QrCode,
+                        grad: 'from-slate-800 to-[#0E2666]',
+                        ring: 'hover:border-slate-400',
+                        pill: 'bg-slate-100 text-slate-800 border-slate-200',
+                      },
+                      {
+                        key: 'uniforms' as TabKey,
+                        title: 'Uniform & Books',
+                        desc: 'Student kits, billing & receipts',
+                        badge: inr(distributionsData.totalCollected || 0),
+                        Icon: Shirt,
+                        grad: 'from-fuchsia-600 to-purple-700',
+                        ring: 'hover:border-fuchsia-300',
+                        pill: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
+                      },
+                      {
+                        key: 'reports' as TabKey,
+                        title: 'Purchases & Reports',
+                        desc: 'Audit register, CSV export & A4 print',
+                        badge: `${purchaseTxns.length} Logs`,
+                        Icon: FileBarChart2,
+                        grad: 'from-violet-600 to-purple-600',
+                        ring: 'hover:border-violet-300',
+                        pill: 'bg-violet-50 text-violet-700 border-violet-200',
+                      },
+                    ].map(({ key, title, desc, badge, Icon, grad, ring, pill }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setTab(key)}
+                        className={`group text-left bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 cursor-pointer ${ring}`}
+                      >
+                        <div className="flex items-start justify-between gap-3 w-full">
+                          <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${grad} text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform`}>
+                            <Icon className="w-6 h-6" />
+                          </div>
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-black border whitespace-nowrap ${pill}`}>
+                            {badge}
+                          </span>
+                        </div>
+                        <div className="w-full">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-sm font-black text-slate-900 group-hover:text-[#0E2666] transition-colors">
+                              {title}
+                            </h4>
+                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#0E2666] group-hover:translate-x-0.5 transition-all shrink-0" />
+                          </div>
+                          <p className="text-[11.5px] font-semibold text-slate-500 mt-1 leading-snug">
+                            {desc}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
                   </div>
                 </div>
 
