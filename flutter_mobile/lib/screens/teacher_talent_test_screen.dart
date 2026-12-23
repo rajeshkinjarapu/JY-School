@@ -38,16 +38,9 @@ class TeacherTalentTestScreen extends StatefulWidget {
 class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  late int _activeTab; // 0 = Register Flow, 1 = Registered Entries
-  int _regStep = 0; // 0 = Student Details Form, 1 = Payment Collection Page
+  late int _activeTab; // 0 = Register Candidate, 1 = Registered Entries
   bool _isLoading = true;
   bool _isSubmitting = false;
-  bool _isUploadingScreenshot = false;
-  bool _upiPaymentInitiated = false;
-  double _uploadProgress = 0.0;
-  String _uploadedFileName = '';
-  int _uploadedFileSize = 0;
-  static const int _maxScreenshotBytes = 5 * 1024 * 1024; // 5 MB
 
   List<dynamic> _events = [];
   String _selectedEventId = '1';
@@ -71,14 +64,10 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
   final _villageCtrl = TextEditingController();
   final _dobCtrl = TextEditingController();
   final _refTeacherCtrl = TextEditingController();
-  final _utrCtrl = TextEditingController();
 
   String _selectedGender = 'MALE';
   String _selectedClass = 'Class 6';
   String _selectedMedium = 'English';
-  String _selectedPaymentMethod = 'UPI'; // UPI or CASH
-  String _uploadedScreenshotUrl = '';
-  Uint8List? _localScreenshotBytes;
 
   static const List<String> _defaultClasses = [
     'Class 3',
@@ -113,7 +102,6 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
     _villageCtrl.dispose();
     _dobCtrl.dispose();
     _refTeacherCtrl.dispose();
-    _utrCtrl.dispose();
     super.dispose();
   }
 
@@ -180,19 +168,12 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
       final regs = (data['registrations'] is List) ? List<dynamic>.from(data['registrations']) : [];
 
       final classOpts = _getClassOptions(cfg);
-      final bool isFree = cfg['isFreeEvent'] == true ||
-          (int.tryParse(cfg['registrationFee']?.toString() ?? '50') ?? 50) <= 0;
 
       setState(() {
         _config = cfg;
         _school = sch;
         _registrations = regs;
         _selectedClass = classOpts.contains(_selectedClass) ? _selectedClass : classOpts.first;
-        if (isFree) {
-          _selectedPaymentMethod = 'FREE';
-        } else if (_selectedPaymentMethod == 'FREE') {
-          _selectedPaymentMethod = 'UPI';
-        }
         _isLoading = false;
       });
     } else {
@@ -249,98 +230,6 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
     );
   }
 
-  Future<void> _launchDirectUpiPayment() async {
-    setState(() => _upiPaymentInitiated = true);
-    final upiUri = _buildUpiPaymentUri();
-    try {
-      final launched = await launchUrl(
-        upiUri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!launched && mounted) {
-        _showSnack('No UPI app found. Please scan the QR code or copy UPI ID.', isError: true);
-      }
-    } catch (_) {
-      if (mounted) {
-        _showSnack('Unable to launch UPI app directly. Please scan the QR code above.', isError: true);
-      }
-    }
-  }
-
-  bool _isValidJpgOrPngBytes(Uint8List bytes, String filename) {
-    final lower = filename.toLowerCase().trim();
-    final hasValidExt = lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png');
-    if (!hasValidExt || bytes.length < 4) return false;
-    final isJpeg = bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
-    final isPng = bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
-    return isJpeg || isPng;
-  }
-
-  Future<void> _pickAndUploadScreenshot() async {
-    try {
-      final picker = ImagePicker();
-      final picked = await picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1600,
-        imageQuality: 88,
-      );
-      if (picked == null) return;
-
-      final bytes = await picked.readAsBytes();
-      if (!_isValidJpgOrPngBytes(bytes, picked.name)) {
-        _showSnack('Only JPG and PNG screenshot formats are allowed.', isError: true);
-        return;
-      }
-      if (bytes.length > _maxScreenshotBytes) {
-        _showSnack('File size exceeds the 5 MB limit. Please select a smaller screenshot.', isError: true);
-        return;
-      }
-
-      setState(() {
-        _localScreenshotBytes = bytes;
-        _isUploadingScreenshot = true;
-        _uploadProgress = 0.05;
-        _uploadedFileName = picked.name;
-        _uploadedFileSize = bytes.length;
-      });
-
-      final upRes = await ApiService.uploadPaymentScreenshot(
-        bytes,
-        picked.name,
-        onProgress: (progress) {
-          if (mounted) {
-            setState(() => _uploadProgress = progress.clamp(0.05, 1.0));
-          }
-        },
-      );
-      if (!mounted) return;
-      setState(() {
-        _isUploadingScreenshot = false;
-        _uploadProgress = upRes['success'] == true ? 1.0 : 0.0;
-      });
-      if (upRes['success'] == true && (upRes['url'] ?? '').toString().isNotEmpty) {
-        setState(() {
-          _uploadedScreenshotUrl = upRes['url'].toString();
-        });
-        _showSnack('Payment screenshot uploaded securely!');
-      } else {
-        setState(() {
-          _localScreenshotBytes = null;
-          _uploadedScreenshotUrl = '';
-        });
-        _showSnack(upRes['message']?.toString() ?? 'Screenshot upload failed', isError: true);
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isUploadingScreenshot = false;
-          _uploadProgress = 0.0;
-        });
-        _showSnack('Could not pick screenshot image', isError: true);
-      }
-    }
-  }
-
   Future<void> _pickDob() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -359,25 +248,62 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
     }
   }
 
-  void _proceedToPaymentStep() {
+  void _onPayNowPressed() {
     if (!_formKey.currentState!.validate()) {
       _showSnack('Please fill all required (*) fields.', isError: true);
       return;
     }
+
     if (_isFreeEvent) {
-      _submitRegistration();
+      _submitRegistration(
+        paymentMethod: 'FREE',
+        utrNumber: null,
+        screenshotUrl: null,
+      );
       return;
     }
-    setState(() => _regStep = 1);
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return _TalentTestPaymentSheet(
+          studentName: _studentNameCtrl.text.trim().toUpperCase(),
+          selectedClass: _selectedClass,
+          phone: _phoneCtrl.text.trim(),
+          eventFee: _eventFee,
+          effectiveUpiId: _effectiveUpiId,
+          effectiveQrUrl: _effectiveQrUrl,
+          upiUri: _buildUpiPaymentUri(),
+          onShowSnack: _showSnack,
+          onSubmitPayment: ({
+            required String paymentMethod,
+            String? utrNumber,
+            String? screenshotUrl,
+          }) async {
+            final ok = await _submitRegistration(
+              paymentMethod: paymentMethod,
+              utrNumber: utrNumber,
+              screenshotUrl: screenshotUrl,
+            );
+            if (ok && sheetCtx.mounted) {
+              Navigator.pop(sheetCtx);
+            }
+            return ok;
+          },
+        );
+      },
+    );
   }
 
-  Future<void> _submitRegistration() async {
+  Future<bool> _submitRegistration({
+    required String paymentMethod,
+    String? utrNumber,
+    String? screenshotUrl,
+  }) async {
     final bool isFree = _isFreeEvent;
-    final String method = isFree ? 'FREE' : _selectedPaymentMethod;
-    if (!isFree && method == 'UPI' && _utrCtrl.text.trim().isEmpty && _uploadedScreenshotUrl.isEmpty) {
-      _showSnack('Enter 12-digit UTR number or upload payment screenshot after paying via UPI.', isError: true);
-      return;
-    }
+    final String method = isFree ? 'FREE' : paymentMethod;
 
     setState(() => _isSubmitting = true);
     final payload = <String, dynamic>{
@@ -396,14 +322,16 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
       'paymentStatus': isFree
           ? 'VERIFIED'
           : (method == 'CASH' ? 'VERIFIED' : 'PENDING_VERIFICATION'),
-      'utrNumber': method == 'UPI' ? _utrCtrl.text.trim().toUpperCase() : null,
-      'paymentScreenshotUrl': method == 'UPI' && _uploadedScreenshotUrl.isNotEmpty
-          ? _uploadedScreenshotUrl
+      'utrNumber': method == 'UPI' && utrNumber != null && utrNumber.isNotEmpty
+          ? utrNumber.toUpperCase()
+          : null,
+      'paymentScreenshotUrl': method == 'UPI' && screenshotUrl != null && screenshotUrl.isNotEmpty
+          ? screenshotUrl
           : null,
     };
 
     final res = await ApiService.registerTalentTestStudent(_selectedEventId, payload);
-    if (!mounted) return;
+    if (!mounted) return false;
     setState(() => _isSubmitting = false);
 
     if (res['success'] == true) {
@@ -413,7 +341,6 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
         if (created.isNotEmpty) {
           _registrations.insert(0, created);
         }
-        _regStep = 0;
         _studentNameCtrl.clear();
         _fatherNameCtrl.clear();
         _motherNameCtrl.clear();
@@ -421,13 +348,6 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
         _schoolNameCtrl.clear();
         _villageCtrl.clear();
         _dobCtrl.clear();
-        _utrCtrl.clear();
-        _uploadedScreenshotUrl = '';
-        _localScreenshotBytes = null;
-        _upiPaymentInitiated = false;
-        _uploadProgress = 0.0;
-        _uploadedFileName = '';
-        _uploadedFileSize = 0;
         if (!_isAdminUser && _loggedInTeacherName.isNotEmpty) {
           _refTeacherCtrl.text = _loggedInTeacherName.toUpperCase();
         } else {
@@ -435,8 +355,10 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
         }
       });
       _showSnack('Registered! Hall Ticket No: ${created['hallTicketNo'] ?? 'Issued'}');
+      return true;
     } else {
       _showSnack(res['message']?.toString() ?? 'Registration failed', isError: true);
+      return false;
     }
   }
 
@@ -473,8 +395,6 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
   List<dynamic> get _filteredRegistrations {
     final q = _searchQuery.trim().toLowerCase();
     return _registrations.where((r) {
-      // Role-based strict visibility guard on client as well:
-      // Teacher sees only registrations created by them or referencing them; Admin sees all.
       if (!_isAdminUser) {
         final createdBy = (r['createdByUserId'] ?? '').toString().trim();
         final refT = (r['referenceTeacher'] ?? '').toString().trim().toLowerCase();
@@ -497,127 +417,26 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
 
   String get _headerTitle {
     if (_activeTab == 1) return 'Registered Candidates';
-    if (_regStep == 1) return 'Fee & UPI Payment';
-    return 'Talent Test Portal';
+    return 'Talent Test';
   }
 
   String get _headerSubtitle {
     if (_isAdminUser) {
       return _activeTab == 1
           ? 'Admin Full Access • All Entries'
-          : 'Admin Desk • Registration & Payment';
+          : 'Admin Desk • Candidate Registration';
     }
     return _activeTab == 1
-        ? 'Your Registered Candidates Only'
-        : (_regStep == 1 ? 'Step 2 of 2 • Complete Fee Payment' : 'Step 1 of 2 • Candidate Registration');
+        ? 'Your Registered Candidates'
+        : 'Candidate Registration & UPI Pay';
   }
 
   void _handleHeaderBack() {
-    if (_activeTab == 0 && _regStep == 1) {
-      setState(() => _regStep = 0);
-    } else if (_activeTab == 1) {
+    if (_activeTab == 1) {
       setState(() => _activeTab = 0);
     } else {
       Navigator.maybePop(context);
     }
-  }
-
-  Widget _buildConsistentHeader() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-          child: Row(
-            children: [
-              Material(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  onTap: _handleHeaderBack,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: const Icon(Icons.arrow_back_ios_new_rounded, size: 17, color: Color(0xFF0F172A)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _headerTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
-                        color: const Color(0xFF0F172A),
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      _headerSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        color: const Color(0xFF64748B),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _isAdminUser ? const Color(0xFFFEF3C7) : const Color(0xFFEEF2FF),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _isAdminUser ? const Color(0xFFFDE68A) : const Color(0xFFC7D2FE),
-                  ),
-                ),
-                child: Text(
-                  _isAdminUser ? 'ADMIN' : 'TEACHER',
-                  style: GoogleFonts.outfit(
-                    color: _isAdminUser ? const Color(0xFFB45309) : const Color(0xFF4338CA),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Material(
-                color: const Color(0xFFEEF2FF),
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  onTap: () => _loadEventDetails(_selectedEventId),
-                  borderRadius: BorderRadius.circular(12),
-                  child: const SizedBox(
-                    width: 38,
-                    height: 38,
-                    child: Icon(Icons.refresh_rounded, color: Color(0xFF4F46E5), size: 20),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildEventSummaryAndNavBar() {
@@ -630,7 +449,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
 
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -655,13 +474,12 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                       ),
                     ),
                     selected: selected,
-                    selectedColor: const Color(0xFF4F46E5),
+                    selectedColor: const Color(0xFF00114F),
                     backgroundColor: const Color(0xFFF1F5F9),
                     onSelected: (_) {
                       setState(() {
                         _selectedEventId = id;
                         _lastCreatedReg = null;
-                        _regStep = 0;
                       });
                       _loadEventDetails(id);
                     },
@@ -688,7 +506,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4F46E5),
+                    color: const Color(0xFF00114F),
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 22),
@@ -745,6 +563,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
             ),
           ),
           const SizedBox(height: 10),
+          // Only 2 tabs: Register & Registered List (No separate Payment tab!)
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
@@ -755,33 +574,12 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
               children: [
                 Expanded(
                   child: _buildTabPill(
-                    active: _activeTab == 0 && _regStep == 0,
+                    active: _activeTab == 0,
                     label: 'Register',
                     icon: Icons.person_add_alt_1_rounded,
-                    onTap: () => setState(() {
-                      _activeTab = 0;
-                      _regStep = 0;
-                    }),
+                    onTap: () => setState(() => _activeTab = 0),
                   ),
                 ),
-                if (!_isFreeEvent)
-                  Expanded(
-                    child: _buildTabPill(
-                      active: _activeTab == 0 && _regStep == 1,
-                      label: 'Payment',
-                      icon: Icons.qr_code_2_rounded,
-                      onTap: () {
-                        if (_activeTab == 0 && _regStep == 0) {
-                          _proceedToPaymentStep();
-                        } else {
-                          setState(() {
-                            _activeTab = 0;
-                            _regStep = 1;
-                          });
-                        }
-                      },
-                    ),
-                  ),
                 Expanded(
                   child: _buildTabPill(
                     active: _activeTab == 1,
@@ -819,17 +617,17 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 15, color: active ? const Color(0xFF4F46E5) : const Color(0xFF64748B)),
-            const SizedBox(width: 5),
+            Icon(icon, size: 15, color: active ? const Color(0xFF00114F) : const Color(0xFF64748B)),
+            const SizedBox(width: 6),
             Flexible(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  color: active ? const Color(0xFF4F46E5) : const Color(0xFF64748B),
+                  color: active ? const Color(0xFF00114F) : const Color(0xFF64748B),
                 ),
               ),
             ),
@@ -843,27 +641,84 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FC),
-      body: Column(
-        children: [
-          _buildConsistentHeader(),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFF4F46E5)))
-                : Column(
-                    children: [
-                      _buildEventSummaryAndNavBar(),
-                      Expanded(
-                        child: _activeTab == 0
-                            ? (_regStep == 0
-                                ? _buildRegistrationForm()
-                                : _buildPaymentCollectionPage())
-                            : _buildRegisteredList(),
-                      ),
-                    ],
-                  ),
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: _handleHeaderBack,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: Colors.white),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _headerTitle,
+              style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 20,
+              ),
+            ),
+            Text(
+              _headerSubtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                color: Colors.white70,
+                fontSize: 11,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Text(
+                _isAdminUser ? 'ADMIN' : 'TEACHER',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _isLoading ? null : () => _loadEventDetails(_selectedEventId),
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
           ),
         ],
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF1E1B4B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        elevation: 0,
       ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF00114F)))
+          : Column(
+              children: [
+                _buildEventSummaryAndNavBar(),
+                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                Expanded(
+                  child: _activeTab == 0
+                      ? _buildRegistrationForm()
+                      : _buildRegisteredList(),
+                ),
+              ],
+            ),
     );
   }
 
@@ -1037,11 +892,11 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
             ),
             child: SizedBox(
               width: double.infinity,
-              height: 50,
+              height: 52,
               child: ElevatedButton.icon(
-                onPressed: _isSubmitting ? null : _proceedToPaymentStep,
+                onPressed: _isSubmitting ? null : _onPayNowPressed,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4F46E5),
+                  backgroundColor: _isFreeEvent ? const Color(0xFF00114F) : const Color(0xFF059669),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   elevation: 0,
@@ -1053,7 +908,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : Icon(
-                        _isFreeEvent ? Icons.check_circle_outline_rounded : Icons.arrow_forward_rounded,
+                        _isFreeEvent ? Icons.check_circle_outline_rounded : Icons.qr_code_scanner_rounded,
                         size: 20,
                       ),
                 label: Text(
@@ -1061,8 +916,8 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                       ? 'Registering Candidate...'
                       : (_isFreeEvent
                           ? 'Submit & Issue Hall Ticket'
-                          : 'Proceed to Payment (₹$_eventFee)'),
-                  style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w800),
+                          : 'Pay Now (₹$_eventFee)'),
+                  style: GoogleFonts.outfit(fontSize: 15.5, fontWeight: FontWeight.w800),
                 ),
               ),
             ),
@@ -1124,615 +979,6 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
     );
   }
 
-  Widget _buildPaymentCollectionPage() {
-    final studentName = _studentNameCtrl.text.trim().isNotEmpty
-        ? _studentNameCtrl.text.trim().toUpperCase()
-        : 'NEW CANDIDATE';
-    final upiPayload = _buildUpiPaymentUri().toString();
-    final qrImageUrl = _effectiveQrUrl;
-
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Candidate Summary Card
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE0E7FF)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEEF2FF),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.person_pin_rounded, color: Color(0xFF4F46E5), size: 22),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              studentName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF0F172A),
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              '$_selectedClass • ${_phoneCtrl.text.trim().isNotEmpty ? _phoneCtrl.text.trim() : 'No mobile'}',
-                              style: GoogleFonts.poppins(
-                                color: const Color(0xFF64748B),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFA7F3D0)),
-                        ),
-                        child: Text(
-                          'Fee: ₹$_eventFee',
-                          style: GoogleFonts.outfit(
-                            color: const Color(0xFF047857),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Payment Method Cards (UPI / Cash)
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Select Payment Mode',
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFF0F172A),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildPaymentModeCard(
-                              mode: 'UPI',
-                              title: 'UPI QR / App',
-                              subtitle: 'Pay & Verify',
-                              icon: Icons.qr_code_scanner_rounded,
-                              accentColor: const Color(0xFF4F46E5),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _buildPaymentModeCard(
-                              mode: 'CASH',
-                              title: 'Cash Received',
-                              subtitle: 'Instant Verify',
-                              icon: Icons.payments_outlined,
-                              accentColor: const Color(0xFF059669),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      if (_selectedPaymentMethod == 'UPI') ...[
-                        const SizedBox(height: 16),
-                        // QR Code Display Card
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFF),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: const Color(0xFFC7D2FE)),
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                'SCAN UPI QR CODE OR PAY DIRECTLY BELOW',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.outfit(
-                                  color: const Color(0xFF4338CA),
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.04),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: qrImageUrl.isNotEmpty
-                                    ? ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Image.network(
-                                          qrImageUrl,
-                                          width: 185,
-                                          height: 185,
-                                          fit: BoxFit.contain,
-                                          errorBuilder: (_, __, ___) => QrImageView(
-                                            data: upiPayload,
-                                            version: QrVersions.auto,
-                                            size: 185,
-                                            backgroundColor: Colors.white,
-                                          ),
-                                        ),
-                                      )
-                                    : QrImageView(
-                                        data: upiPayload,
-                                        version: QrVersions.auto,
-                                        size: 185,
-                                        backgroundColor: Colors.white,
-                                      ),
-                              ),
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'UPI ID: $_effectiveUpiId',
-                                      style: GoogleFonts.poppins(
-                                        color: const Color(0xFF0F172A),
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    GestureDetector(
-                                      onTap: () {
-                                        Clipboard.setData(ClipboardData(text: _effectiveUpiId));
-                                        _showSnack('UPI ID copied!');
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFEEF2FF),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          'COPY',
-                                          style: GoogleFonts.outfit(
-                                            color: const Color(0xFF4F46E5),
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        _buildInput(
-                          controller: _utrCtrl,
-                          label: 'UPI Transaction / UTR Reference No',
-                          hint: '12-DIGIT UTR NUMBER',
-                          icon: Icons.receipt_long_rounded,
-                          forceUppercase: true,
-                        ),
-                        const SizedBox(height: 12),
-                        if (!_upiPaymentInitiated &&
-                            _uploadedScreenshotUrl.isEmpty &&
-                            !_isUploadingScreenshot) ...[
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(Icons.info_outline_rounded, color: Color(0xFF4F46E5), size: 18),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Tap "Pay ₹$_eventFee Directly via UPI App" below. After payment, the screenshot upload option will appear here automatically.',
-                                        style: GoogleFonts.poppins(
-                                          color: const Color(0xFF475569),
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton.icon(
-                                    onPressed: () => setState(() => _upiPaymentInitiated = true),
-                                    icon: const Icon(Icons.upload_file_rounded, size: 16),
-                                    label: Text(
-                                      'Already Paid via QR? Upload Screenshot',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ] else ...[
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: _uploadedScreenshotUrl.isNotEmpty
-                                  ? const Color(0xFFECFDF5)
-                                  : const Color(0xFFF8FAFF),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: _uploadedScreenshotUrl.isNotEmpty
-                                    ? const Color(0xFF10B981)
-                                    : const Color(0xFFC7D2FE),
-                                width: 1.4,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    if (_localScreenshotBytes != null)
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Image.memory(
-                                          _localScreenshotBytes!,
-                                          width: 50,
-                                          height: 50,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      )
-                                    else
-                                      Container(
-                                        width: 48,
-                                        height: 48,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFEEF2FF),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: const Icon(Icons.cloud_upload_rounded, color: Color(0xFF4F46E5), size: 24),
-                                      ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _isUploadingScreenshot
-                                                ? 'Uploading Payment Screenshot...'
-                                                : (_uploadedScreenshotUrl.isNotEmpty
-                                                    ? 'Payment Screenshot Uploaded Successfully!'
-                                                    : 'Upload Payment Screenshot'),
-                                            style: GoogleFonts.outfit(
-                                              color: _uploadedScreenshotUrl.isNotEmpty
-                                                  ? const Color(0xFF065F46)
-                                                  : const Color(0xFF0F172A),
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            _uploadedScreenshotUrl.isNotEmpty && _uploadedFileName.isNotEmpty
-                                                ? '$_uploadedFileName (${(_uploadedFileSize / 1024).toStringAsFixed(0)} KB) • Saved securely'
-                                                : 'JPG or PNG format only • Maximum size 5 MB',
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.poppins(
-                                              color: _uploadedScreenshotUrl.isNotEmpty
-                                                  ? const Color(0xFF047857)
-                                                  : const Color(0xFF64748B),
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (_uploadedScreenshotUrl.isNotEmpty)
-                                      const Icon(Icons.verified_rounded, color: Color(0xFF059669), size: 24),
-                                  ],
-                                ),
-                                if (_isUploadingScreenshot) ...[
-                                  const SizedBox(height: 12),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: LinearProgressIndicator(
-                                      value: _uploadProgress,
-                                      minHeight: 8,
-                                      backgroundColor: const Color(0xFFE2E8F0),
-                                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4F46E5)),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    'Uploading: ${(_uploadProgress * 100).round()}%',
-                                    textAlign: TextAlign.right,
-                                    style: GoogleFonts.poppins(
-                                      color: const Color(0xFF4F46E5),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 12),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: ElevatedButton.icon(
-                                        onPressed: _isUploadingScreenshot ? null : _pickAndUploadScreenshot,
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: _uploadedScreenshotUrl.isNotEmpty
-                                              ? Colors.white
-                                              : const Color(0xFF4F46E5),
-                                          foregroundColor: _uploadedScreenshotUrl.isNotEmpty
-                                              ? const Color(0xFF4F46E5)
-                                              : Colors.white,
-                                          side: _uploadedScreenshotUrl.isNotEmpty
-                                              ? const BorderSide(color: Color(0xFFC7D2FE))
-                                              : BorderSide.none,
-                                          elevation: 0,
-                                          padding: const EdgeInsets.symmetric(vertical: 11),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                        ),
-                                        icon: const Icon(Icons.add_photo_alternate_rounded, size: 18),
-                                        label: Text(
-                                          _uploadedScreenshotUrl.isNotEmpty
-                                              ? 'Change Screenshot'
-                                              : 'Select Screenshot File (JPG / PNG)',
-                                          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w800),
-                                        ),
-                                      ),
-                                    ),
-                                    if (_uploadedScreenshotUrl.isNotEmpty) ...[
-                                      const SizedBox(width: 8),
-                                      IconButton(
-                                        onPressed: () {
-                                          setState(() {
-                                            _uploadedScreenshotUrl = '';
-                                            _localScreenshotBytes = null;
-                                            _uploadedFileName = '';
-                                            _uploadedFileSize = 0;
-                                            _uploadProgress = 0.0;
-                                          });
-                                        },
-                                        tooltip: 'Remove screenshot',
-                                        icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE11D48)),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ] else ...[
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFA7F3D0)),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.verified_rounded, color: Color(0xFF059669), size: 22),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Cash ₹$_eventFee collected in person. Candidate will be verified immediately.',
-                                  style: GoogleFonts.poppins(
-                                    color: const Color(0xFF065F46),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SafeArea(
-          bottom: true,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_selectedPaymentMethod == 'UPI') ...[
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      onPressed: _launchDirectUpiPayment,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF059669),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        elevation: 0,
-                      ),
-                      icon: const Icon(Icons.account_balance_wallet_rounded, size: 20),
-                      label: Text(
-                        'Pay ₹$_eventFee Directly via UPI App',
-                        style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton.icon(
-                    onPressed: _isSubmitting ? null : _submitRegistration,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4F46E5),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      elevation: 0,
-                    ),
-                    icon: _isSubmitting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.check_circle_outline_rounded, size: 20),
-                    label: Text(
-                      _isSubmitting
-                          ? 'Completing Registration...'
-                          : (_selectedPaymentMethod == 'CASH'
-                              ? 'Collect Cash & Issue Hall Ticket'
-                              : 'Confirm UPI Payment & Submit'),
-                      style: GoogleFonts.outfit(fontSize: 14.5, fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPaymentModeCard({
-    required String mode,
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required Color accentColor,
-  }) {
-    final selected = _selectedPaymentMethod == mode;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedPaymentMethod = mode),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: selected ? accentColor.withOpacity(0.08) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? accentColor : const Color(0xFFE2E8F0),
-            width: selected ? 1.6 : 1.0,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: selected ? accentColor : Colors.white,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 18, color: selected ? Colors.white : const Color(0xFF64748B)),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFF0F172A),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      color: selected ? accentColor : const Color(0xFF64748B),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildRegisteredList() {
     final items = _filteredRegistrations;
     return Column(
@@ -1742,7 +988,6 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Role Access Scope Banner
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 10),
@@ -1782,7 +1027,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                 decoration: InputDecoration(
                   hintText: 'Search student, Hall Ticket No, mobile, village...',
                   hintStyle: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF94A3B8)),
-                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF4F46E5), size: 20),
+                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF00114F), size: 20),
                   filled: true,
                   fillColor: Colors.white,
                   contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
@@ -1873,7 +1118,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                                   child: Text(
                                     (r['hallTicketNo'] ?? '-').toString(),
                                     style: GoogleFonts.outfit(
-                                      color: const Color(0xFF3730A3),
+                                      color: const Color(0xFF00114F),
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -1993,9 +1238,9 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
         ),
       ),
       selected: active,
-      selectedColor: const Color(0xFF4F46E5),
+      selectedColor: const Color(0xFF00114F),
       backgroundColor: Colors.white,
-      side: BorderSide(color: active ? const Color(0xFF4F46E5) : const Color(0xFFE2E8F0)),
+      side: BorderSide(color: active ? const Color(0xFF00114F) : const Color(0xFFE2E8F0)),
       onSelected: (_) => setState(() => _statusFilter = key),
     );
   }
@@ -2040,7 +1285,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
             counterText: '',
             hintText: hint,
             hintStyle: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF94A3B8)),
-            prefixIcon: Icon(icon, size: 18, color: const Color(0xFF6366F1)),
+            prefixIcon: Icon(icon, size: 18, color: const Color(0xFF00114F)),
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
@@ -2054,7 +1299,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF4F46E5), width: 1.5),
+              borderSide: const BorderSide(color: Color(0xFF00114F), width: 1.5),
             ),
           ),
         ),
@@ -2100,6 +1345,738 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
           onChanged: onChanged,
         ),
       ],
+    );
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// INTEGRATED PAY NOW BOTTOM SHEET (QR + Direct UPI + Screenshot Upload)
+// ══════════════════════════════════════════════════════════════════════
+class _TalentTestPaymentSheet extends StatefulWidget {
+  final String studentName;
+  final String selectedClass;
+  final String phone;
+  final int eventFee;
+  final String effectiveUpiId;
+  final String effectiveQrUrl;
+  final Uri upiUri;
+  final void Function(String msg, {bool isError}) onShowSnack;
+  final Future<bool> Function({
+    required String paymentMethod,
+    String? utrNumber,
+    String? screenshotUrl,
+  }) onSubmitPayment;
+
+  const _TalentTestPaymentSheet({
+    required this.studentName,
+    required this.selectedClass,
+    required this.phone,
+    required this.eventFee,
+    required this.effectiveUpiId,
+    required this.effectiveQrUrl,
+    required this.upiUri,
+    required this.onShowSnack,
+    required this.onSubmitPayment,
+  });
+
+  @override
+  State<_TalentTestPaymentSheet> createState() => _TalentTestPaymentSheetState();
+}
+
+class _TalentTestPaymentSheetState extends State<_TalentTestPaymentSheet> {
+  static const int _maxScreenshotBytes = 5 * 1024 * 1024; // 5 MB
+
+  String _paymentMethod = 'UPI'; // UPI | CASH
+  bool _upiAppLaunched = false;
+  bool _isUploading = false;
+  bool _isSubmitting = false;
+  double _uploadProgress = 0.0;
+  String _screenshotUrl = '';
+  String _fileName = '';
+  int _fileSize = 0;
+  Uint8List? _localBytes;
+  final _utrCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _utrCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _launchConnectedUpiApp() async {
+    setState(() => _upiAppLaunched = true);
+    try {
+      final launched = await launchUrl(
+        widget.upiUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        widget.onShowSnack(
+          'No UPI app found. Copy UPI ID (${widget.effectiveUpiId}) or scan the QR code.',
+          isError: true,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        widget.onShowSnack(
+          'Unable to open UPI app directly. Please scan the QR code or copy UPI ID.',
+          isError: true,
+        );
+      }
+    }
+  }
+
+  bool _isValidImageBytes(Uint8List bytes, String filename) {
+    final lower = filename.toLowerCase().trim();
+    final hasValidExt = lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png');
+    if (!hasValidExt || bytes.length < 4) return false;
+    final isJpeg = bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+    final isPng = bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+    return isJpeg || isPng;
+  }
+
+  Future<void> _pickAndUploadScreenshot() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 88,
+      );
+      if (picked == null) return;
+
+      final bytes = await picked.readAsBytes();
+      if (!_isValidImageBytes(bytes, picked.name)) {
+        widget.onShowSnack('Only JPG and PNG screenshot formats are allowed.', isError: true);
+        return;
+      }
+      if (bytes.length > _maxScreenshotBytes) {
+        widget.onShowSnack('File size exceeds 5 MB. Please choose a smaller screenshot.', isError: true);
+        return;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _localBytes = bytes;
+        _isUploading = true;
+        _uploadProgress = 0.08;
+        _fileName = picked.name;
+        _fileSize = bytes.length;
+      });
+
+      final upRes = await ApiService.uploadPaymentScreenshot(
+        bytes,
+        picked.name,
+        onProgress: (p) {
+          if (mounted) setState(() => _uploadProgress = p.clamp(0.08, 1.0));
+        },
+      );
+      if (!mounted) return;
+
+      if (upRes['success'] == true && (upRes['url'] ?? '').toString().isNotEmpty) {
+        setState(() {
+          _isUploading = false;
+          _uploadProgress = 1.0;
+          _screenshotUrl = upRes['url'].toString();
+        });
+        widget.onShowSnack('Payment screenshot uploaded!');
+      } else {
+        setState(() {
+          _isUploading = false;
+          _uploadProgress = 0.0;
+          _localBytes = null;
+          _screenshotUrl = '';
+        });
+        widget.onShowSnack(upRes['message']?.toString() ?? 'Screenshot upload failed', isError: true);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+          _uploadProgress = 0.0;
+        });
+        widget.onShowSnack('Could not pick screenshot image.', isError: true);
+      }
+    }
+  }
+
+  Future<void> _handleConfirm() async {
+    if (_paymentMethod == 'UPI' && _screenshotUrl.isEmpty && _utrCtrl.text.trim().isEmpty) {
+      widget.onShowSnack(
+        'Please complete UPI payment and upload the screenshot (or enter 12-digit UTR).',
+        isError: true,
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    await widget.onSubmitPayment(
+      paymentMethod: _paymentMethod,
+      utrNumber: _paymentMethod == 'UPI' ? _utrCtrl.text.trim() : null,
+      screenshotUrl: _paymentMethod == 'UPI' ? _screenshotUrl : null,
+    );
+    if (mounted) setState(() => _isSubmitting = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final upiPayload = widget.upiUri.toString();
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.88,
+      minChildSize: 0.55,
+      maxChildSize: 0.95,
+      expand: false,
+      builder: (_, scrollCtrl) => Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        child: SafeArea(
+          top: false,
+          bottom: true,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 12, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Pay & Complete Registration',
+                              style: GoogleFonts.outfit(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
+                            Text(
+                              '${widget.studentName} • ${widget.selectedClass} • ₹${widget.eventFee}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: const Color(0xFF475569),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.close_rounded, color: Color(0xFF475569)),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                Expanded(
+                  child: ListView(
+                    controller: scrollCtrl,
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                    children: [
+                      // Mode Selector
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _modeTile(
+                              mode: 'UPI',
+                              title: 'UPI QR / App',
+                              subtitle: 'Direct Pay & Upload',
+                              icon: Icons.qr_code_scanner_rounded,
+                              accent: const Color(0xFF00114F),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _modeTile(
+                              mode: 'CASH',
+                              title: 'Cash Received',
+                              subtitle: 'Instant Verify',
+                              icon: Icons.payments_outlined,
+                              accent: const Color(0xFF059669),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      if (_paymentMethod == 'UPI') ...[
+                        // Step 1: QR Scanner + Connected UPI Direct Pay
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: const Color(0xFFC7D2FE)),
+                          ),
+                          child: Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEEF2FF),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  'STEP 1 • SCAN QR OR PAY DIRECTLY VIA UPI',
+                                  style: GoogleFonts.outfit(
+                                    color: const Color(0xFF3730A3),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.04),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: widget.effectiveQrUrl.isNotEmpty
+                                    ? ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Image.network(
+                                          widget.effectiveQrUrl,
+                                          width: 170,
+                                          height: 170,
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, __, ___) => QrImageView(
+                                            data: upiPayload,
+                                            version: QrVersions.auto,
+                                            size: 170,
+                                            backgroundColor: Colors.white,
+                                          ),
+                                        ),
+                                      )
+                                    : QrImageView(
+                                        data: upiPayload,
+                                        version: QrVersions.auto,
+                                        size: 170,
+                                        backgroundColor: Colors.white,
+                                      ),
+                              ),
+                              const SizedBox(height: 12),
+                              // Connected UPI ID / Number + Copy
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.verified_rounded, size: 15, color: Color(0xFF059669)),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        widget.effectiveUpiId,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          color: const Color(0xFF0F172A),
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    GestureDetector(
+                                      onTap: () {
+                                        Clipboard.setData(ClipboardData(text: widget.effectiveUpiId));
+                                        widget.onShowSnack('UPI ID copied to clipboard!');
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEEF2FF),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          'COPY',
+                                          style: GoogleFonts.outfit(
+                                            color: const Color(0xFF00114F),
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              // Direct UPI App Launcher connected to the QR UPI ID
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: ElevatedButton.icon(
+                                  onPressed: _launchConnectedUpiApp,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF059669),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                                  ),
+                                  icon: const Icon(Icons.account_balance_wallet_rounded, size: 19),
+                                  label: Text(
+                                    'Pay ₹${widget.eventFee} Directly via UPI App',
+                                    style: GoogleFonts.outfit(fontSize: 14.5, fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                              ),
+                              if (_upiAppLaunched) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFECFDF5),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.check_circle_outline_rounded, size: 16, color: Color(0xFF059669)),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Payment completed in UPI app? Upload your screenshot below.',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF065F46),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Step 2: Upload Payment Screenshot (Always visible right below!)
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: _screenshotUrl.isNotEmpty ? const Color(0xFFECFDF5) : Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: _screenshotUrl.isNotEmpty
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFFE2E8F0),
+                              width: _screenshotUrl.isNotEmpty ? 1.5 : 1.0,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  if (_localBytes != null)
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Image.memory(
+                                        _localBytes!,
+                                        width: 48,
+                                        height: 48,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    )
+                                  else
+                                    Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEEF2FF),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Icon(Icons.cloud_upload_rounded, color: Color(0xFF00114F), size: 22),
+                                    ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _isUploading
+                                              ? 'Uploading Payment Screenshot...'
+                                              : (_screenshotUrl.isNotEmpty
+                                                  ? 'Screenshot Uploaded Successfully!'
+                                                  : 'STEP 2 • Upload Payment Screenshot'),
+                                          style: GoogleFonts.outfit(
+                                            color: _screenshotUrl.isNotEmpty
+                                                ? const Color(0xFF065F46)
+                                                : const Color(0xFF0F172A),
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _screenshotUrl.isNotEmpty && _fileName.isNotEmpty
+                                              ? '$_fileName (${(_fileSize / 1024).toStringAsFixed(0)} KB)'
+                                              : 'JPG or PNG format • Max 5 MB',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.poppins(
+                                            color: _screenshotUrl.isNotEmpty
+                                                ? const Color(0xFF047857)
+                                                : const Color(0xFF64748B),
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (_screenshotUrl.isNotEmpty)
+                                    const Icon(Icons.verified_rounded, color: Color(0xFF059669), size: 22),
+                                ],
+                              ),
+                              if (_isUploading) ...[
+                                const SizedBox(height: 10),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: LinearProgressIndicator(
+                                    value: _uploadProgress,
+                                    minHeight: 7,
+                                    backgroundColor: const Color(0xFFE2E8F0),
+                                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF00114F)),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _isUploading ? null : _pickAndUploadScreenshot,
+                                      style: OutlinedButton.styleFrom(
+                                        backgroundColor: _screenshotUrl.isNotEmpty ? Colors.white : const Color(0xFFEEF2FF),
+                                        foregroundColor: const Color(0xFF00114F),
+                                        side: const BorderSide(color: Color(0xFFC7D2FE)),
+                                        padding: const EdgeInsets.symmetric(vertical: 11),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                      ),
+                                      icon: const Icon(Icons.add_photo_alternate_rounded, size: 18),
+                                      label: Text(
+                                        _screenshotUrl.isNotEmpty
+                                            ? 'Change Screenshot'
+                                            : 'Upload Payment Screenshot',
+                                        style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w800),
+                                      ),
+                                    ),
+                                  ),
+                                  if (_screenshotUrl.isNotEmpty) ...[
+                                    const SizedBox(width: 8),
+                                    IconButton(
+                                      onPressed: () {
+                                        setState(() {
+                                          _screenshotUrl = '';
+                                          _localBytes = null;
+                                          _fileName = '';
+                                          _fileSize = 0;
+                                          _uploadProgress = 0.0;
+                                        });
+                                      },
+                                      tooltip: 'Remove screenshot',
+                                      icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE11D48)),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: _utrCtrl,
+                                textCapitalization: TextCapitalization.characters,
+                                inputFormatters: [_UpperCaseTextFormatter()],
+                                style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600),
+                                decoration: InputDecoration(
+                                  labelText: 'UTR / Transaction ID (Optional if screenshot uploaded)',
+                                  labelStyle: GoogleFonts.poppins(fontSize: 11.5, color: const Color(0xFF64748B)),
+                                  hintText: '12-DIGIT UTR NUMBER',
+                                  hintStyle: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF94A3B8)),
+                                  prefixIcon: const Icon(Icons.receipt_long_rounded, size: 18, color: Color(0xFF00114F)),
+                                  filled: true,
+                                  fillColor: const Color(0xFFF8FAFC),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ] else ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFA7F3D0)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.verified_rounded, color: Color(0xFF059669), size: 24),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Cash ₹${widget.eventFee} collected in person. Candidate will be verified immediately.',
+                                  style: GoogleFonts.poppins(
+                                    color: const Color(0xFF065F46),
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: (_isSubmitting || _isUploading) ? null : _handleConfirm,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF00114F),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: _isSubmitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.check_circle_outline_rounded, size: 20),
+                      label: Text(
+                        _isSubmitting
+                            ? 'Completing Registration...'
+                            : (_paymentMethod == 'CASH'
+                                ? 'Collect Cash & Issue Hall Ticket'
+                                : 'Confirm Payment & Submit'),
+                        style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modeTile({
+    required String mode,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color accent,
+  }) {
+    final selected = _paymentMethod == mode;
+    return GestureDetector(
+      onTap: () => setState(() => _paymentMethod = mode),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? accent : const Color(0xFFE2E8F0),
+            width: selected ? 1.6 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: selected ? accent : Colors.white,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: selected ? Colors.white : const Color(0xFF64748B)),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF0F172A),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      color: selected ? accent : const Color(0xFF64748B),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

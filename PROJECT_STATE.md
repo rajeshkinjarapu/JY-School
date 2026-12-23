@@ -961,3 +961,14 @@
     - **Admin / Super Admin (`Timetable Management`):** పూర్తి Dashboard, Timetable, Requests (`updateLeaveStatus`), Manage, Reports అలాగే ఉంచి `SafeArea` & క్లీన్ స్టైలింగ్ యాడ్ చేశాము.
     - Dummy red FAB తొలగించాము.
 - **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK (Release) అవసరం లేదు. Universal + Teacher + Admin అన్ని యాప్‌లలోనూ సింక్ అవుతుంది.
+
+
+## Session Update — 2026-12-23 (Talent Test Standard Header & Integrated Pay Now Flow — Shorebird Patch)
+- **File Updated:** `flutter_mobile/lib/screens/teacher_talent_test_screen.dart`
+- **Changes Applied:**
+  1. **Standard Dark Navy Gradient AppBar:** కస్టమ్ వైట్ హెడర్ స్థానంలో అన్ని ఇతర పేజీల లాగా `#00114F → #1E1B4B` గ్రేడియంట్ `AppBar` (వైట్ back arrow, title, subtitle, role badge, refresh button) పెట్టాము.
+  2. **Removed Separate Payment Tab:** `Payment` ట్యాబ్ పిల్‌ను తొలగించి కేవలం **`Register`** మరియు **`My List` / `All`** (2 ట్యాబ్స్) మాత్రమే ఉంచాము.
+  3. **Integrated `Pay Now` Bottom Sheet (`_TalentTestPaymentSheet`):**
+     - ఫారమ్ కింద `SafeArea(bottom: true)` లో **`Pay Now (₹Fee)`** బటన్ పెట్టాము.
+     - ట్యాప్ చేయగానే ఫారమ్ వాలిడేట్ చేసి Bottom Sheet లో: QR Code + కనెక్ట్ అయిన **UPI ID (`COPY`)** + **`Pay ₹Fee Directly via UPI App`** (`upi://pay?pa=...` direct app launch) + **`Upload Payment Screenshot`** (live progress bar & preview) + optional UTR + **`Confirm Payment & Submit`** ఫ్లోను ఒకే చోట అందించాము (Cash Received ఆప్షన్ కూడా అందుబాటులో ఉంది).
+- **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Teacher + Admin అన్ని యాప్‌లలోనూ సింక్ అవుతుంది.
