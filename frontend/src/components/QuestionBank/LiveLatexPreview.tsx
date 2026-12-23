@@ -1352,7 +1352,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       className={`question-item allow-print-break block whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
                       style={{ breakInside: 'auto', pageBreakInside: 'auto' }}
                     >
-                      <strong className="inline-block w-8 md:w-9 text-left font-bold align-baseline">{numStr}.</strong>
+                      <strong className="inline-block min-w-8 md:min-w-9 pr-1.5 whitespace-nowrap text-left font-bold align-baseline">{numStr}.</strong>
                       <div className="inline whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
                       {marksBadge && (
                         <span className="font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
@@ -1362,7 +1362,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 }
                 return (
                   <div className={`question-item break-inside-avoid flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
-                    <strong className="flex-shrink-0 w-8 md:w-9 text-left font-bold">{numStr}.</strong>
+                    <strong className="flex-shrink-0 min-w-8 md:min-w-9 pr-1.5 whitespace-nowrap text-left font-bold">{numStr}.</strong>
                     <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
                     {marksBadge && (
                       <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
@@ -1657,7 +1657,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   ) : (
                     <div className="question-text-wrapper mb-0.5 flex items-baseline whitespace-pre-wrap">
                       {qNumStr ? (
-                        <strong className="flex-shrink-0 w-8 md:w-9 text-left font-bold">{qNumStr}.</strong>
+                        <strong className="flex-shrink-0 min-w-8 md:min-w-9 pr-1.5 whitespace-nowrap text-left font-bold">{qNumStr}.</strong>
                       ) : (
                         <div className="flex-shrink-0 w-8 md:w-9"></div>
                       )}
