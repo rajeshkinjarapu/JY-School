@@ -824,3 +824,9 @@
 - **Flutter App (Shorebird Patch — కొత్త ప్యాకేజీలు లేవు):**
   - [student_hostel_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/student_hostel_screen.dart) — 6 స్క్రోలబుల్ ట్యాబ్‌లు (`Room`, `Attendance`, `Outpass`, **`Menu`** [TODAY హైలైట్ + Mon–Sun], **`Complaints`** [Raise Complaint బాటమ్ షీట్ + రిజల్యూషన్ ట్రాకింగ్], `Info`) + Day Scholar కోసం హెడర్ **`Weekly Mess Menu`** బటన్.
   - [warden_hostel_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/warden_hostel_screen.dart) — 5వ ట్యాబ్ **`Complaints`** (Open బ్యాడ్జ్, `Start` / `Resolve` / `Reject` బాటమ్ షీట్ + `Call`).
+
+
+## చివరి సంభాషణ - Login Screen JY SCHOOL Branding Restore (December 23, 2026)
+- **సమస్య:** Universal app లాగిన్ స్క్రీన్‌లో `SCHOOL ERP CLOUD`, `UNIVERSAL SCHOOL APP`, `Have a School Code? (Optional)` కనిపిస్తున్నాయని యూజర్ అభ్యర్థించారు; అలాగే VPS `backend` లో Phase 1 `mess.controller.ts` GitHub push మిస్ అవ్వడం వల్ల 6,227 సార్లు క్రాష్ అయి `Connection refused` Login ఎర్రర్ వచ్చింది.
+- **మార్పు ([login_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/login_screen.dart#L183)):** `_canSwitchSchool => false;` — ఇప్పుడు **JY SCHOOL లోగో (`assets/images/logo.png`), `JY SCHOOL`, `EXCELLENCE IN EDUCATION` & `© 2026 JY SCHOOL`** మాత్రమే కనిపిస్తాయి (School Code & Switch తొలగించబడ్డాయి). `DEMO`/`ANAND` ఫిక్స్‌డ్ ఫ్లేవర్లపై ప్రభావం లేదు.
+- **Delivery:** **Shorebird Patch (OTA)** (`pubspec.yaml` `1.0.4+5` మార్చలేదు).

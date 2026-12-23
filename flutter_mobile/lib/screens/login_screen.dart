@@ -180,7 +180,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
   bool get _isDemoSandbox => Branding.isDemoMode;
 
-  bool get _canSwitchSchool => AppConfig.isUniversal && !Branding.hasFixedSchoolCode;
+  bool get _canSwitchSchool => false;
 
   Future<void> _loadTenantBranding() async {
     final cached = await ApiService.loadCachedTenantBranding();
