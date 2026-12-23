@@ -21,6 +21,7 @@ import {
   CalendarCheck2,
   UtensilsCrossed,
   MessageSquareWarning,
+  BarChart3,
   ArrowUpRight,
   RefreshCw,
   Clock,
@@ -29,6 +30,15 @@ import {
   X,
   Sparkles,
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Cell,
+} from 'recharts';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
@@ -37,13 +47,6 @@ import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 import emptyHostelLottie from '../../assets/lottie/empty-hostel.json';
 
 const unwrap = (res: any) => (res?.data?.data !== undefined ? res.data.data : res?.data);
-
-const MEAL_META: Record<string, { label: string; bar: string; badge: string }> = {
-  BREAKFAST: { label: 'Breakfast', bar: 'bg-amber-500', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-  LUNCH: { label: 'Lunch', bar: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  SNACKS: { label: 'Snacks', bar: 'bg-sky-500', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
-  DINNER: { label: 'Dinner', bar: 'bg-indigo-500', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-};
 
 /** Framer Motion: shared container + item variants for staggered card entrance. */
 const staggerContainer = {
@@ -239,6 +242,23 @@ export const HostelDashboardPage: React.FC = () => {
       soft: 'bg-sky-50 text-sky-700 border-sky-200',
       to: '/hostel/gate-pass',
     },
+    {
+      visualKey: 'reports',
+      title: 'Reports',
+      subtitle: 'Occupancy, mess & audit exports',
+      badge: 'Analytics',
+      icon: BarChart3,
+      gradient: 'from-indigo-600 to-blue-700',
+      soft: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      to: '/hostel/reports',
+    },
+  ];
+
+  const messChartData = [
+    { name: 'Breakfast', served: messStats?.counts?.BREAKFAST ?? 0, eligible: messStats?.eligible?.BREAKFAST ?? 0, color: '#F59E0B' },
+    { name: 'Lunch', served: messStats?.counts?.LUNCH ?? 0, eligible: messStats?.eligible?.LUNCH ?? 0, color: '#10B981' },
+    { name: 'Snacks', served: messStats?.counts?.SNACKS ?? 0, eligible: messStats?.eligible?.SNACKS ?? 0, color: '#0EA5E9' },
+    { name: 'Dinner', served: messStats?.counts?.DINNER ?? 0, eligible: messStats?.eligible?.DINNER ?? 0, color: '#6366F1' },
   ];
 
   const heroStats = [
@@ -359,12 +379,12 @@ export const HostelDashboardPage: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* 5 Interactive Module Cards */}
+        {/* 6 Interactive Module Cards (No Tabs!) */}
         <motion.div
           variants={staggerContainer}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+          className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5"
         >
           {moduleCards.map((item) => {
             const Icon = item.icon;
@@ -525,43 +545,49 @@ export const HostelDashboardPage: React.FC = () => {
                 Open Mess →
               </Link>
             </div>
-            <div className="p-5 space-y-3.5">
-              {(['BREAKFAST', 'LUNCH', 'SNACKS', 'DINNER'] as const).map((meal, idx) => {
-                const meta = MEAL_META[meal];
-                const served = messStats?.counts?.[meal] ?? 0;
-                const eligible = messStats?.eligible?.[meal] ?? 0;
-                const pct = eligible > 0 ? Math.min(100, Math.round((served / eligible) * 100)) : 0;
-                const isLive = messStats?.activeMeal === meal;
-                return (
-                  <div key={meal} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black border ${meta.badge}`}>
-                          {meta.label}
-                        </span>
-                        {isLive && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-600">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            LIVE
-                          </span>
-                        )}
-                      </div>
-                      <span className="font-black text-slate-800">
-                        <CountUp end={served} duration={1 + idx * 0.2} separator="," className="inline" />{' '}
-                        <span className="text-slate-400 font-bold">/ {eligible}</span>
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                      <motion.div
-                        className={`h-full rounded-full ${meta.bar}`}
-                        initial={{ width: '0%' }}
-                        animate={{ width: `${pct}%` }}
-                        transition={{ duration: 1, delay: idx * 0.15, ease: 'easeOut' }}
-                      />
+            <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div className="h-[180px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={messChartData} margin={{ top: 8, right: 6, left: -24, bottom: 0 }}>
+                    <XAxis
+                      dataKey="name"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 11, fontWeight: 700, fill: '#64748B' }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 10, fontWeight: 600, fill: '#94A3B8' }}
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(99,102,241,0.06)' }}
+                      contentStyle={{
+                        borderRadius: '12px',
+                        border: '1px solid #E2E8F0',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                      }}
+                    />
+                    <Bar dataKey="served" name="Served" radius={[8, 8, 4, 4]} maxBarSize={36}>
+                      {messChartData.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">
+                {messChartData.map((m) => (
+                  <div key={m.name} className="text-center rounded-xl bg-slate-50/80 py-1.5 px-1">
+                    <div className="text-[9.5px] font-bold text-slate-400 uppercase">{m.name.slice(0, 5)}</div>
+                    <div className="text-xs font-black text-slate-800">
+                      {m.served}<span className="text-slate-400 font-bold">/{m.eligible}</span>
                     </div>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
           </motion.div>
         </motion.div>
