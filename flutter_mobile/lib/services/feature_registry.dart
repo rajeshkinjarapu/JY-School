@@ -26,6 +26,8 @@ import '../screens/student_timetable_screen.dart';
 import '../screens/gate_pass_screen.dart';
 import '../screens/student_gate_pass_screen.dart';
 import '../screens/student_hostel_screen.dart';
+import '../screens/warden_hostel_screen.dart';
+import '../screens/mess_scanner_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
 import '../screens/events_screen.dart';
 import '../screens/salary_screen.dart';
@@ -665,6 +667,24 @@ class FeatureRegistry {
           icon: Icons.hotel_rounded,
           color: const Color(0xFF0284C7),
           pageBuilder: (_, __) => const StudentHostelScreen(),
+        );
+      case 'hostel_warden':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Hostel Warden',
+          subtitle: 'Roll call & outpasses',
+          icon: Icons.hotel_rounded,
+          color: const Color(0xFF00114F),
+          pageBuilder: (_, __) => WardenHostelScreen(initialTab: role == 'SECURITY' ? 3 : 0),
+        );
+      case 'mess_scanner':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Mess Scanner',
+          subtitle: 'Scan meal QR cards',
+          icon: Icons.restaurant_menu_rounded,
+          color: const Color(0xFF059669),
+          pageBuilder: (_, __) => const MessScannerScreen(),
         );
       default:
         return null;

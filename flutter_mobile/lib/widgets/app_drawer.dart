@@ -26,6 +26,8 @@ import '../screens/messages_screen.dart';
 import '../screens/gate_pass_screen.dart';
 import '../screens/student_gate_pass_screen.dart';
 import '../screens/student_hostel_screen.dart';
+import '../screens/warden_hostel_screen.dart';
+import '../screens/mess_scanner_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
 import '../screens/competitive_exams_list_screen.dart';
 import '../screens/salary_screen.dart';
@@ -294,6 +296,20 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const GatePassScreen(), 'gatepass'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.hotel_rounded,
+                      title: 'Hostel Warden',
+                      routeName: 'hostel_warden',
+                      isActive: widget.currentRoute == 'hostel_warden',
+                      onTap: () => _navigateTo(const WardenHostelScreen(), 'hostel_warden'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.restaurant_menu_rounded,
+                      title: 'Mess QR Scanner',
+                      routeName: 'mess_scanner',
+                      isActive: widget.currentRoute == 'mess_scanner',
+                      onTap: () => _navigateTo(const MessScannerScreen(), 'mess_scanner'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.person_off_outlined,
                       title: 'Leave',
                       routeName: 'leave',
@@ -437,6 +453,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const TeacherGatePassScreen(), 'gatepass'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.hotel_rounded,
+                      title: 'Hostel Warden',
+                      routeName: 'hostel_warden',
+                      isActive: widget.currentRoute == 'hostel_warden',
+                      onTap: () => _navigateTo(const WardenHostelScreen(), 'hostel_warden'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.person_off_outlined,
                       title: 'Leave',
                       routeName: 'leave',
@@ -549,6 +572,20 @@ class _AppDrawerState extends State<AppDrawer> {
                       routeName: 'gatepass_scan',
                       isActive: widget.currentRoute == 'gatepass_scan',
                       onTap: () => _navigateTo(const GatePassScreen(initialTab: 4), 'gatepass_scan'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.hotel_rounded,
+                      title: 'Hostel Outpasses',
+                      routeName: 'hostel_warden',
+                      isActive: widget.currentRoute == 'hostel_warden',
+                      onTap: () => _navigateTo(const WardenHostelScreen(initialTab: 3), 'hostel_warden'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.restaurant_menu_rounded,
+                      title: 'Mess QR Scanner',
+                      routeName: 'mess_scanner',
+                      isActive: widget.currentRoute == 'mess_scanner',
+                      onTap: () => _navigateTo(const MessScannerScreen(), 'mess_scanner'),
                     ),
                     _buildDrawerItem(
                       icon: Icons.qr_code_2_rounded,

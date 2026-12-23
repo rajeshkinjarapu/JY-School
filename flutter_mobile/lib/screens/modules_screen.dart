@@ -46,6 +46,8 @@ import 'admin_app_installs_screen.dart';
 import 'competitive_exams_list_screen.dart';
 import 'student_feedback_screen.dart';
 import 'teacher_talent_test_screen.dart';
+import 'mess_scanner_screen.dart';
+import 'warden_hostel_screen.dart';
 
 class ModulesScreen extends StatefulWidget {
   const ModulesScreen({super.key});
@@ -157,6 +159,8 @@ class _ModulesScreenState extends State<ModulesScreen> {
         {'title': 'School Events', 'icon': Icons.festival_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFFD946EF), 'page': const EventsScreen()},
       if (canSee('transport') || canSee('transport_routes'))
         {'title': 'Transport', 'icon': Icons.directions_bus_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFF6366F1), 'page': const TransportScreen()},
+      {'title': 'Hostel Warden', 'icon': Icons.hotel_rounded, 'color': const Color(0xFF00114F), 'page': const WardenHostelScreen()},
+      {'title': 'Mess Scanner', 'icon': Icons.restaurant_menu_rounded, 'color': const Color(0xFF059669), 'page': const MessScannerScreen()},
       if (isTeacher ? canSee('teacher_salary') : canSee('salary'))
         {'title': 'My Salary', 'icon': Icons.monetization_on_rounded, 'assetIcon': 'app icons/my salary.png', 'color': const Color(0xFF10B981), 'page': const SalaryScreen()},
     ];
@@ -221,6 +225,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
               'address_data': 'MORE',
               'student_feedback': 'MORE',
               'gate_pass': 'MORE',
+              'hostel_warden': 'MORE',
               'school_events': 'MORE',
               'transport': 'MORE',
               'competitive_quiz': 'MORE',
@@ -248,6 +253,8 @@ class _ModulesScreenState extends State<ModulesScreen> {
               : isSecurity
                   ? const {
                       'gate_pass': 'MORE',
+                      'hostel_warden': 'MORE',
+                      'mess_scanner': 'MORE',
                       'visitor_management': 'MORE',
                       'watchlist': 'MORE',
                       'manual_entry': 'MORE',
@@ -299,6 +306,8 @@ class _ModulesScreenState extends State<ModulesScreen> {
                   'address_data': 'MORE',
                   'student_feedback': 'MORE',
                   'gate_pass': 'MORE',
+                  'hostel_warden': 'MORE',
+                  'mess_scanner': 'MORE',
                   'timetable': 'MORE',
                   'app_installs': 'MORE',
                   'school_events': 'MORE',
