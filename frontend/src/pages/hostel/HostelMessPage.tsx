@@ -58,6 +58,7 @@ export const HostelMessPage: React.FC = () => {
   const [planClassFilter, setPlanClassFilter] = useState('');
   const [planTypeFilter, setPlanTypeFilter] = useState('ALL');
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [plansError, setPlansError] = useState<string | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
@@ -68,7 +69,9 @@ export const HostelMessPage: React.FC = () => {
           params: { date: entryDate, mealType: entryMealFilter === 'ALL' ? undefined : entryMealFilter },
         }).catch(() => null),
         api.get('/api/hostel/mess/plans').catch((err) => {
-          toast.error(err?.response?.data?.message || 'Failed to load mess plans');
+          const msg = err?.response?.data?.message || err?.message || 'Failed to load mess plans';
+          setPlansError(msg);
+          toast.error(msg);
           return null;
         }),
         api.get('/api/hostel/mess/sessions').catch(() => null),
@@ -77,7 +80,10 @@ export const HostelMessPage: React.FC = () => {
       ]);
       setStats(statsRes?.data?.data || null);
       setEntries(entriesRes?.data?.data || []);
-      setPlans(plansRes?.data?.data || []);
+      if (plansRes) {
+        setPlansError(null);
+        setPlans(plansRes?.data?.data || []);
+      }
       setSessions(sessionsRes?.data?.data || []);
       const clsData = classesRes?.data?.data || classesRes?.data || [];
       setClasses(Array.isArray(clsData) ? clsData : []);
@@ -458,9 +464,11 @@ export const HostelMessPage: React.FC = () => {
                       <tr>
                         <td colSpan={6} className="px-4 py-12 text-center">
                           <p className="text-sm font-black text-slate-600">
-                            {plans.length === 0
-                              ? 'No students loaded from the server.'
-                              : 'No students match the selected class / plan filter.'}
+                            {plansError
+                              ? `Error: ${plansError}`
+                              : plans.length === 0
+                                ? 'No students loaded from the server.'
+                                : 'No students match the selected class / plan filter.'}
                           </p>
                           {(planClassFilter || planTypeFilter !== 'ALL' || planSearch) && (
                             <button

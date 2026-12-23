@@ -122,71 +122,77 @@ export const updateMessSession = async (req: AuthRequest, res: Response) => {
 
 // ── GET /api/hostel/mess/plans ──
 export const getMessPlans = async (req: AuthRequest, res: Response) => {
-  await ensureMessReady();
-  const search = String(req.query.search || '').trim().toLowerCase();
-  const classId = String(req.query.classId || '').trim();
-  const planFilter = String(req.query.planType || '').trim().toUpperCase();
+  try {
+    await ensureMessReady();
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const classId = String(req.query.classId || '').trim();
+    const planFilter = String(req.query.planType || '').trim().toUpperCase();
 
-  const where: any = {};
-  if (classId) where.classId = classId;
+    const where: any = {};
+    if (classId) where.classId = classId;
 
-  const [students, plans, activeAllocs] = await Promise.all([
-    prisma.student.findMany({
-      where,
-      select: {
-        id: true,
-        rollNo: true,
-        user: { select: { name: true, phone: true, photoUrl: true } },
-        class: { select: { id: true, name: true, section: true } },
-      },
-      orderBy: [{ rollNo: 'asc' }],
-      take: 1000,
-    }),
-    prisma.$queryRawUnsafe<any[]>(`SELECT * FROM "MessPlan"`),
-    prisma.hostelAllocation.findMany({
-      where: { status: 'ACTIVE' },
-      select: { studentId: true, hostel: { select: { name: true } }, room: { select: { roomNumber: true } } },
-    }),
-  ]);
+    const [students, plans, activeAllocs] = await Promise.all([
+      prisma.student.findMany({
+        where,
+        select: {
+          id: true,
+          rollNo: true,
+          user: { select: { name: true, phone: true } },
+          class: { select: { id: true, name: true, section: true } },
+        },
+        orderBy: [{ rollNo: 'asc' }],
+        take: 1500,
+      }),
+      prisma.$queryRawUnsafe<any[]>(`SELECT * FROM "MessPlan"`).catch(() => []),
+      prisma.hostelAllocation
+        .findMany({
+          where: { status: 'ACTIVE' },
+          select: { studentId: true, hostel: { select: { name: true } }, room: { select: { roomNumber: true } } },
+        })
+        .catch(() => []),
+    ]);
 
-  const planMap = new Map(plans.map((p) => [p.studentId, p]));
-  const allocMap = new Map(activeAllocs.map((a) => [a.studentId, a]));
+    const planMap = new Map(plans.map((p: any) => [p.studentId, p]));
+    const allocMap = new Map(activeAllocs.map((a: any) => [a.studentId, a]));
 
-  let rows = students.map((st) => {
-    const plan = planMap.get(st.id) || null;
-    const alloc = allocMap.get(st.id) || null;
-    return {
-      studentId: st.id,
-      rollNo: st.rollNo,
-      name: st.user?.name || 'Student',
-      phone: st.user?.phone || '',
-      photoUrl: st.user?.photoUrl || '',
-      classId: st.class?.id || '',
-      className: st.class ? `${st.class.name}-${st.class.section}` : 'Unassigned',
-      isHosteler: Boolean(alloc),
-      hostelName: alloc?.hostel?.name || null,
-      roomNumber: alloc?.room?.roomNumber || null,
-      planId: plan?.id || null,
-      planType: plan?.planType || 'NONE',
-      qrToken: plan?.qrToken || null,
-      isActive: plan ? Boolean(plan.isActive) : false,
-      notes: plan?.notes || '',
-    };
-  });
+    let rows = students.map((st) => {
+      const plan = planMap.get(st.id) || null;
+      const alloc = allocMap.get(st.id) || null;
+      return {
+        studentId: st.id,
+        rollNo: st.rollNo,
+        name: st.user?.name || 'Student',
+        phone: st.user?.phone || '',
+        classId: st.class?.id || '',
+        className: st.class ? `${st.class.name}-${st.class.section}` : 'Unassigned',
+        isHosteler: Boolean(alloc),
+        hostelName: alloc?.hostel?.name || null,
+        roomNumber: alloc?.room?.roomNumber || null,
+        planId: plan?.id || null,
+        planType: plan?.planType || 'NONE',
+        qrToken: plan?.qrToken || null,
+        isActive: plan ? Boolean(plan.isActive) : false,
+        notes: plan?.notes || '',
+      };
+    });
 
-  if (search) {
-    rows = rows.filter(
-      (r) =>
-        r.name.toLowerCase().includes(search) ||
-        String(r.rollNo || '').toLowerCase().includes(search) ||
-        String(r.qrToken || '').toLowerCase().includes(search),
-    );
+    if (search) {
+      rows = rows.filter(
+        (r) =>
+          r.name.toLowerCase().includes(search) ||
+          String(r.rollNo || '').toLowerCase().includes(search) ||
+          String(r.qrToken || '').toLowerCase().includes(search),
+      );
+    }
+    if (planFilter && VALID_PLAN_TYPES.has(planFilter)) {
+      rows = rows.filter((r) => r.planType === planFilter);
+    }
+
+    res.json({ success: true, data: rows });
+  } catch (err: any) {
+    console.error('Error in getMessPlans:', err);
+    res.status(500).json({ success: false, message: err?.message || 'Failed to load mess plans' });
   }
-  if (planFilter && VALID_PLAN_TYPES.has(planFilter)) {
-    rows = rows.filter((r) => r.planType === planFilter);
-  }
-
-  res.json({ success: true, data: rows });
 };
 
 // ── PUT /api/hostel/mess/plans/:studentId ──
@@ -481,7 +487,7 @@ export const getMessEntries = async (req: AuthRequest, res: Response) => {
         select: {
           id: true,
           rollNo: true,
-          user: { select: { name: true, photoUrl: true } },
+          user: { select: { name: true } },
           class: { select: { name: true, section: true } },
         },
       })
@@ -495,7 +501,6 @@ export const getMessEntries = async (req: AuthRequest, res: Response) => {
       studentName: st?.user?.name || 'Student',
       rollNo: st?.rollNo || '',
       className: st?.class ? `${st.class.name}-${st.class.section}` : '',
-      photoUrl: st?.user?.photoUrl || '',
     };
   });
 
