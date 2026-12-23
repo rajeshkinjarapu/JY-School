@@ -904,3 +904,4 @@
 
 ## చివరి సంభాషణ - Marks Entry Page Alphabetical Student Order (December 23, 2026)
 - **మార్పు ([MarksEntryPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/MarksEntryPage.tsx#L82-L88)):** విద్యార్థుల జాబితాను రోల్ నంబర్ బదులుగా **పేరు ప్రకారం Alphabetical Order (`A → Z`, case-insensitive `localeCompare`)** లో సార్ట్ చేశాము (Desktop Table & Mobile Cards రెండింటిలోనూ).
+- **Compact Table & Short Subject Labels Fix (December 23, 2026):** డెస్క్‌టాప్ టేబుల్‌లో విద్యార్థుల పూర్తి పేర్లు కట్/ర్యాప్ కాకుండా `whitespace-nowrap`, సబ్జెక్టుల మధ్య అనవసర `min-w-[200px]` గ్యాప్ తొలగించి `w-[86px] px-2` కాంపాక్ట్ వెడల్పు, మరియు `All Subjects` వ్యూలో **`TEL, HIN, ENG, MAT, PS, BIO, SOC`** షార్ట్ లేబుల్స్ (`getSubjectShortLabel` + hover పూర్తి పేరు) సెట్ చేశాము.

@@ -7,6 +7,26 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import { getCanonicalSubjectName, getSubjectSortWeight } from './ResultsTab';
 
+const getSubjectShortLabel = (name: string): string => {
+  const n = String(name || '').trim().toUpperCase();
+  if (!n) return 'SUB';
+  if (n.includes('TELUGU')) return 'TEL';
+  if (n.includes('HINDI')) return 'HIN';
+  if (n.includes('ENGLISH')) return 'ENG';
+  if (n.includes('MATH')) return 'MAT';
+  if (n.includes('PHYSICAL SCIENCE') || n === 'PS' || n === 'P.S' || n === 'PHYSICS') return 'PS';
+  if (n.includes('BIOLOG') || n === 'BIO' || n === 'NS' || n === 'N.S' || n.includes('NATURAL')) return 'BIO';
+  if (n.includes('CHEM')) return 'CHE';
+  if (n.includes('SOCIAL')) return 'SOC';
+  if (n.includes('SCIENCE') || n === 'SCI') return 'SCI';
+  if (n.includes('COMPUTER') || n === 'CS' || n === 'IT') return 'CS';
+  if (n.includes('SANSKRIT')) return 'SAN';
+  if (n.includes('GK') || n.includes('GENERAL KNOW')) return 'GK';
+  if (n.includes('MORAL') || n.includes('VALUE')) return 'MV';
+  if (n.includes('DRAW') || n.includes('ART')) return 'ART';
+  return n.length <= 5 ? n : n.slice(0, 3);
+};
+
 export const MarksEntryPage: React.FC = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -434,30 +454,38 @@ export const MarksEntryPage: React.FC = () => {
         {/* Desktop Table View (Hidden on mobile) */}
         <div className="hidden lg:block overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-slate-50/80 border-b border-slate-200">
+            <thead className="bg-slate-50/90 border-b border-slate-200">
               <tr>
-                <th className="px-6 py-5 text-xs font-black text-slate-500 uppercase tracking-widest min-w-[250px]">Student Info</th>
-                {filteredSubjects.map((sub) => (
-                  <th key={sub.id} className="px-6 py-5 text-xs font-black text-slate-500 uppercase tracking-widest min-w-[200px]">
-                    <div className="flex flex-col">
-                      <span className="text-indigo-900">{sub.name}</span>
-                      <span className="text-[10px] text-slate-400 font-bold mt-1 bg-slate-200/50 w-max px-2 py-0.5 rounded-full">MAX: {sub.maxMarks || 100}</span>
-                    </div>
-                  </th>
-                ))}
+                <th className="px-4 py-3.5 text-xs font-black text-slate-500 uppercase tracking-wider whitespace-nowrap">Student Info</th>
+                {filteredSubjects.map((sub) => {
+                  const isMulti = filteredSubjects.length > 1;
+                  const label = isMulti ? getSubjectShortLabel(sub.name) : sub.name;
+                  return (
+                    <th
+                      key={sub.id}
+                      title={sub.name}
+                      className={`px-2 py-3.5 text-center whitespace-nowrap ${isMulti ? 'w-[86px] min-w-[82px]' : 'min-w-[140px]'}`}
+                    >
+                      <div className="flex flex-col items-center">
+                        <span className="text-xs font-black text-indigo-900 uppercase tracking-wide">{label}</span>
+                        <span className="text-[10px] text-slate-400 font-bold mt-0.5 bg-slate-200/60 px-1.5 py-0.5 rounded-full">MAX: {sub.maxMarks || 100}</span>
+                      </div>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {students.map((student, index) => (
                 <tr key={student.id} className="hover:bg-indigo-50/40 transition-colors">
-                  <td className="px-6 py-5">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-black text-sm shrink-0 shadow-inner">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    <div className="flex items-center gap-3 whitespace-nowrap">
+                      <div className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-black text-xs shrink-0 shadow-inner">
                         {index + 1}
                       </div>
-                      <div>
-                        <p className="font-extrabold text-slate-900 text-base">{student.user.name}</p>
-                        <p className="text-xs font-bold text-slate-400 mt-1 tracking-wider uppercase bg-slate-100 w-max px-2 py-0.5 rounded-md">{student.rollNo || 'N/A'}</p>
+                      <div className="whitespace-nowrap">
+                        <p className="font-extrabold text-slate-900 text-sm whitespace-nowrap leading-tight">{student.user.name}</p>
+                        <p className="text-[10px] font-bold text-slate-400 mt-0.5 tracking-wider uppercase bg-slate-100 w-max px-1.5 py-0.5 rounded">{student.rollNo || 'N/A'}</p>
                       </div>
                     </div>
                   </td>
@@ -465,23 +493,21 @@ export const MarksEntryPage: React.FC = () => {
                   {filteredSubjects.map((sub) => {
                     const key = `${student.id}_${sub.id}`;
                     return (
-                      <td key={sub.id} className="px-6 py-5 align-top">
-                        <div className="flex flex-col gap-3">
-                          <div className="relative flex gap-2">
-                                  <input 
-                                    type="text" 
-                                    value={marksData[key] ?? ''}
-                                    onChange={(e) => {
-                                      const val = e.target.value.toUpperCase();
-                                      if (val === '' || val === 'A' || val === 'AB' || (!isNaN(Number(val)) && Number(val) >= 0)) {
-                                         handleMarkChange(student.id, sub.id, val);
-                                      }
-                                    }}
-                                    className={`w-[70px] text-center p-2 text-sm font-bold border-2 rounded-lg outline-none transition-all ${isEntryLocked ? 'bg-gray-100 cursor-not-allowed border-gray-200' : 'bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100'} ${(marksData[key] !== 'AB' && marksData[key] && Number(marksData[key]) < (sub.passMarks || 35)) ? 'border-red-300 text-red-600 bg-red-50' : 'border-slate-200 text-slate-800'}`}
-                                    placeholder="--"
-                                    disabled={isEntryLocked}
-                                  />
-                          </div>
+                      <td key={sub.id} className="px-2 py-2.5 text-center align-middle whitespace-nowrap">
+                        <div className="flex items-center justify-center">
+                          <input 
+                            type="text" 
+                            value={marksData[key] ?? ''}
+                            onChange={(e) => {
+                              const val = e.target.value.toUpperCase();
+                              if (val === '' || val === 'A' || val === 'AB' || (!isNaN(Number(val)) && Number(val) >= 0)) {
+                                 handleMarkChange(student.id, sub.id, val);
+                              }
+                            }}
+                            className={`w-[64px] text-center py-1.5 px-1 text-sm font-bold border-2 rounded-lg outline-none transition-all ${isEntryLocked ? 'bg-gray-100 cursor-not-allowed border-gray-200' : 'bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100'} ${(marksData[key] !== 'AB' && marksData[key] && Number(marksData[key]) < (sub.passMarks || 35)) ? 'border-red-300 text-red-600 bg-red-50' : 'border-slate-200 text-slate-800'}`}
+                            placeholder="--"
+                            disabled={isEntryLocked}
+                          />
                         </div>
                       </td>
                     );
