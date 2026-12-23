@@ -900,3 +900,7 @@
   - పైనున్న `TabBar` / `TabController` **100% తొలగించాము**.
   - **Home Hub (`_section == 'home'`):** డార్క్ నేవీ **Residential Command Hero Card** (Block pills + Staying / Marked / Out Now / Pending), **`2 × 2` Gradient Module Cards** (`Roll Call`, `Outpasses`, `Students Out`, `Complaints`), ఫుల్-విడ్త్ **`Mess QR Scanner`** కార్డ్, & **Hostel Blocks** కార్డులు.
   - ఏ కార్డ్ నొక్కినా **`←` Back** బటన్‌తో క్లీన్ ఫుల్-స్క్రీన్ సబ్-పేజీ ఓపెన్ అవుతుంది (`SafeArea(bottom: true)`).
+
+
+## చివరి సంభాషణ - Marks Entry Page Alphabetical Student Order (December 23, 2026)
+- **మార్పు ([MarksEntryPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/MarksEntryPage.tsx#L82-L88)):** విద్యార్థుల జాబితాను రోల్ నంబర్ బదులుగా **పేరు ప్రకారం Alphabetical Order (`A → Z`, case-insensitive `localeCompare`)** లో సార్ట్ చేశాము (Desktop Table & Mobile Cards రెండింటిలోనూ).

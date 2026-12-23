@@ -80,7 +80,12 @@ export const MarksEntryPage: React.FC = () => {
       setIsClassFrozen(frozenArr.includes(classId));
 
       setCurrentClass(classData);
-      setStudents(studentList);
+      const sortedStudents = [...studentList].sort((a: any, b: any) =>
+        String(a?.user?.name || a?.name || '')
+          .trim()
+          .localeCompare(String(b?.user?.name || b?.name || '').trim(), undefined, { sensitivity: 'base' })
+      );
+      setStudents(sortedStudents);
 
       // Get subjects from exam JSON
       let examSubjects: any[] = [];
