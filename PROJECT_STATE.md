@@ -788,3 +788,39 @@
 - **ఫిక్స్ ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx)):**
   - `isMcqQuestionStartLine()` — `|1 - x|` లాంటి absolute value బార్స్ ఉన్న ప్రశ్నలను టేబుల్ రోలుగా తప్పుగా భావించకుండా సరిగ్గా స్ప్లిట్ చేసి వరుసగా రీనంబర్ చేస్తుంది.
   - `shuffleSubjectQuestions()` — సబ్జెక్ట్ యొక్క ప్రారంభ నంబర్ (`startNumber`: `1`, `26`, `51`) ను కాపాడుతూనే ఆన్సర్ కీని కూడా సరిగ్గా అప్‌డేట్ చేస్తుంది (`printPaper` & `LiveLatexPreview` 100% సేఫ్).
+
+
+## చివరి సంభాషణ - Phase 1: Smart QR Mess Management Core (December 23, 2026)
+- **Backend (ఏ `prisma db push` లేకుండా 100% సేఫ్ DDL):**
+  - [ensureHostelTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureHostelTables.ts) — `MessPlan` (`FULL_BOARD | LUNCH_ONLY | NONE`, unique `qrToken`), `MessSession` (auto-seed timings), `MessEntry` (`UNIQUE(studentId, date, mealType)` డబుల్-ఎంట్రీ బ్లాక్).
+  - కొత్త [mess.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/mess.controller.ts) & [hostel.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hostel.routes.ts) — `/api/hostel/mess/*` (`sessions`, `plans`, `bulk-hostelers`, `scan`, `stats/today`, `entries`, `my-card/:studentId`).
+- **Web Admin:**
+  - కొత్త [HostelMessPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hostel/HostelMessPage.tsx) (`/hostel/mess`) — 4 ట్యాబ్‌లు (`Live Dashboard` + CSV Export, `Mess Plans & QR Tokens` + `1-Click Assign All Hostelers`, `Meal Timings`, `Printable QR Cards` via `qrcode.react`).
+  - [HostelNav.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hostel/HostelNav.tsx) (`Mess (QR)` ట్యాబ్) & [router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx).
+- **Flutter App (Shorebird Patch — `mobile_scanner` & `qr_flutter` ఇప్పటికే ఉన్నాయి):**
+  - కొత్త [mess_scanner_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/mess_scanner_screen.dart) — కంటిన్యూయస్ QR స్కాన్, Green/Yellow/Red రిజల్ట్ కార్డ్, లైవ్ కౌంటర్, Manual Search ఫాల్‌బ్యాక్ (`app_drawer.dart`, `feature_registry.dart`, `modules_screen.dart` లో కనెక్ట్).
+  - [student_hostel_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/student_hostel_screen.dart) — హెడర్‌లో `My Mess QR Card` బటన్ (`QrImageView` + Recent Meals హిస్టరీ).
+- **యూజర్ నిర్ణయం (December 23, 2026):** Mess QR ను మెయిన్ Student ID Card (`IdCardGeneratorPage.tsx`) లోపల ఇంటిగ్రేట్ చేయవద్దు (**"voddu"**) — `/hostel/mess` లో ఉన్న ప్రత్యేక **Printable QR Cards** మాత్రమే కొనసాగిస్తాము.
+
+
+## చివరి సంభాషణ - Phase 2: Warden Flutter App (December 23, 2026)
+- **Backend (Assigned Warden Access & Active Outpass Enrichment):**
+  - [hostel.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hostel.routes.ts) — `TEACHER` రోల్‌ను `attendance` & `gate-pass` warden రూట్లపై అనుమతించి, కంట్రోలర్ లోపల ఖచ్చితమైన assigned-warden చెక్ అమలు చేశాము.
+  - [hostelAttendance.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hostelAttendance.controller.ts) — `canManageHostelAttendance()` (`SUPER_ADMIN`/`ADMIN` లేదా ఆ హాస్టల్ `warden.userId === req.user.id`).
+  - [hostelGatePass.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hostelGatePass.controller.ts) — `canActAsWarden()` + `getActiveGatePasses` లో `student.class` (`name`, `section`) జతచేశాము (`OVERDUE` బ్యాడ్జ్ కోసం).
+- **Flutter App (Shorebird Patch — కొత్త ప్యాకేజీలు లేవు):**
+  - కొత్త [warden_hostel_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/warden_hostel_screen.dart) — 4 ట్యాబ్‌లు (`Overview`, `Roll Call` [Morning/Evening + `All P` + Sticky `SafeArea` Save], `Outpasses` [Dual Parent/Warden badges + Approve/Reject bottom sheet + Exit/Entry + Call], `Students Out` [Live `OVERDUE` alert + Call + Mark Returned]) + `Mess QR Scanner` షార్ట్‌కట్.
+  - [app_drawer.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/widgets/app_drawer.dart), [feature_registry.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/services/feature_registry.dart), [modules_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/modules_screen.dart) — Admin, Teacher-Warden, Security & Universal అన్ని ఫ్లేవర్లకు **`Hostel Warden`** సింక్ చేశాము.
+
+
+## చివరి సంభాషణ - Phase 3: Weekly Mess Menu + Complaints + Parent Alerts (December 23, 2026)
+- **Backend (Zero `prisma db push`, Existing FCM + Web Push + In-App Notification Engine):**
+  - [ensureHostelTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureHostelTables.ts) — రీయూజబుల్ `MessWeeklyMenu` (`dayOfWeek`, `mealType`, `items`, `UNIQUE("dayOfWeek","mealType")`) జతచేశాము. ఇప్పటికే ఉన్న `HostelComplaint` టేబుల్‌నే వాడుకున్నాము.
+  - కొత్త [hostelExtras.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hostelExtras.controller.ts) & [hostel.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hostel.routes.ts) — `/api/hostel/menu/weekly` (`GET`, `PUT`) & `/api/hostel/complaints` (`GET`, `POST`, `PUT /:id`) + Admin/Warden/Student పుష్ అలర్ట్‌లు.
+  - [hostelAttendance.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hostelAttendance.controller.ts) (`ABSENT` Roll Call Alert) & [hostelGatePass.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hostelGatePass.controller.ts) (`Approve / Reject / Exit / Entry` Parent/Student Push Alerts).
+- **Web Admin:**
+  - [HostelMessPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hostel/HostelMessPage.tsx) — 5వ ట్యాబ్ **`Weekly Menu`** (Mon–Sun × 4 Meals ఎడిటర్ + 1-click Save).
+  - కొత్త [HostelComplaintsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hostel/HostelComplaintsPage.tsx) (`/hostel/complaints`), [HostelNav.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hostel/HostelNav.tsx), & [router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx).
+- **Flutter App (Shorebird Patch — కొత్త ప్యాకేజీలు లేవు):**
+  - [student_hostel_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/student_hostel_screen.dart) — 6 స్క్రోలబుల్ ట్యాబ్‌లు (`Room`, `Attendance`, `Outpass`, **`Menu`** [TODAY హైలైట్ + Mon–Sun], **`Complaints`** [Raise Complaint బాటమ్ షీట్ + రిజల్యూషన్ ట్రాకింగ్], `Info`) + Day Scholar కోసం హెడర్ **`Weekly Mess Menu`** బటన్.
+  - [warden_hostel_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/warden_hostel_screen.dart) — 5వ ట్యాబ్ **`Complaints`** (Open బ్యాడ్జ్, `Start` / `Resolve` / `Reject` బాటమ్ షీట్ + `Call`).

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
+import { createSystemNotification } from './notifications.controller';
 
 // Lightweight student projection used across hostel attendance responses.
 const studentLite = {
@@ -21,6 +22,21 @@ const normalizeStatus = (value: any, fallback = 'PRESENT'): string => {
   return s || fallback;
 };
 
+const canManageHostelAttendance = async (req: Request, hostelId: string): Promise<boolean> => {
+  const user = (req as any).user;
+  if (!user) return false;
+  const role = String(user.role || '').toUpperCase();
+  if (role === 'SUPER_ADMIN' || role === 'ADMIN') return true;
+  if (role === 'TEACHER' && user.id) {
+    const hostel = await prisma.hostel.findFirst({
+      where: { id: hostelId, warden: { userId: user.id } },
+      select: { id: true },
+    });
+    return Boolean(hostel);
+  }
+  return false;
+};
+
 /**
  * Mark (or re-mark) hostel attendance for a single student.
  * Enforces one record per student + hostel + day via upsert.
@@ -30,6 +46,11 @@ export const markAttendance = async (req: Request, res: Response) => {
 
   if (!studentId || !hostelId || !date) {
     return res.status(400).json({ success: false, message: 'studentId, hostelId and date are required' });
+  }
+
+  const allowed = await canManageHostelAttendance(req, hostelId);
+  if (!allowed) {
+    return res.status(403).json({ success: false, message: 'Only admins or the assigned hostel warden can mark attendance' });
   }
 
   const day = startOfDay(date);
@@ -56,6 +77,26 @@ export const markAttendance = async (req: Request, res: Response) => {
   });
 
   res.json({ success: true, data: attendance, message: 'Attendance saved successfully' });
+
+  const mSt = normalizeStatus(morningStatus);
+  const eSt = normalizeStatus(eveningStatus);
+  if (mSt === 'ABSENT' || eSt === 'ABSENT') {
+    Promise.resolve().then(async () => {
+      const student = await prisma.student.findUnique({
+        where: { id: studentId },
+        select: { userId: true, user: { select: { name: true } } },
+      });
+      if (!student?.userId) return;
+      const slot = mSt === 'ABSENT' && eSt === 'ABSENT' ? 'Morning & Evening' : mSt === 'ABSENT' ? 'Morning' : 'Evening';
+      await createSystemNotification({
+        userId: student.userId,
+        title: 'Hostel Roll Call Absent Alert',
+        message: `${student.user?.name || 'Student'} was marked ABSENT for ${slot} hostel roll call on ${String(date).slice(0, 10)}.`,
+        type: 'ATTENDANCE',
+        link: '/hostel',
+      });
+    }).catch(() => {});
+  }
 };
 
 /**
@@ -121,6 +162,15 @@ export const updateAttendance = async (req: Request, res: Response) => {
   const { id } = req.params;
   const { morningStatus, eveningStatus, remarks } = req.body;
 
+  const existing = await prisma.hostelAttendance.findUnique({ where: { id }, select: { hostelId: true } });
+  if (!existing) {
+    return res.status(404).json({ success: false, message: 'Attendance record not found' });
+  }
+  const allowed = await canManageHostelAttendance(req, existing.hostelId);
+  if (!allowed) {
+    return res.status(403).json({ success: false, message: 'Only admins or the assigned hostel warden can update attendance' });
+  }
+
   const attendance = await prisma.hostelAttendance.update({
     where: { id },
     data: {
@@ -147,6 +197,11 @@ export const bulkMarkAttendance = async (req: Request, res: Response) => {
       .json({ success: false, message: 'hostelId, date and a non-empty records array are required' });
   }
 
+  const allowed = await canManageHostelAttendance(req, hostelId);
+  if (!allowed) {
+    return res.status(403).json({ success: false, message: 'Only admins or the assigned hostel warden can mark attendance' });
+  }
+
   const day = startOfDay(date);
   const markedBy = (req as any).user?.id ?? null;
 
@@ -167,4 +222,33 @@ export const bulkMarkAttendance = async (req: Request, res: Response) => {
   await prisma.$transaction(ops);
 
   res.json({ success: true, message: `Attendance saved for ${records.length} student(s)` });
+
+  // Notify parents/students who were marked ABSENT asynchronously
+  const absentRecords = records.filter(
+    (r: any) => normalizeStatus(r.morningStatus) === 'ABSENT' || normalizeStatus(r.eveningStatus) === 'ABSENT',
+  );
+  if (absentRecords.length > 0) {
+    Promise.resolve().then(async () => {
+      const ids = absentRecords.map((r: any) => String(r.studentId));
+      const students = await prisma.student.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, userId: true, user: { select: { name: true } } },
+      });
+      const stMap = new Map(students.map((s) => [s.id, s]));
+      for (const r of absentRecords) {
+        const st = stMap.get(String(r.studentId));
+        if (!st?.userId) continue;
+        const mSt = normalizeStatus(r.morningStatus);
+        const eSt = normalizeStatus(r.eveningStatus);
+        const slot = mSt === 'ABSENT' && eSt === 'ABSENT' ? 'Morning & Evening' : mSt === 'ABSENT' ? 'Morning' : 'Evening';
+        await createSystemNotification({
+          userId: st.userId,
+          title: 'Hostel Roll Call Absent Alert',
+          message: `${st.user?.name || 'Student'} was marked ABSENT for ${slot} hostel roll call on ${String(date).slice(0, 10)}.`,
+          type: 'ATTENDANCE',
+          link: '/hostel',
+        });
+      }
+    }).catch(() => {});
+  }
 };

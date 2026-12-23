@@ -1,0 +1,731 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  UtensilsCrossed,
+  QrCode,
+  Users,
+  Clock,
+  RefreshCw,
+  Search,
+  Printer,
+  ShieldCheck,
+  ShieldOff,
+  CheckCircle2,
+  Sparkles,
+  Download,
+  CalendarDays,
+  Save,
+} from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import toast from 'react-hot-toast';
+import { PageHeader } from '../../components/UI/PageHeader';
+import { HostelNav } from './HostelNav';
+import api from '../../api/axios';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
+
+type TabKey = 'live' | 'plans' | 'timings' | 'qr-cards' | 'menu';
+
+const WEEK_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
+const MEAL_ORDER = ['BREAKFAST', 'LUNCH', 'SNACKS', 'DINNER'] as const;
+
+const MEAL_LABELS: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  BREAKFAST: { label: 'Breakfast', color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200' },
+  LUNCH: { label: 'Lunch', color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+  SNACKS: { label: 'Evening Snacks', color: 'text-sky-700', bg: 'bg-sky-50', border: 'border-sky-200' },
+  DINNER: { label: 'Dinner', color: 'text-indigo-700', bg: 'bg-indigo-50', border: 'border-indigo-200' },
+};
+
+const PLAN_BADGES: Record<string, string> = {
+  FULL_BOARD: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  LUNCH_ONLY: 'bg-amber-50 text-amber-700 border-amber-200',
+  NONE: 'bg-slate-100 text-slate-500 border-slate-200',
+};
+
+export const HostelMessPage: React.FC = () => {
+  const [tab, setTab] = useState<TabKey>('live');
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<any>(null);
+  const [entries, setEntries] = useState<any[]>([]);
+  const [plans, setPlans] = useState<any[]>([]);
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [classes, setClasses] = useState<any[]>([]);
+  const [weeklyMenu, setWeeklyMenu] = useState<Record<string, { items: string; specialNotes: string }>>({});
+  const [todayDay, setTodayDay] = useState<string>('');
+  const [savingMenu, setSavingMenu] = useState(false);
+
+  const [entryDate, setEntryDate] = useState(new Date().toISOString().slice(0, 10));
+  const [entryMealFilter, setEntryMealFilter] = useState('ALL');
+  const [planSearch, setPlanSearch] = useState('');
+  const [planClassFilter, setPlanClassFilter] = useState('');
+  const [planTypeFilter, setPlanTypeFilter] = useState('ALL');
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  const loadAll = async () => {
+    setLoading(true);
+    try {
+      const [statsRes, entriesRes, plansRes, sessionsRes, classesRes, menuRes] = await Promise.all([
+        api.get('/api/hostel/mess/stats/today').catch(() => null),
+        api.get('/api/hostel/mess/entries', {
+          params: { date: entryDate, mealType: entryMealFilter === 'ALL' ? undefined : entryMealFilter },
+        }).catch(() => null),
+        api.get('/api/hostel/mess/plans').catch(() => null),
+        api.get('/api/hostel/mess/sessions').catch(() => null),
+        api.get('/api/classes').catch(() => null),
+        api.get('/api/hostel/menu/weekly').catch(() => null),
+      ]);
+      setStats(statsRes?.data?.data || null);
+      setEntries(entriesRes?.data?.data || []);
+      setPlans(plansRes?.data?.data || []);
+      setSessions(sessionsRes?.data?.data || []);
+      const clsData = classesRes?.data?.data || classesRes?.data || [];
+      setClasses(Array.isArray(clsData) ? clsData : []);
+      const menuPayload = menuRes?.data?.data;
+      if (menuPayload?.today) setTodayDay(menuPayload.today);
+      if (Array.isArray(menuPayload?.menu)) {
+        const map: Record<string, { items: string; specialNotes: string }> = {};
+        for (const row of menuPayload.menu) {
+          map[`${row.dayOfWeek}__${row.mealType}`] = {
+            items: row.items || '',
+            specialNotes: row.specialNotes || '',
+          };
+        }
+        setWeeklyMenu(map);
+      }
+    } catch {
+      toast.error('Failed to load mess data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entryDate, entryMealFilter]);
+
+  const filteredPlans = useMemo(() => {
+    const q = planSearch.trim().toLowerCase();
+    return plans.filter((p) => {
+      if (planClassFilter && p.classId !== planClassFilter) return false;
+      if (planTypeFilter !== 'ALL' && p.planType !== planTypeFilter) return false;
+      if (!q) return true;
+      return (
+        String(p.name || '').toLowerCase().includes(q) ||
+        String(p.rollNo || '').toLowerCase().includes(q) ||
+        String(p.qrToken || '').toLowerCase().includes(q)
+      );
+    });
+  }, [plans, planSearch, planClassFilter, planTypeFilter]);
+
+  const qrEligibleStudents = useMemo(
+    () => filteredPlans.filter((p) => p.qrToken && p.planType !== 'NONE'),
+    [filteredPlans],
+  );
+
+  const handleBulkAssign = async () => {
+    setBulkBusy(true);
+    try {
+      const res = await api.post('/api/hostel/mess/plans/bulk-hostelers');
+      toast.success(res.data?.message || 'Hostel students assigned!');
+      loadAll();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Bulk assign failed');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleUpdatePlan = async (studentId: string, updates: { planType?: string; isActive?: boolean; regenerateQr?: boolean }) => {
+    try {
+      const existing = plans.find((p) => p.studentId === studentId);
+      const nextPlanType = updates.planType ?? existing?.planType ?? 'FULL_BOARD';
+      await api.put(`/api/hostel/mess/plans/${studentId}`, {
+        planType: nextPlanType,
+        isActive: updates.isActive ?? (nextPlanType !== 'NONE'),
+        regenerateQr: updates.regenerateQr || false,
+      });
+      toast.success(updates.regenerateQr ? 'New QR token generated' : 'Mess plan updated');
+      loadAll();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Failed to update mess plan');
+    }
+  };
+
+  const handleSaveWeeklyMenu = async () => {
+    setSavingMenu(true);
+    try {
+      const entriesPayload: any[] = [];
+      for (const d of WEEK_DAYS) {
+        for (const m of MEAL_ORDER) {
+          const val = weeklyMenu[`${d}__${m}`] || { items: '', specialNotes: '' };
+          entriesPayload.push({
+            dayOfWeek: d,
+            mealType: m,
+            items: val.items,
+            specialNotes: val.specialNotes,
+          });
+        }
+      }
+      await api.put('/api/hostel/menu/weekly', { entries: entriesPayload });
+      toast.success('Weekly mess menu saved!');
+      loadAll();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Failed to save weekly menu');
+    } finally {
+      setSavingMenu(false);
+    }
+  };
+
+  const handleSaveSession = async (session: any) => {
+    try {
+      await api.put(`/api/hostel/mess/sessions/${session.id}`, {
+        label: session.label,
+        startTime: session.startTime,
+        endTime: session.endTime,
+        isActive: session.isActive,
+      });
+      toast.success(`${session.label} timing saved`);
+      loadAll();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Failed to update timing');
+    }
+  };
+
+  const handleExportEntriesCsv = () => {
+    if (entries.length === 0) {
+      toast.error('No meal entries to export');
+      return;
+    }
+    const headers = ['Date', 'Meal', 'Student Name', 'Roll No', 'Class', 'Plan', 'Source', 'Time'];
+    const rows = entries.map((e) => [
+      e.date,
+      e.mealType,
+      `"${String(e.studentName || '').replace(/"/g, '""')}"`,
+      e.rollNo || '',
+      e.className || '',
+      e.planType || '',
+      e.source || 'QR',
+      new Date(e.scannedAt).toLocaleTimeString(),
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mess-entries-${entryDate}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F4F7FC] text-slate-800 pb-20">
+      <div className="print:hidden">
+        <PageHeader
+          title="Smart QR Mess Management"
+          icon={<UtensilsCrossed className="w-5 h-5" />}
+          action={
+            <button
+              type="button"
+              onClick={loadAll}
+              className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          }
+        />
+        <HostelNav />
+      </div>
+
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
+        {/* Sub-Tabs */}
+        <div className="print:hidden flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
+          {[
+            { key: 'live', label: 'Live Dashboard', icon: UtensilsCrossed },
+            { key: 'plans', label: 'Mess Plans & QR Tokens', icon: Users },
+            { key: 'timings', label: 'Meal Timings', icon: Clock },
+            { key: 'menu', label: 'Weekly Menu', icon: CalendarDays },
+            { key: 'qr-cards', label: 'Printable QR Cards', icon: QrCode },
+          ].map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key as TabKey)}
+              className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all cursor-pointer ${
+                tab === key
+                  ? 'bg-[#0E2666] text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* TAB 1: LIVE DASHBOARD */}
+        {tab === 'live' && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {(['BREAKFAST', 'LUNCH', 'SNACKS', 'DINNER'] as const).map((meal) => {
+                const meta = MEAL_LABELS[meal];
+                const served = stats?.counts?.[meal] ?? 0;
+                const eligible = stats?.eligible?.[meal] ?? 0;
+                const isNow = stats?.activeMeal === meal;
+                return (
+                  <div
+                    key={meal}
+                    className={`bg-white rounded-2xl border p-4 shadow-xs transition-all ${
+                      isNow ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${meta.bg} ${meta.color} ${meta.border}`}>
+                        {meta.label}
+                      </span>
+                      {isNow && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          LIVE
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-3 text-3xl font-black text-slate-900">
+                      {served}
+                      <span className="text-sm font-bold text-slate-400 ml-1">/ {eligible}</span>
+                    </p>
+                    <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-emerald-500 transition-all"
+                        style={{ width: `${eligible > 0 ? Math.min(100, Math.round((served / eligible) * 100)) : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">Daily Meal Scan Log</h3>
+                  <p className="text-xs font-medium text-slate-500">Live records scanned via Flutter Mess Supervisor app</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="date"
+                    value={entryDate}
+                    onChange={(e) => setEntryDate(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+                  />
+                  <select
+                    value={entryMealFilter}
+                    onChange={(e) => setEntryMealFilter(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+                  >
+                    <option value="ALL">All Meals</option>
+                    <option value="BREAKFAST">Breakfast</option>
+                    <option value="LUNCH">Lunch</option>
+                    <option value="SNACKS">Evening Snacks</option>
+                    <option value="DINNER">Dinner</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleExportEntriesCsv}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Export CSV
+                  </button>
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-500 uppercase font-black">
+                    <tr>
+                      <th className="px-4 py-3">Student</th>
+                      <th className="px-4 py-3">Class</th>
+                      <th className="px-4 py-3">Meal</th>
+                      <th className="px-4 py-3">Plan</th>
+                      <th className="px-4 py-3">Source</th>
+                      <th className="px-4 py-3 text-right">Time</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {entries.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-12 text-center text-slate-400 font-semibold">
+                          No meal entries recorded for {entryDate}.
+                        </td>
+                      </tr>
+                    ) : (
+                      entries.map((e) => {
+                        const meta = MEAL_LABELS[e.mealType] || MEAL_LABELS.LUNCH;
+                        return (
+                          <tr key={e.id} className="hover:bg-slate-50">
+                            <td className="px-4 py-3">
+                              <div className="font-black text-slate-900">{e.studentName}</div>
+                              <div className="text-[11px] text-slate-400 font-semibold">{e.rollNo}</div>
+                            </td>
+                            <td className="px-4 py-3 font-bold text-slate-600">{e.className || '—'}</td>
+                            <td className="px-4 py-3">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${meta.bg} ${meta.color} ${meta.border}`}>
+                                {meta.label}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${PLAN_BADGES[e.planType] || PLAN_BADGES.NONE}`}>
+                                {String(e.planType || '').replace('_', ' ')}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 font-bold text-slate-500">{e.source}</td>
+                            <td className="px-4 py-3 text-right font-mono font-bold text-slate-700">
+                              {new Date(e.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: MESS PLANS & QR TOKENS */}
+        {tab === 'plans' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 flex-1">
+                <div className="relative min-w-[220px] flex-1 max-w-sm">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={planSearch}
+                    onChange={(e) => setPlanSearch(e.target.value)}
+                    placeholder="Search student, roll no, QR token..."
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:bg-white outline-none"
+                  />
+                </div>
+                <select
+                  value={planClassFilter}
+                  onChange={(e) => setPlanClassFilter(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700"
+                >
+                  <option value="">All Classes</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}-{c.section}</option>
+                  ))}
+                </select>
+                <select
+                  value={planTypeFilter}
+                  onChange={(e) => setPlanTypeFilter(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700"
+                >
+                  <option value="ALL">All Plans</option>
+                  <option value="FULL_BOARD">Full Board</option>
+                  <option value="LUNCH_ONLY">Lunch Only</option>
+                  <option value="NONE">No Plan</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={handleBulkAssign}
+                disabled={bulkBusy}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-black flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer disabled:opacity-60"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>{bulkBusy ? 'Assigning...' : '1-Click Assign All Hostelers'}</span>
+              </button>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-500 uppercase font-black">
+                    <tr>
+                      <th className="px-4 py-3">Student</th>
+                      <th className="px-4 py-3">Class / Hostel</th>
+                      <th className="px-4 py-3">Mess Plan</th>
+                      <th className="px-4 py-3">QR Token</th>
+                      <th className="px-4 py-3">Card Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredPlans.slice(0, 200).map((row) => (
+                      <tr key={row.studentId} className="hover:bg-slate-50">
+                        <td className="px-4 py-3">
+                          <div className="font-black text-slate-900">{row.name}</div>
+                          <div className="text-[11px] text-slate-400 font-semibold">{row.rollNo}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-bold text-slate-700">{row.className}</div>
+                          {row.isHosteler && (
+                            <span className="text-[10px] font-bold text-indigo-600">
+                              {row.hostelName} • Rm {row.roomNumber}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <select
+                            value={row.planType}
+                            onChange={(e) => handleUpdatePlan(row.studentId, { planType: e.target.value })}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-extrabold bg-white text-slate-800"
+                          >
+                            <option value="NONE">NONE</option>
+                            <option value="LUNCH_ONLY">LUNCH ONLY</option>
+                            <option value="FULL_BOARD">FULL BOARD</option>
+                          </select>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px] font-bold text-indigo-700">
+                          {row.qrToken || <span className="text-slate-300">Not generated</span>}
+                        </td>
+                        <td className="px-4 py-3">
+                          {row.planType === 'NONE' ? (
+                            <span className="text-[10px] font-bold text-slate-400">—</span>
+                          ) : row.isActive ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">
+                              <ShieldCheck className="w-3 h-3" /> Active
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-black">
+                              <ShieldOff className="w-3 h-3" /> Blocked
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                          {row.planType !== 'NONE' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdatePlan(row.studentId, { isActive: !row.isActive })}
+                                className={`px-2.5 py-1 rounded-lg text-[10px] font-black border cursor-pointer ${
+                                  row.isActive
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                }`}
+                              >
+                                {row.isActive ? 'Block Card' : 'Unblock'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdatePlan(row.studentId, { regenerateQr: true })}
+                                className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                              >
+                                New QR
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: MEAL TIMINGS */}
+        {tab === 'timings' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {sessions.map((s) => {
+              const meta = MEAL_LABELS[s.mealType] || MEAL_LABELS.LUNCH;
+              return (
+                <div key={s.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className={`px-3 py-1 rounded-full text-xs font-black border ${meta.bg} ${meta.color} ${meta.border}`}>
+                      {s.mealType}
+                    </span>
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(s.isActive)}
+                        onChange={(e) =>
+                          setSessions((prev) =>
+                            prev.map((x) => (x.id === s.id ? { ...x, isActive: e.target.checked } : x)),
+                          )
+                        }
+                        className="w-4 h-4 accent-emerald-600"
+                      />
+                      Active
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">Start Time (IST)</label>
+                      <input
+                        type="time"
+                        value={s.startTime}
+                        onChange={(e) =>
+                          setSessions((prev) =>
+                            prev.map((x) => (x.id === s.id ? { ...x, startTime: e.target.value } : x)),
+                          )
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">End Time (IST)</label>
+                      <input
+                        type="time"
+                        value={s.endTime}
+                        onChange={(e) =>
+                          setSessions((prev) =>
+                            prev.map((x) => (x.id === s.id ? { ...x, endTime: e.target.value } : x)),
+                          )
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSaveSession(s)}
+                    className="w-full py-2.5 rounded-xl bg-[#0E2666] hover:bg-[#081742] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4" /> Save {s.label} Timing
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* TAB 5: WEEKLY MESS MENU */}
+        {tab === 'menu' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">Weekly Recurring Mess Menu</h3>
+                <p className="text-xs font-semibold text-slate-500">
+                  Set once for Monday–Sunday. Students see today&apos;s menu highlighted inside My Hostel.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingMenu}
+                onClick={handleSaveWeeklyMenu}
+                className="px-4 py-2.5 rounded-xl bg-[#0E2666] hover:bg-[#081742] disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
+              >
+                {savingMenu ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>Save Weekly Menu</span>
+              </button>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+              <table className="w-full min-w-[820px] text-left">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-500">
+                    <th className="px-4 py-3 w-36">Day</th>
+                    {MEAL_ORDER.map((m) => (
+                      <th key={m} className="px-3 py-3">{MEAL_LABELS[m].label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {WEEK_DAYS.map((day) => {
+                    const isToday = todayDay === day;
+                    return (
+                      <tr key={day} className={isToday ? 'bg-indigo-50/40' : 'hover:bg-slate-50/60'}>
+                        <td className="px-4 py-3 align-top">
+                          <div className="text-xs font-black text-slate-900">{day.charAt(0) + day.slice(1).toLowerCase()}</div>
+                          {isToday && (
+                            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-black">
+                              TODAY
+                            </span>
+                          )}
+                        </td>
+                        {MEAL_ORDER.map((meal) => {
+                          const key = `${day}__${meal}`;
+                          const cell = weeklyMenu[key] || { items: '', specialNotes: '' };
+                          return (
+                            <td key={key} className="px-2.5 py-2.5 align-top">
+                              <textarea
+                                rows={2}
+                                value={cell.items}
+                                onChange={(e) =>
+                                  setWeeklyMenu((prev) => ({
+                                    ...prev,
+                                    [key]: { ...cell, items: e.target.value },
+                                  }))
+                                }
+                                placeholder={`Enter ${MEAL_LABELS[meal].label.toLowerCase()} items...`}
+                                className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-indigo-400 resize-none"
+                              />
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: PRINTABLE MESS QR CARDS */}
+        {tab === 'qr-cards' && (
+          <div className="space-y-4">
+            <div className="print:hidden bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <select
+                  value={planClassFilter}
+                  onChange={(e) => setPlanClassFilter(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700"
+                >
+                  <option value="">All Classes</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}-{c.section}</option>
+                  ))}
+                </select>
+                <span className="text-xs font-bold text-slate-500">
+                  {qrEligibleStudents.length} Active Mess QR Cards ready to print
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 rounded-xl bg-[#0E2666] text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-4 h-4" /> Print QR Cards Sheet
+              </button>
+            </div>
+
+            {qrEligibleStudents.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-400 font-semibold text-sm">
+                No active Mess QR cards found. Go to &ldquo;Mess Plans &amp; QR Tokens&rdquo; and assign plans first.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 print:grid-cols-3 print:gap-3">
+                {qrEligibleStudents.map((st) => (
+                  <div
+                    key={st.studentId}
+                    className="bg-white rounded-2xl border-2 border-slate-800 p-4 flex flex-col items-center text-center break-inside-avoid"
+                  >
+                    <div className="text-[10px] font-black uppercase tracking-widest text-[#0E2666]">
+                      {SCHOOL_SHORT_NAME} • MESS CARD
+                    </div>
+                    <div className="my-3 p-2 bg-white border border-slate-200 rounded-xl">
+                      <QRCodeSVG value={st.qrToken} size={112} level="M" />
+                    </div>
+                    <div className="text-xs font-black text-slate-900 leading-tight line-clamp-1">{st.name}</div>
+                    <div className="text-[10px] font-bold text-slate-500 mt-0.5">
+                      {st.className} • {st.rollNo}
+                    </div>
+                    <span className={`mt-2 px-2 py-0.5 rounded-full text-[9px] font-black border ${PLAN_BADGES[st.planType] || PLAN_BADGES.NONE}`}>
+                      {String(st.planType).replace('_', ' ')}
+                    </span>
+                    <div className="mt-1 font-mono text-[9px] font-bold text-slate-400">{st.qrToken}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default HostelMessPage;

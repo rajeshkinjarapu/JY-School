@@ -1,6 +1,39 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { prisma } from '../utils/prisma';
+import { createSystemNotification } from './notifications.controller';
+
+const notifyStudentGatePass = (studentId: string, title: string, message: string, type = 'GATEPASS') => {
+  Promise.resolve().then(async () => {
+    const student = await prisma.student.findUnique({
+      where: { id: studentId },
+      select: { userId: true },
+    });
+    if (!student?.userId) return;
+    await createSystemNotification({
+      userId: student.userId,
+      title,
+      message,
+      type,
+      link: '/hostel',
+    });
+  }).catch(() => {});
+};
+
+const canActAsWarden = async (req: AuthRequest, hostelId: string): Promise<boolean> => {
+  const user = req.user;
+  if (!user) return false;
+  const role = String(user.role || '').toUpperCase();
+  if (role === 'SUPER_ADMIN' || role === 'ADMIN') return true;
+  if (role === 'TEACHER' && user.id) {
+    const hostel = await prisma.hostel.findFirst({
+      where: { id: hostelId, warden: { userId: user.id } },
+      select: { id: true },
+    });
+    return Boolean(hostel);
+  }
+  return false;
+};
 
 /**
  * Request gate pass (Student)
@@ -220,6 +253,14 @@ export const approveGatePassByWarden = async (req: AuthRequest, res: Response) =
       });
     }
 
+    const allowed = await canActAsWarden(req, gatePass.hostelId);
+    if (!allowed) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only admins or the assigned hostel warden can approve gate passes'
+      });
+    }
+
     const updated = await prisma.hostelGatePass.update({
       where: { id },
       data: {
@@ -228,6 +269,14 @@ export const approveGatePassByWarden = async (req: AuthRequest, res: Response) =
         status: gatePass.parentApproval === 'APPROVED' ? 'APPROVED' : 'PENDING'
       }
     });
+
+    notifyStudentGatePass(
+      gatePass.studentId,
+      'Hostel Outpass Approved by Warden',
+      gatePass.parentApproval === 'APPROVED'
+        ? 'Your hostel outpass is fully approved. You may exit at the gate.'
+        : 'Warden approved your outpass. Waiting for parent approval.',
+    );
 
     res.json({
       success: true,
@@ -301,6 +350,22 @@ export const rejectGatePass = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    const existing = await prisma.hostelGatePass.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Gate pass not found'
+      });
+    }
+
+    const allowed = await canActAsWarden(req, existing.hostelId);
+    if (!allowed) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only admins or the assigned hostel warden can reject gate passes'
+      });
+    }
+
     const updated = await prisma.hostelGatePass.update({
       where: { id },
       data: {
@@ -308,6 +373,12 @@ export const rejectGatePass = async (req: AuthRequest, res: Response) => {
         rejectionReason
       }
     });
+
+    notifyStudentGatePass(
+      existing.studentId,
+      'Hostel Outpass Rejected',
+      `Your hostel outpass request was rejected. Reason: ${rejectionReason}`,
+    );
 
     res.json({
       success: true,
@@ -357,6 +428,12 @@ export const markExit = async (req: AuthRequest, res: Response) => {
       }
     });
 
+    notifyStudentGatePass(
+      gatePass.studentId,
+      'Hostel Exit Alert',
+      `Student exited the hostel campus at ${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}${gatePass.destination ? ` (To: ${gatePass.destination})` : ''}.`,
+    );
+
     res.json({
       success: true,
       message: 'Exit recorded successfully',
@@ -405,6 +482,12 @@ export const markEntry = async (req: AuthRequest, res: Response) => {
       }
     });
 
+    notifyStudentGatePass(
+      gatePass.studentId,
+      'Hostel Return Alert',
+      `Student safely returned to the hostel campus at ${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}.`,
+    );
+
     res.json({
       success: true,
       message: 'Entry recorded successfully',
@@ -444,6 +527,12 @@ export const getActiveGatePasses = async (req: AuthRequest, res: Response) => {
               select: {
                 name: true,
                 phone: true
+              }
+            },
+            class: {
+              select: {
+                name: true,
+                section: true
               }
             }
           }

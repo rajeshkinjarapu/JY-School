@@ -5,6 +5,8 @@ import {
   BedDouble,
   CalendarCheck2,
   DoorOpen,
+  UtensilsCrossed,
+  MessageSquareWarning,
 } from 'lucide-react';
 
 interface NavItem {
@@ -17,6 +19,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', to: '/hostel', Icon: LayoutDashboard },
   { label: 'Allocations', to: '/hostel/allocations', Icon: BedDouble },
   { label: 'Attendance', to: '/hostel/attendance', Icon: CalendarCheck2 },
+  { label: 'Mess (QR)', to: '/hostel/mess', Icon: UtensilsCrossed },
+  { label: 'Complaints', to: '/hostel/complaints', Icon: MessageSquareWarning },
   { label: 'Gate Pass', to: '/hostel/gate-pass', Icon: DoorOpen },
 ];
 

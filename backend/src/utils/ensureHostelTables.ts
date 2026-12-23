@@ -289,6 +289,61 @@ const HOSTEL_DDL_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "InventoryIssue_roomId_idx" ON "InventoryIssue"("roomId")`,
   `CREATE INDEX IF NOT EXISTS "InventoryIssue_studentId_idx" ON "InventoryIssue"("studentId")`,
   `CREATE INDEX IF NOT EXISTS "InventoryIssue_status_idx" ON "InventoryIssue"("status")`,
+
+  // ── Smart QR Mess Management (Phase 1) ──
+  `CREATE TABLE IF NOT EXISTS "MessPlan" (
+    "id" TEXT PRIMARY KEY,
+    "studentId" TEXT NOT NULL UNIQUE,
+    "planType" TEXT NOT NULL DEFAULT 'FULL_BOARD',
+    "qrToken" TEXT NOT NULL UNIQUE,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "notes" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS "MessPlan_planType_idx" ON "MessPlan"("planType")`,
+  `CREATE INDEX IF NOT EXISTS "MessPlan_isActive_idx" ON "MessPlan"("isActive")`,
+  `CREATE INDEX IF NOT EXISTS "MessPlan_qrToken_idx" ON "MessPlan"("qrToken")`,
+
+  `CREATE TABLE IF NOT EXISTS "MessSession" (
+    "id" TEXT PRIMARY KEY,
+    "mealType" TEXT NOT NULL UNIQUE,
+    "label" TEXT NOT NULL,
+    "startTime" TEXT NOT NULL,
+    "endTime" TEXT NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+
+  `CREATE TABLE IF NOT EXISTS "MessEntry" (
+    "id" TEXT PRIMARY KEY,
+    "studentId" TEXT NOT NULL,
+    "date" TEXT NOT NULL,
+    "mealType" TEXT NOT NULL,
+    "planType" TEXT NOT NULL DEFAULT 'FULL_BOARD',
+    "source" TEXT NOT NULL DEFAULT 'QR',
+    "scannedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "scannedBy" TEXT,
+    "remarks" TEXT,
+    UNIQUE("studentId", "date", "mealType")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "MessEntry_date_idx" ON "MessEntry"("date")`,
+  `CREATE INDEX IF NOT EXISTS "MessEntry_mealType_idx" ON "MessEntry"("mealType")`,
+  `CREATE INDEX IF NOT EXISTS "MessEntry_studentId_idx" ON "MessEntry"("studentId")`,
+
+  // ── Weekly Mess Menu & Student Support (Phase 3) ──
+  `CREATE TABLE IF NOT EXISTS "MessWeeklyMenu" (
+    "id" TEXT PRIMARY KEY,
+    "dayOfWeek" TEXT NOT NULL,
+    "mealType" TEXT NOT NULL,
+    "items" TEXT NOT NULL DEFAULT '',
+    "specialNotes" TEXT,
+    "updatedBy" TEXT,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE("dayOfWeek", "mealType")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "MessWeeklyMenu_day_idx" ON "MessWeeklyMenu"("dayOfWeek")`,
 ];
 
 export const ensureHostelTables = async (): Promise<void> => {

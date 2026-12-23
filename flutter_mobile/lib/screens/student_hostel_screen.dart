@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_service.dart';
@@ -38,11 +39,15 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
   Map<String, dynamic> _attendanceStats = {'total': 0, 'present': 0, 'absent': 0, 'leave': 0};
   List<dynamic> _outpassHistory = [];
   Map<String, dynamic> _outpassStats = {'total': 0, 'approved': 0, 'rejected': 0, 'pending': 0};
+  List<dynamic> _weeklyMenu = [];
+  String _todayMenuDay = 'MONDAY';
+  String _selectedMenuDay = 'MONDAY';
+  List<dynamic> _complaints = [];
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
     _tabController.addListener(() {
       if (mounted) setState(() {});
     });
@@ -94,14 +99,18 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
         final allocData = (allocRes is Map && allocRes['success'] == true) ? allocRes['data'] : null;
 
         if (allocData is Map<String, dynamic>) {
-          // Hosteler: fetch attendance & outpass history in parallel
+          // Hosteler: fetch attendance, outpass history, weekly menu & complaints in parallel
           final results = await Future.wait([
             ApiService.get('/api/hostel/attendance/student/$sid'),
             ApiService.get('/api/hostel/gate-passes/student/$sid/history'),
+            ApiService.get('/api/hostel/menu/weekly'),
+            ApiService.get('/api/hostel/complaints?studentId=$sid'),
           ]);
 
           final attRes = results[0];
           final gpRes = results[1];
+          final menuRes = results[2];
+          final compRes = results[3];
 
           List<dynamic> attList = [];
           Map<String, dynamic> attStats = {'total': 0, 'present': 0, 'absent': 0, 'leave': 0};
@@ -123,6 +132,19 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
             }
           }
 
+          List<dynamic> menuList = [];
+          String todayDay = 'MONDAY';
+          if (menuRes is Map && menuRes['success'] == true && menuRes['data'] is Map) {
+            final md = menuRes['data'] as Map;
+            if (md['today'] != null) todayDay = md['today'].toString().toUpperCase();
+            if (md['menu'] is List) menuList = md['menu'] as List;
+          }
+
+          List<dynamic> compList = [];
+          if (compRes is Map && compRes['success'] == true && compRes['data'] is List) {
+            compList = compRes['data'] as List;
+          }
+
           if (mounted) {
             setState(() {
               _allocation = allocData;
@@ -130,6 +152,10 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
               _attendanceStats = attStats;
               _outpassHistory = gpList;
               _outpassStats = gpStats;
+              _weeklyMenu = menuList;
+              _todayMenuDay = todayDay;
+              _selectedMenuDay = todayDay;
+              _complaints = compList;
               _hostels = [];
               _isLoading = false;
             });
@@ -529,6 +555,206 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
     reasonCtrl.dispose();
   }
 
+  Future<void> _openDigitalMessQrSheet() async {
+    final sid = _studentId ?? await _resolveStudentId();
+    if (sid == null || sid.isEmpty) {
+      _showSnack('Student profile not found.', isError: true);
+      return;
+    }
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return FutureBuilder<dynamic>(
+          future: ApiService.get('/api/hostel/mess/my-card/$sid'),
+          builder: (ctx, snap) {
+            final loading = snap.connectionState == ConnectionState.waiting;
+            final data = (snap.data is Map && snap.data['data'] is Map)
+                ? Map<String, dynamic>.from(snap.data['data'] as Map)
+                : <String, dynamic>{};
+            final plan = data['plan'] is Map ? Map<String, dynamic>.from(data['plan'] as Map) : null;
+            final entries = data['recentEntries'] is List ? data['recentEntries'] as List : <dynamic>[];
+            final planType = (plan?['planType'] ?? 'NONE').toString().toUpperCase();
+            final qrToken = (plan?['qrToken'] ?? '').toString();
+            final isActive = plan?['isActive'] == true && planType != 'NONE' && qrToken.isNotEmpty;
+
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).padding.bottom + 20),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFCBD5E1),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(Icons.restaurant_menu, color: _emerald, size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Digital Mess QR Card',
+                            style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w700, color: _textPrimary),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(sheetCtx),
+                          icon: const Icon(Icons.close, color: _textMuted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (loading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 36),
+                        child: CircularProgressIndicator(color: _navy),
+                      )
+                    else if (plan == null || planType == 'NONE' || qrToken.isEmpty)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: _border),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.no_meals, size: 40, color: _textMuted),
+                            const SizedBox(height: 10),
+                            Text(
+                              'No Active Mess Plan',
+                              style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, color: _textPrimary),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Please contact the school office or mess supervisor to activate your mess card.',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(fontSize: 12, color: _textMuted),
+                            ),
+                          ],
+                        ),
+                      )
+                    else ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: isActive ? _emerald.withOpacity(0.45) : _rose.withOpacity(0.45), width: 1.5),
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: isActive ? const Color(0xFFD1FAE5) : const Color(0xFFFFE4E6),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                isActive ? '${planType.replaceAll('_', ' ')} • ACTIVE' : 'CARD BLOCKED',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isActive ? const Color(0xFF065F46) : _rose,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: _border),
+                              ),
+                              child: QrImageView(
+                                data: qrToken,
+                                version: QrVersions.auto,
+                                size: 170,
+                                backgroundColor: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              qrToken,
+                              style: GoogleFonts.firaCode(fontSize: 12.5, fontWeight: FontWeight.w700, color: _navy),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Show this QR at the mess counter',
+                              style: GoogleFonts.poppins(fontSize: 11, color: _textMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (entries.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Recent Meals',
+                            style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: _textPrimary),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ...entries.take(5).map((e) {
+                          final m = Map<String, dynamic>.from(e as Map);
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: _border),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  (m['mealType'] ?? 'MEAL').toString(),
+                                  style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w700, color: _navy),
+                                ),
+                                Text(
+                                  _formatDate(m['scannedAt'], pattern: 'dd MMM, hh:mm a'),
+                                  style: GoogleFonts.poppins(fontSize: 11.5, color: _textMuted),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _sheetPickerTile({
     required String label,
     required String value,
@@ -601,6 +827,22 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
       foregroundColor: Colors.white,
       actions: [
         IconButton(
+          tooltip: 'Weekly Mess Menu',
+          icon: const Icon(Icons.restaurant_menu_rounded, color: Colors.white),
+          onPressed: () {
+            if (_allocation != null) {
+              _tabController.animateTo(3);
+            } else {
+              _openMessMenuSheet();
+            }
+          },
+        ),
+        IconButton(
+          tooltip: 'My Mess QR Card',
+          icon: const Icon(Icons.qr_code_2, color: Colors.white),
+          onPressed: _openDigitalMessQrSheet,
+        ),
+        IconButton(
           tooltip: 'Refresh',
           icon: const Icon(Icons.refresh_rounded, color: Colors.white),
           onPressed: _loadHostelData,
@@ -609,6 +851,8 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
       bottom: showTabs
           ? TabBar(
               controller: _tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
               indicatorColor: const Color(0xFFFACC15),
               indicatorWeight: 3,
               labelColor: Colors.white,
@@ -619,6 +863,8 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
                 Tab(text: 'Room'),
                 Tab(text: 'Attendance'),
                 Tab(text: 'Outpass'),
+                Tab(text: 'Menu'),
+                Tab(text: 'Complaints'),
                 Tab(text: 'Info'),
               ],
             )
@@ -645,11 +891,13 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
                         _buildRoomTab(),
                         _buildAttendanceTab(),
                         _buildOutpassTab(),
+                        _buildMessMenuTab(),
+                        _buildComplaintsTab(),
                         _buildInfoTab(),
                       ],
                     )
                   : _buildDayScholarView(),
-      bottomNavigationBar: hasAllocation && _tabController.index == 2
+      bottomNavigationBar: hasAllocation && (_tabController.index == 2 || _tabController.index == 4)
           ? Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -663,14 +911,23 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                   child: ElevatedButton.icon(
-                    onPressed: _openRequestOutpassSheet,
-                    icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
+                    onPressed: _tabController.index == 2
+                        ? _openRequestOutpassSheet
+                        : _openSubmitComplaintSheet,
+                    icon: Icon(
+                      _tabController.index == 2
+                          ? Icons.add_circle_outline_rounded
+                          : Icons.report_gmailerrorred_rounded,
+                      size: 20,
+                    ),
                     label: Text(
-                      'Request Hostel Outpass',
+                      _tabController.index == 2
+                          ? 'Request Hostel Outpass'
+                          : 'Raise Hostel Complaint',
                       style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _navy,
+                      backgroundColor: _tabController.index == 2 ? _navy : _amber,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1657,6 +1914,508 @@ class _StudentHostelScreenState extends State<StudentHostelScreen> with SingleTi
         ],
       ),
     );
+  }
+
+  // ────────────────────────── PHASE 3: WEEKLY MENU & COMPLAINTS ──────────────────────────
+  static const List<String> _weekDays = [
+    'MONDAY',
+    'TUESDAY',
+    'WEDNESDAY',
+    'THURSDAY',
+    'FRIDAY',
+    'SATURDAY',
+    'SUNDAY',
+  ];
+
+  static const List<Map<String, dynamic>> _mealMeta = [
+    {'key': 'BREAKFAST', 'label': 'Breakfast', 'icon': Icons.free_breakfast_rounded, 'color': Color(0xFFD97706)},
+    {'key': 'LUNCH', 'label': 'Lunch', 'icon': Icons.lunch_dining_rounded, 'color': Color(0xFF059669)},
+    {'key': 'SNACKS', 'label': 'Evening Snacks', 'icon': Icons.cookie_rounded, 'color': Color(0xFF0284C7)},
+    {'key': 'DINNER', 'label': 'Dinner', 'icon': Icons.dinner_dining_rounded, 'color': Color(0xFF4F46E5)},
+  ];
+
+  String _dayShort(String d) => d.length >= 3 ? d.substring(0, 3) : d;
+
+  Future<void> _openMessMenuSheet() async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.78,
+        minChildSize: 0.5,
+        maxChildSize: 0.92,
+        expand: false,
+        builder: (c, scrollCtrl) => FutureBuilder<dynamic>(
+          future: ApiService.get('/api/hostel/menu/weekly'),
+          builder: (bCtx, snap) {
+            if (snap.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator(color: _navy));
+            }
+            final data = (snap.data is Map && snap.data['data'] is Map)
+                ? Map<String, dynamic>.from(snap.data['data'] as Map)
+                : <String, dynamic>{};
+            final today = (data['today'] ?? 'MONDAY').toString().toUpperCase();
+            final menu = data['menu'] is List ? data['menu'] as List : <dynamic>[];
+            final todayItems = menu.where((m) => m is Map && m['dayOfWeek']?.toString().toUpperCase() == today).toList();
+            return SafeArea(
+              bottom: true,
+              child: ListView(
+                controller: scrollCtrl,
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(4)),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Today\'s Mess Menu ($today)', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w700, color: _textPrimary)),
+                  const SizedBox(height: 12),
+                  ..._mealMeta.map((meta) {
+                    final hit = todayItems.cast<Map?>().firstWhere(
+                          (m) => m?['mealType']?.toString().toUpperCase() == meta['key'],
+                          orElse: () => null,
+                        );
+                    final text = (hit?['items'] ?? '').toString().trim();
+                    final color = meta['color'] as Color;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: color.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: color.withOpacity(0.22)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(meta['icon'] as IconData, color: color, size: 22),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(meta['label'].toString(), style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w700, color: color)),
+                                Text(
+                                  text.isNotEmpty ? text : 'Menu not updated yet',
+                                  style: GoogleFonts.poppins(fontSize: 12.5, color: text.isNotEmpty ? _textPrimary : _textMuted),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMessMenuTab() {
+    final dayRows = _weeklyMenu
+        .whereType<Map>()
+        .where((m) => m['dayOfWeek']?.toString().toUpperCase() == _selectedMenuDay)
+        .toList();
+
+    return RefreshIndicator(
+      onRefresh: _loadHostelData,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(16, 14, 16, 24 + MediaQuery.of(context).padding.bottom),
+        children: [
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _weekDays.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (ctx, i) {
+                final day = _weekDays[i];
+                final active = _selectedMenuDay == day;
+                final isToday = _todayMenuDay == day;
+                return GestureDetector(
+                  onTap: () => setState(() => _selectedMenuDay = day),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: active ? _navy : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: active ? _navy : (isToday ? _sky : _border)),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          _dayShort(day),
+                          style: GoogleFonts.outfit(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: active ? Colors.white : _textPrimary,
+                          ),
+                        ),
+                        if (isToday)
+                          Text(
+                            'TODAY',
+                            style: GoogleFonts.outfit(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w800,
+                              color: active ? const Color(0xFFFACC15) : _sky,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+          ..._mealMeta.map((meta) {
+            final hit = dayRows.cast<Map?>().firstWhere(
+                  (m) => m?['mealType']?.toString().toUpperCase() == meta['key'],
+                  orElse: () => null,
+                );
+            final items = (hit?['items'] ?? '').toString().trim();
+            final color = meta['color'] as Color;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: color.withOpacity(0.22)),
+                boxShadow: [
+                  BoxShadow(color: color.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 3)),
+                ],
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: color.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(meta['icon'] as IconData, color: color, size: 22),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          meta['label'].toString(),
+                          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: _textPrimary),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          items.isNotEmpty ? items : 'Not updated by hostel mess yet.',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: items.isNotEmpty ? const Color(0xFF334155) : _textMuted,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildComplaintsTab() {
+    final openCount = _complaints.where((c) => c is Map && (c['status'] == 'OPEN' || c['status'] == 'IN_PROGRESS')).length;
+    final resolvedCount = _complaints.where((c) => c is Map && c['status'] == 'RESOLVED').length;
+
+    return RefreshIndicator(
+      onRefresh: _loadHostelData,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(16, 14, 16, 28 + MediaQuery.of(context).padding.bottom),
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _border),
+            ),
+            child: Row(
+              children: [
+                _statCol('TOTAL', '${_complaints.length}', _navy),
+                _vDivider(),
+                _statCol('ACTIVE', '$openCount', _amber),
+                _vDivider(),
+                _statCol('RESOLVED', '$resolvedCount', _emerald),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (_complaints.isEmpty)
+            _emptyCard(
+              Icons.support_agent_rounded,
+              'No Complaints Raised',
+              'Need help with food, room, water, or cleaning? Tap below to report.',
+            )
+          else
+            ..._complaints.whereType<Map>().map((c) {
+              final st = (c['status'] ?? 'OPEN').toString().toUpperCase();
+              final stColor = st == 'RESOLVED'
+                  ? _emerald
+                  : st == 'REJECTED'
+                      ? _rose
+                      : st == 'IN_PROGRESS'
+                          ? _sky
+                          : _amber;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: _border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: stColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: stColor.withOpacity(0.3)),
+                          ),
+                          child: Text(
+                            st.replaceAll('_', ' '),
+                            style: GoogleFonts.outfit(fontSize: 10.5, fontWeight: FontWeight.w800, color: stColor),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            (c['category'] ?? 'OTHER').toString(),
+                            style: GoogleFonts.outfit(fontSize: 10.5, fontWeight: FontWeight.w700, color: _textMuted),
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          _formatDate(c['createdAt'], pattern: 'dd MMM'),
+                          style: GoogleFonts.poppins(fontSize: 11, color: _textMuted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      (c['subject'] ?? '').toString(),
+                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: _textPrimary),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      (c['description'] ?? '').toString(),
+                      style: GoogleFonts.poppins(fontSize: 12.2, color: const Color(0xFF475569)),
+                    ),
+                    if ((c['resolution'] ?? '').toString().trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFA7F3D0)),
+                        ),
+                        child: Text(
+                          'Resolution: ${c['resolution']}',
+                          style: GoogleFonts.poppins(fontSize: 11.8, color: _emerald, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                    if ((c['rejectionReason'] ?? '').toString().trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: Text(
+                          'Rejected: ${c['rejectionReason']}',
+                          style: GoogleFonts.poppins(fontSize: 11.8, color: _rose, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openSubmitComplaintSheet() async {
+    if (_allocation == null || _studentId == null) return;
+    final hostelId = _allocation!['hostelId']?.toString() ?? _allocation!['hostel']?['id']?.toString() ?? '';
+    final roomId = _allocation!['roomId']?.toString() ?? _allocation!['room']?['id']?.toString();
+    String category = 'FOOD';
+    String priority = 'MEDIUM';
+    final subjectCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    bool submitting = false;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          bottom: true,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(4)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text('Raise Hostel Complaint', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w700, color: _textPrimary)),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: ['FOOD', 'ROOM', 'WATER', 'ELECTRICITY', 'CLEANING', 'SECURITY', 'OTHER'].map((cat) {
+                    final sel = category == cat;
+                    return ChoiceChip(
+                      label: Text(cat, style: GoogleFonts.outfit(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      selected: sel,
+                      selectedColor: _navy,
+                      labelStyle: TextStyle(color: sel ? Colors.white : _textPrimary),
+                      onSelected: (_) => setSheetState(() => category = cat),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: priority,
+                  decoration: InputDecoration(
+                    labelText: 'Priority',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'LOW', child: Text('Low')),
+                    DropdownMenuItem(value: 'MEDIUM', child: Text('Medium')),
+                    DropdownMenuItem(value: 'HIGH', child: Text('High')),
+                    DropdownMenuItem(value: 'URGENT', child: Text('Urgent')),
+                  ],
+                  onChanged: (v) => setSheetState(() => priority = v ?? 'MEDIUM'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: subjectCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Subject *',
+                    hintText: 'e.g., Water cooler not working',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: descCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Description *',
+                    hintText: 'Share clear details so the warden can resolve faster...',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (subjectCtrl.text.trim().isEmpty || descCtrl.text.trim().isEmpty) {
+                            _showSnack('Please enter subject and description.', isError: true);
+                            return;
+                          }
+                          setSheetState(() => submitting = true);
+                          try {
+                            final res = await ApiService.post('/api/hostel/complaints', {
+                              'studentId': _studentId,
+                              'hostelId': hostelId,
+                              if (roomId != null && roomId.isNotEmpty) 'roomId': roomId,
+                              'category': category,
+                              'priority': priority,
+                              'subject': subjectCtrl.text.trim(),
+                              'description': descCtrl.text.trim(),
+                            });
+                            if (res is Map && res['success'] == true) {
+                              if (Navigator.canPop(sheetCtx)) Navigator.pop(sheetCtx);
+                              _showSnack('Complaint submitted & warden notified.');
+                              _loadHostelData();
+                            } else {
+                              setSheetState(() => submitting = false);
+                              _showSnack('Failed to submit complaint.', isError: true);
+                            }
+                          } catch (_) {
+                            setSheetState(() => submitting = false);
+                            _showSnack('Unable to submit complaint.', isError: true);
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _amber,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: submitting
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : Text('Submit Complaint', style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    subjectCtrl.dispose();
+    descCtrl.dispose();
   }
 
   Widget _emptyCard(IconData icon, String title, String subtitle) {
