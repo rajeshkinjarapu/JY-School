@@ -292,6 +292,19 @@ class ApiService {
     return _performGet('/api/timetable/teacher/$teacherId', 'Failed to get teacher timetable');
   }
 
+  static Future<Map<String, dynamic>> getMyTeacherTimetable() async {
+    return _performGet('/api/timetable/teacher', 'Failed to get your timetable');
+  }
+
+  static Future<Map<String, dynamic>> getTimetableConfig({String? category}) async {
+    final query = (category != null && category.isNotEmpty) ? '?category=${Uri.encodeComponent(category)}' : '';
+    return _performGet('/api/timetable/config$query', 'Failed to get timetable config');
+  }
+
+  static Future<Map<String, dynamic>> getMyLeaveRequests() async {
+    return _performGet('/api/leave/my-leaves', 'Failed to get your leave requests');
+  }
+
   static Future<Map<String, dynamic>> getAnnouncements() async {
     return _performGet('/api/announcements', 'Failed to get announcements');
   }

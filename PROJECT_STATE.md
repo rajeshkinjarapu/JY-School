@@ -943,3 +943,21 @@
     - ఇతర రోల్స్‌కు సేఫ్ ఫాల్‌బ్యాక్: `AnnouncementsScreen`
   - Async `SharedPreferences` తర్వాత `navigatorKey?.currentState` ఉపయోగించి సేఫ్‌గా నావిగేట్ చేసేలా మార్చాము.
   - షేర్డ్ కోడ్ కావడంతో **Universal + Student / Teacher / Admin** అన్ని ఫ్లేవర్ యాప్‌లలోనూ వర్తిస్తుంది (**Shorebird Patch** సరిపోతుంది, కొత్త APK అవసరం లేదు).
+
+
+## Session Update — 2026-12-23 (Flutter Teacher Timetable Professional Redesign — Shorebird Patch)
+- **Root Causes Found:**
+  1. Teacher లాగిన్‌లో `ApiService.getTeacherTimetable(teacherId)` కాల్ `/api/timetable/teacher/:teacherId` కి వెళ్లింది (ఇది Backend లో Admin/Super Admin కు మాత్రమే — Teacher కి **403 Forbidden**).
+  2. Default Tab Admin `TimetableDashboardTab` (`/api/timetable/stats`, `/api/timetable/clashes` — Teacher కి 403!).
+  3. AppBar లో `Timetable ERP` చూపిస్తూ, Period కార్డ్‌లో Class & Section బదులు `No Teacher Assigned` చూపించేది.
+  4. పనిచేయని రెడ్ `Emergency Substitute` FAB ఉండేది.
+- **Changes Applied:**
+  - `flutter_mobile/lib/services/api_service.dart`: `getMyTeacherTimetable()` (`/api/timetable/teacher`), `getTimetableConfig()` (`/api/timetable/config`), మరియు `getMyLeaveRequests()` (`/api/leave/my-leaves`) యాడ్ చేశాము.
+  - `flutter_mobile/lib/screens/timetable_screen.dart`:
+    - **Teacher (`My Timetable`):**
+      - `Today` (Default): Hero Summary (`Today / Free / Weekly`), Live `NOW` / `NEXT` spotlight card, color-coded period cards (Subject, Class & Section, Room, `LIVE`/`SUB`/`P#` badges), Break/Lunch rows, Free period indicators, Pull-to-refresh, Retry state, మరియు Quick Actions Bottom Sheet (`Attendance` & `Homework`).
+      - `Weekly`: Day selector chips (`Mon`–`Sat`, auto-selected to Today) + **`Day List` / `Week Grid`** matrix toggle.
+      - `Substitutes`: Assigned Substitute periods (real `isSubstitute` slots) + My Leave Requests (`/api/leave/my-leaves`).
+    - **Admin / Super Admin (`Timetable Management`):** పూర్తి Dashboard, Timetable, Requests (`updateLeaveStatus`), Manage, Reports అలాగే ఉంచి `SafeArea` & క్లీన్ స్టైలింగ్ యాడ్ చేశాము.
+    - Dummy red FAB తొలగించాము.
+- **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK (Release) అవసరం లేదు. Universal + Teacher + Admin అన్ని యాప్‌లలోనూ సింక్ అవుతుంది.
