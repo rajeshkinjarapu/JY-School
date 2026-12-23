@@ -994,3 +994,12 @@
     - Student App నుండి డూప్లికేట్ `CBT Exams` (`competitive_quiz`) ను పూర్తిగా తొలగించాము (`Online Exam` ఇప్పటికే అందుబాటులో ఉంది).
     - `My Hostel` (`hostel`) ఐకాన్‌ను `Icons.domain_rounded` నుండి స్పష్టమైన **`Icons.hotel_rounded`** కి మార్చాము (`_moduleIcon` లో `hostel` / `my-hostel` సపోర్ట్‌తో).
 - **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Student యాప్‌లలోనూ సింక్ అవుతుంది.
+
+
+## Session Update — 2026-12-23 (Meesho-Style Image HeroBanner Notification — Shorebird Patch)
+- **Changes Applied:**
+  - `flutter_mobile/lib/services/notification_service.dart`: `_showHeroBanner` లో `largeIcon: bigPictureBitmap` మరియు `hideExpandedLargeIcon: false` యాడ్ చేశాము (కుడివైపు చిన్న థంబ్‌నెయిల్ ప్రివ్యూ + ఎక్స్‌పాండ్ చేసినప్పుడు పెద్ద బ్యానర్ ఇమేజ్). Background data-only మెసేజ్‌ల కోసం `showBackgroundMessage` యాడ్ చేశాము.
+  - `flutter_mobile/lib/main.dart`: `_firebaseMessagingBackgroundHandler` లో `NotificationService().showBackgroundMessage(message)` కనెక్ట్ చేశాము.
+  - Web Admin లో ఇప్పటికే **Announcements → Send Push Notification (`SendCustomNotificationModal.tsx`)** లో Banner Image అప్‌లోడ్ & Live Mobile Preview సిద్ధంగా ఉంది.
+- **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Student / Teacher / Admin అన్ని యాప్‌లలోనూ సింక్ అవుతుంది.
+- **Flavor Entrypoints Synced:** `main_student.dart`, `main_teacher.dart`, `main_admin.dart` లోనూ `_firebaseMessagingBackgroundHandler` కు `NotificationService().showBackgroundMessage(message)` సింక్ చేశాము (Universal + అన్ని Flavor Apps ఒకేలా పనిచేసేలా).

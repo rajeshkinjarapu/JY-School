@@ -257,7 +257,7 @@ class NotificationService {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // SHOW HERO BANNER (WITH OPTIONAL BIG PICTURE BANNER)
+  // SHOW HERO BANNER (MEESHO-STYLE BIG PICTURE + THUMBNAIL)
   // ─────────────────────────────────────────────────────────────
   Future<void> _showHeroBanner(
     String? title,
@@ -266,8 +266,9 @@ class NotificationService {
     String? imageUrl,
   }) async {
     StyleInformation? styleInformation;
+    AndroidBitmap<Object>? largeIconBitmap;
 
-    // Check if image URL exists and download for Big Picture style
+    // Check if image URL exists and download for Big Picture + Thumbnail style
     if (imageUrl != null && imageUrl.trim().isNotEmpty) {
       try {
         final formattedUrl = ApiService.getImageUrl(imageUrl.trim());
@@ -281,10 +282,12 @@ class NotificationService {
             final tempFile = File('${tempDir.path}/hero_banner_${DateTime.now().millisecondsSinceEpoch}.jpg');
             await tempFile.writeAsBytes(response.bodyBytes);
             final bigPictureBitmap = FilePathAndroidBitmap(tempFile.path);
+            largeIconBitmap = bigPictureBitmap;
 
             styleInformation = BigPictureStyleInformation(
               bigPictureBitmap,
-              hideExpandedLargeIcon: true,
+              largeIcon: bigPictureBitmap,
+              hideExpandedLargeIcon: false,
               contentTitle: title ?? Branding.schoolShortName,
               htmlFormatContentTitle: true,
               summaryText: body ?? '',
@@ -313,6 +316,7 @@ class NotificationService {
       visibility: NotificationVisibility.public,
       category: AndroidNotificationCategory.message,
       fullScreenIntent: false,
+      largeIcon: largeIconBitmap,
       styleInformation: styleInformation,
       ticker: title,
       icon: '@mipmap/ic_launcher',
@@ -339,6 +343,29 @@ class NotificationService {
       details,
       payload: route,
     );
+  }
+
+  /// Display a data-only FCM message when the app is in background/killed state.
+  Future<void> showBackgroundMessage(RemoteMessage message) async {
+    try {
+      const AndroidInitializationSettings androidSettings =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
+      const DarwinInitializationSettings iosSettings = DarwinInitializationSettings();
+      const InitializationSettings initSettings =
+          InitializationSettings(android: androidSettings, iOS: iosSettings);
+      await _notificationsPlugin.initialize(initSettings);
+
+      final title = message.data['title']?.toString() ?? Branding.schoolShortName;
+      final body = message.data['body']?.toString() ?? message.data['message']?.toString() ?? '';
+      final route = message.data['route']?.toString() ?? message.data['link']?.toString();
+      final imageUrl = message.data['imageUrl']?.toString() ?? message.data['image']?.toString();
+
+      if (title.isNotEmpty || body.isNotEmpty) {
+        await _showHeroBanner(title, body, route, imageUrl: imageUrl);
+      }
+    } catch (e) {
+      debugPrint('Background notification display error: $e');
+    }
   }
 
   // ─────────────────────────────────────────────────────────────

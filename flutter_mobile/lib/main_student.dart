@@ -11,6 +11,9 @@ import 'services/cache_manager_service.dart';
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
+  if (message.notification == null && message.data.isNotEmpty) {
+    await NotificationService().showBackgroundMessage(message);
+  }
 }
 
 void main() async {
