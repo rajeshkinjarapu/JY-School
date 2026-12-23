@@ -204,6 +204,84 @@ export const HostelMessPage: React.FC = () => {
     }
   };
 
+  const handlePrintQrCards = () => {
+    const container = document.getElementById('printable-mess-qr-sheet');
+    if (!container) {
+      toast.error('No QR cards available to print');
+      return;
+    }
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      iframe.remove();
+      toast.error('Unable to open print preview');
+      return;
+    }
+
+    doc.open();
+    doc.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Mess QR Cards</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #fff; color: #0f172a; }
+    .qr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .qr-card { border: 2px solid #0f172a; border-radius: 14px; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; text-align: center; break-inside: avoid; page-break-inside: avoid; background: #fff; }
+    .qr-school { font-size: 9px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #0E2666; }
+    .qr-box { margin: 8px 0; padding: 6px; border: 1px solid #cbd5e1; border-radius: 10px; display: inline-flex; background: #fff; }
+    .qr-box svg { width: 112px; height: 112px; display: block; }
+    .qr-name { font-size: 11px; font-weight: 800; color: #0f172a; margin-top: 2px; line-height: 1.25; }
+    .qr-meta { font-size: 9.5px; font-weight: 700; color: #475569; margin-top: 2px; }
+    .qr-badge { margin-top: 6px; padding: 2px 8px; border-radius: 999px; font-size: 8.5px; font-weight: 900; border: 1px solid #a7f3d0; background: #ecfdf5; color: #047857; }
+    .qr-badge.lunch { border-color: #fde68a; background: #fffbeb; color: #b45309; }
+    .qr-token { margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; font-weight: 700; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="qr-grid">${Array.from(container.querySelectorAll('[data-qr-card="true"]'))
+    .map((el) => {
+      const svg = el.querySelector('svg')?.outerHTML || '';
+      const school = el.getAttribute('data-school') || '';
+      const name = el.getAttribute('data-name') || '';
+      const meta = el.getAttribute('data-meta') || '';
+      const plan = el.getAttribute('data-plan') || '';
+      const token = el.getAttribute('data-token') || '';
+      const isLunch = plan.includes('LUNCH');
+      return `<div class="qr-card">
+        <div class="qr-school">${school}</div>
+        <div class="qr-box">${svg}</div>
+        <div class="qr-name">${name}</div>
+        <div class="qr-meta">${meta}</div>
+        <span class="qr-badge ${isLunch ? 'lunch' : ''}">${plan}</span>
+        <div class="qr-token">${token}</div>
+      </div>`;
+    })
+    .join('')}</div>
+</body>
+</html>`);
+    doc.close();
+
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        setTimeout(() => iframe.remove(), 1000);
+      }
+    }, 250);
+  };
+
   const handleExportEntriesCsv = () => {
     if (entries.length === 0) {
       toast.error('No meal entries to export');
@@ -726,8 +804,8 @@ export const HostelMessPage: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl bg-[#0E2666] text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                onClick={handlePrintQrCards}
+                className="px-4 py-2 rounded-xl bg-[#0E2666] hover:bg-[#081742] text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" /> Print QR Cards Sheet
               </button>
@@ -738,10 +816,16 @@ export const HostelMessPage: React.FC = () => {
                 No active Mess QR cards found. Go to &ldquo;Mess Plans &amp; QR Tokens&rdquo; and assign plans first.
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 print:grid-cols-3 print:gap-3">
+              <div id="printable-mess-qr-sheet" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                 {qrEligibleStudents.map((st) => (
                   <div
                     key={st.studentId}
+                    data-qr-card="true"
+                    data-school={`${SCHOOL_SHORT_NAME} • MESS CARD`}
+                    data-name={st.name}
+                    data-meta={`${st.className} • ${st.rollNo}`}
+                    data-plan={String(st.planType).replace('_', ' ')}
+                    data-token={st.qrToken}
                     className="bg-white rounded-2xl border-2 border-slate-800 p-4 flex flex-col items-center text-center break-inside-avoid"
                   >
                     <div className="text-[10px] font-black uppercase tracking-widest text-[#0E2666]">

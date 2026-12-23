@@ -323,6 +323,73 @@ export const HostelReportsPage: React.FC = () => {
     filteredComplaints,
   ]);
 
+  const handlePrintReport = () => {
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      iframe.remove();
+      toast.error('Unable to open print preview');
+      return;
+    }
+    const esc = (v: any) =>
+      String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const thead = `<tr><th>#</th>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>`;
+    const tbody = csvRows
+      .slice(0, 500)
+      .map(
+        (r, i) =>
+          `<tr><td>${i + 1}</td>${r.map((c) => `<td>${esc(c === '' || c === null || c === undefined ? '—' : c)}</td>`).join('')}</tr>`,
+      )
+      .join('');
+    doc.open();
+    doc.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${esc(title)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0f172a; background: #fff; }
+    .hdr { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
+    .hdr h1 { margin: 0; font-size: 16px; text-transform: uppercase; }
+    .hdr p { margin: 3px 0 0; font-size: 11px; color: #334155; font-weight: 600; }
+    .kpis { display: flex; gap: 10px; margin-bottom: 12px; }
+    .kpi { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; background: #f8fafc; }
+    .kpi .val { font-size: 15px; font-weight: 900; }
+    .kpi .lbl { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 800; text-transform: uppercase; font-size: 9px; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <h1>${esc(SCHOOL_NAME)}</h1>
+    <p>${esc(title)} &bull; Generated: ${esc(new Date().toLocaleString('en-IN'))}${hostelId ? ` &bull; Block: ${esc(hostelMap.get(hostelId) || '')}` : ' &bull; All Blocks'}</p>
+  </div>
+  <div class="kpis">${kpis.map((k) => `<div class="kpi"><div class="val">${esc(k.value)}</div><div class="lbl">${esc(k.label)}</div></div>`).join('')}</div>
+  <table><thead>${thead}</thead><tbody>${tbody || `<tr><td colspan="${headers.length + 1}" style="text-align:center;padding:18px;">No records found</td></tr>`}</tbody></table>
+</body>
+</html>`);
+    doc.close();
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        setTimeout(() => iframe.remove(), 1000);
+      }
+    }, 250);
+  };
+
   const handleExportCsv = () => {
     if (csvRows.length === 0) {
       toast.error('No records to export');
@@ -359,7 +426,7 @@ export const HostelReportsPage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handlePrintReport}
                 className="px-3.5 py-2 rounded-xl bg-white text-[#0E2666] hover:bg-indigo-50 text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" /> Print A4
