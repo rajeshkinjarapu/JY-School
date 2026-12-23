@@ -1,8 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import CountUp from 'react-countup';
-import Lottie from 'lottie-react';
+import CountUpRaw from 'react-countup';
+import LottieRaw from 'lottie-react';
+
+// Safe CJS/ESM default-export interop for Vite/Rolldown
+const CountUp: any =
+  typeof CountUpRaw === 'function'
+    ? CountUpRaw
+    : (CountUpRaw as any)?.default || (({ end }: any) => <>{end}</>);
+const Lottie: any =
+  typeof LottieRaw === 'function'
+    ? LottieRaw
+    : (LottieRaw as any)?.default || (() => null);
 import {
   Hotel,
   Users,
