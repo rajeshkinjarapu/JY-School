@@ -773,3 +773,11 @@
 - **మార్పు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L845-L960)):**
   - `Electronic Configuration | Block` వంటి ఏ కస్టమ్ హెడ్డింగ్ పేర్లనైనా `hasCustomHeaderBeforeItems` ద్వారా ఆటోమేటిక్‌గా గుర్తించి టేబుల్ హెడర్‌గా రెండర్ చేసేలా అప్‌డేట్ చేశాము (హార్డ్‌కోడెడ్ `List - A` / `List - B` సమస్య పోయింది).
   - హెడర్ కింద క్రిస్ప్ **`border-b-[1.5px] border-black`**, పూర్తి వెడల్పు, మరియు విశాలమైన రో స్పేసింగ్ (`py-[5px]`) తో యూజర్ పంపిన ఎగ్జాక్ట్ క్లాసిక్ ఎగ్జామ్-పేపర్ లుక్ సెట్ చేశాము (`printPaper` & KaTeX 100% సేఫ్).
+
+
+## చివరి సంభాషణ - Flutter Custom Exam Template Stream Cards (December 23, 2026)
+- **మార్పు ([exam_stream_selector.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/widgets/exam_stream_selector.dart)):**
+  - `/api/exams/templates` నుండి కస్టమ్ టెంప్లేట్లను లోడ్ చేసి (5 బిల్ట్-ఇన్ టెంప్లేట్లను మినహాయించి) **Upload Marks, Results, Progress Cards, Exams** అన్ని Flutter స్క్రీన్లలో **`PRE-FINAL EXAMINATIONS (1)`** లాంటి ప్రత్యేక కార్డులను చూపించేలా చేశాము.
+  - `TPL:<templateId>` ఫిల్టరింగ్ ద్వారా కస్టమ్ టెంప్లేట్ ఎగ్జామ్‌లు `Summative Assessment` కార్డ్‌లో కలవకుండా వేరు చేశాము.
+  - `ExamStreamDrillHeader` ఓవర్‌ఫ్లో ప్రివెన్షన్ (`Flexible` + `ellipsis`) మరియు బ్రోకెన్ ఐకాన్ గ్లిఫ్ ఫిక్స్ (`Icons.star`, `Icons.arrow_back`).
+- **Delivery:** **Shorebird Patch (OTA)** (Admin, Teacher, Student & Universal సింక్).

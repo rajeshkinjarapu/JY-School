@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../services/api_service.dart';
 
 class ExamStreamMeta {
   final String key;
@@ -29,7 +30,7 @@ const List<ExamStreamMeta> kExamStreams = [
     accentColor: Color(0xFFD97706),
     bgColor: Color(0xFFFFF8EB),
     borderColor: Color(0xFFFDE68A),
-    icon: Icons.auto_awesome_rounded,
+    icon: Icons.star,
   ),
   ExamStreamMeta(
     key: 'BOARD_OBJECTIVE',
@@ -69,7 +70,60 @@ const List<ExamStreamMeta> kExamStreams = [
   ),
 ];
 
+const Set<String> _kBuiltinTemplateNames = {
+  'jee / iit–neet competitive model',
+  'jee / iit-neet competitive model',
+  'jee main / competitive exam',
+  'jee exams',
+  'board objective assessment',
+  'board objective exam',
+  'board objective',
+  'navodaya model examination',
+  'navodaya model',
+  'formative assessment (fa)',
+  'formative assessment',
+  'summative assessment (sa)',
+  'summative assessment',
+};
+
+// Shared in-memory cache of custom exam templates loaded from /api/exams/templates
+List<Map<String, dynamic>> _cachedCustomTemplates = [];
+final Map<String, Map<String, dynamic>> _customTemplateById = {};
+
+Future<List<Map<String, dynamic>>> fetchCustomExamTemplates() async {
+  try {
+    final res = await ApiService.get('/api/exams/templates');
+    List<dynamic> rawList = [];
+    if (res is List) {
+      rawList = res;
+    } else if (res is Map && res['data'] is List) {
+      rawList = res['data'] as List;
+    }
+    final customs = <Map<String, dynamic>>[];
+    _customTemplateById.clear();
+    for (final item in rawList) {
+      if (item is Map) {
+        final map = Map<String, dynamic>.from(item);
+        final name = (map['name'] ?? '').toString().trim().toLowerCase();
+        final id = (map['id'] ?? '').toString().trim();
+        if (name.isNotEmpty && id.isNotEmpty && !_kBuiltinTemplateNames.contains(name)) {
+          customs.add(map);
+          _customTemplateById[id] = map;
+        }
+      }
+    }
+    _cachedCustomTemplates = customs;
+    return customs;
+  } catch (_) {
+    return _cachedCustomTemplates;
+  }
+}
+
 String resolveExamStreamCategory(dynamic ex) {
+  final tplId = (ex?['templateId'] ?? '').toString().trim();
+  if (tplId.isNotEmpty && _customTemplateById.containsKey(tplId)) {
+    return 'TPL:$tplId';
+  }
   final raw = (ex?['category'] ?? '').toString().trim().toUpperCase();
   if (raw == 'JEE' ||
       raw == 'BOARD_OBJECTIVE' ||
@@ -88,17 +142,41 @@ String resolveExamStreamCategory(dynamic ex) {
 
 List<dynamic> filterExamsByStream(List<dynamic> exams, String? streamKey) {
   if (streamKey == null || streamKey.isEmpty) return exams;
-  return exams.where((e) => resolveExamStreamCategory(e) == streamKey).toList();
+  if (streamKey.startsWith('TPL:')) {
+    final tplId = streamKey.substring(4);
+    return exams.where((e) => (e?['templateId'] ?? '').toString().trim() == tplId).toList();
+  }
+  return exams.where((e) {
+    final tplId = (e?['templateId'] ?? '').toString().trim();
+    if (tplId.isNotEmpty && _customTemplateById.containsKey(tplId)) {
+      return false; // Shown under its own custom template card
+    }
+    return resolveExamStreamCategory(e) == streamKey;
+  }).toList();
 }
 
 ExamStreamMeta getStreamMeta(String key) {
+  if (key.startsWith('TPL:')) {
+    final tplId = key.substring(4);
+    final tpl = _customTemplateById[tplId];
+    final tplName = (tpl?['name'] ?? 'Custom Template').toString();
+    return ExamStreamMeta(
+      key: key,
+      label: tplName,
+      subtitle: 'Custom Template',
+      accentColor: const Color(0xFFE11D48),
+      bgColor: const Color(0xFFFFF1F2),
+      borderColor: const Color(0xFFFECDD3),
+      icon: Icons.star,
+    );
+  }
   return kExamStreams.firstWhere(
     (s) => s.key == key,
     orElse: () => kExamStreams.last,
   );
 }
 
-class ExamStreamSelectorGrid extends StatelessWidget {
+class ExamStreamSelectorGrid extends StatefulWidget {
   final List<dynamic> exams;
   final ValueChanged<String> onSelectStream;
   final String title;
@@ -113,7 +191,47 @@ class ExamStreamSelectorGrid extends StatelessWidget {
   });
 
   @override
+  State<ExamStreamSelectorGrid> createState() => _ExamStreamSelectorGridState();
+}
+
+class _ExamStreamSelectorGridState extends State<ExamStreamSelectorGrid> {
+  List<Map<String, dynamic>> _customTemplates = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _customTemplates = List<Map<String, dynamic>>.from(_cachedCustomTemplates);
+    _loadTemplates();
+  }
+
+  Future<void> _loadTemplates() async {
+    final customs = await fetchCustomExamTemplates();
+    if (mounted) {
+      setState(() {
+        _customTemplates = customs;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final allStreams = <ExamStreamMeta>[
+      ...kExamStreams,
+      ..._customTemplates.map((tpl) {
+        final id = (tpl['id'] ?? '').toString();
+        final name = (tpl['name'] ?? 'Custom Template').toString();
+        return ExamStreamMeta(
+          key: 'TPL:$id',
+          label: name,
+          subtitle: 'Custom Template',
+          accentColor: const Color(0xFFE11D48),
+          bgColor: const Color(0xFFFFF1F2),
+          borderColor: const Color(0xFFFECDD3),
+          icon: Icons.star,
+        );
+      }),
+    ];
+
     return SafeArea(
       bottom: true,
       child: SingleChildScrollView(
@@ -122,7 +240,7 @@ class ExamStreamSelectorGrid extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              title,
+              widget.title,
               style: GoogleFonts.outfit(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -131,7 +249,7 @@ class ExamStreamSelectorGrid extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              subtitle,
+              widget.subtitle,
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
@@ -142,7 +260,7 @@ class ExamStreamSelectorGrid extends StatelessWidget {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: kExamStreams.length,
+              itemCount: allStreams.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
@@ -150,11 +268,11 @@ class ExamStreamSelectorGrid extends StatelessWidget {
                 childAspectRatio: 1.22,
               ),
               itemBuilder: (context, index) {
-                final stream = kExamStreams[index];
-                final count = filterExamsByStream(exams, stream.key).length;
+                final stream = allStreams[index];
+                final count = filterExamsByStream(widget.exams, stream.key).length;
                 return InkWell(
                   borderRadius: BorderRadius.circular(20),
-                  onTap: () => onSelectStream(stream.key),
+                  onTap: () => widget.onSelectStream(stream.key),
                   child: Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -305,7 +423,7 @@ class ExamStreamDrillHeader extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.arrow_back_rounded, size: 15, color: Color(0xFF5B21B6)),
+                  const Icon(Icons.arrow_back, size: 15, color: Color(0xFF5B21B6)),
                   const SizedBox(width: 4),
                   Text(
                     'Change Type',
@@ -319,20 +437,27 @@ class ExamStreamDrillHeader extends StatelessWidget {
               ),
             ),
           ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: meta.bgColor,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: meta.borderColor),
-            ),
-            child: Text(
-              '${meta.label} ($examCount)',
-              style: GoogleFonts.outfit(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: meta.accentColor,
+          const SizedBox(width: 8),
+          Flexible(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: meta.bgColor,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: meta.borderColor),
+                ),
+                child: Text(
+                  '${meta.label} ($examCount)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: meta.accentColor,
+                  ),
+                ),
               ),
             ),
           ),
