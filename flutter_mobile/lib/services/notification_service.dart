@@ -295,7 +295,11 @@ class NotificationService {
     }
 
     // Fallback to Rich Big Text Style if no image or download fails
-    styleInformation ??= BigTextStyleInformation(body ?? '');
+    styleInformation ??= BigTextStyleInformation(
+      body ?? '',
+      contentTitle: title ?? Branding.schoolShortName,
+      summaryText: Branding.schoolShortName,
+    );
 
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'jyschool_alerts_v3',
@@ -303,11 +307,15 @@ class NotificationService {
       channelDescription: 'Critical school notifications.',
       importance: Importance.max,
       priority: Priority.high,
+      visibility: NotificationVisibility.public,
+      category: AndroidNotificationCategory.message,
       fullScreenIntent: false,
       styleInformation: styleInformation,
       ticker: title,
       icon: '@mipmap/ic_launcher',
       playSound: true,
+      enableVibration: true,
+      enableLights: true,
     );
 
     const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(

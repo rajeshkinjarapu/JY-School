@@ -916,3 +916,12 @@
 - **మార్పులు:**
   - [HostelNav.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/hostel/HostelNav.tsx): 7-ఐటమ్ ట్యాబ్ డాక్ బార్ తొలగించి క్లీన్ `← Hostel & Mess` మినిమల్ బ్యాక్ బ్రెడ్‌క్రంబ్ బార్‌గా మార్చాము (అన్ని 9 సబ్-పేజీలలో ఆటోమేటిక్‌గా ట్యాబ్స్ పోయాయి).
   - [HostelDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/hostel/HostelDashboardPage.tsx): 6వ కార్డ్ **Reports** యాడ్ చేసి `grid-cols-2 md:grid-cols-3 xl:grid-cols-6` గ్రిడ్‌గా మార్చాము; `Today's Mess Pulse` ను **`recharts` `BarChart`** + హోవర్ టూల్‌టిప్‌తో అప్‌గ్రేడ్ చేశాము.
+
+
+## Session Update — 2026-12-23 (AiSensy API Check & Option A Lock Screen + Big Banner Notification)
+- **AiSensy WhatsApp API Analysis:** యూజర్ ఇచ్చిన AiSensy JWT API Key (`RK TECH SOLUTIONS`, `activePlan: PRO_MONTHLY`) ను విశ్లేషించాము. PowerShell టెస్ట్‌లో `"WABA is not verified"` వచ్చింది — అంటే కీ సరైనదే కానీ AiSensy లో WABA/Meta Business Verification పూర్తి చేయాలి. 1,000 students + 100 staff కి నెలవారీ WhatsApp + SMS ఖర్చు అంచనా (స్మార్ట్ సెటప్: ~₹2,500–₹4,500/నెల) అందించాము.
+- **Option A Notification Fix (Approved by User — Shorebird Patch Compatible):**
+  - `backend/src/utils/firebase.ts`: `sendPushNotification` మరియు `sendMulticastPushNotification` రెండింటిలోనూ `ttl: 86400 * 1000`, `visibility: 'public'`, `defaultLightSettings: true`, మరియు `ticker: title` యాడ్ చేసాము (స్క్రీన్ ఆఫ్‌లో/లాక్‌లో ఉన్నా హై-ప్రయారిటీ డెలివరీ & లాక్ స్క్రీన్ విజిబిలిటీ కోసం).
+  - `flutter_mobile/lib/services/notification_service.dart`: `_showHeroBanner` లో `NotificationVisibility.public`, `AndroidNotificationCategory.message`, `enableVibration: true`, `enableLights: true`, మరియు expanded `BigTextStyleInformation` (`contentTitle`, `summaryText`) యాడ్ చేసాము. `channelId: 'jyschool_alerts_v3'` మ్యాచ్ ఉంచాము.
+  - ఇది అన్ని యాప్ ఫ్లేవర్లలో (**Universal + Student / Teacher / Admin**) ఒకేలా వర్తిస్తుంది.
+- **Deploy Needed:** Backend మార్పులను VPS లో pull & build + PM2 restart చేయాలి; Flutter మార్పును **Shorebird Patch** ద్వారా విడుదల చేయవచ్చు (కొత్త APK అవసరం లేదు).

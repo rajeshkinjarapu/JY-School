@@ -46,12 +46,16 @@ export const sendPushNotification = async (
       },
       android: {
         priority: 'high',
+        ttl: 86400 * 1000,
         notification: {
           sound: 'default',
           channelId: 'jyschool_alerts_v3',
           defaultSound: true,
           defaultVibrateTimings: true,
+          defaultLightSettings: true,
           priority: 'max',
+          visibility: 'public',
+          ticker: title,
           ...(validImageUrl ? { imageUrl: validImageUrl } : {}),
         },
       },
@@ -111,12 +115,16 @@ export const sendMulticastPushNotification = async (
         },
         android: {
           priority: 'high',
+          ttl: 86400 * 1000,
           notification: {
             sound: 'default',
             channelId: 'jyschool_alerts_v3',
             defaultSound: true,
             defaultVibrateTimings: true,
+            defaultLightSettings: true,
             priority: 'max',
+            visibility: 'public',
+            ticker: title,
             ...(validImageUrl ? { imageUrl: validImageUrl } : {}),
           },
         },
