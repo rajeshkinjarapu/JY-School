@@ -339,7 +339,7 @@ export const CreateExamPage: React.FC = () => {
           const dbSubsForClass = allDbSubjects.filter(s => s.classId === cId);
           let defaultSubs: any[] = [];
           
-          const isFa = examName.toUpperCase().includes('FA') || boardExamType.toUpperCase().includes('FA');
+          const isFa = examName.toUpperCase().includes('FA') || String(examCategory || '').toUpperCase().includes('FA');
           const defaultMax = isFa ? 50 : 100;
 
           if (dbSubsForClass.length > 0) {
