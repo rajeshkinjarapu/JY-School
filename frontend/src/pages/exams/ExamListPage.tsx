@@ -29,6 +29,7 @@ import {
   ExamTemplatesModal,
   EXAM_CATEGORIES,
   resolveExamCategory,
+  matchesStreamFilter,
   ExamStreamSelectorGrid,
   ExamStreamDrillHeader,
   type ExamCategoryKey,
@@ -275,7 +276,7 @@ export const ExamListPage: React.FC = () => {
 
   // Directory & Question Papers UI Filters
   const [examSearch, setExamSearch] = useState('');
-  const [examCategoryFilter, setExamCategoryFilter] = useState<'ALL' | ExamCategoryKey>('ALL');
+  const [examCategoryFilter, setExamCategoryFilter] = useState<string>('ALL');
   const [examViewMode, setExamViewMode] = useState<'grid' | 'list'>(() => {
     const saved = localStorage.getItem('exam_stream_view_mode');
     return saved === 'list' ? 'list' : 'grid';
@@ -1843,7 +1844,7 @@ export const ExamListPage: React.FC = () => {
             <div className="space-y-5 animate-fade-in-up">
               <ExamStreamDrillHeader
                 category={examCategoryFilter}
-                examCount={exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter).length}
+                examCount={exams.filter(ex => matchesStreamFilter(ex, examCategoryFilter)).length}
                 onBack={() => { setExamCategoryFilter('ALL'); setSelectedWrittenExamId(''); }}
               />
               <div className="bg-white p-5 rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] space-y-3.5">
@@ -1864,7 +1865,7 @@ export const ExamListPage: React.FC = () => {
                     onChange={(e) => setSelectedWrittenExamId(e.target.value)}
                   >
                     <option value="" className="text-xs font-medium">-- Select Examination to Enter / Upload Marks --</option>
-                    {(examCategoryFilter === 'ALL' ? exams : exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter)).map(e => (
+                    {exams.filter(ex => matchesStreamFilter(ex, examCategoryFilter)).map(e => (
                       <option key={e.id} value={e.id} className="text-xs font-medium">{formatExamOptionLabel(e.name)}</option>
                     ))}
                   </select>
@@ -1978,7 +1979,7 @@ export const ExamListPage: React.FC = () => {
           examCategoryFilter === 'ALL' ? (
             <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
           ) : (() => {
-            const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+            const scoped = exams.filter(e => matchesStreamFilter(e, examCategoryFilter));
             return (
               <div>
                 <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
@@ -1993,7 +1994,7 @@ export const ExamListPage: React.FC = () => {
           examCategoryFilter === 'ALL' ? (
             <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
           ) : (() => {
-            const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+            const scoped = exams.filter(e => matchesStreamFilter(e, examCategoryFilter));
             return (
               <div>
                 <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
@@ -2008,15 +2009,18 @@ export const ExamListPage: React.FC = () => {
           examCategoryFilter === 'ALL' ? (
             <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
           ) : (() => {
-            const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
-            const isCceStream = examCategoryFilter === 'FA' || examCategoryFilter === 'SA';
+            const scoped = exams.filter(e => matchesStreamFilter(e, examCategoryFilter));
+            const effectiveCat = examCategoryFilter.startsWith('TPL:')
+              ? (scoped.length > 0 ? resolveExamCategory(scoped[0]) : 'SA')
+              : examCategoryFilter;
+            const isCceStream = effectiveCat === 'FA' || effectiveCat === 'SA';
             return (
               <div>
                 <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
                 {isCceStream ? (
-                  <ProgressCardTab exams={scoped} streamCategory={examCategoryFilter} />
+                  <ProgressCardTab exams={scoped} streamCategory={effectiveCat as ExamCategoryKey} />
                 ) : (
-                  <JEEProgressCardTab exams={scoped} streamCategory={examCategoryFilter} />
+                  <JEEProgressCardTab exams={scoped} streamCategory={effectiveCat as ExamCategoryKey} />
                 )}
               </div>
             );
@@ -2890,7 +2894,7 @@ export const ExamListPage: React.FC = () => {
           examCategoryFilter === 'ALL' ? (
             <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
           ) : (() => {
-            const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+            const scoped = exams.filter(e => matchesStreamFilter(e, examCategoryFilter));
             return (
               <div>
                 <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
@@ -2987,7 +2991,7 @@ export const ExamListPage: React.FC = () => {
               (ex.name || '').toLowerCase().includes(q) ||
               (ex.term || '').toLowerCase().includes(q) ||
               sortedCls.some((c: any) => `${c.name}-${c.section}`.toLowerCase().includes(q));
-            const matchesCat = examCategoryFilter === 'ALL' || catKey === examCategoryFilter;
+            const matchesCat = matchesStreamFilter(ex, examCategoryFilter);
             return matchesQ && matchesCat;
           });
 

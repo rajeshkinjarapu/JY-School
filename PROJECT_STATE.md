@@ -760,3 +760,10 @@
   - Demo App హెడర్‌లో `DEMO SANDBOX` మరియు `Hyderabad` తొలగించి **Logo + `RAJESH DEMO`** మాత్రమే క్లీన్‌గా చూపేలా అప్‌డేట్ చేశాము.
   - `_buildProfileCard` బ్యాడ్జ్‌లో `Branding.schoolShortName` → `Branding.activeSchoolShortName` ఫిక్స్ చేశాము (Demo / Anand యాప్‌లలో `JY SCHOOL` కనిపించకుండా).
 - **Delivery:** **Shorebird Patch (OTA)** (`demo-patch-workflow` / `universal-patch-workflow`).
+
+
+## చివరి సంభాషణ - Custom Exam Template Streams Full Fix (December 23, 2026)
+- **సమస్య:** `PRE-FINAL EXAMINATIONS` వంటి కస్టమ్ టెంప్లేట్ నుండి క్రియేట్ చేసిన ఎగ్జామ్‌లు `Marks Entry`, `Results`, `Admit Cards`, `Progress Cards`, `Status Overview`, `Exam Streams` అన్నింటిలో కనిపించకపోవడం (`onSelectStream` బదులుగా `navigate('/exams/create')` ఉండటం).
+- **మార్పులు:**
+  - [ExamTemplatesModal.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamTemplatesModal.tsx) — `matchesStreamFilter()` ఎక్స్‌పోర్ట్, కస్టమ్ కార్డులకు `onSelectStream('TPL:' + tpl.id)`, `ExamStreamDrillHeader` లో కస్టమ్ టెంప్లేట్ పేరు & `+ Create Exam` బటన్.
+  - [ExamListPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamListPage.tsx) — మొత్తం 6 ట్యాబ్‌లలో (`written-exam`, `status-overview`, `admit-card`, `progress-card / jee-progress-card`, `results`, `examination`) `matchesStreamFilter(ex, examCategoryFilter)` యాక్టివ్ చేశాము.

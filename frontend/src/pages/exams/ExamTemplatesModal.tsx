@@ -638,12 +638,21 @@ const BUILTIN_TEMPLATE_NAMES = new Set([
   'summative assessment',
 ]);
 
+export const matchesStreamFilter = (ex: any, filter: string): boolean => {
+  if (!filter || filter === 'ALL') return true;
+  if (filter.startsWith('TPL:')) {
+    return String(ex?.templateId || '') === filter.slice(4);
+  }
+  return resolveExamCategory(ex) === filter;
+};
+
+let cachedCustomTemplates: any[] | null = null;
+
 export const ExamStreamSelectorGrid: React.FC<{
   exams: any[];
-  onSelectStream: (category: ExamCategoryKey) => void;
+  onSelectStream: (category: string) => void;
 }> = ({ exams, onSelectStream }) => {
-  const navigate = useNavigate();
-  const [customTemplates, setCustomTemplates] = useState<any[]>([]);
+  const [customTemplates, setCustomTemplates] = useState<any[]>(cachedCustomTemplates || []);
 
   useEffect(() => {
     let active = true;
@@ -656,6 +665,7 @@ export const ExamStreamSelectorGrid: React.FC<{
           const n = String(tpl?.name || '').trim().toLowerCase();
           return n.length > 0 && !BUILTIN_TEMPLATE_NAMES.has(n);
         });
+        cachedCustomTemplates = customs;
         setCustomTemplates(customs);
       })
       .catch(() => {});
@@ -698,12 +708,12 @@ export const ExamStreamSelectorGrid: React.FC<{
         })}
 
         {customTemplates.map((tpl) => {
-          const tplCount = exams.filter((ex) => ex?.templateId === tpl.id).length;
+          const tplCount = exams.filter((ex) => String(ex?.templateId || '') === String(tpl.id)).length;
           return (
             <button
               key={`tpl-${tpl.id}`}
               type="button"
-              onClick={() => navigate('/exams/create', { state: { template: tpl } })}
+              onClick={() => onSelectStream(`TPL:${tpl.id}`)}
               className="group text-left rounded-[20px] border shadow-[0_6px_18px_-8px_rgba(225,29,72,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden bg-white flex flex-col justify-between"
             >
               <div className="h-1.5 w-full bg-gradient-to-r from-rose-500 to-pink-600" />
@@ -719,7 +729,7 @@ export const ExamStreamSelectorGrid: React.FC<{
                     {tpl.name}
                   </h3>
                   <p className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
-                    {tplCount > 0 ? `${tplCount} ${tplCount === 1 ? 'Exam' : 'Exams'} • + Create →` : 'Custom Template • + Create →'}
+                    {tplCount} {tplCount === 1 ? 'Exam' : 'Exams'} →
                   </p>
                 </div>
               </div>
@@ -732,11 +742,40 @@ export const ExamStreamSelectorGrid: React.FC<{
 };
 
 export const ExamStreamDrillHeader: React.FC<{
-  category: ExamCategoryKey;
+  category: string;
   examCount: number;
   onBack: () => void;
 }> = ({ category, examCount, onBack }) => {
-  const meta = EXAM_CATEGORIES.find((c) => c.key === category) || EXAM_CATEGORIES[0];
+  const navigate = useNavigate();
+  const [tplObj, setTplObj] = useState<any | null>(() => {
+    if (!category.startsWith('TPL:')) return null;
+    const id = category.slice(4);
+    return (cachedCustomTemplates || []).find((t) => String(t.id) === id) || null;
+  });
+
+  useEffect(() => {
+    if (!category.startsWith('TPL:')) {
+      setTplObj(null);
+      return;
+    }
+    const id = category.slice(4);
+    const hit = (cachedCustomTemplates || []).find((t) => String(t.id) === id);
+    if (hit) {
+      setTplObj(hit);
+      return;
+    }
+    api.get('/api/exams/templates').then((res: any) => {
+      const list: any[] = Array.isArray(res?.data) ? res.data : (res?.data?.data || []);
+      const found = list.find((t) => String(t.id) === id);
+      if (found) setTplObj(found);
+    }).catch(() => {});
+  }, [category]);
+
+  const isCustomTpl = category.startsWith('TPL:');
+  const meta = !isCustomTpl ? (EXAM_CATEGORIES.find((c) => c.key === category) || EXAM_CATEGORIES[0]) : null;
+  const label = isCustomTpl ? (tplObj?.name || 'Custom Template') : meta!.label;
+  const badgeCss = isCustomTpl ? 'bg-rose-50 text-rose-700 border-rose-200' : meta!.badgeCss;
+
   return (
     <div className="bg-white rounded-[18px] border border-[#DDD7F3] shadow-[0_4px_16px_-6px_rgba(79,70,229,0.08)] px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-2.5">
       <div className="flex items-center gap-2.5">
@@ -747,10 +786,19 @@ export const ExamStreamDrillHeader: React.FC<{
         >
           ← Change Exam Type
         </button>
-        <span className={`px-3 py-1.5 rounded-xl text-xs font-black border ${meta.badgeCss}`}>
-          {meta.label} ({examCount})
+        <span className={`px-3 py-1.5 rounded-xl text-xs font-black border ${badgeCss}`}>
+          {label} ({examCount})
         </span>
       </div>
+      {isCustomTpl && tplObj && (
+        <button
+          type="button"
+          onClick={() => navigate('/exams/create', { state: { template: tplObj } })}
+          className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white text-xs font-black flex items-center gap-1 shadow-xs hover:opacity-95 cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" /> Create Exam
+        </button>
+      )}
     </div>
   );
 };
