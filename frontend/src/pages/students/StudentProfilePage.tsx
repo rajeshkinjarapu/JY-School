@@ -844,7 +844,7 @@ export const StudentProfilePage: React.FC = () => {
             <div className="lg:col-span-5 flex flex-col gap-4">
 
               {/* Card 1: Personal Information */}
-              <div className="flex-1 flex flex-col bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
+              <div className="shrink-0 flex flex-col bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <User2 className="w-4 h-4 text-[#2563EB]" />
@@ -862,7 +862,7 @@ export const StudentProfilePage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="flex-1 flex flex-col justify-between px-5 py-4 space-y-3 text-xs">
+                <div className="flex flex-col px-5 py-5 space-y-3.5 text-xs">
                   <div className="grid grid-cols-12 items-center gap-2">
                     <span className="col-span-5 text-slate-500 font-semibold">Full Name</span>
                     <div className="col-span-7 flex items-center gap-2 min-w-0">
@@ -952,13 +952,13 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Card 2: Government & Education Identifiers */}
-              <div className="flex-1 flex flex-col bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
+              <div className="shrink-0 flex flex-col bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-[#2563EB]" />
                   <h3 className="text-sm font-black text-slate-900">Government &amp; Education Identifiers</h3>
                 </div>
 
-                <div className="flex-1 flex flex-col justify-between px-5 py-4 space-y-3 text-xs">
+                <div className="flex flex-col px-5 py-5 space-y-3.5 text-xs">
                   <div className="grid grid-cols-12 items-center gap-2">
                     <span className="col-span-6 text-slate-500 font-semibold leading-snug">
                       Permanent Education Number (PEN)
