@@ -451,12 +451,13 @@ export const MarksEntryPage: React.FC = () => {
           </div>
         )}
 
-        {/* Desktop Table View (Hidden on mobile) */}
-        <div className="hidden lg:block overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        {/* Desktop Excel-Style Grid Table View (Hidden on mobile) */}
+        <div className="hidden lg:block overflow-x-auto rounded-2xl border border-slate-300 bg-white shadow-sm">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-slate-50/90 border-b border-slate-200">
+            <thead className="bg-slate-100 border-b-2 border-slate-300">
               <tr>
-                <th className="px-4 py-3.5 text-xs font-black text-slate-500 uppercase tracking-wider whitespace-nowrap">Student Info</th>
+                <th className="w-[1%] px-3 py-3 text-center text-[11px] font-black text-slate-600 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">#</th>
+                <th className="w-[1%] px-4 py-3 text-[11px] font-black text-slate-600 uppercase tracking-wider border-r border-slate-300 whitespace-nowrap">Student Name</th>
                 {filteredSubjects.map((sub) => {
                   const isMulti = filteredSubjects.length > 1;
                   const label = isMulti ? getSubjectShortLabel(sub.name) : sub.name;
@@ -464,56 +465,93 @@ export const MarksEntryPage: React.FC = () => {
                     <th
                       key={sub.id}
                       title={sub.name}
-                      className={`px-2 py-3.5 text-center whitespace-nowrap ${isMulti ? 'w-[86px] min-w-[82px]' : 'min-w-[140px]'}`}
+                      className={`px-2 py-2.5 text-center border-r border-slate-200 whitespace-nowrap ${isMulti ? 'min-w-[78px]' : 'min-w-[160px]'}`}
                     >
-                      <div className="flex flex-col items-center">
-                        <span className="text-xs font-black text-indigo-900 uppercase tracking-wide">{label}</span>
-                        <span className="text-[10px] text-slate-400 font-bold mt-0.5 bg-slate-200/60 px-1.5 py-0.5 rounded-full">MAX: {sub.maxMarks || 100}</span>
+                      <div className="flex flex-col items-center justify-center">
+                        <span className="text-xs font-black text-indigo-950 uppercase tracking-wide">{label}</span>
+                        <span className="text-[10px] text-slate-500 font-bold mt-0.5 bg-white border border-slate-200 px-1.5 py-0.2 rounded-full">Max {sub.maxMarks || 100}</span>
                       </div>
                     </th>
                   );
                 })}
+                {filteredSubjects.length > 1 && (
+                  <th className="w-[84px] min-w-[78px] px-2 py-2.5 text-center bg-indigo-50/90 text-[11px] font-black text-indigo-900 uppercase tracking-wider whitespace-nowrap">
+                    Total
+                    <div className="text-[10px] text-indigo-600 font-bold mt-0.5">
+                      /{filteredSubjects.reduce((s, sub) => s + (Number(sub.maxMarks) || 100), 0)}
+                    </div>
+                  </th>
+                )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {students.map((student, index) => (
-                <tr key={student.id} className="hover:bg-indigo-50/40 transition-colors">
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <div className="flex items-center gap-3 whitespace-nowrap">
-                      <div className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-black text-xs shrink-0 shadow-inner">
+            <tbody className="divide-y divide-slate-200">
+              {students.map((student, index) => {
+                let rowTotal = 0;
+                let hasAnyMark = false;
+                if (filteredSubjects.length > 1) {
+                  for (const sub of filteredSubjects) {
+                    const raw = marksData[`${student.id}_${sub.id}`];
+                    if (raw !== undefined && raw !== null && raw !== '' && raw !== 'AB') {
+                      const n = Number(raw);
+                      if (!isNaN(n)) {
+                        rowTotal += n;
+                        hasAnyMark = true;
+                      }
+                    }
+                  }
+                }
+                return (
+                  <tr key={student.id} className="even:bg-slate-50/50 hover:bg-indigo-50/40 transition-colors">
+                    <td className="w-[1%] px-3 py-2 text-center border-r border-slate-200 whitespace-nowrap">
+                      <span className="inline-flex w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-700 items-center justify-center font-black text-xs">
                         {index + 1}
-                      </div>
-                      <div className="whitespace-nowrap">
-                        <p className="font-extrabold text-slate-900 text-sm whitespace-nowrap leading-tight">{student.user.name}</p>
-                        <p className="text-[10px] font-bold text-slate-400 mt-0.5 tracking-wider uppercase bg-slate-100 w-max px-1.5 py-0.5 rounded">{student.rollNo || 'N/A'}</p>
-                      </div>
-                    </div>
-                  </td>
-                  
-                  {filteredSubjects.map((sub) => {
-                    const key = `${student.id}_${sub.id}`;
-                    return (
-                      <td key={sub.id} className="px-2 py-2.5 text-center align-middle whitespace-nowrap">
-                        <div className="flex items-center justify-center">
-                          <input 
-                            type="text" 
-                            value={marksData[key] ?? ''}
-                            onChange={(e) => {
-                              const val = e.target.value.toUpperCase();
-                              if (val === '' || val === 'A' || val === 'AB' || (!isNaN(Number(val)) && Number(val) >= 0)) {
-                                 handleMarkChange(student.id, sub.id, val);
-                              }
-                            }}
-                            className={`w-[64px] text-center py-1.5 px-1 text-sm font-bold border-2 rounded-lg outline-none transition-all ${isEntryLocked ? 'bg-gray-100 cursor-not-allowed border-gray-200' : 'bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100'} ${(marksData[key] !== 'AB' && marksData[key] && Number(marksData[key]) < (sub.passMarks || 35)) ? 'border-red-300 text-red-600 bg-red-50' : 'border-slate-200 text-slate-800'}`}
-                            placeholder="--"
-                            disabled={isEntryLocked}
-                          />
-                        </div>
+                      </span>
+                    </td>
+                    <td className="w-[1%] px-4 py-2 border-r border-slate-300 whitespace-nowrap">
+                      <p className="font-extrabold text-slate-900 text-[13px] whitespace-nowrap leading-tight">{student.user.name}</p>
+                      <p className="text-[10px] font-bold text-slate-400 mt-0.5 tracking-wider uppercase">{student.rollNo || 'N/A'}</p>
+                    </td>
+
+                    {filteredSubjects.map((sub) => {
+                      const key = `${student.id}_${sub.id}`;
+                      const isFail = marksData[key] !== 'AB' && marksData[key] !== '' && marksData[key] !== undefined && Number(marksData[key]) < (sub.passMarks || 35);
+                      return (
+                        <td key={sub.id} className="px-2 py-2 text-center align-middle border-r border-slate-200">
+                          <div className="flex items-center justify-center">
+                            <input
+                              type="text"
+                              value={marksData[key] ?? ''}
+                              onChange={(e) => {
+                                const val = e.target.value.toUpperCase();
+                                if (val === '' || val === 'A' || val === 'AB' || (!isNaN(Number(val)) && Number(val) >= 0)) {
+                                  handleMarkChange(student.id, sub.id, val);
+                                }
+                              }}
+                              className={`w-full max-w-[78px] text-center py-1.5 px-1 text-sm font-bold border rounded-lg outline-none transition-all ${
+                                isEntryLocked
+                                  ? 'bg-slate-100 cursor-not-allowed border-slate-200 text-slate-500'
+                                  : isFail
+                                    ? 'border-red-300 text-red-600 bg-red-50 focus:border-red-400 focus:ring-2 focus:ring-red-100'
+                                    : 'bg-white border-slate-300 text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100'
+                              }`}
+                              placeholder="--"
+                              disabled={isEntryLocked}
+                            />
+                          </div>
+                        </td>
+                      );
+                    })}
+
+                    {filteredSubjects.length > 1 && (
+                      <td className="px-2 py-2 text-center bg-indigo-50/40 whitespace-nowrap">
+                        <span className={`text-sm font-black ${hasAnyMark ? 'text-indigo-900' : 'text-slate-300'}`}>
+                          {hasAnyMark ? (Number.isInteger(rowTotal) ? rowTotal : rowTotal.toFixed(1)) : '--'}
+                        </span>
                       </td>
-                    );
-                  })}
-                </tr>
-              ))}
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
