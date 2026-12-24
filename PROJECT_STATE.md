@@ -1070,3 +1070,7 @@
   - Regex-only Unicode math fallback స్థానంలో, `webview_flutter` (`^4.10.0`, already installed) ద్వారా **Real KaTeX (`0.16.11`)** auto-height transparent `_KatexWebMathView` యాడ్ చేశాము.
   - Web App తో exact parity: `$$...$$`, `$...$`, `\(...\)`, `\[...\]`, odd-`$` auto-balance, bare LaTeX commands, nested braces, markdown/URL images.
   - `IgnorePointer` ద్వారా option taps safe; plain text native `Text`; `maxLines != null` previews కోసం `_formatReadableMath` (`x^{2}` & `x^10` bugs fix చేసి) వాడుతుంది. (Shorebird Patch compatible)
+- **All-Apps Announcement Banner Rollout (`global_announcement_banner.dart` + role dashboards + `dashboard.controller.ts`):**
+  - Created reusable `GlobalAnnouncementBanner` widget (4s auto-slide, images + YouTube thumbnails with play icon, `url_launcher`, no dot indicators, client-side `expiresAt` filter).
+  - Enabled announcement banner in **Admin / Super Admin / Universal / Group Chairman / Transport Manager** (`dashboard_screen.dart`), **Accountant** (`accountant_dashboard_screen.dart`), **Security** (`security_dashboard_screen.dart`), and **Front Office** (`front_office_dashboard_screen.dart`) — matching Student & Teacher. (Shorebird Patch compatible)
+  - Updated `backend/src/controllers/dashboard.controller.ts` to return up to `10` active, `PUBLISHED`, non-expired announcements across Admin (with `isPinned: 'desc'`), Teacher, and Student dashboards.

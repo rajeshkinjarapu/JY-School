@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/global_announcement_banner.dart';
 import 'admission_enquiry_screen.dart';
 import 'complaint_register_screen.dart';
 import 'front_office_setup_screen.dart';
@@ -99,6 +100,10 @@ class _FrontOfficeDashboardScreenState extends State<FrontOfficeDashboardScreen>
                 padding: EdgeInsets.fromLTRB(
                     14, 14, 14, 24 + MediaQuery.of(context).padding.bottom),
                 children: [
+                  const GlobalAnnouncementBanner(
+                    userRole: 'FRONT_OFFICE',
+                    margin: EdgeInsets.only(bottom: 14),
+                  ),
                   _buildKpis(),
                   const SizedBox(height: 12),
                   _buildStrip(),

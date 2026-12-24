@@ -623,6 +623,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 _buildProfileCard(userName, userRole, metaLabel, metaValue),
+                                const SizedBox(height: 12),
+                                _buildStudentAnnouncement(),
+                                const SizedBox(height: 10),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 12.0),
                                   child: Column(

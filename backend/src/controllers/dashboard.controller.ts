@@ -126,9 +126,13 @@ export const getAdminDashboard = async (req: AuthRequest, res: Response, next: N
         }
       }),
       prisma.announcement.findMany({
-        take: 3,
-        orderBy: { createdAt: 'desc' },
-        where: { isActive: true }
+        take: 10,
+        orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }],
+        where: {
+          isActive: true,
+          status: 'PUBLISHED',
+          OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }],
+        }
       }),
       academicYear
         ? prisma.$queryRaw<any[]>`
@@ -408,13 +412,14 @@ export const getTeacherDashboard = async (req: AuthRequest, res: Response, next:
         orderBy: { startTime: 'asc' }
       }),
       prisma.announcement.findMany({
-        take: 5,
+        take: 10,
         where: {
           isActive: true,
-          OR: [
-            { targetRoles: '' },
-            { targetRoles: { contains: Role.TEACHER } }
-          ]
+          status: 'PUBLISHED',
+          AND: [
+            { OR: [{ targetRoles: '' }, { targetRoles: { contains: Role.TEACHER } }] },
+            { OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }] },
+          ],
         },
         include: {
           reads: { where: { userId: req.user!.id } }
@@ -575,13 +580,14 @@ export const getStudentDashboard = async (req: AuthRequest, res: Response, next:
         orderBy: { startTime: 'asc' }
       }) : Promise.resolve([]),
       prisma.announcement.findMany({
-        take: 5,
+        take: 10,
         where: {
           isActive: true,
-          OR: [
-            { targetRoles: '' },
-            { targetRoles: { contains: Role.STUDENT } }
-          ]
+          status: 'PUBLISHED',
+          AND: [
+            { OR: [{ targetRoles: '' }, { targetRoles: { contains: Role.STUDENT } }] },
+            { OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }] },
+          ],
         },
         include: {
           reads: { where: { userId: req.user!.id } }

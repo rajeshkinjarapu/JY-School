@@ -7,6 +7,7 @@ import '../config/branding.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/custom_network_image.dart';
+import '../widgets/global_announcement_banner.dart';
 import 'gate_pass_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
@@ -217,6 +218,11 @@ class _SecurityDashboardScreenState extends State<SecurityDashboardScreen> {
                     14 * s, 14 * s, 14 * s, 24 + MediaQuery.of(context).padding.bottom),
                 children: [
                   _buildHero(s),
+                  SizedBox(height: 14 * s),
+                  const GlobalAnnouncementBanner(
+                    userRole: 'SECURITY',
+                    margin: EdgeInsets.zero,
+                  ),
                   SizedBox(height: 18 * s),
                   _sectionTitle('Live Campus Status'),
                   SizedBox(height: 10 * s),

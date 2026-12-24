@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import 'student_fee_search_screen.dart';
 import 'daily_collection_teacher_screen.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/global_announcement_banner.dart';
 
 class AccountantDashboardScreen extends StatefulWidget {
   const AccountantDashboardScreen({super.key});
@@ -92,7 +93,9 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> w
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildHeaderBanner(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 14),
+                      const GlobalAnnouncementBanner(userRole: 'ACCOUNTANT'),
+                      const SizedBox(height: 16),
                       _buildStatsGrid(),
                       const SizedBox(height: 20),
                       _buildQuickActions(),
