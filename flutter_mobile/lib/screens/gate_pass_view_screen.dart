@@ -216,11 +216,19 @@ class _GatePassViewScreenState extends State<GatePassViewScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
         elevation: 0,
+        backgroundColor: const Color(0xFF00114F),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF00114F), Color(0xFF000A30)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
           onPressed: () => Navigator.pop(context, true),
         ),
         title: Column(
@@ -230,16 +238,16 @@ class _GatePassViewScreenState extends State<GatePassViewScreen> {
               'Digital Gate Pass',
               style: GoogleFonts.outfit(
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: Colors.white,
                 fontSize: 18,
               ),
             ),
             Text(
               'Pass No: $slipNumber',
               style: GoogleFonts.poppins(
-                color: const Color(0xFF64748B),
+                color: Colors.white70,
                 fontSize: 11,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -247,15 +255,11 @@ class _GatePassViewScreenState extends State<GatePassViewScreen> {
         actions: [
           IconButton(
             onPressed: () => printGatePassSlip(context, _pass),
-            icon: const Icon(Icons.print_rounded, color: Color(0xFF4F46E5)),
+            icon: const Icon(Icons.print_rounded, color: Colors.white),
             tooltip: 'Print Dual-Copy PDF',
           ),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE2E8F0)),
-        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -341,13 +345,27 @@ class _GatePassViewScreenState extends State<GatePassViewScreen> {
                     child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(9),
+                          width: 42,
+                          height: 42,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEEF2FF),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF00114F), Color(0xFF4F46E5)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFC7D2FE)),
                           ),
-                          child: const Icon(Icons.shield_rounded, color: Color(0xFF4F46E5), size: 22),
+                          child: Center(
+                            child: Text(
+                              'JY',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -355,25 +373,30 @@ class _GatePassViewScreenState extends State<GatePassViewScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${Branding.schoolShortName} · GATE PASS SLIP',
+                                '${Branding.schoolShortName} · GATE PASS',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.outfit(
                                   color: const Color(0xFF0F172A),
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.6,
+                                  letterSpacing: 0.5,
                                 ),
                               ),
                               Text(
                                 'Issued: ${_formatStamp(_pass['createdAt'] ?? _pass['requestedDate'])}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
                                   color: const Color(0xFF64748B),
-                                  fontSize: 11,
+                                  fontSize: 10.5,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
@@ -434,25 +457,46 @@ class _GatePassViewScreenState extends State<GatePassViewScreen> {
                           width: 72,
                           height: 72,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEEF2FF),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFEEF2FF), Color(0xFFE0E7FF)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(color: const Color(0xFFC7D2FE), width: 1.5),
-                            image: photoUrl.isNotEmpty
-                                ? DecorationImage(image: NetworkImage(photoUrl), fit: BoxFit.cover)
-                                : null,
                           ),
-                          child: photoUrl.isEmpty
-                              ? Center(
-                                  child: Text(
-                                    name.toString().isNotEmpty ? name.toString()[0].toUpperCase() : 'G',
-                                    style: GoogleFonts.outfit(
-                                      color: const Color(0xFF4F46E5),
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w800,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16.5),
+                            child: photoUrl.isNotEmpty
+                                ? Image.network(
+                                    photoUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Center(
+                                      child: Text(
+                                        name.toString().isNotEmpty
+                                            ? name.toString()[0].toUpperCase()
+                                            : 'G',
+                                        style: GoogleFonts.outfit(
+                                          color: const Color(0xFF4F46E5),
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : Center(
+                                    child: Text(
+                                      name.toString().isNotEmpty
+                                          ? name.toString()[0].toUpperCase()
+                                          : 'G',
+                                      style: GoogleFonts.outfit(
+                                        color: const Color(0xFF4F46E5),
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
                                   ),
-                                )
-                              : null,
+                          ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
