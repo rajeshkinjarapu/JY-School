@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
 import '../services/app_permissions_service.dart';
 import '../services/feature_registry.dart';
@@ -1146,6 +1147,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
             'image': 'https://img.youtube.com/vi/$ytId/hqdefault.jpg',
             'announcement': ann,
             'isVideo': true,
+            'videoUrl': img,
           });
           continue;
         }
@@ -1156,6 +1158,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
             'image': img,
             'announcement': ann,
             'isVideo': false,
+            'videoUrl': '',
           });
         }
       }
@@ -3940,13 +3943,25 @@ class _AutoAnnouncementBannerSliderState
               final slide = widget.slides[index];
               final String rawImg = (slide['image'] ?? '').toString();
               final bool isVideo = slide['isVideo'] == true;
+              final String videoUrl = (slide['videoUrl'] ?? '').toString().trim();
               final Map<String, dynamic> ann =
                   Map<String, dynamic>.from(slide['announcement'] as Map);
               final String title = (ann['title'] ?? 'Latest Announcement').toString();
               final String content = (ann['content'] ?? '').toString();
 
               return GestureDetector(
-                onTap: () {
+                onTap: () async {
+                  if (isVideo && videoUrl.isNotEmpty) {
+                    final uri = Uri.tryParse(videoUrl);
+                    if (uri != null) {
+                      final launched = await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                      if (launched) return;
+                    }
+                  }
+                  if (!context.mounted) return;
                   Navigator.push(
                     context,
                     MaterialPageRoute(
