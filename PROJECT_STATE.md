@@ -1066,3 +1066,7 @@
   - Admin grid లో `Question Papers`, `Answer Keys`, `Installments`, `Home Work`, `Subjects`, `App Installs` తీసివేసి, 9వ icon గా **`Staff Attendance`** (`app icons/staff attendance.png` → `StaffAttendanceDashboardScreen`) జత చేసి **3×3 (9 icons)** గ్రిడ్ సెట్ చేశాము.
   - **`Recent Payments`** ను real student photo (`CustomNetworkImage` + initials fallback), class/fee subtitle, bold emerald amount, method/date badge, `View All` button తో ప్రీమియంగా రీడిజైన్ చేశాము.
   - **`Notice Board`** (`_buildAnnouncements()`) తొలగించాము. (Shorebird Patch compatible)
+- **Flutter — Online Exams Real KaTeX Rendering (`flutter_mobile/lib/widgets/exam_math_text.dart`):**
+  - Regex-only Unicode math fallback స్థానంలో, `webview_flutter` (`^4.10.0`, already installed) ద్వారా **Real KaTeX (`0.16.11`)** auto-height transparent `_KatexWebMathView` యాడ్ చేశాము.
+  - Web App తో exact parity: `$$...$$`, `$...$`, `\(...\)`, `\[...\]`, odd-`$` auto-balance, bare LaTeX commands, nested braces, markdown/URL images.
+  - `IgnorePointer` ద్వారా option taps safe; plain text native `Text`; `maxLines != null` previews కోసం `_formatReadableMath` (`x^{2}` & `x^10` bugs fix చేసి) వాడుతుంది. (Shorebird Patch compatible)
