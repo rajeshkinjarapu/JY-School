@@ -1058,3 +1058,11 @@
 - **Web — MCQ Paper Generator (`frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx`):**
   - `5. AI Model Configuration` లో **Groq (Free & Fast)** API key card (`jy_groq_api_key`) యాడ్ చేశాము.
   - Preview Toolbar లో **`1 Col` / `2 Col` toggle** (`mcq_exam_double_column`) యాడ్ చేసి, `LiveLatexPreview` లో ఇప్పటికే ఉన్న `isDoubleColumn` prop కు కనెక్ట్ చేశాము. `printPaper`, `LiveLatexPreview.tsx`, మరియు API routes పూర్తిగా సురక్షితంగా ఉంచబడ్డాయి.
+- **Gate Pass Scanner Fix (`flutter_mobile/lib/screens/gate_pass_screen.dart` + `backend/src/controllers/gatePass.controller.ts`):**
+  - `MobileScannerController` లో `DetectionSpeed.noDuplicates` → `DetectionSpeed.normal` గా మార్చి repeat scanning (EXIT → RETURN IN) bug ఫిక్స్ చేశాము. (Shorebird Patch compatible)
+  - Backend `extractScanCode()` లో leading `#` strip యాడ్ చేశాము (`#GP-XXXXXX` lookup bug fix).
+- **Flutter — Admin Dashboard Cleanup & Redesign (`flutter_mobile/lib/screens/dashboard_screen.dart`):**
+  - Top stats summary box (`Students | Teachers | Revenue`) తొలగించాము.
+  - Admin grid లో `Question Papers`, `Answer Keys`, `Installments`, `Home Work`, `Subjects`, `App Installs` తీసివేసి, 9వ icon గా **`Staff Attendance`** (`app icons/staff attendance.png` → `StaffAttendanceDashboardScreen`) జత చేసి **3×3 (9 icons)** గ్రిడ్ సెట్ చేశాము.
+  - **`Recent Payments`** ను real student photo (`CustomNetworkImage` + initials fallback), class/fee subtitle, bold emerald amount, method/date badge, `View All` button తో ప్రీమియంగా రీడిజైన్ చేశాము.
+  - **`Notice Board`** (`_buildAnnouncements()`) తొలగించాము. (Shorebird Patch compatible)

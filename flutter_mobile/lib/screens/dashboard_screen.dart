@@ -59,6 +59,7 @@ import 'teacher_talent_test_screen.dart';
 import 'student_app_hub_screens.dart';
 import 'student_feedback_screen.dart';
 import 'messages_screen.dart';
+import 'staff_attendance_dashboard_screen.dart';
 import '../services/notification_service.dart';
 import '../widgets/birthday_poster_dialog.dart';
 class DashboardScreen extends StatefulWidget {
@@ -628,10 +629,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       _buildAdminCombinedGrid(context),
-                                      const SizedBox(height: 24),
+                                      const SizedBox(height: 20),
                                       _buildRecentPayments(),
-                                      const SizedBox(height: 24),
-                                      _buildAnnouncements(),
                                       SizedBox(height: 30 + MediaQuery.of(context).padding.bottom),
                                     ],
                                   ),
@@ -2148,35 +2147,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ====== OVERVIEW STATS ROW ======
-        Container(
-          margin: EdgeInsets.symmetric(horizontal: 12 * s, vertical: 6 * s),
-          padding: EdgeInsets.symmetric(vertical: 13 * s, horizontal: 8 * s),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 12,
-                offset: const Offset(0, 6),
-              ),
-            ],
-            border: Border.all(color: Colors.grey.withOpacity(0.15)),
-          ),
-          child: Row(
-            children: [
-              Expanded(child: _buildMiniStatBox('Students', '$_adminTotalStudents', const Color(0xFF3B82F6))),
-              Container(width: 1, height: 34 * s, color: Colors.grey.withOpacity(0.2)),
-              Expanded(child: _buildMiniStatBox('Teachers', '$_adminTotalTeachers', const Color(0xFF10B981))),
-              Container(width: 1, height: 34 * s, color: Colors.grey.withOpacity(0.2)),
-              Expanded(flex: 2, child: _buildMiniStatBox('Revenue', '₹${_formatIndianCurrency(_adminFeeCollected)}', const Color(0xFFF59E0B))),
-            ],
-          ),
-        ),
-        SizedBox(height: 10 * s),
-        
-        // ====== ACADEMIC GRID ======
+        // ====== ACADEMIC GRID (9 Icons — 3x3) ======
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 14 * s),
           child: Text(
@@ -2238,46 +2209,23 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressCardScreen())),
               ),
               _buildImageCard(
-                imagePath: 'app icons/question papers.png',
-                title: 'Question Papers',
-                borderColor: const Color(0xFFF59E0B),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuestionPapersScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/answer key.png',
-                title: 'Answer Keys',
-                borderColor: const Color(0xFF10B981),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AnswerKeysScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/installments.png',
-                title: 'Installments',
-                borderColor: const Color(0xFF00ACC1),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeeInstallmentReportScreen())),
-              ),
-              _buildImageCard(
                 imagePath: 'app icons/transactions.png',
                 title: 'Transactions',
                 borderColor: const Color(0xFFFF7043),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransactionsScreen())),
               ),
               _buildImageCard(
-                imagePath: 'app icons/home work.png',
-                title: 'Home Work',
-                borderColor: const Color(0xFFD79F17),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherHomeworkScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/subjects.png',
-                title: 'Subjects',
-                borderColor: const Color(0xFF7CB342),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubjectsScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/app installs.png',
-                title: 'App Installs',
-                borderColor: const Color(0xFF673AB7),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminAppInstallsScreen())),
+                imagePath: 'app icons/staff attendance.png',
+                title: 'Staff Attendance',
+                borderColor: const Color(0xFF0EA5E9),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const StaffAttendanceDashboardScreen(
+                      currentRoute: 'staff_attendance',
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -3367,60 +3315,249 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   Widget _buildRecentPayments() {
     if (_adminRecentPayments.isEmpty) return const SizedBox();
     return Container(
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: const Color(0xFF0F172A).withOpacity(0.05),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.receipt_long, color: Color(0xFF3B82F6), size: 20),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Recent Payments', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
-                  Text('Latest fee transactions', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B))),
-                ],
-              ),
-            ],
+          // Premium Header Row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 14, 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF00114F), Color(0xFF4F46E5)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.receipt_long_rounded,
+                    color: Colors.white,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Recent Payments',
+                        style: GoogleFonts.outfit(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                      Text(
+                        'Latest fee transactions',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: const Color(0xFF64748B),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TransactionsScreen()),
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEEF2FF),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFC7D2FE)),
+                    ),
+                    child: Text(
+                      'View All',
+                      style: GoogleFonts.outfit(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF4F46E5),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
+          const Divider(height: 1, color: Color(0xFFF1F5F9)),
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
             itemCount: _adminRecentPayments.length > 5 ? 5 : _adminRecentPayments.length,
-            separatorBuilder: (c, i) => const Divider(color: Color(0xFFF1F5F9)),
+            separatorBuilder: (c, i) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final p = _adminRecentPayments[index];
-              final studentName = p['student']?['user']?['name'] ?? p['student']?['name'] ?? 'Unknown';
-              final amount = double.tryParse(p['amountPaid']?.toString() ?? '0') ?? 0;
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0),
+              final student = p['student'] is Map ? p['student'] : null;
+              final studentUser = student?['user'] is Map ? student['user'] : null;
+              final String studentName =
+                  (studentUser?['name'] ?? student?['name'] ?? 'Unknown').toString().trim();
+              final String initial = studentName.isNotEmpty ? studentName[0].toUpperCase() : 'S';
+              final String rawPhoto = (studentUser?['photoUrl'] ?? student?['photoUrl'] ?? '').toString().trim();
+              final String photoUrl = (rawPhoto.isNotEmpty && rawPhoto != 'null')
+                  ? ApiService.getImageUrl(rawPhoto)
+                  : '';
+              final String className = student?['class'] is Map
+                  ? '${student['class']['name'] ?? ''}${(student['class']['section'] ?? '').toString().isNotEmpty ? '-${student['class']['section']}' : ''}'
+                  : '';
+              final String feeName = (p['feeStructure']?['name'] ?? '').toString().trim();
+              final String subtitle = [
+                if (className.isNotEmpty) className,
+                if (feeName.isNotEmpty) feeName,
+              ].join(' • ');
+              final String method = (p['paymentMethod'] ?? 'PAID').toString().toUpperCase();
+              final double amount = double.tryParse(p['amountPaid']?.toString() ?? '0') ?? 0;
+
+              String dateLabel = '';
+              final rawDate = p['paymentDate'] ?? p['createdAt'];
+              if (rawDate != null) {
+                try {
+                  final dt = DateTime.parse(rawDate.toString()).toLocal();
+                  dateLabel = '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}';
+                } catch (_) {}
+              }
+
+              final List<Color> avatarColors = [
+                const Color(0xFF4F46E5),
+                const Color(0xFF0EA5E9),
+                const Color(0xFF10B981),
+                const Color(0xFF8B5CF6),
+                const Color(0xFFF59E0B),
+              ];
+              final Color accent = avatarColors[index % avatarColors.length];
+
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0).withOpacity(0.8)),
+                ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      child: Text(
-                        studentName,
-                        style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF334155)),
-                        overflow: TextOverflow.ellipsis,
+                    // Student Photo with Initials Fallback
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: accent.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: accent.withOpacity(0.28), width: 1.2),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(11.8),
+                        child: photoUrl.isNotEmpty
+                            ? CustomNetworkImage(
+                                photoUrl,
+                                fit: BoxFit.cover,
+                                width: 44,
+                                height: 44,
+                                errorBuilder: (_, __, ___) => Center(
+                                  child: Text(
+                                    initial,
+                                    style: GoogleFonts.outfit(
+                                      color: accent,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : Center(
+                                child: Text(
+                                  initial,
+                                  style: GoogleFonts.outfit(
+                                    color: accent,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
-                    Text(
-                      '₹${amount.toInt()}',
-                      style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF10B981)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            studentName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle.isNotEmpty ? subtitle : 'Fee Payment',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: const Color(0xFF64748B),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '₹${_formatIndianCurrency(amount)}',
+                          style: GoogleFonts.outfit(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF059669),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFA7F3D0)),
+                          ),
+                          child: Text(
+                            dateLabel.isNotEmpty ? '$method • $dateLabel' : method,
+                            style: GoogleFonts.poppins(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF047857),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
