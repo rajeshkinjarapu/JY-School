@@ -1140,10 +1140,23 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         }
       }
       for (final img in candidates) {
+        final String? ytId = _extractYouTubeId(img);
+        if (ytId != null) {
+          bannerSlides.add({
+            'image': 'https://img.youtube.com/vi/$ytId/hqdefault.jpg',
+            'announcement': ann,
+            'isVideo': true,
+          });
+          continue;
+        }
         final bool isValidImage =
             img.startsWith('data:image') || !img.toLowerCase().endsWith('.pdf');
         if (isValidImage) {
-          bannerSlides.add({'image': img, 'announcement': ann});
+          bannerSlides.add({
+            'image': img,
+            'announcement': ann,
+            'isVideo': false,
+          });
         }
       }
     }
@@ -3811,6 +3824,30 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   }
 }
 
+String? _extractYouTubeId(String url) {
+  final trimmed = url.trim();
+  if (trimmed.isEmpty) return null;
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null) return null;
+  final host = uri.host.toLowerCase();
+  if (host.contains('youtu.be')) {
+    return uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
+  }
+  if (host.contains('youtube.com')) {
+    final v = uri.queryParameters['v'];
+    if (v != null && v.isNotEmpty) return v;
+    final idx = uri.pathSegments.indexOf('shorts');
+    if (idx != -1 && idx + 1 < uri.pathSegments.length) {
+      return uri.pathSegments[idx + 1];
+    }
+    final eIdx = uri.pathSegments.indexOf('embed');
+    if (eIdx != -1 && eIdx + 1 < uri.pathSegments.length) {
+      return uri.pathSegments[eIdx + 1];
+    }
+  }
+  return null;
+}
+
 class _AutoAnnouncementBannerSlider extends StatefulWidget {
   final List<Map<String, dynamic>> slides;
   final String userRole;
@@ -3902,6 +3939,7 @@ class _AutoAnnouncementBannerSliderState
             itemBuilder: (context, index) {
               final slide = widget.slides[index];
               final String rawImg = (slide['image'] ?? '').toString();
+              final bool isVideo = slide['isVideo'] == true;
               final Map<String, dynamic> ann =
                   Map<String, dynamic>.from(slide['announcement'] as Map);
               final String title = (ann['title'] ?? 'Latest Announcement').toString();
@@ -3919,47 +3957,69 @@ class _AutoAnnouncementBannerSliderState
                     ),
                   );
                 },
-                child: CustomNetworkImage(
-                  ApiService.getImageUrl(rawImg),
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  errorBuilder: (_, __, ___) => Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomNetworkImage(
+                      ApiService.getImageUrl(rawImg),
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                      errorBuilder: (_, __, ___) => Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              content,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                color: Colors.white.withOpacity(0.9),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(
+                    if (isVideo)
+                      Center(
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.55),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: const Icon(
+                            Icons.play_arrow_rounded,
                             color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                            size: 30,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          content,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            color: Colors.white.withOpacity(0.9),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                      ),
+                  ],
                 ),
               );
             },

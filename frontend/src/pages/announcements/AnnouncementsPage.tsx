@@ -101,6 +101,7 @@ const defaultForm = {
   expiresAt: '',
   scheduledAt: '',
   image: '',
+  videoUrl: '',
 };
 
 export const AnnouncementsPage: React.FC = () => {
@@ -170,6 +171,7 @@ export const AnnouncementsPage: React.FC = () => {
       expiresAt: ann.expiresAt ? ann.expiresAt.substring(0, 16) : '',
       scheduledAt: ann.scheduledAt ? ann.scheduledAt.substring(0, 16) : '',
       image: ann.image || '',
+      videoUrl: Array.isArray(ann.attachments) && ann.attachments.length > 0 ? String(ann.attachments[0] || '') : '',
     });
     setShowModal(true);
   };
@@ -195,6 +197,7 @@ export const AnnouncementsPage: React.FC = () => {
     try {
       const payload = {
         ...form,
+        attachments: form.videoUrl.trim() ? [form.videoUrl.trim()] : [],
         expiresAt: form.expiresAt || null,
         scheduledAt: form.scheduledAt || null,
         targetClass: form.targetClass || null,
@@ -770,6 +773,22 @@ export const AnnouncementsPage: React.FC = () => {
                     Design your poster at <strong>1200 × 520 px</strong> (PNG / JPG / WebP) so it fills the Student App banner edge-to-edge without cropping.
                   </p>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Video Link (Optional — YouTube URL)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                  value={form.videoUrl}
+                  onChange={(e) => setForm((f) => ({ ...f, videoUrl: e.target.value }))}
+                  className="w-full px-4 py-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DDD7F3] rounded-xl text-slate-800 focus:ring-2 focus:ring-[#7C3AED]/20 focus:border-[#7C3AED] outline-none text-sm"
+                />
+                <p className="text-[11px] text-slate-500 font-medium mt-1">
+                  Paste a YouTube link to show its video thumbnail in the Student &amp; Teacher App banner slider with zero server storage usage.
+                </p>
               </div>
 
               <div>
