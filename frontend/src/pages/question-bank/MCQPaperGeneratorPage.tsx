@@ -581,6 +581,7 @@ export const MCQPaperGeneratorPage = () => {
   const [chatgptApiKey, setChatgptApiKey] = useState(localStorage.getItem('jy_chatgpt_api_key') || '');
   const [openRouterApiKey, setOpenRouterApiKey] = useState(localStorage.getItem('jy_openrouter_api_key') || '');
   const [deepseekApiKey, setDeepseekApiKey] = useState<string>(() => localStorage.getItem('jy_deepseek_api_key') || '');
+  const [groqApiKey, setGroqApiKey] = useState<string>(() => localStorage.getItem('jy_groq_api_key') || '');
 
   // Editor State
   const [subjectContents, setSubjectContents] = useState<Record<string, string>>(() => {
@@ -2726,6 +2727,34 @@ export const MCQPaperGeneratorPage = () => {
                         }}
                         className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
                         placeholder="Gemini API Key (optional)"
+                      />
+                    )}
+                  </div>
+
+                  <div className={`p-3.5 rounded-xl border transition-all ${activeAiModel === 'groq' ? 'border-amber-400 bg-amber-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="ai_model"
+                        checked={activeAiModel === 'groq'}
+                        onChange={() => {
+                          setActiveAiModel('groq');
+                          localStorage.setItem('jy_active_ai_model', 'groq');
+                        }}
+                        className="w-4 h-4 text-amber-600"
+                      />
+                      <span className="text-sm font-bold text-slate-800">Groq (Free &amp; Fast)</span>
+                    </label>
+                    {activeAiModel === 'groq' && (
+                      <input
+                        type="password"
+                        value={groqApiKey}
+                        onChange={(e) => {
+                          setGroqApiKey(e.target.value);
+                          localStorage.setItem('jy_groq_api_key', e.target.value);
+                        }}
+                        className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
+                        placeholder="Groq API Key (gsk_...)"
                       />
                     )}
                   </div>
