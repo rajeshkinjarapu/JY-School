@@ -1,5 +1,14 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 24, 2026): Question Paper Preview Alignment & Markdown Fix (`LiveLatexPreview.tsx`)**
+> - **యూజర్ అభ్యర్థన:** Q.no 15, 21, 22, 27, 28 (మరియు Q.29, 30, 31) సరైన అలైన్‌మెంట్‌లో రావడం లేదు → "fix cheyu".
+> - **మూల కారణాలు & ఫిక్స్ ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
+>   1. **Hanging Indent (`allowBreakBetweenSubParts`):** `block` + `inline` వల్ల లైన్ 2+ మరియు `(i)–(viii)` నంబర్ కింద ఎడమవైపుకు పడిపోతున్నాయి → `relative block pl-8 md:pl-9` + `absolute left-0 top-0 w-8 md:w-9` (`breakInside: 'auto'` మల్టీ-పేజ్ ప్రింట్ బ్రేక్ అలాగే ఉంచాము).
+>   2. **Markdown ఫార్మాటింగ్ (Q.21 & Q.27):** `renderLatex` లో images & KaTeX math (`$$...$$`, `$...$`, bare LaTeX) ను `\uE000T#\uE001` ప్రొటెక్ట్ టోకెన్లతో దాచిపెట్టి, `**bold**`, `*italic*` (math మధ్యలో ఉన్నా కూడా Q.27 `*(... $x$-axis ...)*`), మరియు `` `letters` `` (Q.21 `` `L, O, K, E, S, H` `` → క్లీన్ సెమీబోల్డ్ టెక్స్ట్) ఫార్మాటింగ్ జోడించాము.
+>   3. **Paired Roman Sub-Questions Grid (Q.29):** `<div ...>(OR)</div>` చుట్టూ విభజించి, ఒకే లైన్‌లో ఉన్న `(i) ... (ii) ...` / `(iii) ... (iv) ...` ఉప-ప్రశ్నలను సమాన కాలమ్ CSS Grid లో అమర్చాము.
+> - **Zero Regression:** `printPaper`, KaTeX delimiters/braces balancing, floating images, API routes (`/api/generated-papers/${paperId}`) ఏవీ మార్చలేదు.
+> - **Deploy అవసరం:** Local నుండి `git push` చేసి VPS లో `frontend` rebuild చేయాలి (`npm run build` + `pm2 restart`).
+
 > ⏳ **PENDING REMINDER (User Request — December 14, 2026):**
 > **SaaS Phase 4 — Universal SaaS Flutter App (`School Code Login & Dynamic Branding`):** దీనిని తర్వాత బిల్డ్ చేయాలని యూజర్ చెప్పారు — **మర్చిపోకుండా యూజర్‌కు గుర్తు చేయాలి!**
 > **Shorebird స్థితి:** పూర్తిగా Dart కోడ్ (`flutter_mobile/lib/`) లోనే మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారా అప్‌డేట్ అవుతుంది (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చాల్సిన అవసరం లేదు).

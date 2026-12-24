@@ -451,9 +451,19 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         return `<img src="${src}" style="max-width:${maxWidth}; max-height:${maxHeight}; width:${width}; height:${height}; object-fit:contain; ${marginStyle} ${displayStyle} ${floatStyle}" />`;
       });
 
+      // Protect rendered HTML (images, KaTeX math) from markdown/text regexes while still allowing
+      // markdown formatting (e.g. `*(... $x$-axis ...)*`) to span across inline math safely.
+      const protectedTokens: string[] = [];
+      const protectHtml = (html: string) => {
+        const token = `\uE000T${protectedTokens.length}\uE001`;
+        protectedTokens.push(html);
+        return token;
+      };
+      const withProtectedImages = withImages.replace(/<img\b[^>]*\/?>/gi, (imgTag) => protectHtml(imgTag));
+
       // Unwrap accidental double delimiters like $\(...\)$ before normalizing \(...\) -> $...$,
       // otherwise $\(...\)$ turns into $$...$$ (centered displayMode block) and creates big horizontal gaps in options.
-      let normalized = withImages.replace(/(?<!\\)(?<!\$)\$(?!\$)([^$\n]*?)(?<!\\)(?<!\$)\$(?!\$)/g, (_m, inner) => {
+      let normalized = withProtectedImages.replace(/(?<!\\)(?<!\$)\$(?!\$)([^$\n]*?)(?<!\\)(?<!\$)\$(?!\$)/g, (_m, inner) => {
         return `$${inner.replace(/\\([()])/g, '')}$`;
       });
       normalized = normalized.replace(/\\\[([\s\S]*?)\\\]/g, '$$$$$1$$$$');
@@ -472,12 +482,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       normalized = balancedLines.join('\n');
 
       const parts = normalized.split(/(\$\$[\s\S]*?\$\$)/g);
-      return parts.map(part => {
+      let joinedHtml = parts.map(part => {
         if (part.startsWith('$$') && part.endsWith('$$')) {
           let math = balanceMath(part.slice(2, -2));
           // Smart Math Spacing: auto-convert 3+ spaces to \quad and 2 spaces to \ 
           math = math.replace(/ {3,}/g, ' \\quad ').replace(/ {2}/g, ' \\ ');
-          return katex.renderToString(math, { displayMode: true, throwOnError: false });
+          return protectHtml(katex.renderToString(math, { displayMode: true, throwOnError: false }));
         }
 
         const inlineParts = part.split(/(\$[\s\S]*?\$)/g);
@@ -487,7 +497,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             // Smart Math Spacing: auto-convert 3+ spaces to \quad and 2 spaces to \ 
             math = math.replace(/ {3,}/g, ' \\quad ').replace(/ {2}/g, ' \\ ');
             try {
-              return katex.renderToString(math, { displayMode: false, throwOnError: false });
+              return protectHtml(katex.renderToString(math, { displayMode: false, throwOnError: false }));
             } catch {
               return inlinePart;
             }
@@ -499,7 +509,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           if (/\\(?:sqrt|frac|vec|hat|mathbf|mathrm|text|operatorname|alpha|beta|theta|pi|times|pm|le|ge|in|ln|log|sin|cos|tan|cot|sec|csc|dots|cdots|ldots|Delta|neq|ne)\b/.test(textPart)) {
             textPart = textPart.replace(/(\\(?:sqrt|frac|vec|hat|mathbf|mathrm|text|operatorname)\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|\\(?!(?:textbf|textit|emph|underline)\b)[a-zA-Z]+(?:\^\{[^{}]*\}|_\{[^{}]*\})*)/g, (match) => {
               try {
-                return katex.renderToString(match, { displayMode: false, throwOnError: false });
+                return protectHtml(katex.renderToString(match, { displayMode: false, throwOnError: false }));
               } catch {
                 return match;
               }
@@ -551,6 +561,61 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           return textPart.replace(/\n/g, '<br/>');
         }).join('');
       }).join('');
+
+      // Format inline markdown (**bold**, *italic*, `letters/code`) safely while math/images are masked
+      joinedHtml = joinedHtml.replace(
+        /(?<!\*)\*\*([^\s*](?:(?!<br\/><br\/>)[^*])*?[^\s*]|[^\s*])\*\*(?!\*)/g,
+        (match, inner) => (/<\/?(?:div|hr|table|tr|td|h[1-6]|ul|ol|li)\b/i.test(inner) ? match : `<b>${inner}</b>`)
+      );
+      joinedHtml = joinedHtml.replace(
+        /(?<!\*)\*([^\s*](?:(?!<br\/><br\/>)[^*])*?[^\s*]|[^\s*])\*(?!\*)/g,
+        (match, inner) => (/<\/?(?:div|hr|table|tr|td|h[1-6]|ul|ol|li)\b/i.test(inner) ? match : `<i>${inner}</i>`)
+      );
+      joinedHtml = joinedHtml.replace(
+        /`([^`\n]+)`/g,
+        (match, inner) => (/<\/?(?:div|hr|table|tr|td|h[1-6]|ul|ol|li|br)\b/i.test(inner) ? match : `<span class="font-semibold tracking-wide">${inner}</span>`)
+      );
+
+      // Align paired Roman sub-questions on the same line (e.g. "(i) ...   (ii) ...") into equal grid columns
+      // Split around existing block <div> tags (like centered (OR)) so sub-items right after them align properly too.
+      const rawHtmlSegments = joinedHtml.split(/(<div\b[^>]*>[\s\S]*?<\/div>)/gi);
+      const rebuiltHtml = rawHtmlSegments.map((segment) => {
+        if (/^<div\b/i.test(segment)) return segment;
+        const htmlLines = segment.split('<br/>');
+        const processedLines = htmlLines.map((ln) => {
+          const leadMatch = ln.match(/^((?:&nbsp;|&#9;|\s)*)/);
+          const lead = leadMatch ? leadMatch[1] : '';
+          const body = ln.slice(lead.length);
+          const isPairedRoman =
+            /^\([ivx]{1,4}\)(?:&nbsp;|&#9;|\s)+/i.test(body) &&
+            /(?:&#9;|(?:&nbsp;){2,})(?:&nbsp;|&#9;|\s)*\([ivx]{1,4}\)(?:&nbsp;|&#9;|\s)+/i.test(body);
+          if (isPairedRoman && !/<\/?(?:div|hr|table|tr|td)\b/i.test(body)) {
+            const cols = body
+              .split(/(?:(?:\s|&nbsp;)*&#9;(?:\s|&nbsp;)*|(?:&nbsp;){2,})(?=\([ivx]{1,4}\)(?:&nbsp;|&#9;|\s)+)/i)
+              .map((c) => c.replace(/^(?:&nbsp;|&#9;|\s)+|(?:&nbsp;|&#9;|\s)+$/g, ''))
+              .filter(Boolean);
+            if (cols.length >= 2 && cols.length <= 4) {
+              const firstCol = `<span class="min-w-0">${lead}${cols[0]}</span>`;
+              const restCols = cols.slice(1).map((c) => `<span class="min-w-0">${c}</span>`).join('');
+              return {
+                isBlock: true,
+                html: `<div class="grid gap-x-4 items-baseline" style="grid-template-columns: repeat(${cols.length}, minmax(0, 1fr));">${firstCol}${restCols}</div>`,
+              };
+            }
+          }
+          return { isBlock: false, html: ln };
+        });
+        let segHtml = '';
+        for (let idx = 0; idx < processedLines.length; idx++) {
+          segHtml += processedLines[idx].html;
+          if (idx < processedLines.length - 1 && !processedLines[idx].isBlock && !processedLines[idx + 1].isBlock) {
+            segHtml += '<br/>';
+          }
+        }
+        return segHtml;
+      }).join('');
+
+      return rebuiltHtml.replace(/\uE000T(\d+)\uE001/g, (_, idx) => protectedTokens[Number(idx)] ?? '');
     } catch (e) {
       console.error("KaTeX Error", e);
       return text.replace(/\n/g, '<br/>');
@@ -1349,14 +1414,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 if (allowBreakBetweenSubParts) {
                   return (
                     <div
-                      className={`question-item allow-print-break block whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
+                      className={`question-item allow-print-break relative block whitespace-pre-wrap pl-8 md:pl-9 ${getFontSizeClass()} ${getSpacingClasses()}`}
                       style={{ breakInside: 'auto', pageBreakInside: 'auto' }}
                     >
-                      <strong className="inline-block min-w-8 md:min-w-9 pr-1.5 whitespace-nowrap text-left font-bold align-baseline">{numStr}.</strong>
-                      <div className="inline whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
-                      {marksBadge && (
-                        <span className="font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
-                      )}
+                      <strong className="absolute left-0 top-0 w-8 md:w-9 pr-1.5 whitespace-nowrap text-left font-bold">
+                        {numStr}.
+                      </strong>
+                      <div className="block min-w-0 whitespace-pre-wrap">
+                        {renderRichQuestionBody(restText.trimEnd())}
+                        {marksBadge && (
+                          <span className="font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
+                        )}
+                      </div>
                     </div>
                   );
                 }
