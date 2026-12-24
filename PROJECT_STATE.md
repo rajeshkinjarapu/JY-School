@@ -1081,3 +1081,8 @@
 - **Flutter — Announcements Web-App Parity (`create_announcement_screen.dart`, `announcements_screen.dart`, `api_service.dart`):**
   - `CreateAnnouncementScreen` లో Banner Image Upload (`1200×520`), YouTube Video Link + live thumbnail, 7 Target Apps multi-select chips + `Select All`, `Send Push Notification` switch, `Specific Class`, `HIGH/NORMAL/LOW` priority, `PUBLISHED/DRAFT/SCHEDULED` status, `Expires At`/`Scheduled At` date-time pickers, `SafeArea(bottom: true)` యాడ్ చేశాము.
   - `AnnouncementsScreen` లో Banner & Video thumbnails + Play button (cards & detail sheet), `Pin / Unpin` (`ApiService.togglePinAnnouncement`), Status filters (`Published`, `Draft`, `Scheduled`), Target Apps chips & Expiry date యాడ్ చేశాము. (Shorebird Patch compatible)
+- **Web — Premium 2-Page A4 Admission Form Redesign (`frontend/src/pages/admissions/AdmissionPrintModal.tsx`):**
+  - పాత Admission Form layout ను పూర్తిగా తొలగించి **Royal Navy (`#0B1B4D`) & Antique Gold (`#C89B3C`)** executive theme తో పూర్తిగా రీడిజైన్ చేశాము.
+  - **Page 1:** Official Header Banner, Admission Meta Strip, Student Info (segmented DOB boxes + passport photo frame), Father/Mother cards, Demographics/Address/Previous School/Fee, మరియు tear-off **Parent Acknowledgement Slip**.
+  - **Page 2:** Continuation Header, Sibling Details Table, Terms & Conditions (1–10), Parent Declaration, 3-Term Fee Schedule cards, **For Office Use Only** checklist & signatures.
+  - Isolated `<iframe>` print CSS (`210mm × 297mm`, `print-color-adjust: exact`) తో **కచ్చితంగా 2 A4 PDF pages** వస్తాయి.
