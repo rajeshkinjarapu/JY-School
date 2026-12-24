@@ -325,6 +325,10 @@ class ApiService {
     return _performPut('/api/announcements/$id', data, 'Failed to update announcement');
   }
 
+  static Future<Map<String, dynamic>> togglePinAnnouncement(String id) async {
+    return _performPut('/api/announcements/$id/pin', {}, 'Failed to toggle pin');
+  }
+
   static Future<Map<String, dynamic>> deleteAnnouncement(String id) async {
     return _performDelete('/api/announcements/$id', 'Failed to delete announcement');
   }

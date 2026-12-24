@@ -1078,3 +1078,6 @@
   - Web modal లో `STUDENT`, `TEACHER`, `STAFF` బదులు మొత్తం **7 Apps** (`Student App`, `Teacher App`, `Admin App`, `Super Admin`, `Accountant`, `Security App`, `Front Office`) + `Select All Apps / Clear All` యాడ్ చేశాము.
   - Separate **`Send Push Notification`** toggle యాడ్ చేసి, backend `create()` లో `sendNotification !== false` చెక్ పెట్టాము.
   - `dashboard.controller.ts` లో `ADMIN` మరియు `SUPER_ADMIN` లకు వేర్వేరు cache key & exact role token matching (`split(',')`) యాడ్ చేశాము. (DB migration అవసరం లేదు; Flutter మార్పు అవసరం లేదు.)
+- **Flutter — Announcements Web-App Parity (`create_announcement_screen.dart`, `announcements_screen.dart`, `api_service.dart`):**
+  - `CreateAnnouncementScreen` లో Banner Image Upload (`1200×520`), YouTube Video Link + live thumbnail, 7 Target Apps multi-select chips + `Select All`, `Send Push Notification` switch, `Specific Class`, `HIGH/NORMAL/LOW` priority, `PUBLISHED/DRAFT/SCHEDULED` status, `Expires At`/`Scheduled At` date-time pickers, `SafeArea(bottom: true)` యాడ్ చేశాము.
+  - `AnnouncementsScreen` లో Banner & Video thumbnails + Play button (cards & detail sheet), `Pin / Unpin` (`ApiService.togglePinAnnouncement`), Status filters (`Published`, `Draft`, `Scheduled`), Target Apps chips & Expiry date యాడ్ చేశాము. (Shorebird Patch compatible)

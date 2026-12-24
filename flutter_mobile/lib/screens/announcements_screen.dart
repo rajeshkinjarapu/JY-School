@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
+import '../widgets/custom_network_image.dart';
 import 'create_announcement_screen.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
@@ -12,26 +15,22 @@ class AnnouncementsScreen extends StatefulWidget {
   State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();
 }
 
-class _AnnouncementsScreenState extends State<AnnouncementsScreen>
-    with SingleTickerProviderStateMixin {
+class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   List<dynamic> _all = [];
   List<dynamic> _filtered = [];
   bool _isLoading = true;
   String? _errorMessage;
   String? _userRole;
 
-  String _activeFilter = 'ALL'; // ALL, TODAY, HIGH
+  String _activeFilter = 'ALL'; // ALL, HIGH, PUBLISHED, DRAFT, SCHEDULED
   String _searchQuery = '';
 
-  late AnimationController _animController;
+  bool get _isManagement =>
+      _userRole == 'ADMIN' || _userRole == 'SUPER_ADMIN';
 
   @override
   void initState() {
     super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
     _loadUserRole();
     _fetchAnnouncements();
   }
@@ -43,47 +42,40 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
       try {
         final userObj = jsonDecode(userStr);
         setState(() {
-          _userRole = userObj['role'];
+          _userRole = (userObj['role'] ?? '').toString().toUpperCase();
         });
-      } catch (e) {
-        // ignore
-      }
+      } catch (_) {}
     }
   }
 
-  @override
-  void dispose() {
-    _animController.dispose();
-    super.dispose();
-  }
-
   Future<void> _fetchAnnouncements() async {
-    setState(() { _isLoading = true; _errorMessage = null; });
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       final res = await ApiService.getAnnouncements();
-      if (mounted) {
-        if (res['success']) {
-          final rawData = res['data'];
-          List<dynamic> items = [];
-          if (rawData is List) {
-            items = rawData;
-          } else if (rawData is Map && rawData['items'] != null) {
-            items = rawData['items'];
-          }
-          setState(() {
-            _all = items;
-            _applyFilters();
-            _isLoading = false;
-          });
-          _animController.forward(from: 0);
-        } else {
-          setState(() {
-            _errorMessage = res['message'] ?? 'Failed to load announcements';
-            _isLoading = false;
-          });
+      if (!mounted) return;
+      if (res['success'] == true) {
+        final rawData = res['data'];
+        List<dynamic> items = [];
+        if (rawData is List) {
+          items = rawData;
+        } else if (rawData is Map && rawData['items'] is List) {
+          items = rawData['items'] as List;
         }
+        setState(() {
+          _all = items;
+          _applyFilters();
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage = res['message'] ?? 'Failed to load announcements';
+          _isLoading = false;
+        });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _errorMessage = 'Connection error. Please check internet and retry.';
@@ -95,37 +87,104 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
 
   void _applyFilters() {
     List<dynamic> base = List.from(_all);
-    final today = DateTime.now().toIso8601String().substring(0, 10);
-
-    if (_activeFilter == 'TODAY') {
-      base = base.where((a) {
-        final d = (a['createdAt'] ?? '').toString();
-        return d.startsWith(today);
-      }).toList();
-    } else if (_activeFilter == 'HIGH') {
-      base = base.where((a) => (a['priority'] ?? 'NORMAL') == 'HIGH').toList();
+    if (_activeFilter == 'HIGH') {
+      base = base
+          .where((a) => (a['priority'] ?? 'NORMAL').toString() == 'HIGH')
+          .toList();
+    } else if (_activeFilter == 'PUBLISHED' ||
+        _activeFilter == 'DRAFT' ||
+        _activeFilter == 'SCHEDULED') {
+      base = base
+          .where((a) =>
+              (a['status'] ?? 'PUBLISHED').toString().toUpperCase() ==
+              _activeFilter)
+          .toList();
     }
-    
+
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
       base = base.where((a) {
         return (a['title'] ?? '').toString().toLowerCase().contains(q) ||
-               (a['content'] ?? '').toString().toLowerCase().contains(q);
+            (a['content'] ?? '').toString().toLowerCase().contains(q) ||
+            (a['targetClass'] ?? '').toString().toLowerCase().contains(q);
       }).toList();
     }
 
-    setState(() {
-      _filtered = base;
-    });
+    _filtered = base;
+  }
+
+  String? _extractYouTubeId(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return null;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return null;
+    final host = uri.host.toLowerCase();
+    if (host.contains('youtu.be')) {
+      return uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
+    }
+    if (host.contains('youtube.com')) {
+      final v = uri.queryParameters['v'];
+      if (v != null && v.isNotEmpty) return v;
+      final sIdx = uri.pathSegments.indexOf('shorts');
+      if (sIdx != -1 && sIdx + 1 < uri.pathSegments.length) {
+        return uri.pathSegments[sIdx + 1];
+      }
+      final eIdx = uri.pathSegments.indexOf('embed');
+      if (eIdx != -1 && eIdx + 1 < uri.pathSegments.length) {
+        return uri.pathSegments[eIdx + 1];
+      }
+    }
+    return null;
+  }
+
+  String _getVideoUrl(dynamic ann) {
+    final att = ann['attachments'];
+    if (att is List && att.isNotEmpty) {
+      for (final item in att) {
+        final s = (item ?? '').toString().trim();
+        if (_extractYouTubeId(s) != null) return s;
+      }
+    }
+    return '';
+  }
+
+  Future<void> _openVideo(String url) async {
+    final uri = Uri.tryParse(url.trim());
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   void _editAnnouncement(dynamic ann) async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => CreateAnnouncementScreen(announcementData: ann)),
+      MaterialPageRoute(
+        builder: (_) => CreateAnnouncementScreen(
+          announcementData: Map<String, dynamic>.from(ann as Map),
+        ),
+      ),
     );
-    if (result == true) {
+    if (result == true) _fetchAnnouncements();
+  }
+
+  void _togglePin(String id) async {
+    final res = await ApiService.togglePinAnnouncement(id);
+    if (!mounted) return;
+    if (res['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pin status updated'),
+          backgroundColor: Color(0xFF5B21B6),
+        ),
+      );
       _fetchAnnouncements();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['message'] ?? 'Failed to update pin'),
+          backgroundColor: const Color(0xFFE11D48),
+        ),
+      );
     }
   }
 
@@ -133,10 +192,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete Announcement', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        content: Text('Are you sure you want to delete this announcement?', style: GoogleFonts.poppins()),
+        title: Text('Delete Announcement',
+            style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+        content: Text('Are you sure you want to delete this announcement?',
+            style: GoogleFonts.poppins(fontSize: 13.5)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete', style: TextStyle(color: Colors.red)),
@@ -144,26 +207,33 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
         ],
       ),
     );
-
-    if (confirm == true) {
-      setState(() => _isLoading = true);
-      final res = await ApiService.deleteAnnouncement(id);
-      if (res['success']) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Announcement deleted'), backgroundColor: Colors.green));
-        _fetchAnnouncements();
-      } else {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res['message'] ?? 'Failed to delete'), backgroundColor: Colors.red));
-      }
+    if (confirm != true) return;
+    final res = await ApiService.deleteAnnouncement(id);
+    if (!mounted) return;
+    if (res['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Announcement deleted'),
+          backgroundColor: Color(0xFF059669),
+        ),
+      );
+      _fetchAnnouncements();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['message'] ?? 'Failed to delete'),
+          backgroundColor: const Color(0xFFE11D48),
+        ),
+      );
     }
   }
 
   Future<void> _markAsRead(String id) async {
     try {
       await ApiService.markAnnouncementRead(id);
-      // Update local state
+      if (!mounted) return;
       setState(() {
-        for (var a in _all) {
+        for (final a in _all) {
           if (a['id'] == id) a['hasRead'] = true;
         }
         _applyFilters();
@@ -172,47 +242,44 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
   }
 
   String _formatDate(String? dateStr) {
-    if (dateStr == null) return '';
+    if (dateStr == null || dateStr.isEmpty) return '';
     try {
       final dt = DateTime.parse(dateStr).toLocal();
-      final now = DateTime.now();
-      final diff = now.difference(dt);
-      if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-      if (diff.inHours < 24) return '${diff.inHours}h ago';
-      if (diff.inDays < 7) return '${diff.inDays}d ago';
-      return '${dt.day}/${dt.month}/${dt.year}';
+      return DateFormat('dd MMM yyyy').format(dt);
     } catch (_) {
-      return dateStr.substring(0, 10);
+      return dateStr.length >= 10 ? dateStr.substring(0, 10) : dateStr;
     }
   }
 
-  Color _priorityColor(String? priority) {
+  Color _priorityColor(String priority) {
     switch (priority) {
-      case 'HIGH': return const Color(0xFFEF4444);
-      case 'LOW': return const Color(0xFF94A3B8);
-      default: return const Color(0xFF3B82F6);
+      case 'HIGH':
+        return const Color(0xFFE11D48);
+      case 'LOW':
+        return const Color(0xFF64748B);
+      default:
+        return const Color(0xFF6D28D9);
     }
   }
 
-  List<Color> _cardGradient(int idx) {
-    final gradients = [
-      [const Color(0xFF6366F1), const Color(0xFF4F46E5)],
-      [const Color(0xFF10B981), const Color(0xFF059669)],
-      [const Color(0xFFEC4899), const Color(0xFFDB2777)],
-      [const Color(0xFFF59E0B), const Color(0xFFD97706)],
-      [const Color(0xFF06B6D4), const Color(0xFF0891B2)],
-      [const Color(0xFF8B5CF6), const Color(0xFF7C3AED)],
-    ];
-    return gradients[idx % gradients.length];
+  String _priorityLabel(String priority) {
+    switch (priority) {
+      case 'HIGH':
+        return 'Urgent';
+      case 'LOW':
+        return 'General';
+      default:
+        return 'Normal';
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
-        title: Text('Announcements', style: GoogleFonts.outfit(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 0,
+        backgroundColor: const Color(0xFF00114F),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -221,6 +288,28 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
               end: Alignment.bottomRight,
             ),
           ),
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Announcements',
+              style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              'Circulars, banners & alerts',
+              style: GoogleFonts.poppins(
+                color: Colors.white70,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ),
         actions: [
           IconButton(
@@ -231,95 +320,109 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
       ),
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(child: _buildHeaderStats()),
+          SliverToBoxAdapter(child: _buildStats()),
           SliverToBoxAdapter(child: _buildSearchAndFilters()),
           if (_isLoading)
             const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator(color: Color(0xFF6366F1))),
+              child: Center(
+                child: CircularProgressIndicator(color: Color(0xFF5B21B6)),
+              ),
             )
           else if (_errorMessage != null)
             SliverFillRemaining(child: _buildError())
           else if (_filtered.isEmpty)
             SliverFillRemaining(child: _buildEmpty())
           else
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final ann = _filtered[index];
-                  return _buildAnnouncementCard(ann, index);
-                },
-                childCount: _filtered.length,
+            SliverPadding(
+              padding: const EdgeInsets.only(top: 6, bottom: 100),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _buildCard(_filtered[index]),
+                  childCount: _filtered.length,
+                ),
               ),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
-          ],
-        ),
-      floatingActionButton: (_userRole == 'ADMIN' || _userRole == 'SUPER_ADMIN')
-          ? Padding(
-              padding: const EdgeInsets.only(bottom: 80.0),
+        ],
+      ),
+      floatingActionButton: _isManagement
+          ? SafeArea(
+              bottom: true,
               child: FloatingActionButton.extended(
                 onPressed: () async {
                   final result = await Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const CreateAnnouncementScreen()),
+                    MaterialPageRoute(
+                        builder: (_) => const CreateAnnouncementScreen()),
                   );
-                  if (result == true) {
-                    _fetchAnnouncements();
-                  }
+                  if (result == true) _fetchAnnouncements();
                 },
-                backgroundColor: const Color(0xFF4F46E5),
+                backgroundColor: const Color(0xFF5B21B6),
                 icon: const Icon(Icons.add_rounded, color: Colors.white),
-                label: Text('New', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                label: Text(
+                  'New Notice',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
             )
           : null,
     );
   }
 
-  Widget _buildHeaderStats() {
+  Widget _buildStats() {
     final total = _all.length;
-    final urgent = _all.where((a) => a['priority'] == 'HIGH').length;
-    final unread = _all.where((a) => a['hasRead'] != true).length;
+    final urgent = _all
+        .where((a) => (a['priority'] ?? '').toString().toUpperCase() == 'HIGH')
+        .length;
+    final published = _all
+        .where((a) =>
+            (a['status'] ?? 'PUBLISHED').toString().toUpperCase() ==
+            'PUBLISHED')
+        .length;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       child: Row(
         children: [
-          _buildStatChip(Icons.campaign_outlined, total.toString(), 'Total', const Color(0xFF6366F1)),
+          _statBox('$total', 'Total', const Color(0xFF5B21B6)),
           const SizedBox(width: 10),
-          _buildStatChip(Icons.bolt_rounded, urgent.toString(), 'Urgent', const Color(0xFFF59E0B)),
+          _statBox('$published', 'Published', const Color(0xFF059669)),
           const SizedBox(width: 10),
-          _buildStatChip(Icons.mark_email_unread_rounded, unread.toString(), 'Unread', const Color(0xFF10B981)),
+          _statBox('$urgent', 'Urgent', const Color(0xFFE11D48)),
         ],
       ),
     );
   }
 
-  Widget _buildStatChip(IconData icon, String count, String label, Color iconColor) {
+  Widget _statBox(String value, String label, Color color) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            )
-          ],
+          border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
         child: Column(
           children: [
-            Icon(icon, color: iconColor, size: 24),
-            const SizedBox(height: 6),
-            Text(count, style: GoogleFonts.outfit(
-              color: const Color(0xFF1E293B), fontSize: 20, fontWeight: FontWeight.w900,
-            )),
-            Text(label, style: GoogleFonts.poppins(
-              color: const Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.w600,
-            )),
+            Text(
+              value,
+              style: GoogleFonts.outfit(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: color,
+              ),
+            ),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF64748B),
+              ),
+            ),
           ],
         ),
       ),
@@ -327,262 +430,298 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
   }
 
   Widget _buildSearchAndFilters() {
+    final filters = [
+      {'k': 'ALL', 'l': 'All'},
+      {'k': 'HIGH', 'l': 'Urgent'},
+      if (_isManagement) {'k': 'PUBLISHED', 'l': 'Published'},
+      if (_isManagement) {'k': 'DRAFT', 'l': 'Draft'},
+      if (_isManagement) {'k': 'SCHEDULED', 'l': 'Scheduled'},
+    ];
+
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: Column(
         children: [
-          // Search bar
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: TextField(
-              onChanged: (v) { setState(() { _searchQuery = v; _applyFilters(); }); },
-              decoration: InputDecoration(
-                hintText: 'Search announcements…',
-                hintStyle: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 14),
-                prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          TextField(
+            onChanged: (v) => setState(() {
+              _searchQuery = v;
+              _applyFilters();
+            }),
+            decoration: InputDecoration(
+              hintText: 'Search announcements...',
+              hintStyle: GoogleFonts.poppins(
+                color: const Color(0xFF94A3B8),
+                fontSize: 13.5,
               ),
-              style: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF1E293B)),
+              prefixIcon: const Icon(Icons.search_rounded,
+                  color: Color(0xFF94A3B8), size: 20),
+              filled: true,
+              fillColor: const Color(0xFFF4F7FC),
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
             ),
           ),
           const SizedBox(height: 10),
-          // Filter chips
-          Row(
-            children: [
-              _buildFilterChip('ALL', 'All'),
-              const SizedBox(width: 8),
-              _buildFilterChip('TODAY', 'Today'),
-              const SizedBox(width: 8),
-              _buildFilterChip('HIGH', '🔴 Urgent'),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: filters.map((f) {
+                final active = _activeFilter == f['k'];
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: GestureDetector(
+                    onTap: () => setState(() {
+                      _activeFilter = f['k']!;
+                      _applyFilters();
+                    }),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? const Color(0xFF5B21B6)
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        f['l']!,
+                        style: GoogleFonts.outfit(
+                          color: active
+                              ? Colors.white
+                              : const Color(0xFF475569),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
           ),
-          const SizedBox(height: 8),
         ],
       ),
     );
   }
 
-  Widget _buildFilterChip(String value, String label) {
-    final isActive = _activeFilter == value;
-    return GestureDetector(
-      onTap: () { setState(() { _activeFilter = value; _applyFilters(); }); },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-        decoration: BoxDecoration(
-          gradient: isActive
-              ? const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)])
-              : null,
-          color: isActive ? null : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isActive ? Colors.transparent : const Color(0xFFE2E8F0)),
-        ),
-        child: Text(label, style: GoogleFonts.outfit(
-          color: isActive ? Colors.white : const Color(0xFF64748B),
-          fontWeight: FontWeight.w700,
-          fontSize: 13,
-        )),
-      ),
-    );
-  }
-
-  Widget _buildAnnouncementCard(dynamic ann, int index) {
+  Widget _buildCard(dynamic ann) {
     final isPinned = ann['isPinned'] == true;
     final hasRead = ann['hasRead'] == true;
-    final priority = ann['priority'] ?? 'NORMAL';
-    final status = ann['status'] ?? 'PUBLISHED';
-    final gradient = _cardGradient(index);
-    final priorityColor = _priorityColor(priority);
+    final priority = (ann['priority'] ?? 'NORMAL').toString().toUpperCase();
+    final status = (ann['status'] ?? 'PUBLISHED').toString().toUpperCase();
+    final pColor = _priorityColor(priority);
+    final rawImg = (ann['image'] ?? '').toString().trim();
+    final videoUrl = _getVideoUrl(ann);
+    final ytId = videoUrl.isNotEmpty ? _extractYouTubeId(videoUrl) : null;
+    final roles = (ann['targetRoles'] ?? '')
+        .toString()
+        .split(',')
+        .map((r) => r.trim())
+        .where((r) => r.isNotEmpty)
+        .toList();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: GestureDetector(
         onTap: () {
           if (!hasRead) _markAsRead(ann['id'].toString());
-          _showAnnouncementDetail(ann, gradient);
+          _showDetailSheet(ann);
         },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
+        child: Container(
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isPinned ? const Color(0xFFFBBF24).withOpacity(0.5) : Colors.transparent,
-              width: isPinned ? 1.5 : 0,
+              color: isPinned
+                  ? const Color(0xFFF59E0B)
+                  : const Color(0xFFE2E8F0),
+              width: isPinned ? 1.5 : 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: const Color(0xFF0F172A).withOpacity(0.04),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
             ],
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Colored top strip
-              Container(
-                height: 4,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: gradient),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Icon
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: gradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+              if (rawImg.isNotEmpty && rawImg != 'null')
+                ClipRRect(
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(19)),
+                  child: AspectRatio(
+                    aspectRatio: 1200 / 520,
+                    child: CustomNetworkImage(
+                      ApiService.getImageUrl(rawImg),
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                    ),
+                  ),
+                )
+              else if (ytId != null)
+                GestureDetector(
+                  onTap: () => _openVideo(videoUrl),
+                  child: ClipRRect(
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(19)),
+                    child: AspectRatio(
+                      aspectRatio: 1200 / 520,
                       child: Stack(
+                        fit: StackFit.expand,
                         children: [
-                          const Center(child: Icon(Icons.campaign_rounded, color: Colors.white, size: 22)),
-                          if (priority == 'HIGH')
-                            Positioned(
-                              top: 0, right: 0,
-                              child: Container(
-                                width: 10, height: 10,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEF4444),
-                                  shape: BoxShape.circle,
-                                ),
+                          CustomNetworkImage(
+                            'https://img.youtube.com/vi/$ytId/hqdefault.jpg',
+                            fit: BoxFit.cover,
+                          ),
+                          Center(
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.6),
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: Colors.white, width: 2),
                               ),
+                              child: const Icon(Icons.play_arrow_rounded,
+                                  color: Colors.white, size: 30),
                             ),
+                          ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    // Content
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              if (isPinned) ...[
-                                const Icon(Icons.push_pin_rounded, size: 12, color: Color(0xFFF59E0B)),
-                                const SizedBox(width: 4),
-                              ],
-                              Expanded(
-                                child: Text(
-                                  ann['title'] ?? '',
-                                  style: GoogleFonts.outfit(
-                                    fontWeight: hasRead ? FontWeight.w600 : FontWeight.w900,
-                                    fontSize: 15,
-                                    color: const Color(0xFF1E293B),
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isPinned)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 6, top: 2),
+                            child: Icon(Icons.push_pin_rounded,
+                                size: 15, color: Color(0xFFF59E0B)),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            ann['content'] ?? '',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: const Color(0xFF64748B),
-                              height: 1.5,
+                        Expanded(
+                          child: Text(
+                            (ann['title'] ?? '').toString(),
+                            style: GoogleFonts.outfit(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF0F172A),
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              // Priority badge
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: priorityColor.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  priority == 'HIGH' ? '🔴 Urgent'
-                                      : priority == 'LOW' ? '⚪ Low'
-                                      : '🔵 Normal',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: priorityColor,
-                                  ),
-                                ),
+                        ),
+                        if (_isManagement)
+                          PopupMenuButton<String>(
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(Icons.more_vert_rounded,
+                                size: 20, color: Color(0xFF64748B)),
+                            onSelected: (v) {
+                              if (v == 'pin') _togglePin(ann['id'].toString());
+                              if (v == 'edit') _editAnnouncement(ann);
+                              if (v == 'delete') {
+                                _deleteAnnouncement(ann['id'].toString());
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'pin',
+                                child: Text(isPinned ? 'Unpin' : 'Pin to Top'),
                               ),
-                              const SizedBox(width: 8),
-                              if (!hasRead)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF6366F1).withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text('NEW', style: GoogleFonts.outfit(
-                                    fontSize: 9, fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF6366F1),
-                                  )),
-                                ),
-                              const Spacer(),
-                              Row(
-                                children: [
-                                  const Icon(Icons.access_time_rounded, size: 11, color: Color(0xFF94A3B8)),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    _formatDate(ann['createdAt']?.toString()),
-                                    style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF94A3B8)),
-                                  ),
-                                ],
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Edit'),
+                              ),
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Delete',
+                                    style: TextStyle(color: Colors.red)),
                               ),
                             ],
                           ),
-                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      (ann['content'] ?? '').toString(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        color: const Color(0xFF475569),
+                        height: 1.45,
                       ),
                     ),
-                    // Unread dot / Admin Menu
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        if (!hasRead)
-                          Container(
-                            width: 8, height: 8, margin: const EdgeInsets.only(top: 4, left: 6, bottom: 8),
-                            decoration: BoxDecoration(
-                              color: gradient.first,
-                              shape: BoxShape.circle,
+                        _pill(_priorityLabel(priority), pColor),
+                        _pill(
+                          status,
+                          status == 'PUBLISHED'
+                              ? const Color(0xFF059669)
+                              : status == 'DRAFT'
+                                  ? const Color(0xFFD97706)
+                                  : const Color(0xFF7C3AED),
+                        ),
+                        if (ytId != null)
+                          _pill('Video', const Color(0xFFE11D48)),
+                        ...roles.take(3).map(
+                              (r) => _pill(
+                                r.replaceAll('_', ' '),
+                                const Color(0xFF475569),
+                              ),
+                            ),
+                        if (roles.length > 3)
+                          _pill('+${roles.length - 3}', const Color(0xFF475569)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(Icons.access_time_rounded,
+                            size: 13, color: Color(0xFF94A3B8)),
+                        const SizedBox(width: 4),
+                        Text(
+                          _formatDate(ann['createdAt']?.toString()),
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: const Color(0xFF64748B),
+                          ),
+                        ),
+                        if (ann['expiresAt'] != null &&
+                            ann['expiresAt'].toString().isNotEmpty) ...[
+                          const Spacer(),
+                          Text(
+                            'Exp: ${_formatDate(ann['expiresAt']?.toString())}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10.5,
+                              color: const Color(0xFFE11D48),
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        if (_userRole == 'ADMIN' || _userRole == 'SUPER_ADMIN')
-                          SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: PopupMenuButton<String>(
-                              padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.more_vert_rounded, size: 20, color: Color(0xFF94A3B8)),
-                              onSelected: (val) {
-                                if (val == 'edit') {
-                                  _editAnnouncement(ann);
-                                } else if (val == 'delete') {
-                                  _deleteAnnouncement(ann['id'].toString());
-                                }
-                              },
-                              itemBuilder: (ctx) => [
-                                PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_rounded, size: 18, color: Color(0xFF1E293B)), SizedBox(width: 8), Text('Edit', style: GoogleFonts.outfit())])),
-                                PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_rounded, size: 18, color: Colors.red), SizedBox(width: 8), Text('Delete', style: GoogleFonts.outfit(color: Colors.red))])),
-                              ],
-                            ),
-                          ),
+                        ],
                       ],
                     ),
                   ],
@@ -595,183 +734,121 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
     );
   }
 
-  void _showAnnouncementDetail(dynamic ann, List<Color> gradient) {
-    final priority = ann['priority'] ?? 'NORMAL';
-    final createdByName = ann['createdBy']?['name'] ?? 'School';
-    final createdByRole = ann['createdBy']?['role'] ?? '';
-    final targetRoles = ann['targetRoles'] ?? '';
-    final targetClass = ann['targetClass'];
-    final readCount = ann['readCount'] ?? 0;
+  Widget _pill(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.outfit(
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  void _showDetailSheet(dynamic ann) {
+    final rawImg = (ann['image'] ?? '').toString().trim();
+    final videoUrl = _getVideoUrl(ann);
+    final ytId = videoUrl.isNotEmpty ? _extractYouTubeId(videoUrl) : null;
+    final priority = (ann['priority'] ?? 'NORMAL').toString().toUpperCase();
+    final pColor = _priorityColor(priority);
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.75,
-        maxChildSize: 0.95,
-        minChildSize: 0.4,
-        builder: (_, scrollCtrl) => Container(
+      builder: (ctx) => SafeArea(
+        bottom: true,
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.88,
+          ),
           decoration: const BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SingleChildScrollView(
-            controller: scrollCtrl,
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Handle bar
                 Center(
                   child: Container(
-                    margin: const EdgeInsets.only(top: 12, bottom: 4),
-                    width: 40, height: 4,
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0),
+                      color: const Color(0xFFCBD5E1),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                // Colored header
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: gradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.campaign_rounded, color: Colors.white, size: 22),
-                          ),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Announcement', style: GoogleFonts.poppins(
-                                color: Colors.white.withOpacity(0.8), fontSize: 12,
-                              )),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.2),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      priority == 'HIGH' ? '🔴 Urgent'
-                                          : priority == 'LOW' ? '⚪ Low'
-                                          : '🔵 Normal',
-                                      style: GoogleFonts.outfit(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
+                const SizedBox(height: 16),
+                if (rawImg.isNotEmpty && rawImg != 'null')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: AspectRatio(
+                        aspectRatio: 1200 / 520,
+                        child: CustomNetworkImage(
+                          ApiService.getImageUrl(rawImg),
+                          fit: BoxFit.cover,
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      Text(ann['title'] ?? '', style: GoogleFonts.outfit(
-                        color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, height: 1.2,
-                      )),
-                    ],
+                    ),
+                  ),
+                if (ytId != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _openVideo(videoUrl),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Watch Video on YouTube'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFE11D48),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                _pill(_priorityLabel(priority), pColor),
+                const SizedBox(height: 8),
+                Text(
+                  (ann['title'] ?? '').toString(),
+                  style: GoogleFonts.outfit(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF0F172A),
                   ),
                 ),
-                // Body
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Meta
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Column(
-                          children: [
-                            _metaRow(Icons.person_rounded, 'Posted by', '$createdByName ($createdByRole)'),
-                            const SizedBox(height: 8),
-                            _metaRow(Icons.access_time_rounded, 'Date', _formatDate(ann['createdAt']?.toString())),
-                            if (targetRoles.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              _metaRow(Icons.people_rounded, 'For', '$targetRoles${targetClass != null ? ' · $targetClass' : ''}'),
-                            ],
-                            if (readCount > 0) ...[
-                              const SizedBox(height: 8),
-                              _metaRow(Icons.visibility_rounded, 'Read by', '$readCount people'),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text('Message', style: GoogleFonts.outfit(
-                        fontSize: 14, fontWeight: FontWeight.w800,
-                        color: const Color(0xFF475569), letterSpacing: 1,
-                      )),
-                      const SizedBox(height: 10),
-                      Text(ann['content'] ?? '', style: GoogleFonts.poppins(
-                        fontSize: 15, color: const Color(0xFF334155),
-                        height: 1.7,
-                      )),
-                      const SizedBox(height: 32),
-                      // Mark as Read Button
-                      if (ann['hasRead'] != true)
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: () {
-                              _markAsRead(ann['id'].toString());
-                              Navigator.pop(ctx);
-                            },
-                            icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
-                            label: Text('Mark as Read', style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.bold, fontSize: 16,
-                            )),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: gradient.first,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                              elevation: 4,
-                            ),
-                          ),
-                        )
-                      else
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF10B981).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20),
-                              const SizedBox(width: 8),
-                              Text('Read', style: GoogleFonts.outfit(
-                                color: const Color(0xFF10B981),
-                                fontWeight: FontWeight.bold, fontSize: 16,
-                              )),
-                            ],
-                          ),
-                        ),
-                    ],
+                const SizedBox(height: 6),
+                Text(
+                  'Posted ${_formatDate(ann['createdAt']?.toString())}'
+                  '${ann['targetClass'] != null && ann['targetClass'].toString().isNotEmpty ? ' • Class ${ann['targetClass']}' : ''}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    color: const Color(0xFF64748B),
+                  ),
+                ),
+                const Divider(height: 24, color: Color(0xFFE2E8F0)),
+                Text(
+                  (ann['content'] ?? '').toString(),
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    color: const Color(0xFF334155),
+                    height: 1.65,
                   ),
                 ),
               ],
@@ -782,55 +859,21 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
     );
   }
 
-  Widget _metaRow(IconData icon, String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 16, color: const Color(0xFF94A3B8)),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 80,
-          child: Text(label, style: GoogleFonts.poppins(
-            fontSize: 12, color: const Color(0xFF94A3B8), fontWeight: FontWeight.w600,
-          )),
-        ),
-        Expanded(
-          child: Text(value, style: GoogleFonts.poppins(
-            fontSize: 13, color: const Color(0xFF1E293B), fontWeight: FontWeight.w600,
-          )),
-        ),
-      ],
-    );
-  }
-
   Widget _buildError() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEE2E2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.error_outline_rounded, size: 40, color: Color(0xFFEF4444)),
-            ),
-            const SizedBox(height: 20),
-            Text(_errorMessage!, textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(color: const Color(0xFF64748B), fontSize: 14)),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
+            const Icon(Icons.error_outline_rounded,
+                size: 44, color: Color(0xFFE11D48)),
+            const SizedBox(height: 12),
+            Text(_errorMessage!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(
               onPressed: _fetchAnnouncements,
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text('Retry', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
+              child: const Text('Retry'),
             ),
           ],
         ),
@@ -840,31 +883,21 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen>
 
   Widget _buildEmpty() {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFEEF2FF), Color(0xFFF5F3FF)],
-                ),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.campaign_outlined, size: 48, color: Color(0xFF6366F1)),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.campaign_outlined,
+              size: 48, color: Color(0xFF94A3B8)),
+          const SizedBox(height: 12),
+          Text(
+            'No Announcements Found',
+            style: GoogleFonts.outfit(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF334155),
             ),
-            const SizedBox(height: 20),
-            Text('No Announcements', style: GoogleFonts.outfit(
-              fontSize: 20, fontWeight: FontWeight.w900, color: const Color(0xFF334155),
-            )),
-            const SizedBox(height: 8),
-            Text('No announcements match your filter.\nPull down to refresh.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(fontSize: 13, color: const Color(0xFF94A3B8))),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
