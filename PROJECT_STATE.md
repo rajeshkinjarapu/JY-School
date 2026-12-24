@@ -1086,3 +1086,6 @@
   - **Page 1:** Official Header Banner, Admission Meta Strip, Student Info (segmented DOB boxes + passport photo frame), Father/Mother cards, Demographics/Address/Previous School/Fee, మరియు tear-off **Parent Acknowledgement Slip**.
   - **Page 2:** Continuation Header, Sibling Details Table, Terms & Conditions (1–10), Parent Declaration, 3-Term Fee Schedule cards, **For Office Use Only** checklist & signatures.
   - Isolated `<iframe>` print CSS (`210mm × 297mm`, `print-color-adjust: exact`) తో **కచ్చితంగా 2 A4 PDF pages** వస్తాయి.
+- **Web — Direct 2-Page Admission Form PDF Download (`frontend/src/pages/admissions/AdmissionPrintModal.tsx`):**
+  - Popup modal / live preview పూర్తిగా తొలగించి, **Print PDF** క్లిక్ చేసిన వెంటనే **`html2canvas` + `jsPDF`** తో నేరుగా **2-page A4 PDF (`Admission_Form_<Name>.pdf`)** download అయ్యేలా మార్చాము.
+  - కొత్త **Deep Slate (`#0F172A`) + Emerald (`#059669`)** modern international-school design అప్లై చేశాము (zero caller edits needed).
