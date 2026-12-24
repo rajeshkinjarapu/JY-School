@@ -91,6 +91,16 @@ const PRIORITY_CHOICES = [
   },
 ];
 
+const TARGET_APPS = [
+  { value: 'STUDENT', label: 'Student App' },
+  { value: 'TEACHER', label: 'Teacher App' },
+  { value: 'ADMIN', label: 'Admin App' },
+  { value: 'SUPER_ADMIN', label: 'Super Admin' },
+  { value: 'ACCOUNTANT', label: 'Accountant' },
+  { value: 'SECURITY', label: 'Security App' },
+  { value: 'FRONT_OFFICE', label: 'Front Office' },
+];
+
 const defaultForm = {
   title: '',
   content: '',
@@ -102,6 +112,7 @@ const defaultForm = {
   scheduledAt: '',
   image: '',
   videoUrl: '',
+  sendNotification: true,
 };
 
 export const AnnouncementsPage: React.FC = () => {
@@ -172,6 +183,7 @@ export const AnnouncementsPage: React.FC = () => {
       scheduledAt: ann.scheduledAt ? ann.scheduledAt.substring(0, 16) : '',
       image: ann.image || '',
       videoUrl: Array.isArray(ann.attachments) && ann.attachments.length > 0 ? String(ann.attachments[0] || '') : '',
+      sendNotification: true,
     });
     setShowModal(true);
   };
@@ -852,37 +864,79 @@ export const AnnouncementsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="bg-[#F8FAFC] p-4 rounded-2xl border border-slate-200 flex flex-col justify-between">
+                <div className="bg-[#F8FAFC] p-4 rounded-2xl border border-slate-200 flex flex-col justify-between gap-4">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5">
-                      Target Audience
-                    </label>
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {['STUDENT', 'TEACHER', 'STAFF'].map((role) => (
-                        <label
-                          key={role}
-                          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border cursor-pointer transition-all text-xs font-bold ${
-                            form.targetRoles.includes(role)
-                              ? 'border-[#7C3AED] bg-[#EDE9FE] text-[#5B21B6]'
-                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={form.targetRoles.includes(role)}
-                            onChange={() => handleRoleToggle(role)}
-                            className="hidden"
-                          />
-                          {role === 'STUDENT' ? (
-                            <GraduationCap className="w-4 h-4" />
-                          ) : (
-                            <Users className="w-4 h-4" />
-                          )}
-                          {role}
-                        </label>
-                      ))}
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                        Target Apps (Banner &amp; Alerts)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const allSelected = TARGET_APPS.every((a) => form.targetRoles.includes(a.value));
+                          setForm((f) => ({
+                            ...f,
+                            targetRoles: allSelected ? [] : TARGET_APPS.map((a) => a.value),
+                          }));
+                        }}
+                        className="text-[11px] font-bold text-[#6D28D9] hover:underline cursor-pointer"
+                      >
+                        {TARGET_APPS.every((a) => form.targetRoles.includes(a.value)) ? 'Clear All' : 'Select All Apps'}
+                      </button>
                     </div>
+                    <div className="flex flex-wrap gap-2">
+                      {TARGET_APPS.map((app) => {
+                        const selected = form.targetRoles.includes(app.value);
+                        return (
+                          <label
+                            key={app.value}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border cursor-pointer transition-all text-xs font-bold ${
+                              selected
+                                ? 'border-[#7C3AED] bg-[#EDE9FE] text-[#5B21B6] shadow-xs'
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selected}
+                              onChange={() => handleRoleToggle(app.value)}
+                              className="hidden"
+                            />
+                            {app.value === 'STUDENT' ? (
+                              <GraduationCap className="w-3.5 h-3.5" />
+                            ) : (
+                              <Users className="w-3.5 h-3.5" />
+                            )}
+                            {app.label}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[11px] text-slate-500 font-medium mt-2">
+                      Only selected apps will display this banner on their home screen.
+                    </p>
                   </div>
+
+                  {!editItem && (
+                    <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-[#C4B5FD] transition-all">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${form.sendNotification ? 'bg-[#EDE9FE] text-[#6D28D9]' : 'bg-slate-100 text-slate-400'}`}>
+                          <Bell className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-800">Send Push Notification</p>
+                          <p className="text-[10.5px] text-slate-500 truncate">Alert selected apps immediately on publish</p>
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={form.sendNotification}
+                        onChange={(e) => setForm((f) => ({ ...f, sendNotification: e.target.checked }))}
+                        className="w-4 h-4 accent-[#7C3AED] shrink-0"
+                      />
+                    </label>
+                  )}
+
                   <div>
                     <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                       Specific Class (Optional)

@@ -26,8 +26,9 @@ export const clearDashboardCache = () => {
 export const getAdminDashboard = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const academicYear = (req.query.academicYear as string) || '';
+    const userRole = String(req.user?.role || Role.ADMIN).toUpperCase();
     const dbKey = getCurrentDbKey();
-    const cacheKey = `${dbKey}:admin_dashboard_${academicYear || 'all'}`;
+    const cacheKey = `${dbKey}:admin_dashboard_${userRole}_${academicYear || 'all'}`;
     const nowMs = Date.now();
     const isRefresh = req.query.refresh === 'true';
     if (!isRefresh && cache[cacheKey] && cache[cacheKey].expiry > nowMs) {
@@ -66,7 +67,7 @@ export const getAdminDashboard = async (req: AuthRequest, res: Response, next: N
       monthlyFeeRows,
       genderGroups,
       recentPaymentsRaw,
-      recentAnnouncements,
+      recentAnnouncementsRaw,
       weekAttendanceRows,
       totalAppInstalls,
       totalExams,
@@ -126,7 +127,7 @@ export const getAdminDashboard = async (req: AuthRequest, res: Response, next: N
         }
       }),
       prisma.announcement.findMany({
-        take: 10,
+        take: 25,
         orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }],
         where: {
           isActive: true,
@@ -165,6 +166,13 @@ export const getAdminDashboard = async (req: AuthRequest, res: Response, next: N
     ]);
 
     const totalRevenue = revenueResult._sum.amountPaid || 0;
+    const recentAnnouncements = (recentAnnouncementsRaw || []).filter((a: any) => {
+      const roles = String(a?.targetRoles || '')
+        .split(',')
+        .map((r) => r.trim().toUpperCase())
+        .filter(Boolean);
+      return roles.length === 0 || roles.includes('ALL') || roles.includes(userRole);
+    }).slice(0, 10);
 
     // Convert any inline base64 photoUrl in recentPayments to lightweight /photo route
     const recentPayments = recentPaymentsRaw.map((p: any) => {
@@ -417,7 +425,7 @@ export const getTeacherDashboard = async (req: AuthRequest, res: Response, next:
           isActive: true,
           status: 'PUBLISHED',
           AND: [
-            { OR: [{ targetRoles: '' }, { targetRoles: { contains: Role.TEACHER } }] },
+            { OR: [{ targetRoles: '' }, { targetRoles: 'ALL' }, { targetRoles: { contains: 'ALL' } }, { targetRoles: { contains: Role.TEACHER } }] },
             { OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }] },
           ],
         },
@@ -585,7 +593,7 @@ export const getStudentDashboard = async (req: AuthRequest, res: Response, next:
           isActive: true,
           status: 'PUBLISHED',
           AND: [
-            { OR: [{ targetRoles: '' }, { targetRoles: { contains: Role.STUDENT } }] },
+            { OR: [{ targetRoles: '' }, { targetRoles: 'ALL' }, { targetRoles: { contains: 'ALL' } }, { targetRoles: { contains: Role.STUDENT } }] },
             { OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }] },
           ],
         },

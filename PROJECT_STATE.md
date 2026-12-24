@@ -1074,3 +1074,7 @@
   - Created reusable `GlobalAnnouncementBanner` widget (4s auto-slide, images + YouTube thumbnails with play icon, `url_launcher`, no dot indicators, client-side `expiresAt` filter).
   - Enabled announcement banner in **Admin / Super Admin / Universal / Group Chairman / Transport Manager** (`dashboard_screen.dart`), **Accountant** (`accountant_dashboard_screen.dart`), **Security** (`security_dashboard_screen.dart`), and **Front Office** (`front_office_dashboard_screen.dart`) — matching Student & Teacher. (Shorebird Patch compatible)
   - Updated `backend/src/controllers/dashboard.controller.ts` to return up to `10` active, `PUBLISHED`, non-expired announcements across Admin (with `isPinned: 'desc'`), Teacher, and Student dashboards.
+- **Target Apps Banner & Push Notification Selector (`AnnouncementsPage.tsx` + `announcements.controller.ts` + `dashboard.controller.ts`):**
+  - Web modal లో `STUDENT`, `TEACHER`, `STAFF` బదులు మొత్తం **7 Apps** (`Student App`, `Teacher App`, `Admin App`, `Super Admin`, `Accountant`, `Security App`, `Front Office`) + `Select All Apps / Clear All` యాడ్ చేశాము.
+  - Separate **`Send Push Notification`** toggle యాడ్ చేసి, backend `create()` లో `sendNotification !== false` చెక్ పెట్టాము.
+  - `dashboard.controller.ts` లో `ADMIN` మరియు `SUPER_ADMIN` లకు వేర్వేరు cache key & exact role token matching (`split(',')`) యాడ్ చేశాము. (DB migration అవసరం లేదు; Flutter మార్పు అవసరం లేదు.)

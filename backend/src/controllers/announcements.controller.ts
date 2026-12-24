@@ -100,7 +100,7 @@ export const getById = async (req: AuthRequest, res: Response, next: NextFunctio
 };
 
 export const create = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { title, content, targetRoles, targetClass, priority, status, expiresAt, scheduledAt, attachments, image } = req.body;
+  const { title, content, targetRoles, targetClass, priority, status, expiresAt, scheduledAt, attachments, image, sendNotification } = req.body;
 
   const computedStatus = status || (scheduledAt ? 'SCHEDULED' : 'PUBLISHED');
 
@@ -121,8 +121,8 @@ export const create = async (req: AuthRequest, res: Response): Promise<void> => 
     include: { createdBy: { select: { name: true, role: true } } },
   });
 
-  // Send notifications only for PUBLISHED announcements
-  if (computedStatus === 'PUBLISHED') {
+  // Send notifications only for PUBLISHED announcements when sendNotification is not disabled
+  if (computedStatus === 'PUBLISHED' && sendNotification !== false) {
     try {
       const rolesList = Array.isArray(targetRoles) ? targetRoles : (targetRoles ? targetRoles.split(',') : []);
       const { createSystemNotification } = await import('./notifications.controller');
