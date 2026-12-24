@@ -1093,96 +1093,65 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   }
 
   Widget _buildStudentAnnouncement() {
-    final bool hasAnnouncements = _recentAnnouncements.isNotEmpty;
-    final latest = hasAnnouncements ? _recentAnnouncements[0] : null;
+    final now = DateTime.now();
+    final List<Map<String, dynamic>> activeAnnouncements = _recentAnnouncements
+        .whereType<Map>()
+        .map((a) => Map<String, dynamic>.from(a))
+        .where((a) {
+          final exp = a['expiresAt'];
+          if (exp == null || exp.toString().trim().isEmpty || exp.toString() == 'null') {
+            return true;
+          }
+          try {
+            return !DateTime.parse(exp.toString()).isBefore(now);
+          } catch (_) {
+            return true;
+          }
+        })
+        .toList();
+
+    final bool hasAnnouncements = activeAnnouncements.isNotEmpty;
+    final latest = hasAnnouncements ? activeAnnouncements[0] : null;
 
     final String title = (latest?['title'] ?? 'Latest Announcement').toString();
     final String content = (latest?['content'] ??
             'No new announcements. You are all caught up! Check back later for updates.')
         .toString();
 
-    final String rawImg = (latest?['imageUrl'] ??
-            latest?['image'] ??
-            latest?['posterUrl'] ??
-            latest?['attachmentUrl'] ??
-            '')
-        .toString()
-        .trim();
-    final bool hasBannerImage = rawImg.isNotEmpty &&
-        rawImg != 'null' &&
-        rawImg != 'undefined' &&
-        (rawImg.startsWith('data:image') ||
-            !rawImg.toLowerCase().endsWith('.pdf'));
-
-    if (hasBannerImage) {
-      return GestureDetector(
-        onTap: () {
-          if (latest != null) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AnnouncementDetailsScreen(
-                  announcement: latest,
-                  userRole: _user?['role']?.toString() ?? '',
-                ),
-              ),
-            );
+    final List<Map<String, dynamic>> bannerSlides = [];
+    for (final ann in activeAnnouncements) {
+      final List<String> candidates = [];
+      final String primary = (ann['imageUrl'] ??
+              ann['image'] ??
+              ann['posterUrl'] ??
+              ann['attachmentUrl'] ??
+              '')
+          .toString()
+          .trim();
+      if (primary.isNotEmpty && primary != 'null' && primary != 'undefined') {
+        candidates.add(primary);
+      }
+      if (ann['attachments'] is List) {
+        for (final item in ann['attachments']) {
+          final s = (item ?? '').toString().trim();
+          if (s.isNotEmpty && s != 'null' && s != 'undefined' && !candidates.contains(s)) {
+            candidates.add(s);
           }
-        },
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF4F46E5).withOpacity(0.22),
-                blurRadius: 16,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: AspectRatio(
-              aspectRatio: 1200 / 520,
-              child: CustomNetworkImage(
-                ApiService.getImageUrl(rawImg),
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: double.infinity,
-                errorBuilder: (_, __, ___) => Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        content,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.9), fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        }
+      }
+      for (final img in candidates) {
+        final bool isValidImage =
+            img.startsWith('data:image') || !img.toLowerCase().endsWith('.pdf');
+        if (isValidImage) {
+          bannerSlides.add({'image': img, 'announcement': ann});
+        }
+      }
+    }
+
+    if (bannerSlides.isNotEmpty) {
+      return _AutoAnnouncementBannerSlider(
+        slides: bannerSlides,
+        userRole: _user?['role']?.toString() ?? '',
       );
     }
 
@@ -3837,6 +3806,165 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AutoAnnouncementBannerSlider extends StatefulWidget {
+  final List<Map<String, dynamic>> slides;
+  final String userRole;
+
+  const _AutoAnnouncementBannerSlider({
+    required this.slides,
+    required this.userRole,
+  });
+
+  @override
+  State<_AutoAnnouncementBannerSlider> createState() =>
+      _AutoAnnouncementBannerSliderState();
+}
+
+class _AutoAnnouncementBannerSliderState
+    extends State<_AutoAnnouncementBannerSlider> {
+  late final PageController _pageController;
+  Timer? _autoSlideTimer;
+  int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _startAutoSlide();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AutoAnnouncementBannerSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.slides.length != widget.slides.length) {
+      if (_currentIndex >= widget.slides.length) {
+        _currentIndex = 0;
+        if (_pageController.hasClients) {
+          _pageController.jumpToPage(0);
+        }
+      }
+      _startAutoSlide();
+    }
+  }
+
+  void _startAutoSlide() {
+    _autoSlideTimer?.cancel();
+    if (widget.slides.length <= 1) return;
+    _autoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_pageController.hasClients || widget.slides.length <= 1) {
+        return;
+      }
+      final nextIndex = (_currentIndex + 1) % widget.slides.length;
+      _pageController.animateToPage(
+        nextIndex,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoSlideTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF4F46E5).withOpacity(0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: AspectRatio(
+          aspectRatio: 1200 / 520,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: widget.slides.length,
+            onPageChanged: (index) {
+              _currentIndex = index;
+            },
+            itemBuilder: (context, index) {
+              final slide = widget.slides[index];
+              final String rawImg = (slide['image'] ?? '').toString();
+              final Map<String, dynamic> ann =
+                  Map<String, dynamic>.from(slide['announcement'] as Map);
+              final String title = (ann['title'] ?? 'Latest Announcement').toString();
+              final String content = (ann['content'] ?? '').toString();
+
+              return GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AnnouncementDetailsScreen(
+                        announcement: ann,
+                        userRole: widget.userRole,
+                      ),
+                    ),
+                  );
+                },
+                child: CustomNetworkImage(
+                  ApiService.getImageUrl(rawImg),
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder: (_, __, ___) => Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          content,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            color: Colors.white.withOpacity(0.9),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
