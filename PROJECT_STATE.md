@@ -1041,3 +1041,20 @@
     - Manual Search వ్యూలో పాస్ నంబర్ / పేరు ద్వారా సెర్చ్ చేసి వన్-ట్యాప్ `Mark Exit` / `Mark Return`.
     - స్కాన్ చేసిన వెంటనే Sound + Haptic ఫీడ్‌బ్యాక్ + 3-సెకన్ల డూప్లికేట్ ప్రొటెక్షన్.
 - **Deploy Needed:** **Shorebird Patch (OTA)** సరిపోతుంది — కొత్త APK అవసరం లేదు. Universal + Security + Admin + Teacher యాప్‌లలోనూ సింక్ అవుతుంది.
+
+
+---
+
+## 2026-12-24 Session Sync
+- **Flutter — Announcement Auto-Slider & YouTube Video Support (`flutter_mobile/lib/screens/dashboard_screen.dart`):**
+  - `_buildStudentAnnouncement()` ను అన్ని active (`expiresAt` ఫిల్టర్ చేసిన) announcement images కోసం `_AutoAnnouncementBannerSlider` (4s auto-slide, no dot indicators) గా మార్చాము.
+  - `attachments` లోని YouTube URLs నుండి thumbnail (`hqdefault.jpg`) + play icon చూపించి, tap చేసినప్పుడు `url_launcher` తో external app లో వీడియో play అయ్యేలా ఫిక్స్ చేశాము. (Shorebird Patch compatible)
+- **Web — Announcements (`frontend/src/pages/announcements/AnnouncementsPage.tsx`):**
+  - Create/Edit modal లో optional **Video Link (YouTube URL)** input యాడ్ చేశాము (`attachments` లో సేవ్ అవుతుంది).
+- **Flutter — Digital Gate Pass (`flutter_mobile/lib/screens/gate_pass_view_screen.dart`):**
+  - Standard Dark Navy Gradient header (`#00114F → #000A30`), `JY` crest badge, avatar `errorBuilder` fallback, మరియు `STAFF`/`STUDENT` badge overlap ఫిక్స్. (Shorebird Patch compatible)
+- **Web — Leave Types (`frontend/src/pages/leave/tabs/LeaveTypeTab.tsx`):**
+  - `Max Days / Year` input, `MAX / YR` column badge, మరియు row `Edit` button (`Update Leave Type` / `Cancel`) యాడ్ చేశాము.
+- **Web — MCQ Paper Generator (`frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx`):**
+  - `5. AI Model Configuration` లో **Groq (Free & Fast)** API key card (`jy_groq_api_key`) యాడ్ చేశాము.
+  - Preview Toolbar లో **`1 Col` / `2 Col` toggle** (`mcq_exam_double_column`) యాడ్ చేసి, `LiveLatexPreview` లో ఇప్పటికే ఉన్న `isDoubleColumn` prop కు కనెక్ట్ చేశాము. `printPaper`, `LiveLatexPreview.tsx`, మరియు API routes పూర్తిగా సురక్షితంగా ఉంచబడ్డాయి.

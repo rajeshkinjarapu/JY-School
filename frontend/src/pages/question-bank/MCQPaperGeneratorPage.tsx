@@ -294,6 +294,7 @@ export const MCQPaperGeneratorPage = () => {
   const [questionSpacing, setQuestionSpacing] = useState<string>(() => localStorage.getItem('mcq_exam_spacing') || 'normal');
   const [showPaperHeader, setShowPaperHeader] = useState<boolean>(() => localStorage.getItem('mcq_exam_show_header') !== 'false');
   const [showSubjectHeadings, setShowSubjectHeadings] = useState<boolean>(() => localStorage.getItem('mcq_exam_show_subject_headings') !== 'false');
+  const [isDoubleColumn, setIsDoubleColumn] = useState<boolean>(() => localStorage.getItem('mcq_exam_double_column') === 'true');
 
   // Customizable School Header & Logo (per-paper when paperId is set; scratch defaults otherwise)
   const mcqBranding = getSchoolBranding();
@@ -3356,6 +3357,25 @@ export const MCQPaperGeneratorPage = () => {
                   >
                     <span>Heading: {showSubjectHeadings ? 'ON' : 'OFF'}</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsDoubleColumn((prev) => {
+                        const next = !prev;
+                        if (!paperId) {
+                          localStorage.setItem('mcq_exam_double_column', next ? 'true' : 'false');
+                        }
+                        return next;
+                      });
+                    }}
+                    className={`px-2 py-1 text-[11px] font-bold rounded-md flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap border ${isDoubleColumn
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                      : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                      }`}
+                    title="Switch between 1-Column and 2-Column exam layout (Header stays full width)"
+                  >
+                    <span>{isDoubleColumn ? '2 Col' : '1 Col'}</span>
+                  </button>
                 </div>
               </div>
 
@@ -3439,7 +3459,7 @@ export const MCQPaperGeneratorPage = () => {
                     maxMarks={maxMarks}
                     time={time}
                     instructions={instructions.split('\n').filter(i => i.trim() !== '')}
-                    isDoubleColumn={false}
+                    isDoubleColumn={isDoubleColumn}
                     inlineImages={inlineImages}
                     onImageUpdate={(id, updates) => setInlineImages(prev => ({ ...prev, [id]: { ...(prev[id] as FloatingImage), ...updates } }))}
                     onImageDelete={(id) => {
