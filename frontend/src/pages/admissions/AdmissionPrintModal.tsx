@@ -18,15 +18,19 @@ interface AdmissionPrintModalProps {
   schoolSettings?: any;
 }
 
-// Fresh Modern International-School Palette (Slate + Emerald)
-const PRIMARY = '#0F172A';
-const ACCENT = '#059669';
-const ACCENT_SOFT = '#ECFDF5';
-const ACCENT_BORDER = '#A7F3D0';
-const SURFACE = '#F8FAFC';
+// Executive School Palette (Royal Navy + Refined Emerald + Warm Gold)
+const NAVY = '#0B1F54';
+const NAVY_LIGHT = '#163585';
+const EMERALD = '#059669';
+const EMERALD_DARK = '#047857';
+const EMERALD_SOFT = '#ECFDF5';
+const EMERALD_BORDER = '#A7F3D0';
+const GOLD = '#D97706';
+const SURFACE = '#F4F7FC';
 const BORDER = '#CBD5E1';
 const TEXT_DARK = '#0F172A';
 const TEXT_MUTED = '#475569';
+const FONT = 'Arial, Helvetica, "Segoe UI", sans-serif';
 
 const TERMS = [
   'The student must obey all rules, discipline standards, and regulations established by the school management.',
@@ -41,6 +45,28 @@ const TERMS = [
   'Fees are payable in 3 scheduled terms. No concession applies unless officially sanctioned. Fee once paid will not be refunded.',
 ];
 
+// html2canvas-safe underline span (background gradient sits strictly below baseline, never strikes through text)
+const UnderlineField: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span
+    style={{
+      fontWeight: 800,
+      color: NAVY,
+      paddingLeft: 6,
+      paddingRight: 6,
+      paddingBottom: 3,
+      lineHeight: 1.4,
+      backgroundImage: `linear-gradient(${NAVY}, ${NAVY})`,
+      backgroundPosition: '0 100%',
+      backgroundSize: '100% 1.2px',
+      backgroundRepeat: 'no-repeat',
+      display: 'inline-block',
+      verticalAlign: 'baseline',
+    }}
+  >
+    {children}
+  </span>
+);
+
 export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
   isOpen = true,
   onClose,
@@ -53,11 +79,16 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
 
   // ─── DATA ────────────────────────────────────────────────────────────────
   const branding = getSchoolBranding();
-  const schoolName = getEffectiveSchoolName(schoolSettings?.schoolName);
+  const rawName = getEffectiveSchoolName(schoolSettings?.schoolName);
+  const schoolName =
+    branding.isPrimary && (!rawName || /^jy\s*school$/i.test(rawName.trim()))
+      ? 'SRI VENKATESWARA JY SCHOOL'
+      : rawName;
   const schoolSub = schoolSettings?.schoolSubtitle || branding.tagline;
   const schoolAddr =
     getEffectiveSchoolAddress(schoolSettings?.address) ||
-    (!branding.isPrimary ? '' : 'Near Axis Bank, Old Bus Stand, Narasannapeta');
+    (!branding.isPrimary ? '' : 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta');
+  const schoolPhone = schoolSettings?.phone || branding.phone || '';
   const schoolLogo = schoolSettings?.logoUrl || branding.logoUrl || '/logo.png';
 
   const yr = new Date().getFullYear();
@@ -158,7 +189,6 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
 
     const generateDirectPdf = async () => {
       try {
-        // Wait for images & layout to settle
         const waitForImages = (el: HTMLElement) =>
           Promise.all(
             Array.from(el.querySelectorAll('img')).map((img) =>
@@ -172,7 +202,10 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
             )
           );
 
-        await new Promise((r) => setTimeout(r, 120));
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        await new Promise((r) => setTimeout(r, 150));
         if (!page1Ref.current || !page2Ref.current) {
           throw new Error('Admission pages not mounted');
         }
@@ -182,11 +215,15 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         ]);
 
         const canvasOpts = {
-          scale: 2,
+          scale: 2.5,
           useCORS: true,
           allowTaint: true,
           backgroundColor: '#ffffff',
           logging: false,
+          width: 794,
+          height: 1123,
+          windowWidth: 794,
+          windowHeight: 1123,
         };
 
         const [canvas1, canvas2] = await Promise.all([
@@ -201,11 +238,11 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
           compress: true,
         });
 
-        const img1 = canvas1.toDataURL('image/jpeg', 0.94);
+        const img1 = canvas1.toDataURL('image/jpeg', 0.96);
         pdf.addImage(img1, 'JPEG', 0, 0, 210, 297);
 
         pdf.addPage('a4', 'portrait');
-        const img2 = canvas2.toDataURL('image/jpeg', 0.94);
+        const img2 = canvas2.toDataURL('image/jpeg', 0.96);
         pdf.addImage(img2, 'JPEG', 0, 0, 210, 297);
 
         const safeName = String(admission.studentName || regNo)
@@ -227,119 +264,168 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
 
   if (!isOpen || !admission) return null;
 
-  // ─── DESIGN HELPERS ──────────────────────────────────────────────────────
+  // ─── HTML2CANVAS-SAFE DESIGN HELPERS ─────────────────────────────────────
   const SectionTitle = ({ num, title }: { num: string; title: string }) => (
     <div
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '6px 12px',
-        background: PRIMARY,
-        color: '#ffffff',
-        borderLeft: `4px solid ${ACCENT}`,
+        display: 'table',
+        width: '100%',
+        height: 28,
+        background: `linear-gradient(90deg, ${NAVY} 0%, ${NAVY_LIGHT} 100%)`,
+        borderLeft: `4px solid ${GOLD}`,
+        boxSizing: 'border-box',
       }}
     >
-      <span
+      <div
         style={{
-          fontSize: 9,
-          fontWeight: 900,
-          color: '#6EE7B7',
-          letterSpacing: '0.06em',
+          display: 'table-cell',
+          verticalAlign: 'middle',
+          paddingLeft: 12,
+          paddingRight: 12,
+          paddingBottom: 1,
         }}
       >
-        {num}
-      </span>
-      <span
-        style={{
-          fontSize: 10.5,
-          fontWeight: 800,
-          letterSpacing: '0.07em',
-          textTransform: 'uppercase',
-        }}
-      >
-        {title}
-      </span>
+        <span
+          style={{
+            fontSize: 9.5,
+            fontWeight: 900,
+            color: '#FDE68A',
+            letterSpacing: '0.06em',
+            marginRight: 8,
+            verticalAlign: 'middle',
+          }}
+        >
+          {num}
+        </span>
+        <span
+          style={{
+            fontSize: 10.5,
+            fontWeight: 800,
+            color: '#ffffff',
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+            verticalAlign: 'middle',
+          }}
+        >
+          {title}
+        </span>
+      </div>
     </div>
   );
 
+  // Zero overflow:hidden on text wrappers so html2canvas NEVER slices the bottom of letters!
   const Cell = ({
     label,
     value,
-    flex = 1,
+    width,
     mono = false,
     noRightBorder = false,
+    bg,
   }: {
     label: string;
     value?: string | null;
-    flex?: number;
+    width?: string;
     mono?: boolean;
     noRightBorder?: boolean;
+    bg?: string;
   }) => (
-    <div
+    <td
       style={{
-        flex,
-        minWidth: 0,
-        padding: '7px 10px',
+        width,
+        padding: '7px 11px 9px',
         borderRight: noRightBorder ? 'none' : `1px solid ${BORDER}`,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
+        verticalAlign: 'top',
+        background: bg || '#ffffff',
       }}
     >
-      <span
+      <div
         style={{
           fontSize: 7.5,
           fontWeight: 800,
           color: TEXT_MUTED,
           textTransform: 'uppercase',
-          letterSpacing: '0.06em',
+          letterSpacing: '0.05em',
+          lineHeight: 1.3,
+          marginBottom: 3,
         }}
       >
         {label}
-      </span>
-      <span
+      </div>
+      <div
         style={{
-          fontSize: 10.5,
+          fontSize: 11,
           fontWeight: 700,
           color: TEXT_DARK,
-          fontFamily: mono ? '"Courier New", monospace' : 'inherit',
+          fontFamily: mono ? '"Courier New", monospace' : FONT,
           textTransform: mono ? 'none' : 'uppercase',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          minHeight: 14,
+          lineHeight: 1.38,
+          wordBreak: 'break-word',
+          minHeight: 16,
+          paddingBottom: 1,
         }}
       >
         {value && String(value).trim() ? String(value).trim() : '—'}
-      </span>
-    </div>
+      </div>
+    </td>
   );
 
   const CheckItem = ({ checked, label }: { checked: boolean; label: string }) => (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+    <span
+      style={{
+        display: 'inline-block',
+        marginRight: 16,
+        whiteSpace: 'nowrap',
+        verticalAlign: 'middle',
+      }}
+    >
       <span
         style={{
+          display: 'inline-block',
           width: 13,
           height: 13,
           borderRadius: 3,
-          border: `1.5px solid ${checked ? ACCENT : '#94A3B8'}`,
-          background: checked ? ACCENT : '#ffffff',
-          color: '#ffffff',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 9,
-          fontWeight: 900,
-          lineHeight: 1,
+          border: `1.6px solid ${checked ? EMERALD : '#94A3B8'}`,
+          background: checked ? EMERALD : '#ffffff',
+          textAlign: 'center',
+          verticalAlign: 'middle',
+          marginRight: 6,
+          position: 'relative',
+          boxSizing: 'border-box',
         }}
       >
-        {checked ? '✓' : ''}
+        {checked && (
+          <svg
+            width="9"
+            height="9"
+            viewBox="0 0 12 12"
+            style={{
+              display: 'block',
+              margin: '0.5px auto 0',
+            }}
+          >
+            <path
+              d="M2.2 6.4L4.8 9L9.8 3.2"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
       </span>
-      <span style={{ fontSize: 10, fontWeight: 700, color: TEXT_DARK }}>
+      <span
+        style={{
+          fontSize: 10,
+          fontWeight: 700,
+          color: TEXT_DARK,
+          lineHeight: 1.3,
+          verticalAlign: 'middle',
+        }}
+      >
         {label}
       </span>
-    </div>
+    </span>
   );
 
   // ─── PAGE 1 (794 x 1123 px = A4 Portrait @ 96dpi) ────────────────────────
@@ -350,17 +436,17 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         width: 794,
         height: 1123,
         background: '#ffffff',
-        padding: '34px 36px 30px',
+        padding: '28px 34px 24px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        fontFamily: '"Segoe UI", "Inter", Arial, sans-serif',
+        fontFamily: FONT,
         color: TEXT_DARK,
         boxSizing: 'border-box',
         position: 'relative',
       }}
     >
-      {/* Clean Top & Side Accent Bar */}
+      {/* Top Executive Accent Strip */}
       <div
         style={{
           position: 'absolute',
@@ -368,57 +454,56 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
           left: 0,
           right: 0,
           height: 8,
-          background: `linear-gradient(90deg, ${PRIMARY} 0%, ${ACCENT} 100%)`,
+          background: `linear-gradient(90deg, ${NAVY} 0%, ${GOLD} 52%, ${EMERALD} 100%)`,
         }}
       />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
         {/* HEADER */}
         <div
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 16,
-            paddingBottom: 14,
-            borderBottom: `2px solid ${PRIMARY}`,
+            display: 'table',
+            width: '100%',
+            paddingBottom: 12,
+            borderBottom: `2.5px solid ${NAVY}`,
           }}
         >
-          <div
-            style={{
-              width: 68,
-              height: 68,
-              borderRadius: 14,
-              border: `2px solid ${ACCENT}`,
-              background: SURFACE,
-              padding: 4,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              overflow: 'hidden',
-            }}
-          >
-            {logoSrc ? (
-              <img
-                src={logoSrc}
-                alt="Logo"
-                crossOrigin="anonymous"
-                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-              />
-            ) : (
-              <span style={{ fontSize: 20, fontWeight: 900, color: PRIMARY }}>
-                JY
-              </span>
-            )}
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'table-cell', width: 78, verticalAlign: 'middle' }}>
             <div
               style={{
-                fontSize: 26,
+                width: 68,
+                height: 68,
+                borderRadius: 14,
+                border: `2px solid ${GOLD}`,
+                background: SURFACE,
+                padding: 4,
+                boxSizing: 'border-box',
+                textAlign: 'center',
+              }}
+            >
+              {logoSrc ? (
+                <img
+                  src={logoSrc}
+                  alt="Logo"
+                  crossOrigin="anonymous"
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                />
+              ) : (
+                <span style={{ fontSize: 18, fontWeight: 900, color: NAVY, lineHeight: '56px' }}>
+                  JY
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: 'table-cell', verticalAlign: 'middle', paddingRight: 12 }}>
+            <div
+              style={{
+                fontSize: 20,
                 fontWeight: 900,
-                color: PRIMARY,
-                letterSpacing: '0.03em',
-                lineHeight: 1.08,
+                color: NAVY,
+                letterSpacing: '0.02em',
+                lineHeight: 1.15,
                 textTransform: 'uppercase',
               }}
             >
@@ -429,39 +514,40 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
                 style={{
                   fontSize: 10.5,
                   fontWeight: 700,
-                  color: ACCENT,
-                  marginTop: 4,
-                  letterSpacing: '0.04em',
+                  color: EMERALD_DARK,
+                  marginTop: 3,
+                  lineHeight: 1.25,
                 }}
               >
                 {schoolSub}
               </div>
             )}
-            {schoolAddr && (
-              <div style={{ fontSize: 9.5, color: TEXT_MUTED, marginTop: 2 }}>
-                {schoolAddr}
-              </div>
-            )}
+            <div style={{ fontSize: 9, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.3 }}>
+              {schoolAddr}
+              {schoolPhone ? `  •  Ph: ${schoolPhone}` : ''}
+            </div>
           </div>
-          <div
-            style={{
-              background: PRIMARY,
-              color: '#ffffff',
-              padding: '10px 14px',
-              borderRadius: 10,
-              borderTop: `4px solid ${ACCENT}`,
-              textAlign: 'right',
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: '0.08em' }}>
-              ADMISSION FORM
-            </div>
-            <div style={{ fontSize: 9, color: '#6EE7B7', fontWeight: 700, marginTop: 3 }}>
-              AY {academicYear}
-            </div>
-            <div style={{ fontSize: 8, color: '#CBD5E1', marginTop: 2 }}>
-              Page 1 of 2
+
+          <div style={{ display: 'table-cell', width: 142, verticalAlign: 'middle' }}>
+            <div
+              style={{
+                background: NAVY,
+                color: '#ffffff',
+                padding: '10px 12px',
+                borderRadius: 10,
+                borderTop: `4px solid ${GOLD}`,
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: '0.07em', lineHeight: 1.25 }}>
+                ADMISSION FORM
+              </div>
+              <div style={{ fontSize: 9, color: '#FDE68A', fontWeight: 800, marginTop: 3, lineHeight: 1.25 }}>
+                AY {academicYear}
+              </div>
+              <div style={{ fontSize: 8, color: '#CBD5E1', marginTop: 2, lineHeight: 1.2 }}>
+                Page 1 of 2
+              </div>
             </div>
           </div>
         </div>
@@ -469,279 +555,367 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         {/* META STRIP */}
         <div
           style={{
-            display: 'flex',
-            borderRadius: 10,
-            border: `1.5px solid ${ACCENT_BORDER}`,
-            background: ACCENT_SOFT,
+            borderRadius: 9,
+            border: `1.5px solid ${EMERALD_BORDER}`,
+            background: EMERALD_SOFT,
             overflow: 'hidden',
           }}
         >
-          <div style={{ flex: 1.35, padding: '8px 14px', borderRight: `1px solid ${ACCENT_BORDER}` }}>
-            <div style={{ fontSize: 7.5, fontWeight: 800, color: '#047857', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
-              Admission Number
-            </div>
-            <div style={{ fontSize: 13.5, fontWeight: 900, color: PRIMARY, fontFamily: '"Courier New", monospace', marginTop: 2 }}>
-              {regNo}
-            </div>
-          </div>
-          <div style={{ flex: 1, padding: '8px 14px', borderRight: `1px solid ${ACCENT_BORDER}` }}>
-            <div style={{ fontSize: 7.5, fontWeight: 800, color: '#047857', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
-              Date of Admission
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: PRIMARY, marginTop: 2 }}>
-              {regDate}
-            </div>
-          </div>
-          <div style={{ flex: 1, padding: '8px 14px' }}>
-            <div style={{ fontSize: 7.5, fontWeight: 800, color: '#047857', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
-              Class Applied For
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 900, color: PRIMARY, marginTop: 2, textTransform: 'uppercase' }}>
-              {admission.classApplied || '—'}
-            </div>
-          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <tbody>
+              <tr>
+                <td style={{ width: '38%', padding: '8px 14px 10px', borderRight: `1px solid ${EMERALD_BORDER}`, verticalAlign: 'middle' }}>
+                  <div style={{ fontSize: 7.5, fontWeight: 800, color: EMERALD_DARK, letterSpacing: '0.06em', textTransform: 'uppercase', lineHeight: 1.25 }}>
+                    Admission Number
+                  </div>
+                  <div style={{ fontSize: 13.5, fontWeight: 900, color: NAVY, fontFamily: '"Courier New", monospace', marginTop: 2, lineHeight: 1.3 }}>
+                    {regNo}
+                  </div>
+                </td>
+                <td style={{ width: '31%', padding: '8px 14px 10px', borderRight: `1px solid ${EMERALD_BORDER}`, verticalAlign: 'middle' }}>
+                  <div style={{ fontSize: 7.5, fontWeight: 800, color: EMERALD_DARK, letterSpacing: '0.06em', textTransform: 'uppercase', lineHeight: 1.25 }}>
+                    Date of Admission
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: NAVY, marginTop: 2, lineHeight: 1.3 }}>
+                    {regDate}
+                  </div>
+                </td>
+                <td style={{ width: '31%', padding: '8px 14px 10px', verticalAlign: 'middle' }}>
+                  <div style={{ fontSize: 7.5, fontWeight: 800, color: EMERALD_DARK, letterSpacing: '0.06em', textTransform: 'uppercase', lineHeight: 1.25 }}>
+                    Class Applied For
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 900, color: NAVY, marginTop: 2, textTransform: 'uppercase', lineHeight: 1.3 }}>
+                    {admission.classApplied || '—'}
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        {/* SECTION 1: STUDENT DETAILS */}
+        {/* SECTION 01: STUDENT DETAILS */}
         <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 10, overflow: 'hidden' }}>
           <SectionTitle num="01" title="Student Information" />
-          <div style={{ display: 'flex', background: '#ffffff' }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}` }}>
-                <Cell label="Full Name of the Student (Capital Letters)" value={admission.studentName} noRightBorder />
-              </div>
-              <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}` }}>
-                <div style={{ flex: 1, padding: '8px 10px', borderRight: `1px solid ${BORDER}` }}>
-                  <div style={{ fontSize: 7.5, fontWeight: 800, color: TEXT_MUTED, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>
-                    Gender
-                  </div>
-                  <div style={{ display: 'flex', gap: 16 }}>
-                    <CheckItem checked={isBoy} label="Boy / Male" />
-                    <CheckItem checked={isGirl} label="Girl / Female" />
-                  </div>
-                </div>
-                <div style={{ flex: 1.3, padding: '8px 10px' }}>
-                  <div style={{ fontSize: 7.5, fontWeight: 800, color: TEXT_MUTED, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>
-                    Date of Birth (DD / MM / YYYY)
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                    {dobBoxes.map((ch, i) => (
-                      <React.Fragment key={i}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', background: '#ffffff' }}>
+            <tbody>
+              <tr>
+                <td style={{ padding: 0, verticalAlign: 'top' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <tbody>
+                      <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                        <Cell label="Full Name of the Student (Capital Letters)" value={admission.studentName} noRightBorder />
+                      </tr>
+                    </tbody>
+                  </table>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <tbody>
+                      <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                        <td style={{ width: '44%', padding: '8px 11px 10px', borderRight: `1px solid ${BORDER}`, verticalAlign: 'top' }}>
+                          <div style={{ fontSize: 7.5, fontWeight: 800, color: TEXT_MUTED, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6, lineHeight: 1.25 }}>
+                            Gender
+                          </div>
+                          <div>
+                            <CheckItem checked={isBoy} label="Boy / Male" />
+                            <CheckItem checked={isGirl} label="Girl / Female" />
+                          </div>
+                        </td>
+                        <td style={{ width: '56%', padding: '8px 11px 10px', verticalAlign: 'top' }}>
+                          <div style={{ fontSize: 7.5, fontWeight: 800, color: TEXT_MUTED, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 5, lineHeight: 1.25 }}>
+                            Date of Birth (DD / MM / YYYY)
+                          </div>
+                          <div style={{ whiteSpace: 'nowrap' }}>
+                            {dobBoxes.map((ch, i) => (
+                              <React.Fragment key={i}>
+                                <span
+                                  style={{
+                                    display: 'inline-table',
+                                    width: 21,
+                                    height: 23,
+                                    border: `1.3px solid ${NAVY}`,
+                                    borderRadius: 4,
+                                    background: SURFACE,
+                                    marginRight: 3,
+                                    verticalAlign: 'middle',
+                                    boxSizing: 'border-box',
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      display: 'table-cell',
+                                      textAlign: 'center',
+                                      verticalAlign: 'middle',
+                                      fontSize: 11,
+                                      fontWeight: 900,
+                                      color: NAVY,
+                                      paddingBottom: 1,
+                                    }}
+                                  >
+                                    {ch}
+                                  </span>
+                                </span>
+                                {(i === 1 || i === 3) && (
+                                  <span
+                                    style={{
+                                      display: 'inline-block',
+                                      fontSize: 12,
+                                      fontWeight: 900,
+                                      color: EMERALD,
+                                      marginRight: 3,
+                                      verticalAlign: 'middle',
+                                    }}
+                                  >
+                                    /
+                                  </span>
+                                )}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <tbody>
+                      <tr>
+                        <Cell label="Mother Tongue" value={admission.motherTongue} width="44%" />
+                        <Cell label="Student Aadhaar Number" value={admission.aadharNo} width="56%" mono noRightBorder />
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+
+                {/* Student Photo Cell */}
+                <td
+                  style={{
+                    width: 136,
+                    padding: '10px 12px',
+                    background: SURFACE,
+                    borderLeft: `1px solid ${BORDER}`,
+                    verticalAlign: 'middle',
+                    textAlign: 'center',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 106,
+                      height: 128,
+                      borderRadius: 8,
+                      border: `1.8px solid ${NAVY}`,
+                      background: '#ffffff',
+                      padding: 3,
+                      margin: '0 auto',
+                      boxSizing: 'border-box',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {studentPhoto ? (
+                      <img
+                        src={studentPhoto}
+                        alt="Student"
+                        crossOrigin="anonymous"
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: 'center top',
+                          borderRadius: 5,
+                          display: 'block',
+                        }}
+                      />
+                    ) : (
+                      <div style={{ display: 'table', width: '100%', height: '100%' }}>
                         <span
                           style={{
-                            width: 19,
-                            height: 21,
-                            border: `1.2px solid ${PRIMARY}`,
-                            borderRadius: 4,
-                            background: SURFACE,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: 10.5,
-                            fontWeight: 900,
-                            color: PRIMARY,
+                            display: 'table-cell',
+                            verticalAlign: 'middle',
+                            textAlign: 'center',
+                            fontSize: 8.5,
+                            color: '#94A3B8',
+                            fontWeight: 700,
+                            lineHeight: 1.45,
                           }}
                         >
-                          {ch}
+                          AFFIX
+                          <br />
+                          PASSPORT
+                          <br />
+                          PHOTO
                         </span>
-                        {(i === 1 || i === 3) && (
-                          <span style={{ fontSize: 11, fontWeight: 900, color: ACCENT }}>
-                            /
-                          </span>
-                        )}
-                      </React.Fragment>
-                    ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              </div>
-              <div style={{ display: 'flex' }}>
-                <Cell label="Mother Tongue" value={admission.motherTongue} flex={1} />
-                <Cell label="Student Aadhaar Number" value={admission.aadharNo} flex={1.3} mono noRightBorder />
-              </div>
-            </div>
-
-            {/* Student Photo */}
-            <div
-              style={{
-                width: 132,
-                padding: '10px 10px',
-                background: SURFACE,
-                borderLeft: `1px solid ${BORDER}`,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <div
-                style={{
-                  width: 104,
-                  height: 126,
-                  borderRadius: 8,
-                  border: `1.5px solid ${PRIMARY}`,
-                  background: '#ffffff',
-                  padding: 3,
-                  overflow: 'hidden',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {studentPhoto ? (
-                  <img
-                    src={studentPhoto}
-                    alt="Student"
-                    crossOrigin="anonymous"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      borderRadius: 5,
-                    }}
-                  />
-                ) : (
-                  <span style={{ fontSize: 8.5, color: '#94A3B8', fontWeight: 700, textAlign: 'center', lineHeight: 1.4 }}>
-                    AFFIX
-                    <br />
-                    PASSPORT
-                    <br />
-                    PHOTO
-                  </span>
-                )}
-              </div>
-              <span style={{ fontSize: 7.5, fontWeight: 800, color: PRIMARY, marginTop: 5, letterSpacing: '0.06em' }}>
-                STUDENT PHOTO
-              </span>
-            </div>
-          </div>
+                  <div style={{ fontSize: 7.5, fontWeight: 800, color: NAVY, marginTop: 6, letterSpacing: '0.06em', lineHeight: 1.2 }}>
+                    STUDENT PHOTO
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        {/* SECTION 2: PARENTS */}
+        {/* SECTION 02: PARENTS */}
         <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 10, overflow: 'hidden' }}>
           <SectionTitle num="02" title="Parent / Guardian Information" />
-          <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}`, background: SURFACE }}>
-            <div style={{ flex: 1, padding: '5px 10px', borderRight: `1px solid ${BORDER}`, fontSize: 8.5, fontWeight: 900, color: ACCENT, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-              Father&apos;s Details
-            </div>
-            <div style={{ flex: 1, padding: '5px 10px', fontSize: 8.5, fontWeight: 900, color: ACCENT, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-              Mother&apos;s Details
-            </div>
-          </div>
-          <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}` }}>
-            <Cell label="Father's Name" value={admission.fatherName} />
-            <Cell label="Mother's Name" value={admission.motherName} noRightBorder />
-          </div>
-          <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}` }}>
-            <Cell label="Occupation" value={admission.fatherOccupation} />
-            <Cell label="Occupation" value={admission.motherOccupation} noRightBorder />
-          </div>
-          <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}` }}>
-            <Cell label="Aadhaar Number" value={admission.fatherAadhar} mono />
-            <Cell label="Aadhaar Number" value={admission.motherAadhar} mono noRightBorder />
-          </div>
-          <div style={{ display: 'flex' }}>
-            <Cell label="Mobile Number" value={admission.fatherPhone || admission.phone} mono />
-            <Cell label="Mobile Number" value={admission.motherPhone || admission.alternatePhone} mono noRightBorder />
-          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', background: '#ffffff' }}>
+            <thead>
+              <tr style={{ background: SURFACE, borderBottom: `1px solid ${BORDER}` }}>
+                <th style={{ width: '50%', padding: '6px 11px 7px', borderRight: `1px solid ${BORDER}`, textAlign: 'left', fontSize: 8.5, fontWeight: 900, color: EMERALD_DARK, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                  Father&apos;s Details
+                </th>
+                <th style={{ width: '50%', padding: '6px 11px 7px', textAlign: 'left', fontSize: 8.5, fontWeight: 900, color: EMERALD_DARK, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                  Mother&apos;s Details
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                <Cell label="Father's Name" value={admission.fatherName} width="50%" />
+                <Cell label="Mother's Name" value={admission.motherName} width="50%" noRightBorder />
+              </tr>
+              <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                <Cell label="Occupation" value={admission.fatherOccupation} width="50%" />
+                <Cell label="Occupation" value={admission.motherOccupation} width="50%" noRightBorder />
+              </tr>
+              <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                <Cell label="Aadhaar Number" value={admission.fatherAadhar} width="50%" mono />
+                <Cell label="Aadhaar Number" value={admission.motherAadhar} width="50%" mono noRightBorder />
+              </tr>
+              <tr>
+                <Cell label="Mobile Number" value={admission.fatherPhone || admission.phone} width="50%" mono />
+                <Cell label="Mobile Number" value={admission.motherPhone || admission.alternatePhone} width="50%" mono noRightBorder />
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        {/* SECTION 3: PERSONAL & ACADEMIC */}
+        {/* SECTION 03: PERSONAL & ACADEMIC */}
         <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 10, overflow: 'hidden' }}>
           <SectionTitle num="03" title="Personal, Address & Previous School Details" />
-          <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}` }}>
-            <Cell label="Nationality" value={admission.nationality || 'INDIAN'} flex={0.95} />
-            <Cell label="State" value={admission.state} flex={1.2} />
-            <Cell label="Religion" value={admission.religion} flex={0.95} />
-            <Cell label="Caste" value={admission.caste} flex={0.85} />
-            <Cell label="Sub-Caste" value={admission.subCaste} flex={1.2} noRightBorder />
-          </div>
-          <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}` }}>
-            <div style={{ flex: 1, padding: '8px 10px' }}>
-              <div style={{ fontSize: 7.5, fontWeight: 800, color: TEXT_MUTED, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>
-                Complete Residential Address
-              </div>
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: TEXT_DARK, textTransform: 'uppercase', lineHeight: 1.4, minHeight: 28 }}>
-                {address || '—'}
-              </div>
-            </div>
-          </div>
-          <div style={{ display: 'flex' }}>
-            <Cell label="Previous School Studied" value={admission.previousSchool} flex={1.5} />
-            <div style={{ flex: 1, padding: '7px 12px', background: ACCENT_SOFT, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <span style={{ fontSize: 7.5, fontWeight: 800, color: '#047857', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Annual Fee Fixed ({academicYear})
-              </span>
-              <span style={{ fontSize: 15, fontWeight: 900, color: PRIMARY, marginTop: 1 }}>
-                {feeAmount}
-              </span>
-            </div>
-          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', background: '#ffffff' }}>
+            <tbody>
+              <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                <Cell label="Nationality" value={admission.nationality || 'INDIAN'} width="18%" />
+                <Cell label="State" value={admission.state} width="24%" />
+                <Cell label="Religion" value={admission.religion} width="18%" />
+                <Cell label="Caste" value={admission.caste} width="16%" />
+                <Cell label="Sub-Caste" value={admission.subCaste} width="24%" noRightBorder />
+              </tr>
+            </tbody>
+          </table>
+          <table style={{ width: '100%', borderCollapse: 'collapse', background: '#ffffff' }}>
+            <tbody>
+              <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                <td style={{ padding: '8px 11px 10px' }}>
+                  <div style={{ fontSize: 7.5, fontWeight: 800, color: TEXT_MUTED, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3, lineHeight: 1.25 }}>
+                    Complete Residential Address
+                  </div>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: TEXT_DARK, textTransform: 'uppercase', lineHeight: 1.45, minHeight: 28 }}>
+                    {address || '—'}
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <table style={{ width: '100%', borderCollapse: 'collapse', background: '#ffffff' }}>
+            <tbody>
+              <tr>
+                <Cell label="Previous School Studied" value={admission.previousSchool} width="60%" />
+                <td style={{ width: '40%', padding: '8px 14px 10px', background: EMERALD_SOFT, verticalAlign: 'middle' }}>
+                  <div style={{ fontSize: 7.5, fontWeight: 800, color: EMERALD_DARK, textTransform: 'uppercase', letterSpacing: '0.06em', lineHeight: 1.25 }}>
+                    Annual Fee Fixed ({academicYear})
+                  </div>
+                  <div style={{ fontSize: 15.5, fontWeight: 900, color: NAVY, marginTop: 2, lineHeight: 1.25 }}>
+                    {feeAmount}
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         {/* PAGE 1 SIGNATURES */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '32px 12px 0' }}>
-          <div style={{ width: '38%', textAlign: 'center', borderTop: `1.5px solid ${PRIMARY}`, paddingTop: 6, fontSize: 9.5, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Signature of Parent / Guardian
-          </div>
-          <div style={{ width: '38%', textAlign: 'center', borderTop: `1.5px solid ${PRIMARY}`, paddingTop: 6, fontSize: 9.5, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Signature of Principal
-          </div>
-        </div>
+        <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 24 }}>
+          <tbody>
+            <tr>
+              <td style={{ width: '38%', textAlign: 'center', borderTop: `1.5px solid ${NAVY}`, paddingTop: 7, fontSize: 9.5, fontWeight: 800, color: NAVY, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Signature of Parent / Guardian
+              </td>
+              <td style={{ width: '24%' }} />
+              <td style={{ width: '38%', textAlign: 'center', borderTop: `1.5px solid ${NAVY}`, paddingTop: 7, fontSize: 9.5, fontWeight: 800, color: NAVY, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Signature of Principal
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       {/* TEAR-OFF ACKNOWLEDGEMENT SLIP */}
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <div style={{ flex: 1, borderTop: `1.5px dashed ${ACCENT}` }} />
-          <span style={{ fontSize: 8.5, fontWeight: 800, letterSpacing: '0.1em', color: '#047857' }}>
-            CUT HERE — PARENT ACKNOWLEDGEMENT SLIP
-          </span>
-          <div style={{ flex: 1, borderTop: `1.5px dashed ${ACCENT}` }} />
-        </div>
+        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 9 }}>
+          <tbody>
+            <tr>
+              <td style={{ borderTop: `1.5px dashed ${EMERALD}`, width: '31%' }} />
+              <td style={{ textAlign: 'center', fontSize: 8.5, fontWeight: 800, letterSpacing: '0.09em', color: EMERALD_DARK, padding: '0 8px', whiteSpace: 'nowrap' }}>
+                CUT HERE — PARENT ACKNOWLEDGEMENT SLIP
+              </td>
+              <td style={{ borderTop: `1.5px dashed ${EMERALD}`, width: '31%' }} />
+            </tr>
+          </tbody>
+        </table>
 
-        <div style={{ border: `1.5px solid ${PRIMARY}`, borderRadius: 10, overflow: 'hidden' }}>
+        <div style={{ border: `1.6px solid ${NAVY}`, borderRadius: 10, overflow: 'hidden' }}>
           <div
             style={{
-              background: PRIMARY,
-              color: '#ffffff',
+              display: 'table',
+              width: '100%',
+              background: `linear-gradient(90deg, ${NAVY} 0%, ${NAVY_LIGHT} 100%)`,
+              borderBottom: `3px solid ${GOLD}`,
               padding: '7px 14px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              borderBottom: `3px solid ${ACCENT}`,
+              boxSizing: 'border-box',
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.04em' }}>
+            <div style={{ display: 'table-cell', verticalAlign: 'middle', fontSize: 11.5, fontWeight: 900, color: '#ffffff', letterSpacing: '0.03em' }}>
               {schoolName}
-              <span style={{ fontSize: 9, fontWeight: 700, color: '#6EE7B7', marginLeft: 8 }}>
+              <span style={{ fontSize: 8.5, fontWeight: 700, color: '#FDE68A', marginLeft: 8 }}>
                 • ACKNOWLEDGEMENT SLIP
               </span>
             </div>
-            <div style={{ fontSize: 10, fontWeight: 900, fontFamily: '"Courier New", monospace', color: '#6EE7B7' }}>
+            <div style={{ display: 'table-cell', textAlign: 'right', verticalAlign: 'middle', fontSize: 10, fontWeight: 900, fontFamily: '"Courier New", monospace', color: '#6EE7B7' }}>
               {regNo}
             </div>
           </div>
-          <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}` }}>
-            <Cell label="Student Name" value={admission.studentName} flex={1.5} />
-            <Cell label="Class Applied" value={admission.classApplied} flex={0.9} />
-            <Cell label="Date" value={regDate} flex={0.8} noRightBorder />
-          </div>
-          <div style={{ display: 'flex', borderBottom: `1px solid ${BORDER}` }}>
-            <Cell label="Father's Name" value={admission.fatherName} flex={1.5} />
-            <Cell label={`Annual Fee (${academicYear})`} value={feeAmount} flex={1.7} noRightBorder />
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', padding: '26px 14px 8px', background: SURFACE }}>
-            <div style={{ width: '34%', textAlign: 'center', borderTop: `1px solid ${PRIMARY}`, paddingTop: 4, fontSize: 8.5, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase' }}>
-              Parent Signature
-            </div>
-            <span style={{ fontSize: 8, fontWeight: 700, color: TEXT_MUTED }}>
-              Retain for future reference
-            </span>
-            <div style={{ width: '34%', textAlign: 'center', borderTop: `1px solid ${PRIMARY}`, paddingTop: 4, fontSize: 8.5, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase' }}>
-              Principal Signature &amp; Seal
-            </div>
-          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', background: '#ffffff' }}>
+            <tbody>
+              <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                <Cell label="Student Name" value={admission.studentName} width="46%" />
+                <Cell label="Class Applied" value={admission.classApplied} width="29%" />
+                <Cell label="Date" value={regDate} width="25%" noRightBorder />
+              </tr>
+              <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                <Cell label="Father's Name" value={admission.fatherName} width="46%" />
+                <Cell label={`Annual Fee Fixed (${academicYear})`} value={feeAmount} width="54%" noRightBorder bg={EMERALD_SOFT} />
+              </tr>
+            </tbody>
+          </table>
+          <table style={{ width: '100%', borderCollapse: 'collapse', background: SURFACE }}>
+            <tbody>
+              <tr>
+                <td style={{ padding: '26px 14px 9px', width: '34%', verticalAlign: 'bottom' }}>
+                  <div style={{ borderTop: `1.2px solid ${NAVY}`, paddingTop: 5, textAlign: 'center', fontSize: 8.5, fontWeight: 800, color: NAVY, textTransform: 'uppercase' }}>
+                    Parent Signature
+                  </div>
+                </td>
+                <td style={{ padding: '26px 8px 10px', width: '32%', textAlign: 'center', verticalAlign: 'bottom', fontSize: 8, fontWeight: 700, color: TEXT_MUTED }}>
+                  Retain for future reference
+                </td>
+                <td style={{ padding: '26px 14px 9px', width: '34%', verticalAlign: 'bottom' }}>
+                  <div style={{ borderTop: `1.2px solid ${NAVY}`, paddingTop: 5, textAlign: 'center', fontSize: 8.5, fontWeight: 800, color: NAVY, textTransform: 'uppercase' }}>
+                    Principal Signature &amp; Seal
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -755,11 +929,11 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         width: 794,
         height: 1123,
         background: '#ffffff',
-        padding: '34px 36px 28px',
+        padding: '28px 34px 24px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        fontFamily: '"Segoe UI", "Inter", Arial, sans-serif',
+        fontFamily: FONT,
         color: TEXT_DARK,
         boxSizing: 'border-box',
         position: 'relative',
@@ -772,7 +946,7 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
           left: 0,
           right: 0,
           height: 8,
-          background: `linear-gradient(90deg, ${PRIMARY} 0%, ${ACCENT} 100%)`,
+          background: `linear-gradient(90deg, ${NAVY} 0%, ${GOLD} 52%, ${EMERALD} 100%)`,
         }}
       />
 
@@ -780,47 +954,46 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         {/* COMPACT PAGE 2 HEADER */}
         <div
           style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
+            display: 'table',
+            width: '100%',
             paddingBottom: 10,
-            borderBottom: `2px solid ${PRIMARY}`,
+            borderBottom: `2px solid ${NAVY}`,
           }}
         >
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 900, color: PRIMARY, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+          <div style={{ display: 'table-cell', verticalAlign: 'middle' }}>
+            <div style={{ fontSize: 15.5, fontWeight: 900, color: NAVY, textTransform: 'uppercase', letterSpacing: '0.02em', lineHeight: 1.2 }}>
               {schoolName}
             </div>
-            <div style={{ fontSize: 9.5, color: TEXT_MUTED, fontWeight: 600 }}>
-              Terms, Declaration &amp; Official Record • Applicant: <strong style={{ color: PRIMARY }}>{admission.studentName || '—'}</strong>
+            <div style={{ fontSize: 9.5, color: TEXT_MUTED, fontWeight: 600, marginTop: 2, lineHeight: 1.3 }}>
+              Terms, Declaration &amp; Official Record  •  Applicant: <strong style={{ color: NAVY }}>{admission.studentName || '—'}</strong>
             </div>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 11, fontWeight: 900, color: ACCENT, fontFamily: '"Courier New", monospace' }}>
+          <div style={{ display: 'table-cell', textAlign: 'right', verticalAlign: 'middle' }}>
+            <div style={{ fontSize: 11, fontWeight: 900, color: EMERALD_DARK, fontFamily: '"Courier New", monospace', lineHeight: 1.25 }}>
               {regNo}
             </div>
-            <div style={{ fontSize: 8.5, color: TEXT_MUTED, fontWeight: 700 }}>
-              AY {academicYear} • Page 2 of 2
+            <div style={{ fontSize: 8.5, color: TEXT_MUTED, fontWeight: 700, marginTop: 2, lineHeight: 1.25 }}>
+              AY {academicYear}  •  Page 2 of 2
             </div>
           </div>
         </div>
 
-        {/* SECTION 4: SIBLING DETAILS */}
+        {/* SECTION 04: SIBLING DETAILS */}
         <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 10, overflow: 'hidden' }}>
           <SectionTitle num="04" title="Sibling Details" />
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 10 }}>
             <thead>
               <tr style={{ background: SURFACE }}>
-                <th style={{ padding: '7px 8px', borderBottom: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, width: 48, fontSize: 8, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase' }}>
+                <th style={{ padding: '7px 8px 8px', borderBottom: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, width: 52, fontSize: 8, fontWeight: 800, color: NAVY, textTransform: 'uppercase' }}>
                   S.No
                 </th>
-                <th style={{ padding: '7px 10px', borderBottom: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, textAlign: 'left', fontSize: 8, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase' }}>
+                <th style={{ padding: '7px 11px 8px', borderBottom: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, textAlign: 'left', fontSize: 8, fontWeight: 800, color: NAVY, textTransform: 'uppercase' }}>
                   Sibling Name
                 </th>
-                <th style={{ padding: '7px 10px', borderBottom: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, width: 120, fontSize: 8, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase' }}>
+                <th style={{ padding: '7px 11px 8px', borderBottom: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, width: 120, fontSize: 8, fontWeight: 800, color: NAVY, textTransform: 'uppercase' }}>
                   Class / Grade
                 </th>
-                <th style={{ padding: '7px 10px', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontSize: 8, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase' }}>
+                <th style={{ padding: '7px 11px 8px', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontSize: 8, fontWeight: 800, color: NAVY, textTransform: 'uppercase' }}>
                   School Currently Studying
                 </th>
               </tr>
@@ -828,16 +1001,16 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
             <tbody>
               {siblingRows.map((sib: any, idx: number) => (
                 <tr key={idx}>
-                  <td style={{ padding: '7px 8px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, textAlign: 'center', fontWeight: 700, color: TEXT_MUTED }}>
+                  <td style={{ padding: '8px 8px 9px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, textAlign: 'center', fontWeight: 700, color: TEXT_MUTED, lineHeight: 1.35 }}>
                     {sib._only ? '—' : idx + 1}
                   </td>
-                  <td style={{ padding: '7px 10px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, fontWeight: 700, color: sib._only ? TEXT_MUTED : TEXT_DARK, fontStyle: sib._only ? 'italic' : 'normal' }}>
+                  <td style={{ padding: '8px 11px 9px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, fontWeight: 700, color: sib._only ? TEXT_MUTED : TEXT_DARK, fontStyle: sib._only ? 'italic' : 'normal', lineHeight: 1.35 }}>
                     {sib.name || '—'}
                   </td>
-                  <td style={{ padding: '7px 10px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, textAlign: 'center', fontWeight: 700 }}>
+                  <td style={{ padding: '8px 11px 9px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, textAlign: 'center', fontWeight: 700, lineHeight: 1.35 }}>
                     {sib.className || '—'}
                   </td>
-                  <td style={{ padding: '7px 10px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, fontWeight: 600 }}>
+                  <td style={{ padding: '8px 11px 9px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, fontWeight: 600, lineHeight: 1.35 }}>
                     {sib.schoolName || '—'}
                   </td>
                 </tr>
@@ -846,173 +1019,216 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
           </table>
         </div>
 
-        {/* SECTION 5: TERMS & CONDITIONS */}
+        {/* SECTION 05: TERMS & CONDITIONS */}
         <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 10, overflow: 'hidden' }}>
           <SectionTitle num="05" title="Terms & Conditions (Rules & Regulations)" />
-          <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 7, background: '#ffffff' }}>
-            {TERMS.map((rule, idx) => (
-              <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
-                <span
-                  style={{
-                    width: 18,
-                    height: 18,
-                    borderRadius: 5,
-                    background: idx === TERMS.length - 1 ? '#FEE2E2' : ACCENT_SOFT,
-                    border: `1px solid ${idx === TERMS.length - 1 ? '#FCA5A5' : ACCENT_BORDER}`,
-                    color: idx === TERMS.length - 1 ? '#B91C1C' : '#047857',
-                    fontSize: 9,
-                    fontWeight: 900,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    marginTop: 1,
-                  }}
-                >
-                  {idx + 1}
-                </span>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 10,
-                    lineHeight: 1.45,
-                    color: idx === TERMS.length - 1 ? '#991B1B' : '#1E293B',
-                    fontWeight: idx === TERMS.length - 1 ? 700 : 500,
-                  }}
-                >
-                  {rule}
-                </p>
-              </div>
-            ))}
-          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', background: '#ffffff' }}>
+            <tbody>
+              {TERMS.map((rule, idx) => {
+                const isLast = idx === TERMS.length - 1;
+                return (
+                  <tr key={idx}>
+                    <td
+                      style={{
+                        width: 34,
+                        padding: idx === 0 ? '11px 0 4px 12px' : isLast ? '4px 0 11px 12px' : '4px 0 4px 12px',
+                        verticalAlign: 'top',
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: 'inline-table',
+                          width: 18,
+                          height: 18,
+                          borderRadius: 5,
+                          background: isLast ? '#FEE2E2' : EMERALD_SOFT,
+                          border: `1px solid ${isLast ? '#FCA5A5' : EMERALD_BORDER}`,
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: 'table-cell',
+                            textAlign: 'center',
+                            verticalAlign: 'middle',
+                            fontSize: 9,
+                            fontWeight: 900,
+                            color: isLast ? '#B91C1C' : EMERALD_DARK,
+                            paddingBottom: 1,
+                          }}
+                        >
+                          {idx + 1}
+                        </span>
+                      </span>
+                    </td>
+                    <td
+                      style={{
+                        padding: idx === 0 ? '11px 14px 4px 6px' : isLast ? '4px 14px 11px 6px' : '4px 14px 4px 6px',
+                        verticalAlign: 'middle',
+                        fontSize: 10,
+                        lineHeight: 1.45,
+                        color: isLast ? '#991B1B' : '#1E293B',
+                        fontWeight: isLast ? 700 : 500,
+                      }}
+                    >
+                      {rule}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
 
-        {/* SECTION 6: DECLARATION */}
-        <div style={{ border: `1.5px solid ${ACCENT_BORDER}`, borderRadius: 10, overflow: 'hidden', background: ACCENT_SOFT }}>
+        {/* SECTION 06: DECLARATION */}
+        <div style={{ border: `1.5px solid ${EMERALD_BORDER}`, borderRadius: 10, overflow: 'hidden', background: EMERALD_SOFT }}>
           <SectionTitle num="06" title="Declaration by Parent / Guardian" />
-          <div style={{ padding: '12px 16px' }}>
-            <p style={{ margin: 0, fontSize: 10, lineHeight: 1.65, color: '#1E293B', textAlign: 'justify' }}>
+          <div style={{ padding: '13px 16px 15px' }}>
+            <p style={{ margin: 0, fontSize: 10.2, lineHeight: 1.85, color: '#1E293B', textAlign: 'justify' }}>
               I,{' '}
-              <strong style={{ color: PRIMARY, borderBottom: `1.2px solid ${PRIMARY}`, padding: '0 6px' }}>
+              <UnderlineField>
                 {admission.fatherName || admission.motherName || '______________________'}
-              </strong>
+              </UnderlineField>
               , Parent / Guardian of{' '}
-              <strong style={{ color: PRIMARY, borderBottom: `1.2px solid ${PRIMARY}`, padding: '0 6px' }}>
+              <UnderlineField>
                 {admission.studentName || '______________________'}
-              </strong>
+              </UnderlineField>
               , hereby declare that if my ward is admitted, I will send my child regularly to school on time with necessary books and uniform, and pay all fees as scheduled. I agree to abide by all rules and regulations of the institution. I also take full responsibility for my child outside school hours and confirm that all particulars furnished above are true and accurate.
             </p>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 28 }}>
-              <div style={{ display: 'flex', gap: 24, fontSize: 10, fontWeight: 700, color: PRIMARY }}>
-                <span>Place: <strong style={{ borderBottom: `1px solid ${PRIMARY}`, padding: '0 8px' }}>{admission.village || '____________'}</strong></span>
-                <span>Date: <strong style={{ borderBottom: `1px solid ${PRIMARY}`, padding: '0 8px' }}>{regDate}</strong></span>
-              </div>
-              <div style={{ width: '36%', textAlign: 'center', borderTop: `1.5px solid ${PRIMARY}`, paddingTop: 4, fontSize: 9, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase' }}>
-                Signature of Parent / Guardian
-              </div>
-            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 26 }}>
+              <tbody>
+                <tr>
+                  <td style={{ width: '62%', verticalAlign: 'bottom', fontSize: 10, fontWeight: 700, color: NAVY }}>
+                    <span style={{ marginRight: 20 }}>
+                      Place: <UnderlineField>{admission.village || '____________'}</UnderlineField>
+                    </span>
+                    <span>
+                      Date: <UnderlineField>{regDate}</UnderlineField>
+                    </span>
+                  </td>
+                  <td style={{ width: '38%', verticalAlign: 'bottom' }}>
+                    <div style={{ borderTop: `1.5px solid ${NAVY}`, paddingTop: 5, textAlign: 'center', fontSize: 9, fontWeight: 800, color: NAVY, textTransform: 'uppercase' }}>
+                      Signature of Parent / Guardian
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
-        {/* SECTION 7: FEE SCHEDULE */}
+        {/* SECTION 07: FEE SCHEDULE */}
         <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 10, overflow: 'hidden' }}>
           <SectionTitle num="07" title="Fee Payment Schedule (3 Terms)" />
-          <div style={{ display: 'flex', gap: 12, padding: '12px 14px', background: '#ffffff' }}>
-            {[
-              { term: '1st Term', due: 'August 1st Week', note: 'Opening & Tuition' },
-              { term: '2nd Term', due: 'November 1st Week', note: 'Mid-Year Installment' },
-              { term: '3rd Term', due: 'Before Sankranti Holidays', note: 'Final Installment' },
-            ].map((item, i) => (
-              <div
-                key={i}
-                style={{
-                  flex: 1,
-                  background: SURFACE,
-                  border: `1px solid ${BORDER}`,
-                  borderTop: `3.5px solid ${ACCENT}`,
-                  borderRadius: 8,
-                  padding: '10px 10px',
-                  textAlign: 'center',
-                }}
-              >
-                <div style={{ fontSize: 10.5, fontWeight: 900, color: PRIMARY, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {item.term}
-                </div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: '#047857', marginTop: 3 }}>
-                  {item.due}
-                </div>
-                <div style={{ fontSize: 8, color: TEXT_MUTED, marginTop: 2 }}>
-                  {item.note}
-                </div>
-              </div>
-            ))}
-          </div>
+          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 12, background: '#ffffff' }}>
+            <tbody>
+              <tr>
+                {[
+                  { term: '1st Term', due: 'August 1st Week', note: 'Opening & Tuition' },
+                  { term: '2nd Term', due: 'November 1st Week', note: 'Mid-Year Installment' },
+                  { term: '3rd Term', due: 'Before Sankranti Holidays', note: 'Final Installment' },
+                ].map((item, i) => (
+                  <td
+                    key={i}
+                    style={{
+                      width: '33.33%',
+                      background: SURFACE,
+                      border: `1px solid ${BORDER}`,
+                      borderTop: `3.5px solid ${i === 1 ? GOLD : EMERALD}`,
+                      borderRadius: 8,
+                      padding: '10px 8px 11px',
+                      textAlign: 'center',
+                      verticalAlign: 'middle',
+                    }}
+                  >
+                    <div style={{ fontSize: 10.5, fontWeight: 900, color: NAVY, textTransform: 'uppercase', letterSpacing: '0.05em', lineHeight: 1.3 }}>
+                      {item.term}
+                    </div>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: EMERALD_DARK, marginTop: 3, lineHeight: 1.3 }}>
+                      {item.due}
+                    </div>
+                    <div style={{ fontSize: 8.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.3 }}>
+                      {item.note}
+                    </div>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        {/* SECTION 8: OFFICE USE ONLY */}
+        {/* SECTION 08: OFFICE USE ONLY */}
         <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 10, overflow: 'hidden' }}>
           <SectionTitle num="08" title="For Office Use Only (Checklist & Approval)" />
-          <div style={{ padding: '12px 14px', background: '#ffffff' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: 12 }}>
+          <div style={{ padding: '13px 14px 14px', background: '#ffffff' }}>
+            <div style={{ marginBottom: 12, lineHeight: 2 }}>
               <CheckItem checked={false} label="Birth Certificate" />
               <CheckItem checked={false} label="Transfer Certificate (TC)" />
               <CheckItem checked={false} label="Student Aadhaar Copy" />
               <CheckItem checked={false} label="Passport Photos (2)" />
               <CheckItem checked={false} label="Caste Certificate" />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: SURFACE, borderRadius: 8, border: `1px solid ${BORDER}` }}>
-              <div style={{ display: 'flex', gap: 18 }}>
-                <CheckItem checked={false} label="Approved" />
-                <CheckItem checked={false} label="Waitlisted" />
-                <CheckItem checked={false} label="Pending Documents" />
-              </div>
-              <span style={{ fontSize: 9.5, fontWeight: 700, color: PRIMARY }}>
-                Fee Fixed: <strong>{feeAmount}</strong>
-              </span>
+            <div style={{ padding: '9px 12px', background: SURFACE, borderRadius: 8, border: `1px solid ${BORDER}` }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <tbody>
+                  <tr>
+                    <td style={{ verticalAlign: 'middle' }}>
+                      <CheckItem checked={false} label="Approved" />
+                      <CheckItem checked={false} label="Waitlisted" />
+                      <CheckItem checked={false} label="Pending Documents" />
+                    </td>
+                    <td style={{ textAlign: 'right', verticalAlign: 'middle', fontSize: 10, fontWeight: 700, color: NAVY, whiteSpace: 'nowrap' }}>
+                      Fee Fixed: <strong style={{ color: EMERALD_DARK }}>{feeAmount}</strong>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 34 }}>
-              <div style={{ width: '28%', textAlign: 'center', borderTop: `1px solid ${PRIMARY}`, paddingTop: 4, fontSize: 8.5, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase' }}>
-                Office Clerk
-              </div>
-              <span style={{ fontSize: 9, fontWeight: 700, color: TEXT_MUTED }}>
-                Date: {regDate}
-              </span>
-              <div style={{ width: '34%', textAlign: 'center', borderTop: `1.5px solid ${PRIMARY}`, paddingTop: 4, fontSize: 8.5, fontWeight: 800, color: PRIMARY, textTransform: 'uppercase' }}>
-                Principal Signature &amp; Seal
-              </div>
-            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 30 }}>
+              <tbody>
+                <tr>
+                  <td style={{ width: '29%', textAlign: 'center', borderTop: `1.2px solid ${NAVY}`, paddingTop: 5, fontSize: 8.5, fontWeight: 800, color: NAVY, textTransform: 'uppercase' }}>
+                    Office Clerk
+                  </td>
+                  <td style={{ width: '35%', textAlign: 'center', verticalAlign: 'bottom', fontSize: 9, fontWeight: 700, color: TEXT_MUTED, paddingBottom: 3 }}>
+                    Date: {regDate}
+                  </td>
+                  <td style={{ width: '36%', textAlign: 'center', borderTop: `1.5px solid ${NAVY}`, paddingTop: 5, fontSize: 8.5, fontWeight: 800, color: NAVY, textTransform: 'uppercase' }}>
+                    Principal Signature &amp; Seal
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
 
       {/* FOOTER */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          fontSize: 8,
-          color: TEXT_MUTED,
-          borderTop: `1px solid ${BORDER}`,
-          paddingTop: 8,
-        }}
-      >
-        <span>{schoolName} • Official Admission Record</span>
-        <span>Application ID: {regNo}</span>
-        <span>Page 2 of 2</span>
-      </div>
+      <table style={{ width: '100%', borderCollapse: 'collapse', borderTop: `1px solid ${BORDER}` }}>
+        <tbody>
+          <tr>
+            <td style={{ paddingTop: 8, fontSize: 8.5, color: TEXT_MUTED, fontWeight: 600 }}>
+              {schoolName} • Official Admission Record
+            </td>
+            <td style={{ paddingTop: 8, fontSize: 8.5, color: TEXT_MUTED, fontWeight: 700, textAlign: 'center' }}>
+              Application ID: {regNo}
+            </td>
+            <td style={{ paddingTop: 8, fontSize: 8.5, color: TEXT_MUTED, fontWeight: 700, textAlign: 'right' }}>
+              Page 2 of 2
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   );
 
   return createPortal(
     <>
-      {/* Tiny non-blocking toast pill while generating PDF */}
-      <div className="fixed bottom-5 right-5 z-[9999] bg-[#0F172A] text-white px-4 py-2.5 rounded-xl shadow-xl border border-emerald-500/40 flex items-center gap-2.5 text-xs font-bold">
-        <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" />
+      <div className="fixed bottom-5 right-5 z-[9999] bg-[#0B1F54] text-white px-4 py-2.5 rounded-xl shadow-xl border border-amber-400/50 flex items-center gap-2.5 text-xs font-bold">
+        <Loader2 className="w-4 h-4 text-amber-300 animate-spin" />
         Generating 2-Page Admission PDF...
       </div>
 
-      {/* Off-screen A4 render container for instant direct PDF download */}
       <div
         aria-hidden="true"
         style={{
