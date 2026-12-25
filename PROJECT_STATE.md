@@ -1,12 +1,11 @@
 # JY School Project State
 
-> ✅ **DONE (User Request — December 25, 2026): Website `/about/principal` Executive Single-Screen Redesign & Photo (`Website/index.html`, `Website/pages.js`, `Website/cms.js`)**
-> - **యూజర్ అభ్యర్థన:** Principal పేజీని enhance చేసి, కొంచెం matter పెంచి పేజీకి fit గా ఒకే స్క్రీన్‌లో డిజైన్ చేయాలి + లోగో స్థానంలో Principal ఫోటో యాడ్ చేయాలి → ఇంకా రిచ్‌గా, ఖాళీ స్థలం లేకుండా అప్‌గ్రేడ్ చేయాలి.
+> ✅ **DONE (User Request — December 25, 2026): Website `/about/principal` Editorial Redesign — Bora Venkata Ramana (`Website/index.html`, `Website/pages.js`, `Website/cms.js`)**
+> - **యూజర్ అభ్యర్థన:** బ్లూ బాక్స్ సైజు తగ్గించాలి, `Director & Principal` పెట్టాలి, పేరు `Bora Venkata Ramana` రావాలి, పాత చిన్న టెక్స్ట్/గ్యాప్‌లు తీసి కొత్తగా ప్రీమియం లుక్‌లో డిజైన్ చేయాలి.
 > - **మార్పులు:**
->   - [index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/index.html): `.pr-*` scoped `px`/`vh`/`clamp()` CSS (larger portrait frame + balanced spacing across all laptop/desktop screens) + cache-bust `pages.js?v=20261227`, `cms.js?v=20261227`.
->   - [pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js): `/about/principal` కి `vision-fit-mode` (`100dvh` zero-scroll); ఎడమవైపు Royal Navy Portrait Panel (`./principal.jpg` + gold halo + credential chips + stats + `Meet Our Faculty`); కుడివైపు **3-paragraph leadership letter** + **`2×2` Principal's Promise Grid** + 4 Metric tiles + Sign-off (`Contact Office` + `Admissions 2026–27`).
->   - [cms.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/cms.js): CMS లో పాత `logo` URL ఉంటే `./principal.jpg` ను ఓవర్‌రైట్ చేయకుండా గార్డ్ పెట్టాము.
-> - **Setup Required:** యూజర్ అప్‌లోడ్ చేసిన `media_1798170275575_2d94b109.jpg` ను `Website\principal.jpg` గా కాపీ చేసి `git push` చేయాలి (లైవ్ Vercel ఇంకా పాత వెర్షన్‌లో ఉంది).
+>   - [index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/index.html): కొత్త `.pr-layout` (`clamp(238px, 21vw, 282px)` స్లిమ్ బ్లూ ప్రొఫైల్ కార్డ్ + `minmax(0, 1fr)` ఎడిటోరియల్ వైట్ కార్డ్), `.pr-dropcap`, స్పష్టమైన `12.8px–14.8px` `.pr-prose` ఫాంట్, & cache-bust `v=20261228`.
+>   - [pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js): **`Director & Principal`**, **`Bora Venkata Ramana`**, గోల్డ్ హైలైట్ కోట్, 3 పూర్తి పేరాలు (Drop-cap తో), 4-Pillar స్ట్రిప్, మరియు Warm Signature ఫుటర్ (`100dvh` జీరో-స్క్రోల్).
+>   - [cms.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/cms.js): CMS లో generic `"Principal"` పేరు ఉంటే `Bora Venkata Ramana` ను ఓవర్‌రైట్ చేయకుండా గార్డ్ పెట్టాము.
 
 > ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` True Zero-Scroll `px`/`vh` Fix & Redesign (`Website/index.html`, `Website/pages.js`)**
 > - **మూల కారణం:** మునుపటి `rem`-ఆధారిత మార్పు `adjustWebsiteViewport()` (`html { font-size }` స్కేలింగ్) వల్ల ఇంకా `calc(100dvh - var(--site-header-h))` కంటే పొడవై కిందకు కట్/స్క్రోల్ అయ్యింది.

@@ -174,71 +174,128 @@
             padding-top: clamp(7px, 1.1vh, 11px);
             font-size: 10.5px;
         }
-        /* Principal page: scoped px/vh sizing so desktop stays locked cleanly to 1 screen */
+        /* Principal page: refined editorial 2-card single-screen layout */
         .pr-screen-section {
-            padding: 12px clamp(14px, 2.2vw, 36px);
+            padding: 12px clamp(14px, 2vw, 32px);
+        }
+        .pr-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
         }
         @media (min-width: 1024px) {
             .pr-screen-section {
                 height: 100%;
-                padding: clamp(10px, 1.8vh, 20px) clamp(16px, 2.4vw, 40px);
+                padding: clamp(12px, 1.8vh, 20px) clamp(16px, 2.2vw, 34px);
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
             }
+            .pr-layout {
+                flex: 1 1 auto;
+                min-height: 0;
+                grid-template-columns: clamp(238px, 21vw, 282px) minmax(0, 1fr);
+                gap: clamp(14px, 1.6vw, 22px);
+                align-items: stretch;
+            }
         }
-        .pr-photo-frame {
-            width: clamp(160px, 24vh, 245px);
-            height: clamp(195px, 31vh, 305px);
-            border-radius: 22px;
-        }
-        .pr-right-inner {
-            padding: clamp(13px, 2vh, 24px) clamp(18px, 2.3vw, 32px);
+        .pr-profile-card {
+            border-radius: 20px;
+            background: linear-gradient(170deg, #092054 0%, #0D2D75 58%, #154096 100%);
+            box-shadow: 0 20px 44px -22px rgba(9, 32, 84, 0.55);
+            overflow: hidden;
             display: flex;
             flex-direction: column;
+            min-height: 0;
+        }
+        .pr-profile-inner {
+            padding: clamp(14px, 2.1vh, 22px) clamp(14px, 1.4vw, 20px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             justify-content: space-between;
-            gap: clamp(7px, 1.25vh, 14px);
+            text-align: center;
+            gap: clamp(8px, 1.3vh, 14px);
             flex: 1 1 auto;
             min-height: 0;
         }
-        .pr-left-inner {
-            padding: clamp(13px, 2vh, 24px) clamp(16px, 1.8vw, 24px);
+        .pr-photo-frame {
+            width: clamp(152px, 22vh, 204px);
+            height: clamp(188px, 28vh, 250px);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 2.5px solid rgba(250, 204, 21, 0.85);
+            box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.45);
+            background: #f1f5f9;
+            flex-shrink: 0;
+        }
+        .pr-letter-card {
+            border-radius: 20px;
+            background: #ffffff;
+            border: 1px solid #dbe4f3;
+            box-shadow: 0 18px 42px -26px rgba(12, 46, 122, 0.28);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .pr-letter-inner {
+            padding: clamp(16px, 2.4vh, 28px) clamp(20px, 2.6vw, 38px);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            align-items: center;
-            gap: clamp(8px, 1.35vh, 15px);
+            gap: clamp(10px, 1.6vh, 18px);
             flex: 1 1 auto;
             min-height: 0;
         }
         .pr-title {
-            font-size: clamp(18px, 2.6vh, 26px);
-            line-height: 1.14;
+            font-size: clamp(20px, 3vh, 30px);
+            line-height: 1.12;
+            letter-spacing: -0.02em;
         }
         .pr-quote {
-            padding: clamp(7px, 1.15vh, 12px) clamp(12px, 1.4vw, 18px);
-            font-size: clamp(12px, 1.72vh, 15.5px);
-            line-height: 1.36;
+            padding: clamp(10px, 1.4vh, 14px) clamp(14px, 1.6vw, 20px);
+            font-size: clamp(13.5px, 1.95vh, 17px);
+            line-height: 1.42;
+            background: linear-gradient(90deg, #fffbeb 0%, #fefdf8 100%);
+            border-left: 4px solid #d97706;
+            border-radius: 0 12px 12px 0;
         }
-        .pr-copy {
-            font-size: clamp(11.3px, 1.52vh, 13.5px);
-            line-height: 1.46;
+        .pr-prose {
+            font-size: clamp(12.8px, 1.72vh, 14.8px);
+            line-height: 1.56;
+            color: #334155;
         }
-        .pr-pillar {
-            padding: clamp(6px, 1vh, 10px) clamp(9px, 1vw, 13px);
-            border-radius: 13px;
+        .pr-dropcap::first-letter {
+            float: left;
+            font-family: 'Poppins', 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(32px, 4.4vh, 44px);
+            line-height: 0.86;
+            font-weight: 900;
+            color: #0d2d75;
+            padding-right: 8px;
+            padding-top: 3px;
+        }
+        .pr-pillar-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: clamp(8px, 1.15vh, 12px) 12px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
         }
         .pr-pillar-title {
-            font-size: clamp(11.2px, 1.42vh, 12.8px);
-            line-height: 1.22;
+            font-size: clamp(11.8px, 1.48vh, 13px);
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
         }
-        .pr-pillar-desc {
-            font-size: clamp(10.2px, 1.26vh, 11.6px);
-            line-height: 1.32;
-        }
-        .pr-stat-box {
-            padding: clamp(5px, 0.95vh, 9px) 8px;
-            border-radius: 12px;
+        .pr-pillar-sub {
+            font-size: clamp(10.5px, 1.28vh, 11.5px);
+            font-weight: 600;
+            color: #64748b;
+            line-height: 1.25;
         }
 
         .screen-fit {
@@ -1970,7 +2027,7 @@
         </div>
     </div>
 
-    <script src="./pages.js?v=20261227"></script>
-    <script src="./cms.js?v=20261227"></script>
+    <script src="./pages.js?v=20261228"></script>
+    <script src="./cms.js?v=20261228"></script>
 </body>
 </html>

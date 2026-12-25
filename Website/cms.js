@@ -2698,9 +2698,11 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
             }
 
             if (settings.principalMessage) {
+                const rawPName = String(settings.principalName || '').trim();
+                const isGenericPName = !rawPName || /^principal(\s*,\s*jy\s*school)?$/i.test(rawPName);
                 ['principal-name', 'page-principal-name'].forEach((id) => {
                     const el = document.getElementById(id);
-                    if (el) el.textContent = settings.principalName || 'Principal';
+                    if (el && !isGenericPName) el.textContent = rawPName;
                 });
                 ['principal-message', 'page-principal-message'].forEach((id) => {
                     const el = document.getElementById(id);
