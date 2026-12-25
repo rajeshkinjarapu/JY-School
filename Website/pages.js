@@ -508,141 +508,145 @@ const PAGE_TEMPLATES = {
     // ABOUT US SECTION DEDICATED PAGES
     // ─────────────────────────────────────────────────────────────────────
     '/about/vision': () => `
-        <section class="relative overflow-hidden bg-[#F4F7FF] lg:h-[calc(100dvh-var(--site-header-h,108px))]">
+        <section class="vm-screen-section relative overflow-hidden bg-[#F4F7FF]">
             <div class="pointer-events-none absolute inset-0">
-                <div class="absolute -top-24 -left-24 w-[26rem] h-[26rem] rounded-full bg-amber-200/35 blur-3xl"></div>
-                <div class="absolute -bottom-28 -right-24 w-[28rem] h-[28rem] rounded-full bg-blue-300/35 blur-3xl"></div>
-                <div class="absolute inset-0 opacity-[0.35]" style="background-image:radial-gradient(#c7d2fe 1px, transparent 1px); background-size:26px 26px;"></div>
+                <div class="absolute -top-24 -left-24 w-[24rem] h-[24rem] rounded-full bg-amber-200/35 blur-3xl"></div>
+                <div class="absolute -bottom-28 -right-24 w-[26rem] h-[26rem] rounded-full bg-blue-300/35 blur-3xl"></div>
+                <div class="absolute inset-0 opacity-[0.3]" style="background-image:radial-gradient(#c7d2fe 1px, transparent 1px); background-size:24px 24px;"></div>
             </div>
 
-            <div class="screen-fit relative h-full py-2.5 flex">
-                <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 lg:gap-5 lg:min-h-0">
+            <div class="relative flex-1 grid grid-cols-1 lg:grid-cols-2 gap-3.5 lg:gap-5 lg:min-h-0">
 
-                    <!-- OUR VISION -->
-                    <article class="relative overflow-hidden rounded-[24px] sm:rounded-[28px] bg-white border border-amber-200/80 shadow-[0_26px_60px_-34px_rgba(180,83,9,0.45)] flex flex-col lg:min-h-0">
-                        <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706]"></div>
-                        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-amber-100/70 blur-2xl pointer-events-none"></div>
-                        <i class="fa-solid fa-eye absolute -bottom-8 -right-6 text-[12rem] leading-none text-amber-100/60 pointer-events-none"></i>
+                <!-- OUR VISION -->
+                <article class="vm-card-shell relative overflow-hidden bg-gradient-to-br from-[#FFFDF7] via-white to-[#FFF8EB] border border-amber-200/90 shadow-[0_22px_50px_-30px_rgba(180,83,9,0.42)] flex flex-col lg:min-h-0">
+                    <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706]"></div>
+                    <div class="absolute -top-14 -right-14 w-44 h-44 rounded-full bg-amber-100/70 blur-2xl pointer-events-none"></div>
+                    <i class="fa-solid fa-eye absolute -bottom-7 -right-5 text-[9rem] leading-none text-amber-100/55 pointer-events-none"></i>
 
-                        <div class="relative flex-1 flex flex-col p-4 sm:p-5 lg:p-6 lg:min-h-0">
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#B45309] text-white flex items-center justify-center shadow-[0_12px_24px_-12px_rgba(245,158,11,0.75)] ring-4 ring-amber-50 shrink-0">
-                                        <i class="fa-solid fa-eye text-base sm:text-lg"></i>
-                                    </div>
-                                    <div>
-                                        <span class="block text-[9.5px] font-black uppercase tracking-[0.2em] text-amber-700">Our Direction</span>
-                                        <h1 class="font-display text-lg sm:text-xl lg:text-[1.65rem] font-black text-slate-900 leading-tight mt-0.5">Our School Vision</h1>
-                                    </div>
+                    <div class="vm-card-inner relative">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between gap-3 shrink-0">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="vm-icon-box bg-gradient-to-br from-[#F59E0B] to-[#B45309] text-white flex items-center justify-center shadow-[0_10px_22px_-10px_rgba(245,158,11,0.75)] ring-4 ring-amber-50 shrink-0">
+                                    <i class="fa-solid fa-eye"></i>
                                 </div>
-                                <span class="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10.5px] font-black shrink-0">01</span>
-                            </div>
-
-                            <div class="my-3 sm:my-3.5 h-px w-full bg-gradient-to-r from-amber-200 via-amber-100 to-transparent"></div>
-
-                            <div class="flex-1 flex flex-col justify-between gap-2.5 lg:min-h-0">
-                                <div>
-                                    <i class="fa-solid fa-quote-left text-amber-300 text-sm mb-1"></i>
-                                    <p id="page-vision-text" class="text-[12.5px] sm:text-[0.86rem] lg:text-[0.94rem] text-slate-800 leading-relaxed font-bold">
-                                        Being a benchmark school in Andhra Pradesh for academic excellence, competitive readiness, and smart digital mentorship.
-                                    </p>
-                                    <p class="mt-2 text-[12px] sm:text-[0.82rem] lg:text-[0.88rem] text-slate-600 leading-relaxed">
-                                        At JY School, every classroom is built to turn curiosity into understanding. We set high academic standards, use activity-based teaching, and give each child personal attention from Nursery to Class X. Our goal is to prepare every student for competitive exams and for life beyond school.
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <span class="block text-[9.5px] font-black uppercase tracking-[0.16em] text-amber-700 mb-1.5">What We Focus On</span>
-                                    <ul class="space-y-1">
-                                        ${[
-                                            ['fa-circle-check', 'Concept clarity before rote learning'],
-                                            ['fa-circle-check', 'Smart classrooms and digital labs'],
-                                            ['fa-circle-check', 'Personal mentoring for every student']
-                                        ].map(([ic, item]) => `
-                                            <li class="flex items-start gap-2 text-[12px] sm:text-[0.84rem] lg:text-[0.86rem] font-semibold text-slate-700 leading-snug">
-                                                <i class="fa-solid ${ic} text-amber-500 text-[10.5px] mt-0.5 shrink-0"></i><span>${item}</span>
-                                            </li>
-                                        `).join('')}
-                                    </ul>
-                                </div>
-
-                                <div class="flex flex-wrap gap-1.5">
-                                    ${['Benchmark Academics', 'Competitive Readiness', 'Digital Mentorship'].map((tag) => `
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-[10px] font-black text-amber-800"><i class="fa-solid fa-star text-[7.5px]"></i>${tag}</span>
-                                    `).join('')}
+                                <div class="min-w-0">
+                                    <span class="vm-eyebrow block font-black uppercase text-amber-700">Our Direction</span>
+                                    <h1 class="vm-heading font-display font-black text-slate-900 mt-0.5 truncate">Our School Vision</h1>
                                 </div>
                             </div>
+                            <span class="vm-num-badge hidden sm:inline-flex items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-black shrink-0">01</span>
+                        </div>
 
-                            <div class="mt-3 pt-2.5 border-t border-amber-100 flex items-center justify-between gap-3">
-                                <span class="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">Est. 2010 &middot; Narasannapeta</span>
-                                <span class="inline-flex items-center gap-1.5 text-[10px] font-black text-amber-700"><i class="fa-solid fa-star text-[8px]"></i> Academic Excellence</span>
+                        <!-- Highlight Lead Quote -->
+                        <div class="vm-quote-box bg-amber-50/85 border-l-4 border-amber-500 shrink-0">
+                            <p id="page-vision-text" class="text-slate-900 font-extrabold m-0">
+                                Being a benchmark school in Andhra Pradesh for academic excellence, competitive readiness, and smart digital mentorship.
+                            </p>
+                        </div>
+
+                        <!-- Body Description -->
+                        <p class="vm-body-copy text-slate-600 m-0">
+                            At JY School, every classroom is built to turn curiosity into understanding. We set high academic standards, use activity-based teaching, and give each child personal attention from Nursery to Class X. Our goal is to prepare every student for competitive exams and for life beyond school.
+                        </p>
+
+                        <!-- Focus Pills (Compact 3-Col Grid) -->
+                        <div class="shrink-0">
+                            <span class="vm-sublabel block font-black uppercase text-amber-700">What We Focus On</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                ${[
+                                    'Concept clarity before rote learning',
+                                    'Smart classrooms and digital labs',
+                                    'Personal mentoring for every student'
+                                ].map((item) => `
+                                    <div class="vm-focus-chip flex items-start gap-2 bg-white/95 border border-amber-200/85 shadow-2xs font-bold text-slate-800">
+                                        <i class="fa-solid fa-circle-check text-amber-500 mt-0.5 shrink-0"></i>
+                                        <span>${item}</span>
+                                    </div>
+                                `).join('')}
                             </div>
                         </div>
-                    </article>
 
-                    <!-- OUR MISSION -->
-                    <article class="relative overflow-hidden rounded-[24px] sm:rounded-[28px] bg-white border border-blue-200/80 shadow-[0_26px_60px_-34px_rgba(12,46,122,0.55)] flex flex-col lg:min-h-0">
-                        <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#60A5FA] via-[#1D4ED8] to-[#0C2E7A]"></div>
-                        <div class="absolute -top-16 -left-16 w-56 h-56 rounded-full bg-blue-100/70 blur-2xl pointer-events-none"></div>
-                        <i class="fa-solid fa-bullseye absolute -bottom-8 -right-6 text-[12rem] leading-none text-blue-100/60 pointer-events-none"></i>
-
-                        <div class="relative flex-1 flex flex-col p-4 sm:p-5 lg:p-6 lg:min-h-0">
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-[#1D4ED8] to-[#0C2E7A] text-white flex items-center justify-center shadow-[0_12px_24px_-12px_rgba(29,78,216,0.75)] ring-4 ring-blue-50 shrink-0">
-                                        <i class="fa-solid fa-bullseye text-base sm:text-lg"></i>
-                                    </div>
-                                    <div>
-                                        <span class="block text-[9.5px] font-black uppercase tracking-[0.2em] text-[#C81E1E]">Our Purpose</span>
-                                        <h2 class="font-display text-lg sm:text-xl lg:text-[1.65rem] font-black text-slate-900 leading-tight mt-0.5">Our School Mission</h2>
-                                    </div>
-                                </div>
-                                <span class="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-50 border border-blue-200 text-[#0C2E7A] text-[10.5px] font-black shrink-0">02</span>
+                        <!-- Tags + Card Footer -->
+                        <div class="mt-auto shrink-0 space-y-2">
+                            <div class="flex flex-wrap gap-1.5">
+                                ${['Benchmark Academics', 'Competitive Readiness', 'Digital Mentorship'].map((tag) => `
+                                    <span class="vm-tag-pill inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200/80 font-black text-amber-800"><i class="fa-solid fa-star text-[7px]"></i>${tag}</span>
+                                `).join('')}
                             </div>
-
-                            <div class="my-3 sm:my-3.5 h-px w-full bg-gradient-to-r from-blue-200 via-blue-100 to-transparent"></div>
-
-                            <div class="flex-1 flex flex-col justify-between gap-2.5 lg:min-h-0">
-                                <div>
-                                    <i class="fa-solid fa-quote-left text-blue-300 text-sm mb-1"></i>
-                                    <p id="page-mission-text" class="text-[12.5px] sm:text-[0.86rem] lg:text-[0.94rem] text-slate-800 leading-relaxed font-bold">
-                                        Nurturing curious learners into confident, disciplined achievers through conceptual clarity, foundation coaching, and moral values.
-                                    </p>
-                                    <p class="mt-2 text-[12px] sm:text-[0.82rem] lg:text-[0.88rem] text-slate-600 leading-relaxed">
-                                        Our teaching is structured, child-friendly, and goal-oriented. Strong reading and numeracy habits begin early, and concept-first coaching in high school prepares students for IIT-JEE, NEET, Navodaya, and Olympiad exams. Regular assessment, clear feedback, and a strong parent partnership help every child grow. Along with academics, we build discipline, confidence, and respect for others.
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <span class="block text-[9.5px] font-black uppercase tracking-[0.16em] text-[#0C2E7A] mb-1.5">How We Achieve It</span>
-                                    <ul class="space-y-1">
-                                        ${[
-                                            ['fa-circle-check', 'Structured daily learning and practice'],
-                                            ['fa-circle-check', 'Foundation coaching within school hours'],
-                                            ['fa-circle-check', 'Values, discipline and confidence']
-                                        ].map(([ic, item]) => `
-                                            <li class="flex items-start gap-2 text-[12px] sm:text-[0.84rem] lg:text-[0.86rem] font-semibold text-slate-700 leading-snug">
-                                                <i class="fa-solid ${ic} text-blue-500 text-[10.5px] mt-0.5 shrink-0"></i><span>${item}</span>
-                                            </li>
-                                        `).join('')}
-                                    </ul>
-                                </div>
-
-                                <div class="flex flex-wrap gap-1.5">
-                                    ${['Conceptual Clarity', 'Foundation Coaching', 'Moral Values'].map((tag) => `
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[10px] font-black text-[#0C2E7A]"><i class="fa-solid fa-star text-[7.5px]"></i>${tag}</span>
-                                    `).join('')}
-                                </div>
-                            </div>
-
-                            <div class="mt-3 pt-2.5 border-t border-blue-100 flex items-center justify-between gap-3">
-                                <span class="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">Nursery &ndash; Class X &middot; English Medium</span>
-                                <span class="inline-flex items-center gap-1.5 text-[10px] font-black text-[#0C2E7A]"><i class="fa-solid fa-star text-[8px]"></i> Future Ready</span>
+                            <div class="vm-card-foot border-t border-amber-200/70 flex items-center justify-between gap-2">
+                                <span class="font-black uppercase tracking-[0.12em] text-slate-400">Est. 2010 &middot; Narasannapeta</span>
+                                <span class="inline-flex items-center gap-1.5 font-black text-amber-700"><i class="fa-solid fa-star text-[8px]"></i>Academic Excellence</span>
                             </div>
                         </div>
-                    </article>
+                    </div>
+                </article>
 
-                </div>
+                <!-- OUR MISSION -->
+                <article class="vm-card-shell relative overflow-hidden bg-gradient-to-br from-[#F8FBFF] via-white to-[#F0F6FF] border border-blue-200/90 shadow-[0_22px_50px_-30px_rgba(12,46,122,0.48)] flex flex-col lg:min-h-0">
+                    <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-[#60A5FA] via-[#1D4ED8] to-[#0C2E7A]"></div>
+                    <div class="absolute -top-14 -left-14 w-44 h-44 rounded-full bg-blue-100/70 blur-2xl pointer-events-none"></div>
+                    <i class="fa-solid fa-bullseye absolute -bottom-7 -right-5 text-[9rem] leading-none text-blue-100/55 pointer-events-none"></i>
+
+                    <div class="vm-card-inner relative">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between gap-3 shrink-0">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="vm-icon-box bg-gradient-to-br from-[#1D4ED8] to-[#0C2E7A] text-white flex items-center justify-center shadow-[0_10px_22px_-10px_rgba(29,78,216,0.75)] ring-4 ring-blue-50 shrink-0">
+                                    <i class="fa-solid fa-bullseye"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <span class="vm-eyebrow block font-black uppercase text-[#C81E1E]">Our Purpose</span>
+                                    <h2 class="vm-heading font-display font-black text-slate-900 mt-0.5 truncate">Our School Mission</h2>
+                                </div>
+                            </div>
+                            <span class="vm-num-badge hidden sm:inline-flex items-center justify-center rounded-full bg-blue-50 border border-blue-200 text-[#0C2E7A] font-black shrink-0">02</span>
+                        </div>
+
+                        <!-- Highlight Lead Quote -->
+                        <div class="vm-quote-box bg-blue-50/85 border-l-4 border-blue-600 shrink-0">
+                            <p id="page-mission-text" class="text-slate-900 font-extrabold m-0">
+                                Nurturing curious learners into confident, disciplined achievers through conceptual clarity, foundation coaching, and moral values.
+                            </p>
+                        </div>
+
+                        <!-- Body Description -->
+                        <p class="vm-body-copy text-slate-600 m-0">
+                            Our teaching is structured, child-friendly, and goal-oriented. Strong reading and numeracy habits begin early, and concept-first coaching in high school prepares students for IIT-JEE, NEET, Navodaya, and Olympiad exams. Regular assessment, clear feedback, and a strong parent partnership help every child grow. Along with academics, we build discipline, confidence, and respect for others.
+                        </p>
+
+                        <!-- Achieve Pills (Compact 3-Col Grid) -->
+                        <div class="shrink-0">
+                            <span class="vm-sublabel block font-black uppercase text-[#0C2E7A]">How We Achieve It</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                ${[
+                                    'Structured daily learning and practice',
+                                    'Foundation coaching within school hours',
+                                    'Values, discipline and confidence'
+                                ].map((item) => `
+                                    <div class="vm-focus-chip flex items-start gap-2 bg-white/95 border border-blue-200/85 shadow-2xs font-bold text-slate-800">
+                                        <i class="fa-solid fa-circle-check text-blue-500 mt-0.5 shrink-0"></i>
+                                        <span>${item}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Tags + Card Footer -->
+                        <div class="mt-auto shrink-0 space-y-2">
+                            <div class="flex flex-wrap gap-1.5">
+                                ${['Conceptual Clarity', 'Foundation Coaching', 'Moral Values'].map((tag) => `
+                                    <span class="vm-tag-pill inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200/80 font-black text-[#0C2E7A]"><i class="fa-solid fa-star text-[7px]"></i>${tag}</span>
+                                `).join('')}
+                            </div>
+                            <div class="vm-card-foot border-t border-blue-200/70 flex items-center justify-between gap-2">
+                                <span class="font-black uppercase tracking-[0.12em] text-slate-400">Nursery &ndash; Class X &middot; English Medium</span>
+                                <span class="inline-flex items-center gap-1.5 font-black text-[#0C2E7A]"><i class="fa-solid fa-star text-[8px]"></i>Future Ready</span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
             </div>
         </section>
     `,

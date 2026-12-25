@@ -1,5 +1,11 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` True Zero-Scroll `px`/`vh` Fix & Redesign (`Website/index.html`, `Website/pages.js`)**
+> - **మూల కారణం:** మునుపటి `rem`-ఆధారిత మార్పు `adjustWebsiteViewport()` (`html { font-size }` స్కేలింగ్) వల్ల ఇంకా `calc(100dvh - var(--site-header-h))` కంటే పొడవై కిందకు కట్/స్క్రోల్ అయ్యింది.
+> - **ఫిక్స్:**
+>   - [index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/index.html): Desktop లో `body.vision-fit-mode` కు `height: 100dvh; max-height: 100dvh; overflow: hidden; display: flex; flex-direction: column` లాక్ + `rem` స్కేలింగ్ ప్రభావం పడని **`.vm-*` scoped `px`/`vh`/`clamp()` CSS** + cache-bust `pages.js?v=20261225`.
+>   - [pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js): `/about/vision` లో హైలైట్ కోట్ బాక్స్, వర్టికల్ లిస్ట్ బదులు **3-కాలమ్ కాంపాక్ట్ ఫోకస్ చిప్స్**, మరియు సమాన ఎత్తు గల ప్రీమియం గోల్డ్/బ్లూ కార్డులు (`#page-vision-text`, `#page-mission-text`, అన్ని 3 పాయింట్లు, ట్యాగ్స్, ఫుటర్ యథాతథం).
+
 > ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` One-Screen Fit, No Scroll (`Website/pages.js`, `Website/index.html`)**
 > - **యూజర్ అభ్యర్థన:** page scroll అవ్వకుండా ఒకే స్క్రీన్‌లో perfect గా fit అవ్వాలి; waste paddings తీసేయాలి.
 > - **మార్చిన ఫైల్స్:** `Website/pages.js` (`/about/vision` టెంప్లేట్ + route తో `vision-fit-mode` body class toggle) మరియు `Website/index.html` (desktop కి CSS: `body.vision-fit-mode #page-view { padding-bottom: 0; overflow: hidden; }`, `#site-footer { display: none; }`).

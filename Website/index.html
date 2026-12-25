@@ -76,8 +76,103 @@
 
         /* Vision page: lock desktop view to one screen (no scroll, no footer) */
         @media (min-width: 1024px) {
-            body.vision-fit-mode #page-view { padding-bottom: 0; overflow: hidden; }
-            body.vision-fit-mode #site-footer { display: none; }
+            body.vision-fit-mode {
+                height: 100dvh;
+                max-height: 100dvh;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+            }
+            body.vision-fit-mode #site-header {
+                flex-shrink: 0;
+            }
+            body.vision-fit-mode #page-view {
+                flex: 1 1 auto;
+                min-height: 0 !important;
+                height: calc(100dvh - var(--site-header-h, 108px));
+                padding-bottom: 0 !important;
+                overflow: hidden;
+            }
+            body.vision-fit-mode #site-footer {
+                display: none !important;
+            }
+        }
+        /* Scoped pixel/viewport sizing so root font-size scaling never overflows the 1-screen Vision/Mission view */
+        .vm-screen-section {
+            padding: 12px clamp(14px, 2.2vw, 36px);
+        }
+        @media (min-width: 1024px) {
+            .vm-screen-section {
+                height: 100%;
+                padding: clamp(10px, 1.8vh, 20px) clamp(16px, 2.4vw, 40px);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+        }
+        .vm-card-shell {
+            border-radius: 22px;
+            transition: transform 0.22s ease, box-shadow 0.22s ease;
+        }
+        .vm-card-shell:hover {
+            transform: translateY(-2px);
+        }
+        .vm-card-inner {
+            padding: clamp(14px, 2.4vh, 24px) clamp(16px, 2vw, 26px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: clamp(8px, 1.5vh, 16px);
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        .vm-icon-box {
+            width: clamp(40px, 5.4vh, 50px);
+            height: clamp(40px, 5.4vh, 50px);
+            border-radius: 14px;
+            font-size: clamp(16px, 2.1vh, 20px);
+        }
+        .vm-eyebrow {
+            font-size: 10px;
+            letter-spacing: 0.18em;
+        }
+        .vm-heading {
+            font-size: clamp(19px, 2.8vh, 28px);
+            line-height: 1.12;
+        }
+        .vm-num-badge {
+            width: clamp(30px, 4vh, 36px);
+            height: clamp(30px, 4vh, 36px);
+            font-size: 11px;
+        }
+        .vm-quote-box {
+            padding: clamp(8px, 1.4vh, 13px) clamp(12px, 1.4vw, 16px);
+            border-radius: 12px;
+            font-size: clamp(12.5px, 1.85vh, 15.5px);
+            line-height: 1.4;
+        }
+        .vm-body-copy {
+            font-size: clamp(12px, 1.68vh, 14px);
+            line-height: 1.52;
+        }
+        .vm-sublabel {
+            font-size: 10px;
+            letter-spacing: 0.15em;
+            margin-bottom: clamp(5px, 0.9vh, 8px);
+        }
+        .vm-focus-chip {
+            padding: clamp(6px, 1.1vh, 10px) clamp(9px, 0.9vw, 12px);
+            border-radius: 12px;
+            font-size: clamp(11px, 1.48vh, 12.5px);
+            line-height: 1.28;
+        }
+        .vm-tag-pill {
+            padding: clamp(3px, 0.55vh, 5px) 10px;
+            font-size: 10.5px;
+        }
+        .vm-card-foot {
+            padding-top: clamp(7px, 1.1vh, 11px);
+            font-size: 10.5px;
         }
 
         .screen-fit {
@@ -1809,7 +1904,7 @@
         </div>
     </div>
 
-    <script src="./pages.js?v=20261210"></script>
+    <script src="./pages.js?v=20261225"></script>
     <script src="./cms.js?v=20261210"></script>
 </body>
 </html>
