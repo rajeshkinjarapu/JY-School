@@ -1,12 +1,12 @@
 # JY School Project State
 
-> ✅ **DONE (User Request — December 25, 2026): Admission Form 2-Page PDF `html2canvas` Bug Fixes & Redesign (`AdmissionPrintModal.tsx`)**
-> - **యూజర్ పంపిన PDF లోని బగ్స్:** (1) ప్రతి ఫీల్డ్ & Acknowledgement Slip లో టెక్స్ట్ కింద సగం కట్ అవ్వడం, (2) DOB బాక్స్‌లు / `1–10` బ్యాడ్జీలు / చెక్‌బాక్స్‌లు సెంటర్ కాకపోవడం, (3) Declaration అండర్‌లైన్ టెక్స్ట్ మధ్యలోకి రావడం, (4) Header లో `JY SCHOOL` మాత్రమే రావడం.
+> ✅ **DONE (User Request — December 25, 2026): Admission Form 2-Page PDF Royal Upgrade (`AdmissionPrintModal.tsx`)**
+> - **యూజర్ అభ్యర్థన:** A4 2-పేజీలు exact గా రావాలి, టేబుల్‌లో టెక్స్ట్ exact center లో ఉండాలి, `TeX Gyre Schola` ఫాంట్ రావాలి, మొత్తం CAPITAL LETTERS లో ప్రీమియం లుక్‌లో కావాలి.
 > - **ఫిక్స్ ([AdmissionPrintModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionPrintModal.tsx)):**
->   - `Cell` నుండి `overflow: hidden` / `ellipsis` తీసి `<td>` + `lineHeight: 1.38` + అదనపు ప్యాడింగ్ పెట్టాము (జీరో కటింగ్).
->   - `UnderlineField` (`linear-gradient` at `0 100%`) ద్వారా అండర్‌లైన్ స్ట్రైక్‌త్రూ బగ్ పూర్తిగా తొలగించాము.
->   - DOB బాక్స్‌లు, `1–10` టర్మ్ నంబర్లు, `SectionTitle`, మరియు SVG చెక్‌మార్క్‌లకు `table-cell` వర్టికల్ సెంటరింగ్ అమర్చాము.
->   - **Royal Navy + Emerald + Gold** ఎగ్జిక్యూటివ్ థీమ్, పూర్తి పేరు **`SRI VENKATESWARA JY SCHOOL`**, `scale: 2.5` అల్ట్రా-షార్ప్ డౌన్‌లోడ్ (`useCORS: true`).
+>   - `inline-table` తొలగించి **Inline SVG `SvgDobBox` & `SvgNumberBadge (1–10)` & `CheckItem`** అమర్చాము (ఇక DOB అంకెలు, టర్మ్ నంబర్లు ఎప్పుడూ మిస్ కావు & 100% సెంటర్‌లో ఉంటాయి!).
+>   - **`TeX Gyre Schola`** ఫాంట్ స్టాక్ + **100% `UPPERCASE`** రెండు పేజీల అంతటా.
+>   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
+>   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
 > ✅ **DONE (User Request — December 25, 2026): Student Profile Light Pastel Theme Across All 6 Tabs (`StudentProfilePage.tsx`)**
 > - **యూజర్ అభ్యర్థన:** Student Profile లోని అన్ని ట్యాబ్ పేజీలకు అందమైన లైట్ కలర్ థీమ్ బ్యాక్‌గ్రౌండ్ పెట్టాలి.
