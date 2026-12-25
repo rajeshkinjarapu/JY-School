@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 25, 2026): Website `/about/principal` Executive Single-Screen Redesign & Photo (`Website/index.html`, `Website/pages.js`, `Website/cms.js`)**
+> - **యూజర్ అభ్యర్థన:** Principal పేజీని enhance చేసి, కొంచెం matter పెంచి పేజీకి fit గా ఒకే స్క్రీన్‌లో డిజైన్ చేయాలి + లోగో స్థానంలో Principal ఫోటో యాడ్ చేయాలి.
+> - **మార్పులు:**
+>   - [index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/index.html): `.pr-*` scoped `px`/`vh`/`clamp()` CSS (desktop `rem` స్కేలింగ్ ఓవర్‌ఫ్లో ప్రివెన్షన్) + cache-bust `pages.js?v=20261226`, `cms.js?v=20261226`.
+>   - [pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js): `/about/principal` కి కూడా `vision-fit-mode` (`100dvh` zero-scroll); ఎడమవైపు Royal Navy Portrait Panel (`./principal.jpg` + gold halo + mini stats + `Meet Our Faculty`); కుడివైపు Enhanced Leadership Message (quote box, 2 విస్తృత పేరాలు, 3 Core Commitments కార్డులు, 4 Metric tiles, Sign-off + `Admissions 2026–27`).
+>   - [cms.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/cms.js): CMS లో పాత `logo` URL ఉంటే `./principal.jpg` ను ఓవర్‌రైట్ చేయకుండా గార్డ్ పెట్టాము.
+> - **Setup Required:** యూజర్ తమ అప్‌లోడ్ చేసిన `media_1798170275575_2d94b109.jpg` ను `Website\principal.jpg` గా కాపీ చేసి `git push` చేయాలి.
+
 > ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` True Zero-Scroll `px`/`vh` Fix & Redesign (`Website/index.html`, `Website/pages.js`)**
 > - **మూల కారణం:** మునుపటి `rem`-ఆధారిత మార్పు `adjustWebsiteViewport()` (`html { font-size }` స్కేలింగ్) వల్ల ఇంకా `calc(100dvh - var(--site-header-h))` కంటే పొడవై కిందకు కట్/స్క్రోల్ అయ్యింది.
 > - **ఫిక్స్:**

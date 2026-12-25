@@ -174,6 +174,72 @@
             padding-top: clamp(7px, 1.1vh, 11px);
             font-size: 10.5px;
         }
+        /* Principal page: scoped px/vh sizing so desktop stays locked cleanly to 1 screen */
+        .pr-screen-section {
+            padding: 12px clamp(14px, 2.2vw, 36px);
+        }
+        @media (min-width: 1024px) {
+            .pr-screen-section {
+                height: 100%;
+                padding: clamp(10px, 1.8vh, 20px) clamp(16px, 2.4vw, 40px);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+        }
+        .pr-photo-frame {
+            width: clamp(150px, 22vh, 220px);
+            height: clamp(178px, 26.5vh, 260px);
+            border-radius: 20px;
+        }
+        .pr-right-inner {
+            padding: clamp(14px, 2.4vh, 26px) clamp(18px, 2.4vw, 32px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: clamp(8px, 1.45vh, 15px);
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        .pr-left-inner {
+            padding: clamp(14px, 2.4vh, 26px) clamp(16px, 1.8vw, 24px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            gap: clamp(8px, 1.5vh, 16px);
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        .pr-title {
+            font-size: clamp(19px, 2.7vh, 27px);
+            line-height: 1.15;
+        }
+        .pr-quote {
+            padding: clamp(8px, 1.35vh, 13px) clamp(12px, 1.4vw, 18px);
+            font-size: clamp(12.5px, 1.85vh, 16px);
+            line-height: 1.38;
+        }
+        .pr-copy {
+            font-size: clamp(11.8px, 1.62vh, 13.8px);
+            line-height: 1.52;
+        }
+        .pr-pillar {
+            padding: clamp(7px, 1.2vh, 11px) clamp(9px, 1vw, 13px);
+            border-radius: 14px;
+        }
+        .pr-pillar-title {
+            font-size: clamp(11.5px, 1.5vh, 13px);
+            line-height: 1.25;
+        }
+        .pr-pillar-desc {
+            font-size: clamp(10.5px, 1.35vh, 11.8px);
+            line-height: 1.38;
+        }
+        .pr-stat-box {
+            padding: clamp(6px, 1.1vh, 10px) 8px;
+            border-radius: 13px;
+        }
 
         .screen-fit {
             width: 100%;
@@ -1904,7 +1970,7 @@
         </div>
     </div>
 
-    <script src="./pages.js?v=20261225"></script>
-    <script src="./cms.js?v=20261210"></script>
+    <script src="./pages.js?v=20261226"></script>
+    <script src="./cms.js?v=20261226"></script>
 </body>
 </html>

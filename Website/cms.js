@@ -2706,7 +2706,7 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
                     const el = document.getElementById(id);
                     if (el) el.textContent = `"${settings.principalMessage}"`;
                 });
-                if (settings.principalPhotoUrl) {
+                if (settings.principalPhotoUrl && !/(^|\/)logo/i.test(String(settings.principalPhotoUrl))) {
                     ['principal-photo', 'page-principal-photo'].forEach((id) => {
                         const el = document.getElementById(id);
                         if (el) el.src = resolveMediaUrl(settings.principalPhotoUrl);

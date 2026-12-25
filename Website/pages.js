@@ -652,39 +652,156 @@ const PAGE_TEMPLATES = {
     `,
 
     '/about/principal': () => `
-        ${pageBanner({
-            category: 'About Us',
-            title: "From the Principal's Desk",
-            subtitle: 'Institutional leadership, academic philosophy, and our commitment to every student and parent.',
-            badgeColor: 'bg-amber-100 text-amber-800',
-            ctaHtml: `<a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="px-5 py-2.5 rounded-full bg-[#0C2E7A] text-white text-xs font-black hover:bg-blue-900 transition"><i class="fa-solid fa-chalkboard-user mr-1.5"></i>Meet Our Faculty</a>`
-        })}
-        <section class="py-2.5 sm:py-3">
-            <div class="screen-fit space-y-4">
-                <div class="bg-white border border-indigo-100 rounded-2xl p-4 sm:p-5 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
-                    <div class="lg:col-span-4 text-center space-y-3">
-                        <div class="w-36 h-36 mx-auto rounded-3xl overflow-hidden border-4 border-indigo-50 shadow-md bg-gradient-to-br from-blue-50 to-amber-50">
-                            <img id="page-principal-photo" src="./logo_.png" alt="Principal" class="w-full h-full object-cover">
+        <section class="pr-screen-section relative overflow-hidden bg-[#F4F7FF]">
+            <div class="pointer-events-none absolute inset-0">
+                <div class="absolute -top-24 -left-24 w-[24rem] h-[24rem] rounded-full bg-amber-200/30 blur-3xl"></div>
+                <div class="absolute -bottom-28 -right-24 w-[26rem] h-[26rem] rounded-full bg-blue-300/30 blur-3xl"></div>
+                <div class="absolute inset-0 opacity-[0.28]" style="background-image:radial-gradient(#c7d2fe 1px, transparent 1px); background-size:24px 24px;"></div>
+            </div>
+
+            <div class="relative flex-1 grid grid-cols-1 lg:grid-cols-12 rounded-[24px] overflow-hidden bg-white border border-indigo-100/90 shadow-[0_24px_60px_-30px_rgba(12,46,122,0.38)] lg:min-h-0">
+                <!-- Left Royal Navy Portrait Panel -->
+                <aside class="lg:col-span-4 relative overflow-hidden bg-gradient-to-br from-[#071E54] via-[#0C2E7A] to-[#173E99] text-white flex flex-col lg:min-h-0">
+                    <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-[#FDE68A] via-[#FACC15] to-[#D97706]"></div>
+                    <div class="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber-400/15 blur-2xl"></div>
+                    <div class="pointer-events-none absolute -bottom-20 -left-20 w-52 h-52 rounded-full bg-sky-400/15 blur-2xl"></div>
+
+                    <div class="pr-left-inner relative text-center">
+                        <!-- Top Campus Tag -->
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-black uppercase tracking-[0.14em] text-[#FDE68A] shrink-0">
+                            <i class="fa-solid fa-award text-[10px]"></i> Leadership Desk
+                        </span>
+
+                        <!-- Principal Portrait Photo -->
+                        <div class="relative mx-auto shrink-0">
+                            <div class="absolute -inset-2 rounded-[24px] bg-gradient-to-br from-[#FACC15]/40 via-transparent to-sky-300/30 blur-md"></div>
+                            <div class="pr-photo-frame relative overflow-hidden border-[3px] border-[#FACC15]/90 shadow-[0_18px_36px_-10px_rgba(0,0,0,0.5)] bg-slate-100">
+                                <img id="page-principal-photo"
+                                     src="./principal.jpg"
+                                     onerror="this.onerror=null; this.src='./logo_.png';"
+                                     alt="Principal, ${window.SCHOOL_NAME_TITLE}"
+                                     class="w-full h-full object-cover object-top">
+                            </div>
                         </div>
-                        <div>
-                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase">Principal &amp; Academic Head</span>
-                            <h2 id="page-principal-name" class="text-lg font-black text-slate-900 mt-1.5">Principal, ${window.SCHOOL_SHORT_NAME}</h2>
-                            <p class="text-xs font-semibold text-slate-500">${window.SCHOOL_NAME_TITLE}, Narasannapeta</p>
+
+                        <!-- Name & Title -->
+                        <div class="space-y-1 shrink-0">
+                            <span class="inline-block px-3 py-0.5 rounded-full bg-[#FACC15] text-[#071E54] text-[10px] font-black uppercase tracking-wider">Principal &amp; Academic Head</span>
+                            <h2 id="page-principal-name" class="font-display text-lg sm:text-xl font-black text-white leading-tight pt-1">Principal, ${window.SCHOOL_SHORT_NAME}</h2>
+                            <p class="text-[11.5px] font-semibold text-blue-100/90">${window.SCHOOL_NAME_TITLE}, Narasannapeta</p>
+                        </div>
+
+                        <!-- Mini Quick Metrics + Faculty Link -->
+                        <div class="w-full space-y-2.5 shrink-0">
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="rounded-xl bg-white/10 border border-white/15 py-2 px-1">
+                                    <div class="text-xs font-black text-[#FACC15]">2010</div>
+                                    <div class="text-[9px] font-bold text-blue-100 uppercase">Since</div>
+                                </div>
+                                <div class="rounded-xl bg-white/10 border border-white/15 py-2 px-1">
+                                    <div class="text-xs font-black text-[#FACC15]">16+ Yrs</div>
+                                    <div class="text-[9px] font-bold text-blue-100 uppercase">Legacy</div>
+                                </div>
+                                <div class="rounded-xl bg-white/10 border border-white/15 py-2 px-1">
+                                    <div class="text-xs font-black text-[#FACC15]">100%</div>
+                                    <div class="text-[9px] font-bold text-blue-100 uppercase">SSC Pass</div>
+                                </div>
+                            </div>
+                            <a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="w-full py-2 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11.5px] font-extrabold flex items-center justify-center gap-2 transition">
+                                <i class="fa-solid fa-chalkboard-user text-[#FACC15]"></i>
+                                <span>Meet Our Faculty &amp; Staff</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </a>
                         </div>
                     </div>
-                    <div class="lg:col-span-8 space-y-4">
-                        <span class="text-xs font-black text-[#C81E1E] uppercase tracking-wider"><i class="fa-solid fa-quote-left mr-1.5"></i>Leadership Message</span>
-                        <blockquote id="page-principal-message" class="text-base sm:text-lg font-semibold text-slate-800 italic leading-relaxed border-l-4 border-[#FACC15] pl-4">
-                            "Education is not merely memorizing facts, but training young minds to think critically, act ethically, and excel fearlessly."
+                </aside>
+
+                <!-- Right White Executive Message Panel -->
+                <div class="lg:col-span-8 flex flex-col lg:min-h-0">
+                    <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-[#0C2E7A] via-[#1D4ED8] to-[#FACC15] hidden lg:block"></div>
+                    <div class="pr-right-inner">
+                        <!-- Top Heading Row -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                            <div>
+                                <span class="block text-[10px] font-black text-[#C81E1E] uppercase tracking-[0.18em]">
+                                    <i class="fa-solid fa-quote-left mr-1.5"></i>Leadership Message
+                                </span>
+                                <h1 class="pr-title font-display font-black text-slate-900 mt-0.5">From the Principal&rsquo;s Desk</h1>
+                            </div>
+                            <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-[10.5px] font-black text-[#0C2E7A]">
+                                <i class="fa-solid fa-graduation-cap"></i> Nursery &ndash; Class X
+                            </span>
+                        </div>
+
+                        <!-- Highlighted Lead Quote -->
+                        <blockquote id="page-principal-message" class="pr-quote font-bold text-slate-900 italic bg-amber-50/75 border-l-4 border-[#F59E0B] rounded-r-xl m-0 shrink-0">
+                            &ldquo;Education is not merely memorizing facts, but training young minds to think critically, act ethically, and excel fearlessly.&rdquo;
                         </blockquote>
-                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                            At ${window.SCHOOL_NAME_TITLE}, we believe every child carries unique potential. By pairing caring personal attention with disciplined daily practice, weekly OMR/CBT diagnostics, and strong parent collaboration through our Digital ERP, we empower students to succeed confidently in both SSC board examinations and competitive entrances.
-                        </p>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                            <div class="p-3 rounded-2xl bg-blue-50 text-center"><div class="font-black text-[#0C2E7A] text-sm">Est. 2010</div><div class="text-[10px] font-bold text-slate-600">Trusted Legacy</div></div>
-                            <div class="p-3 rounded-2xl bg-emerald-50 text-center"><div class="font-black text-emerald-700 text-sm">100% Pass</div><div class="text-[10px] font-bold text-slate-600">SSC Board Track</div></div>
-                            <div class="p-3 rounded-2xl bg-amber-50 text-center"><div class="font-black text-amber-700 text-sm">IIT / NEET</div><div class="text-[10px] font-bold text-slate-600">Integrated Wing</div></div>
-                            <div class="p-3 rounded-2xl bg-purple-50 text-center"><div class="font-black text-purple-700 text-sm">Parent App</div><div class="text-[10px] font-bold text-slate-600">Daily Updates</div></div>
+
+                        <!-- Rich Matter Paragraphs -->
+                        <div class="space-y-2 shrink-0">
+                            <p class="pr-copy text-slate-600 m-0">
+                                At <strong class="text-slate-800">${window.SCHOOL_NAME_TITLE}</strong>, we believe every child carries unique potential waiting to be discovered. From Nursery to Class X, our classrooms combine conceptual clarity, activity-based teaching, and caring individual mentorship so students truly understand every concept rather than memorizing answers.
+                            </p>
+                            <p class="pr-copy text-slate-600 m-0">
+                                Our dedicated faculty guides learners through disciplined daily practice, weekly OMR/CBT diagnostics, and integrated <strong class="text-slate-800">IIT-JEE, NEET, Navodaya, and Olympiad</strong> foundation coaching within school hours. Through transparent parent partnership and our real-time Digital School ERP, families stay connected to attendance, homework, exam performance, and character growth every day.
+                            </p>
+                        </div>
+
+                        <!-- 3 Core Commitments Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
+                            <div class="pr-pillar bg-gradient-to-br from-blue-50/90 to-white border border-blue-200/80">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="w-6 h-6 rounded-lg bg-[#0C2E7A] text-white text-[10px] flex items-center justify-center shrink-0"><i class="fa-solid fa-lightbulb"></i></span>
+                                    <h3 class="pr-pillar-title font-black text-slate-900">Concept-First</h3>
+                                </div>
+                                <p class="pr-pillar-desc text-slate-600 m-0">Strong basics in Maths, Science &amp; Languages before competitive exams.</p>
+                            </div>
+                            <div class="pr-pillar bg-gradient-to-br from-amber-50/90 to-white border border-amber-200/80">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="w-6 h-6 rounded-lg bg-amber-500 text-white text-[10px] flex items-center justify-center shrink-0"><i class="fa-solid fa-user-check"></i></span>
+                                    <h3 class="pr-pillar-title font-black text-slate-900">Personal Care</h3>
+                                </div>
+                                <p class="pr-pillar-desc text-slate-600 m-0">Individual doubt-clearing, feedback &amp; mentoring for every learner.</p>
+                            </div>
+                            <div class="pr-pillar bg-gradient-to-br from-emerald-50/90 to-white border border-emerald-200/80">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-[10px] flex items-center justify-center shrink-0"><i class="fa-solid fa-shield-heart"></i></span>
+                                    <h3 class="pr-pillar-title font-black text-slate-900">Values &amp; Ethics</h3>
+                                </div>
+                                <p class="pr-pillar-desc text-slate-600 m-0">Building discipline, respect, confidence &amp; leadership beyond marks.</p>
+                            </div>
+                        </div>
+
+                        <!-- 4 Key Highlights Strip -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+                            <div class="pr-stat-box bg-blue-50/90 border border-blue-100 text-center">
+                                <div class="font-black text-[#0C2E7A] text-xs sm:text-sm">Est. 2010</div>
+                                <div class="text-[10px] font-bold text-slate-600">Trusted Legacy</div>
+                            </div>
+                            <div class="pr-stat-box bg-emerald-50/90 border border-emerald-100 text-center">
+                                <div class="font-black text-emerald-700 text-xs sm:text-sm">100% Pass</div>
+                                <div class="text-[10px] font-bold text-slate-600">SSC Board Track</div>
+                            </div>
+                            <div class="pr-stat-box bg-amber-50/90 border border-amber-100 text-center">
+                                <div class="font-black text-amber-700 text-xs sm:text-sm">IIT / NEET</div>
+                                <div class="text-[10px] font-bold text-slate-600">Integrated Wing</div>
+                            </div>
+                            <div class="pr-stat-box bg-purple-50/90 border border-purple-100 text-center">
+                                <div class="font-black text-purple-700 text-xs sm:text-sm">Parent App</div>
+                                <div class="text-[10px] font-bold text-slate-600">Daily Updates</div>
+                            </div>
+                        </div>
+
+                        <!-- Executive Sign-Off Footer -->
+                        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                            <div class="text-[11px] font-semibold text-slate-500">
+                                With warm regards, <strong class="text-slate-900">Principal &amp; Academic Leadership Team</strong>
+                            </div>
+                            <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0C2E7A] hover:bg-blue-900 text-white text-[11px] font-black transition">
+                                <span>Admissions 2026&ndash;27</span>
+                                <i class="fa-solid fa-arrow-right text-[9.5px]"></i>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -2557,7 +2674,7 @@ window.navigateTo = (rawRoute, subTab) => {
     const isFocusedPortal = route === '/pay-fees' || Boolean(dynamicEventSlug);
     document.body.classList.toggle('pay-fees-mode', route === '/pay-fees');
     document.body.classList.toggle('focused-portal-mode', isFocusedPortal);
-    document.body.classList.toggle('vision-fit-mode', route === '/about/vision');
+    document.body.classList.toggle('vision-fit-mode', route === '/about/vision' || route === '/about/principal');
     document.body.classList.toggle('event-reg-mobile-mode', Boolean(dynamicEventSlug));
     document.getElementById('site-footer')?.classList.toggle('hidden', isFocusedPortal);
     document.getElementById('mobile-bottom-nav')?.classList.toggle('hidden', isFocusedPortal);
