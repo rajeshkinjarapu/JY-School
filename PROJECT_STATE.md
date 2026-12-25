@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` Page — Full-Screen Two-Box Layout (`Website/pages.js`)**
+> - **యూజర్ అభ్యర్థన:** కింద ఉన్న pillars, CTA band, ఖాళీ స్థలం మొత్తం తొలగించి, Vision & Mission రెండు బాక్సులు స్క్రీన్ ఫుల్ గా అందంగా ఉండాలి.
+> - **మార్చిన ఫైల్:** `Website/pages.js` లో `/about/vision` టెంప్లేట్ మాత్రమే. Hero banner, Four Institutional Pillars, Core Values, Mentors CTA band అన్నీ తీసేశారు.
+> - **కొత్త డిజైన్:** పేజీ మొత్తం రెండు పెద్ద ప్రీమియం కార్డులు (Vision — amber theme, Mission — royal-blue theme). `min-h-[calc(100dvh-var(--site-header-h,108px))]` + flex/grid వల్ల రెండు కార్డులు స్క్రీన్ ఎత్తు మొత్తం నిండుతాయి. ప్రతి కార్డుకి top gradient bar, పెద్ద icon tile, 01/02 badge, quote icon + పెద్ద టెక్స్ట్, tag chips, కింద info strip. మొబైల్‌లో నిలువుగా stack అవుతాయి.
+> - **CMS కాంపాటిబిలిటీ:** `#page-vision-text` మరియు `#page-mission-text` IDs అలాగే ఉన్నాయి (CMS టెక్స్ట్ అప్‌డేట్ పనిచేస్తుంది). `cms.js` మార్చలేదు; `#vision-pillars-grid` లేకపోవడం వల్ల pillars loop సురక్షితంగా skip అవుతుంది.
+> - **Verification:** `node --check Website/pages.js` మరియు `node --check Website/cms.js` pass. బ్రౌజర్‌లో చూడలేదు.
+
 > ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` Page Premium Redesign (`Website/pages.js`, `Website/cms.js`)**
 > - **యూజర్ అభ్యర్థన:** Screenshot లో ఉన్న జాలవెబ్‌సైట్ `/about/vision` పేజీని "అందంగా డిజైన్ చేయు".
 > - **మార్చిన ఫైళ్లు:** [pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js) (`/about/vision` టెంప్లేట్ మొత్తం కొత్త డిజైన్) మరియు [cms.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/cms.js) (`applyCustomPagesConfig` లో CMS pillars కార్డుల markup కొత్త స్టైల్‌కు సరిపోల్చారు).

@@ -1,5 +1,17 @@
 # Progress Log
 
+## 2026-12-25 — Website `/about/vision`: Full-Screen Two-Box Layout
+
+యూజర్ అభ్యర్థన: కింద ఉన్న చెత్త మొత్తం తీసేసి, Vision & Mission రెండు layout boxes స్క్రీన్ ఫుల్ గా ప్రొఫెషనల్ గా డిజైన్ చేయాలి.
+
+### ఏమి మార్చాము
+- [Website/pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js) — `/about/vision` టెంప్లేట్‌లో hero banner, pillars, core values, CTA band తొలగించారు.
+- రెండు పెద్ద కార్డులు (Vision — amber, Mission — blue) మాత్రమే ఉంచారు; `min-h-[calc(100dvh-var(--site-header-h,108px))]` + flex/grid తో స్క్రీన్ ఎత్తు మొత్తం నిండుతాయి.
+- ప్రతి కార్డులో top gradient bar, పెద్ద icon tile, 01/02 badge, quote + పెద్ద టెక్స్ట్, tag chips, bottom info strip. `#page-vision-text`, `#page-mission-text` IDs అలాగే ఉన్నాయి.
+
+### Verification
+`node --check Website/pages.js` మరియు `node --check Website/cms.js` pass అయ్యాయి. బ్రౌజర్ preview చూడలేదు.
+
 ## 2026-12-25 — Website `/about/vision` పేజీ ప్రీమియం రీడిజైన్
 
 యూజర్ అభ్యర్థన: "WEBSITE LO EE PAGE ANDAM GA DESIGN CHEYU" (jyschool.vercel.app/#/about/vision screenshot).
