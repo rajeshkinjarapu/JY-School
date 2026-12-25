@@ -1,5 +1,16 @@
 # Progress Log
 
+## 2026-12-25 — Website `/about/vision`: One-Screen Fit, No Scroll
+
+యూజర్ అభ్యర్థన: page scroll అవ్వకుండా ఒకే page లో fit అవ్వాలి, waste paddings తీసేయాలి.
+
+### ఏమి మార్చాము
+- [Website/pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js) — `/about/vision` section కి desktop height `lg:h-[calc(100dvh-var(--site-header-h,108px))]`; card padding, icon tile, headings, divider, quote, text, checklist, tags అన్నీ compact చేశారు. Route కి `vision-fit-mode` body class toggle జోడించారు.
+- [Website/index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/index.html) — desktop (`min-width:1024px`) లో `vision-fit-mode` ఉన్నప్పుడు `#page-view` padding-bottom 0 + overflow hidden, footer hidden CSS జోడించారు.
+
+### Verification
+`node --check Website/pages.js` మరియు `node --check Website/cms.js` pass అయ్యాయి. బ్రౌజర్ preview చూడలేదు.
+
 ## 2026-12-25 — Website `/about/vision`: Content Increase + Smaller Text
 
 యూజర్ అభ్యర్థన: కార్డుల లోపల content ఎక్కువగా ఉండాలి, text చాలా పెద్దగా ఉంది — చిన్నదిగా చేయాలి.

@@ -74,6 +74,12 @@
         }
         h1, h2, h3, .font-display { font-family: 'Poppins', 'Plus Jakarta Sans', sans-serif; }
 
+        /* Vision page: lock desktop view to one screen (no scroll, no footer) */
+        @media (min-width: 1024px) {
+            body.vision-fit-mode #page-view { padding-bottom: 0; overflow: hidden; }
+            body.vision-fit-mode #site-footer { display: none; }
+        }
+
         .screen-fit {
             width: 100%;
             max-width: 100%;

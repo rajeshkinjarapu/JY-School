@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` One-Screen Fit, No Scroll (`Website/pages.js`, `Website/index.html`)**
+> - **యూజర్ అభ్యర్థన:** page scroll అవ్వకుండా ఒకే స్క్రీన్‌లో perfect గా fit అవ్వాలి; waste paddings తీసేయాలి.
+> - **మార్చిన ఫైల్స్:** `Website/pages.js` (`/about/vision` టెంప్లేట్ + route తో `vision-fit-mode` body class toggle) మరియు `Website/index.html` (desktop కి CSS: `body.vision-fit-mode #page-view { padding-bottom: 0; overflow: hidden; }`, `#site-footer { display: none; }`).
+> - **మార్పులు:** Section కి `lg:h-[calc(100dvh-var(--site-header-h,108px))]`; card padding `lg:p-6`; icon tile, heading, quote icon, text sizes, divider margins, tags, checklist spacing అన్నీ compact చేశారు; content `justify-between` తో కార్డు ఎత్తులో సమానంగా పంపిణీ అవుతుంది. Mobile లో scroll + footer మామూలే ఉంటాయి.
+> - **CMS కాంపాటిబిలిటీ:** `#page-vision-text`, `#page-mission-text` IDs అలాగే ఉన్నాయి.
+> - **Verification:** `node --check Website/pages.js` మరియు `Website/cms.js` pass. బ్రౌజర్‌లో చూడలేదు.
+
 > ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` Content Increase + Smaller Text (`Website/pages.js`)**
 > - **యూజర్ అభ్యర్థన:** కార్డుల లోపల content ఇంకా ఎక్కువ ఉండాలి, text చాలా పెద్దగా ఉంది — చిన్నదిగా చేయాలి.
 > - **మార్చిన ఫైల్:** `Website/pages.js` లో `/about/vision` టెంప్లేట్ మాత్రమే.
