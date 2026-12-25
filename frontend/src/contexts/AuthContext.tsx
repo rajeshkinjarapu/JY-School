@@ -3,7 +3,7 @@ import type { User } from '../types';
 import { getMe } from '../api/auth';
 import { DataCache } from '../services/dataCache';
 import { clearReactQueryPersistence } from '../utils/queryClient';
-import { clearSchoolSettingsBrandingCache } from '../config/branding';
+import { clearSchoolSettingsBrandingCache, getSchoolBranding } from '../config/branding';
 
 interface AuthContextType {
   user: User | null;
@@ -149,6 +149,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     const activeTenant = user?.tenant;
     const wasSaasPortal = localStorage.getItem('saas_portal_mode') === 'true';
+    const rawWebsiteUrl = String(getSchoolBranding().websiteUrl || '').trim();
     clearDashboardCaches();
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
@@ -177,7 +178,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return;
     }
-    window.location.href = '/login';
+    const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+    const isExternalWebsite = /^https?:\/\//i.test(rawWebsiteUrl) && rawWebsiteUrl.replace(/\/+$/, '') !== currentOrigin.replace(/\/+$/, '');
+    window.location.href = isExternalWebsite ? rawWebsiteUrl : 'https://jyschool.vercel.app';
   };
 
   const updateUser = (updatedUser: User) => {

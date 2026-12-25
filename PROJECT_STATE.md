@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 25, 2026): ERP Logout Redirects to Public Website (`AuthContext.tsx`)**
+> - **యూజర్ అభ్యర్థన:** Logout క్లిక్ చేసిన వెంటనే వెబ్‌సైట్‌కు (`https://jyschool.vercel.app`) రీడైరెక్ట్ అవ్వాలి.
+> - **మార్పు ([AuthContext.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/contexts/AuthContext.tsx)):** `clearDashboardCaches()` కు ముందే `getSchoolBranding().websiteUrl` ను సేవ్ చేసి, Primary JY School ERP లాగ్అవుట్ అయిన వెంటనే `/login` బదులుగా వెబ్‌సైట్ URL (డిఫాల్ట్ **`https://jyschool.vercel.app`**) కు రీడైరెక్ట్ చేశాము. SaaS Owner (`/saas-login`) మరియు client tenants (`/s/:schoolCode`) యథాతథం.
+> - **Deploy అవసరం:** VPS లో `frontend` rebuild & PM2 restart చేయాలి.
+
 > ✅ **DONE (User Request — December 25, 2026): Website `/about/principal` Editorial Redesign — Bora Venkata Ramana (`Website/index.html`, `Website/pages.js`, `Website/cms.js`)**
 > - **యూజర్ అభ్యర్థన:** బ్లూ బాక్స్ సైజు తగ్గించాలి, `Director & Principal` పెట్టాలి, పేరు `Bora Venkata Ramana` రావాలి, పాత చిన్న టెక్స్ట్/గ్యాప్‌లు తీసి కొత్తగా ప్రీమియం లుక్‌లో డిజైన్ చేయాలి.
 > - **మార్పులు:**
