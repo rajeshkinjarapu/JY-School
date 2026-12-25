@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` Page Premium Redesign (`Website/pages.js`, `Website/cms.js`)**
+> - **యూజర్ అభ్యర్థన:** Screenshot లో ఉన్న జాలవెబ్‌సైట్ `/about/vision` పేజీని "అందంగా డిజైన్ చేయు".
+> - **మార్చిన ఫైళ్లు:** [pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js) (`/about/vision` టెంప్లేట్ మొత్తం కొత్త డిజైన్) మరియు [cms.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/cms.js) (`applyCustomPagesConfig` లో CMS pillars కార్డుల markup కొత్త స్టైల్‌కు సరిపోల్చారు).
+> - **కొత్త డిజైన్:** (1) రాయల్-బ్లూ గ్రేడియంట్ హీరో బ్యానర్ — "Vision, Mission & Core Values" టైటిల్, Principal's Desk / Apply Now బటన్లు, కుడివైపు glass info card (Est. 2010 · Nursery–Class X · Competitive Foundation). (2) Vision (amber) & Mission (blue) పెద్ద ప్రీమియం కార్డులు — `#page-vision-text` / `#page-mission-text` IDs అలాగే ఉన్నాయి (CMS టెక్స్ట్ సేఫ్). (3) Four Institutional Pillars — కొత్త tile/bar/number కార్డులు; `#vision-pillars-grid` ID అలాగే. (4) కొత్త "Core Values We Live Every Day" సెక్షన్ (6 విలువలు). (5) మెరుగైన Mentors CTA బ్యాండ్.
+> - **CMS కాంపాటిబిలిటీ:** `page-vision-text`, `page-mission-text`, `vision-pillars-grid` IDs మార్చలేదు; CMS నుంచి pillars వచ్చినప్పుడు కూడా కొత్త కార్డ్ స్టైల్‌లోనే రెండర్ అవుతాయి.
+> - **Verification:** మార్చిన కోడ్‌ను చదివి చెక్ చేశాము; ఈ సెషన్‌లో బ్రౌజర్ ప్రివ్యూ / టెర్మినల్ కమాండ్ రన్ చేయలేదు (ప్రాజెక్ట్ రూల్ ప్రకారం).
+
 > ✅ **DONE (User Request — December 24, 2026): Question Paper Preview Alignment & Markdown Fix (`LiveLatexPreview.tsx`)**
 > - **యూజర్ అభ్యర్థన:** Q.no 15, 21, 22, 27, 28 (మరియు Q.29, 30, 31) సరైన అలైన్‌మెంట్‌లో రావడం లేదు → "fix cheyu".
 > - **మూల కారణాలు & ఫిక్స్ ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**

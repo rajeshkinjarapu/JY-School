@@ -2575,13 +2575,21 @@ const applyCustomPagesConfig = (settings) => {
             'bg-rose-50 text-[#C81E1E]',
             'bg-emerald-50 text-emerald-700',
         ];
+        const PILLAR_BARS = [
+            'from-blue-200 via-[#0C2E7A] to-blue-200',
+            'from-purple-200 via-purple-600 to-purple-200',
+            'from-rose-200 via-[#C81E1E] to-rose-200',
+            'from-emerald-200 via-emerald-600 to-emerald-200',
+        ];
         pillarsEl.innerHTML = pc.pillars.map((pil, idx) => `
-            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 hover-lift space-y-1.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg ${PILLAR_COLORS[idx % PILLAR_COLORS.length]} flex items-center justify-center shrink-0"><i class="fa-solid ${esc(pil.icon || 'fa-star')} text-sm"></i></div>
-                    <h4 class="text-xs sm:text-[13px] font-black text-slate-900 leading-tight">${esc(pil.title)}</h4>
+            <div class="relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2.5">
+                <span class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${PILLAR_BARS[idx % PILLAR_BARS.length]}"></span>
+                <div class="flex items-start justify-between gap-2">
+                    <div class="w-11 h-11 rounded-xl ${PILLAR_COLORS[idx % PILLAR_COLORS.length]} flex items-center justify-center text-base shrink-0 shadow-xs"><i class="fa-solid ${esc(pil.icon || 'fa-star')}"></i></div>
+                    <span class="font-display text-lg font-black text-slate-200 leading-none">0${idx + 1}</span>
                 </div>
-                <p class="text-[11px] text-slate-600 leading-snug">${esc(pil.description)}</p>
+                <h4 class="text-[13px] sm:text-sm font-black text-slate-900 leading-snug">${esc(pil.title)}</h4>
+                <p class="text-[11.5px] text-slate-600 leading-relaxed">${esc(pil.description)}</p>
             </div>`).join('');
     }
 

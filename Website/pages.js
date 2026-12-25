@@ -508,74 +508,180 @@ const PAGE_TEMPLATES = {
     // ABOUT US SECTION DEDICATED PAGES
     // ─────────────────────────────────────────────────────────────────────
     '/about/vision': () => `
-        ${pageBanner({
-            category: 'About Us',
-            title: 'Vision, Mission & Core Values',
-            badgeColor: 'bg-sky-100 text-sky-800',
-            ctaHtml: `
-                <a href="#/about/principal" onclick="navigateTo('/about/principal'); return false;" class="rounded-full bg-white border border-indigo-200 text-brandBlue font-black hover:bg-indigo-50 transition">Principal's Desk</a>
-                <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="rounded-full bg-[#FACC15] hover:bg-[#EAB308] text-[#0F172A] font-black shadow-xs transition">Apply Now <i class="fa-solid fa-arrow-right ml-1"></i></a>
-            `
-        })}
-        <section class="py-2.5 sm:py-3">
-            <div class="screen-fit space-y-3.5">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-                    <div class="bg-gradient-to-br from-[#FFFBEB] via-white to-[#FEF3C7]/40 border border-amber-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0"><i class="fa-solid fa-eye text-sm"></i></div>
-                            <div>
-                                <span class="block text-[9px] font-black uppercase tracking-wider text-brandBlue">Our Direction</span>
-                                <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight">Our School Vision</h2>
+        <section class="pt-4 pb-8 sm:pt-5 sm:pb-10 bg-gradient-to-b from-[#F8FAFF] via-[#FFFDF7] to-[#F8FAFC]">
+            <div class="screen-fit space-y-5 sm:space-y-6">
+
+                <!-- HERO BANNER -->
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#072268] via-[#0C2E7A] to-[#1D4ED8] shadow-[0_26px_60px_-26px_rgba(12,46,122,0.65)]">
+                    <div class="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-[#FACC15]/20 blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-sky-400/20 blur-3xl pointer-events-none"></div>
+                    <div class="absolute inset-0 opacity-[0.07] pointer-events-none" style="background-image:radial-gradient(#ffffff 1px, transparent 1px); background-size:22px 22px;"></div>
+                    <div class="h-1 bg-gradient-to-r from-[#FACC15] via-[#F59E0B] to-[#C81E1E]"></div>
+                    <div class="relative px-5 py-7 sm:px-9 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <div class="lg:col-span-8 space-y-3.5">
+                            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-amber-300 backdrop-blur-sm">
+                                <i class="fa-solid fa-compass"></i> About Us &middot; Our Foundation
+                            </span>
+                            <h1 class="font-display text-2xl sm:text-4xl lg:text-[2.75rem] font-black text-white leading-[1.12] tracking-tight">
+                                Vision, Mission <span class="text-[#FACC15]">&amp;</span> Core Values
+                            </h1>
+                            <p class="text-xs sm:text-sm text-blue-100/90 font-medium leading-relaxed max-w-2xl">
+                                The beliefs that shape every classroom, every mentor, and every milestone at ${window.SCHOOL_NAME_TITLE}, Narasannapeta &mdash; nurturing confident learners since 2010.
+                            </p>
+                            <div class="flex flex-wrap items-center gap-2.5 pt-1.5">
+                                <a href="#/about/principal" onclick="navigateTo('/about/principal'); return false;" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white text-xs font-black backdrop-blur-sm transition">
+                                    <i class="fa-solid fa-chalkboard-user"></i> Principal's Desk
+                                </a>
+                                <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FACC15] hover:bg-[#EAB308] text-[#0F172A] text-xs font-black shadow-lg shadow-amber-500/25 transition">
+                                    Apply Now <i class="fa-solid fa-arrow-right"></i>
+                                </a>
                             </div>
                         </div>
-                        <p id="page-vision-text" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-                            Being a benchmark school in Andhra Pradesh for academic excellence, competitive readiness, and smart digital mentorship.
-                        </p>
-                    </div>
-                    <div class="bg-gradient-to-br from-[#EFF6FF] via-white to-[#DBEAFE]/40 border border-blue-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-[#0C2E7A] text-white flex items-center justify-center shadow-xs shrink-0"><i class="fa-solid fa-bullseye text-sm"></i></div>
-                            <div>
-                                <span class="block text-[9px] font-black uppercase tracking-wider text-[#C81E1E]">Our Purpose</span>
-                                <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight">Our School Mission</h2>
+                        <div class="lg:col-span-4">
+                            <div class="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md p-4 sm:p-5 space-y-3">
+                                ${[
+                                    ['fa-calendar-check', 'Established 2010', 'Trusted legacy in Narasannapeta'],
+                                    ['fa-graduation-cap', 'Nursery &ndash; Class X', 'English Medium &middot; Co-Education'],
+                                    ['fa-atom', 'Competitive Foundation', 'IIT-JEE &middot; NEET &middot; Navodaya &middot; Olympiad']
+                                ].map(([ic, t, s]) => `
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-xl bg-white/15 text-[#FACC15] border border-white/15 flex items-center justify-center shrink-0"><i class="fa-solid ${ic} text-sm"></i></div>
+                                        <div class="min-w-0">
+                                            <div class="text-[13px] font-black text-white leading-tight">${t}</div>
+                                            <div class="text-[11px] font-semibold text-blue-100/80 leading-snug">${s}</div>
+                                        </div>
+                                    </div>
+                                `).join('')}
                             </div>
                         </div>
-                        <p id="page-mission-text" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-                            Nurturing curious learners into confident, disciplined achievers through conceptual clarity, foundation coaching, and moral values.
-                        </p>
                     </div>
                 </div>
 
-                <div>
-                    <h3 class="text-sm font-black text-slate-900 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-compass text-[#0C2E7A]"></i><span>Four Institutional Pillars</span></h3>
-                    <div id="vision-pillars-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        ${[
-                            ['fa-lightbulb', 'bg-blue-50 text-[#0C2E7A]', 'Concept-First Learning', 'Analytical mastery in Maths, Science &amp; Languages beyond rote memorization.'],
-                            ['fa-atom', 'bg-purple-50 text-purple-700', 'Foundation Integration', 'IIT-JEE, NEET, Navodaya &amp; Olympiad coaching built cleanly into school hours.'],
-                            ['fa-heart-circle-check', 'bg-rose-50 text-[#C81E1E]', 'Values &amp; Discipline', 'Respect, punctuality, ethical conduct &amp; confidence in daily campus life.'],
-                            ['fa-laptop-code', 'bg-emerald-50 text-emerald-700', 'Connected Parent ERP', 'Transparent attendance, homework, marks, hall tickets &amp; online fee portals.']
-                        ].map(([ic, cls, title, desc]) => `
-                            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 hover-lift space-y-1.5">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-8 h-8 rounded-lg ${cls} flex items-center justify-center shrink-0"><i class="fa-solid ${ic} text-sm"></i></div>
-                                    <h4 class="text-xs sm:text-[13px] font-black text-slate-900 leading-tight">${title}</h4>
+                <!-- VISION & MISSION -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="relative overflow-hidden bg-white border border-amber-200/90 rounded-3xl p-5 sm:p-7 shadow-[0_16px_38px_-22px_rgba(180,83,9,0.45)] hover-lift">
+                        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#FACC15] via-[#F59E0B] to-[#FDE68A]"></div>
+                        <i class="fa-solid fa-eye absolute -bottom-5 -right-3 text-[7.5rem] text-amber-100/70 pointer-events-none"></i>
+                        <div class="relative space-y-3.5">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-lg shadow-amber-500/25 shrink-0">
+                                    <i class="fa-solid fa-eye text-lg"></i>
                                 </div>
-                                <p class="text-[11px] text-slate-600 leading-snug">${desc}</p>
+                                <div>
+                                    <span class="block text-[10px] font-black uppercase tracking-[0.16em] text-amber-700">Our Direction</span>
+                                    <h2 class="font-display text-lg sm:text-xl font-black text-slate-900 leading-tight">Our School Vision</h2>
+                                </div>
+                            </div>
+                            <p id="page-vision-text" class="text-sm text-slate-700 leading-relaxed font-medium">
+                                Being a benchmark school in Andhra Pradesh for academic excellence, competitive readiness, and smart digital mentorship.
+                            </p>
+                            <div class="flex flex-wrap gap-2 pt-0.5">
+                                ${['Benchmark Academics', 'Competitive Readiness', 'Digital Mentorship'].map((tag) => `
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-[10px] sm:text-[11px] font-black text-amber-800"><i class="fa-solid fa-star text-[8px]"></i>${tag}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative overflow-hidden bg-white border border-blue-200/90 rounded-3xl p-5 sm:p-7 shadow-[0_16px_38px_-22px_rgba(12,46,122,0.45)] hover-lift">
+                        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#0C2E7A] via-[#1D4ED8] to-[#60A5FA]"></div>
+                        <i class="fa-solid fa-bullseye absolute -bottom-5 -right-3 text-[7.5rem] text-blue-100/70 pointer-events-none"></i>
+                        <div class="relative space-y-3.5">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1D4ED8] to-[#0C2E7A] text-white flex items-center justify-center shadow-lg shadow-blue-900/25 shrink-0">
+                                    <i class="fa-solid fa-bullseye text-lg"></i>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] font-black uppercase tracking-[0.16em] text-[#C81E1E]">Our Purpose</span>
+                                    <h2 class="font-display text-lg sm:text-xl font-black text-slate-900 leading-tight">Our School Mission</h2>
+                                </div>
+                            </div>
+                            <p id="page-mission-text" class="text-sm text-slate-700 leading-relaxed font-medium">
+                                Nurturing curious learners into confident, disciplined achievers through conceptual clarity, foundation coaching, and moral values.
+                            </p>
+                            <div class="flex flex-wrap gap-2 pt-0.5">
+                                ${['Conceptual Clarity', 'Foundation Coaching', 'Moral Values'].map((tag) => `
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[10px] sm:text-[11px] font-black text-[#0C2E7A]"><i class="fa-solid fa-star text-[8px]"></i>${tag}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FOUR INSTITUTIONAL PILLARS -->
+                <div>
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
+                        <div>
+                            <span class="block text-[10px] font-black uppercase tracking-[0.18em] text-brandBlue">The JY Advantage</span>
+                            <h3 class="font-display text-lg sm:text-2xl font-black text-slate-900 flex items-center gap-2.5 leading-tight mt-0.5">
+                                <span class="w-8 h-8 rounded-xl bg-[#0C2E7A] text-[#FACC15] flex items-center justify-center text-xs shadow-sm shrink-0"><i class="fa-solid fa-compass"></i></span>
+                                Four Institutional Pillars
+                            </h3>
+                        </div>
+                        <p class="text-[11px] sm:text-xs font-semibold text-slate-500 max-w-md sm:text-right leading-relaxed">The four foundations that guide our teaching, campus culture, and parent partnership every single day.</p>
+                    </div>
+                    <div id="vision-pillars-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        ${[
+                            ['fa-lightbulb', 'bg-blue-50 text-[#0C2E7A]', 'from-blue-200 via-[#0C2E7A] to-blue-200', 'Concept-First Learning', 'Analytical mastery in Maths, Science &amp; Languages beyond rote memorization.'],
+                            ['fa-atom', 'bg-purple-50 text-purple-700', 'from-purple-200 via-purple-600 to-purple-200', 'Foundation Integration', 'IIT-JEE, NEET, Navodaya &amp; Olympiad coaching built cleanly into school hours.'],
+                            ['fa-shield-halved', 'bg-rose-50 text-[#C81E1E]', 'from-rose-200 via-[#C81E1E] to-rose-200', 'Values &amp; Discipline', 'Respect, punctuality, ethical conduct &amp; confidence in daily campus life.'],
+                            ['fa-laptop-code', 'bg-emerald-50 text-emerald-700', 'from-emerald-200 via-emerald-600 to-emerald-200', 'Connected Parent ERP', 'Transparent attendance, homework, marks, hall tickets &amp; online fee portals.']
+                        ].map(([ic, tileCls, barCls, title, desc], idx) => `
+                            <div class="relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2.5">
+                                <span class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${barCls}"></span>
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="w-11 h-11 rounded-xl ${tileCls} flex items-center justify-center text-base shrink-0 shadow-xs"><i class="fa-solid ${ic}"></i></div>
+                                    <span class="font-display text-lg font-black text-slate-200 leading-none">0${idx + 1}</span>
+                                </div>
+                                <h4 class="text-[13px] sm:text-sm font-black text-slate-900 leading-snug">${title}</h4>
+                                <p class="text-[11.5px] text-slate-600 leading-relaxed">${desc}</p>
                             </div>
                         `).join('')}
                     </div>
                 </div>
 
-                <div class="bg-white border border-indigo-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black uppercase">Since 2010</span>
-                        <span class="text-xs sm:text-sm font-black text-slate-900">Meet the Mentors Behind Our Results</span>
-                    </div>
-                    <div class="flex flex-wrap gap-2 shrink-0">
-                        <a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="px-4 py-1.5 rounded-xl bg-[#0C2E7A] hover:bg-[#072268] text-white text-xs font-black transition">View Faculty &amp; Staffs</a>
-                        <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;" class="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-800 text-xs font-black transition">Explore Academics</a>
+                <!-- CORE VALUES -->
+                <div class="relative overflow-hidden rounded-3xl bg-white border border-indigo-100 p-5 sm:p-6 shadow-[0_16px_38px_-24px_rgba(12,46,122,0.45)]">
+                    <div class="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-indigo-50 blur-2xl pointer-events-none"></div>
+                    <div class="absolute -left-10 -bottom-12 w-44 h-44 rounded-full bg-amber-50 blur-2xl pointer-events-none"></div>
+                    <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="space-y-1.5 max-w-sm">
+                            <span class="text-[10px] font-black uppercase tracking-[0.18em] text-[#C81E1E]">Character First</span>
+                            <h3 class="font-display text-lg sm:text-xl font-black text-slate-900 leading-tight">Core Values We Live Every Day</h3>
+                            <p class="text-xs text-slate-500 font-medium leading-relaxed">The values that shape how our students think, speak, and serve society.</p>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 flex-1 lg:max-w-xl">
+                            ${[
+                                ['fa-scale-balanced', 'Discipline', 'bg-blue-50 text-[#0C2E7A]'],
+                                ['fa-lightbulb', 'Curiosity', 'bg-amber-50 text-amber-700'],
+                                ['fa-shield-halved', 'Integrity', 'bg-emerald-50 text-emerald-700'],
+                                ['fa-award', 'Excellence', 'bg-rose-50 text-[#C81E1E]'],
+                                ['fa-heart', 'Empathy', 'bg-pink-50 text-pink-700'],
+                                ['fa-users', 'Responsibility', 'bg-purple-50 text-purple-700']
+                            ].map(([ic, label, cls]) => `
+                                <div class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-slate-50 to-indigo-50/60 border border-slate-200/80 hover-lift">
+                                    <span class="w-8 h-8 rounded-lg ${cls} flex items-center justify-center text-xs shrink-0"><i class="fa-solid ${ic}"></i></span>
+                                    <span class="text-[11px] sm:text-xs font-black text-slate-800 leading-tight">${label}</span>
+                                </div>
+                            `).join('')}
+                        </div>
                     </div>
                 </div>
+
+                <!-- MENTORS CTA BAND -->
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#EEF2FF] via-white to-[#FFFBEB] border border-indigo-200/80 px-5 py-4 sm:px-7 sm:py-5 shadow-[0_16px_38px_-24px_rgba(12,46,122,0.45)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5 flex-wrap">
+                        <span class="px-3 py-1 rounded-full bg-[#0C2E7A] text-white text-[10px] font-black uppercase tracking-wider shadow-sm">Since 2010</span>
+                        <div>
+                            <div class="font-display text-base sm:text-lg font-black text-slate-900 leading-tight">Meet the Mentors Behind Our Results</div>
+                            <div class="text-[11px] sm:text-xs font-semibold text-slate-500">Experienced faculty, caring mentors, and a transparent digital campus.</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0C2E7A] hover:bg-[#072268] text-white text-xs font-black shadow-md shadow-blue-900/20 transition"><i class="fa-solid fa-users"></i> View Faculty &amp; Staffs</a>
+                        <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-brandBlue text-xs font-black transition"><i class="fa-solid fa-book-open"></i> Explore Academics</a>
+                    </div>
+                </div>
+
             </div>
         </section>
     `,

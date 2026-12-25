@@ -1,5 +1,22 @@
 # Progress Log
 
+## 2026-12-25 — Website `/about/vision` పేజీ ప్రీమియం రీడిజైన్
+
+యూజర్ అభ్యర్థన: "WEBSITE LO EE PAGE ANDAM GA DESIGN CHEYU" (jyschool.vercel.app/#/about/vision screenshot).
+
+### ఏమి మార్చాము
+- [Website/pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js) — `/about/vision` టెంప్లేట్ కొత్త ప్రీమియం లుక్‌కు మార్చారు (light theme, royal-blue & gold).
+  - కొత్త హీరో బ్యానర్ (గ్రేడియంట్, badge, టైటిల్, Principal's Desk / Apply Now బటన్లు, glass info card).
+  - Vision (amber accent) & Mission (blue accent) పెద్ద కార్డులు + feature tag chips. `#page-vision-text`, `#page-mission-text` IDs అలాగే ఉంచారు.
+  - Four Institutional Pillars కార్డులు — top gradient bar, పెద్ద icon tile, 01–04 నంబర్, hover lift. `#vision-pillars-grid` ID అలాగే.
+  - కొత్త "Core Values We Live Every Day" సెక్షన్ (Discipline, Curiosity, Integrity, Excellence, Empathy, Responsibility).
+  - Mentors CTA band మెరుగైన స్టైల్.
+- [Website/cms.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/cms.js) — CMS నుంచి pillars వచ్చినప్పుడు కూడా కొత్త కార్డ్ స్టైల్‌లోనే రెండర్ అవ్వడానికి `PILLAR_BARS` + కార్డ్ markup అప్‌డేట్ చేశారు.
+- UI టెక్స్ట్ మొత్తం ఇంగ్లీష్‌లోనే ఉంచారు. ఏ ఇతర పేజీ/ఫంక్షనాలిటీ మార్చలేదు.
+
+### Verification
+మార్చిన బ్లాక్‌లను చదివి చెక్ చేశారు. బ్రౌజర్ ప్రివ్యూ / బిల్డ్ ఈ సెషన్‌లో రన్ చేయలేదు.
+
 ## 2026-12-18 — Online Exam Module: Exam ను class తో పాటు ఎంచుకున్న students కి మాత్రమే
 
 యూజర్ అభ్యర్థన: "exam create చేసేటప్పుడు particular class కే కాకుండా, కొంత మంది students కి మాత్రమే exam పెట్టాలి — class ఎంచుకున్నప్పుడు అందరు students select అయి ఉండాలి, కావాల్సిన వాళ్లను tick చేసుకునే option కూడా కావాలి."
