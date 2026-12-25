@@ -556,7 +556,7 @@ export const StudentProfilePage: React.FC = () => {
   const isStudentActive = student.user?.isActive !== false;
 
   return (
-    <div className="flex flex-col h-full bg-[#F4F7FC] text-slate-800 print:hidden font-sans overflow-hidden">
+    <div className="flex flex-col h-full bg-[radial-gradient(ellipse_at_top_left,_#E8F1FF_0%,_#F4F7FC_42%,_#F6F1FF_78%,_#ECFAF4_100%)] text-slate-800 print:hidden font-sans overflow-hidden">
 
       {/* Unified Royal Indigo-Blue ERP Header (Matches All Project Pages) */}
       <PageHeader
@@ -805,14 +805,14 @@ export const StudentProfilePage: React.FC = () => {
         {/* ============================================================ */}
         {/* HORIZONTAL 6-TAB NAVIGATION BAR                              */}
         {/* ============================================================ */}
-        <div className="shrink-0 bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-1.5 flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
+        <div className="shrink-0 bg-white/85 backdrop-blur-md rounded-2xl border border-[#DCE6F7] shadow-[0_6px_20px_-10px_rgba(37,99,235,0.12)] p-1.5 flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
           {[
-            { id: 'personal', label: 'Personal Details', icon: User2 },
-            { id: 'family', label: 'Family Details', icon: Users },
-            { id: 'academic', label: 'Academic & Fees', icon: GraduationCap },
-            { id: 'address', label: 'Address Details', icon: MapPin },
-            { id: 'documents', label: 'Documents', icon: FolderOpen },
-            { id: 'activity', label: 'Activity & History', icon: History },
+            { id: 'personal', label: 'Personal Details', icon: User2, activeCls: 'bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] shadow-blue-600/25' },
+            { id: 'family', label: 'Family Details', icon: Users, activeCls: 'bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] shadow-indigo-600/25' },
+            { id: 'academic', label: 'Academic & Fees', icon: GraduationCap, activeCls: 'bg-gradient-to-r from-[#059669] to-[#0D9488] shadow-emerald-600/25' },
+            { id: 'address', label: 'Address Details', icon: MapPin, activeCls: 'bg-gradient-to-r from-[#D97706] to-[#EA580C] shadow-amber-600/25' },
+            { id: 'documents', label: 'Documents', icon: FolderOpen, activeCls: 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] shadow-sky-600/25' },
+            { id: 'activity', label: 'Activity & History', icon: History, activeCls: 'bg-gradient-to-r from-[#7C3AED] to-[#6366F1] shadow-violet-600/25' },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -823,8 +823,8 @@ export const StudentProfilePage: React.FC = () => {
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'bg-[#1D4ED8] text-white shadow-sm shadow-blue-600/20'
-                    : 'text-slate-700 hover:bg-slate-50 hover:text-blue-700'
+                    ? `${tab.activeCls} text-white shadow-sm`
+                    : 'text-slate-700 hover:bg-blue-50/60 hover:text-blue-700'
                 }`}
               >
                 <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-500'}`} />
@@ -844,8 +844,8 @@ export const StudentProfilePage: React.FC = () => {
             <div className="lg:col-span-5 flex flex-col gap-4">
 
               {/* Card 1: Personal Information */}
-              <div className="shrink-0 flex flex-col bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <div className="shrink-0 flex flex-col bg-gradient-to-br from-[#F4F8FF] via-white to-[#ECF3FF] rounded-2xl border border-[#CFE0FA] shadow-[0_8px_24px_-14px_rgba(37,99,235,0.2)] overflow-hidden">
+                <div className="px-5 py-3.5 bg-[#EBF3FF]/80 border-b border-[#DCE8FC] flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <User2 className="w-4 h-4 text-[#2563EB]" />
                     <h3 className="text-sm font-black text-slate-900">Personal Information</h3>
@@ -952,8 +952,8 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Card 2: Government & Education Identifiers */}
-              <div className="shrink-0 flex flex-col bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
+              <div className="shrink-0 flex flex-col bg-gradient-to-br from-[#F1FCF6] via-white to-[#E9FBF2] rounded-2xl border border-[#C6EBD8] shadow-[0_8px_24px_-14px_rgba(16,185,129,0.2)] overflow-hidden">
+                <div className="px-5 py-3.5 bg-[#E4F8EE]/80 border-b border-[#CCF0DC] flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-[#2563EB]" />
                   <h3 className="text-sm font-black text-slate-900">Government &amp; Education Identifiers</h3>
                 </div>
@@ -1128,8 +1128,8 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Row 2: Institutional Enrollment Status */}
-              <div className="flex-1 flex flex-col justify-between bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div className="flex-1 flex flex-col justify-between bg-gradient-to-br from-[#F6F3FF] via-white to-[#F0F5FF] rounded-2xl border border-[#DCD4FB] shadow-[0_8px_24px_-14px_rgba(109,40,217,0.18)] overflow-hidden">
+                <div className="px-5 py-3.5 bg-[#F1ECFF]/75 border-b border-[#E3DCFA] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <GraduationCap className="w-4 h-4 text-[#2563EB]" />
                     <h3 className="text-sm font-black text-slate-900">Institutional Enrollment Status</h3>
@@ -1204,7 +1204,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Row 3: Profile Completeness Horizontal Bar Card */}
-              <div className="flex-1 bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-4 sm:px-5 flex items-center gap-4">
+              <div className="flex-1 bg-gradient-to-r from-[#FFFDF2] via-white to-[#EFFCF5] rounded-2xl border border-[#D8EBD9] shadow-[0_8px_24px_-14px_rgba(22,163,74,0.18)] p-4 sm:px-5 flex items-center gap-4">
                 <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
                   <ClipboardCheck className="w-5 h-5" />
                 </div>
@@ -1251,7 +1251,7 @@ export const StudentProfilePage: React.FC = () => {
           <div className="space-y-4 animate-fade-in">
             
             {/* Header Strip with Edit Button */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-gradient-to-r from-[#EDF3FF] via-white to-[#F5F0FF] rounded-2xl border border-[#D4E0F8] p-4 shadow-[0_8px_24px_-14px_rgba(79,70,229,0.2)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-blue-100 text-blue-600">
                   <Users className="w-5 h-5" />
@@ -1276,7 +1276,7 @@ export const StudentProfilePage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               
               {/* Father Card */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+              <div className="bg-gradient-to-br from-[#F2F7FF] via-white to-[#EAF2FF] rounded-2xl border border-[#C9DDFB] shadow-[0_8px_24px_-14px_rgba(37,99,235,0.2)] overflow-hidden flex flex-col">
                 <div className="p-5 bg-gradient-to-r from-blue-50 via-indigo-50/50 to-transparent border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-3.5">
                     <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl shadow-inner border border-blue-200/60">
@@ -1397,7 +1397,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Mother Card */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+              <div className="bg-gradient-to-br from-[#FFF4F8] via-white to-[#FFECF3] rounded-2xl border border-[#F8CEDF] shadow-[0_8px_24px_-14px_rgba(219,39,119,0.18)] overflow-hidden flex flex-col">
                 <div className="p-5 bg-gradient-to-r from-pink-50 via-rose-50/50 to-transparent border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-3.5">
                     <div className="w-14 h-14 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-2xl shadow-inner border border-pink-200/60">
@@ -1520,7 +1520,7 @@ export const StudentProfilePage: React.FC = () => {
             </div>
 
             {/* Emergency & Guardian Protocol Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+            <div className="bg-gradient-to-br from-[#FFFBF0] via-white to-[#FFF3DF] rounded-2xl border border-[#F6DDA8] shadow-[0_8px_24px_-14px_rgba(217,119,6,0.18)] p-5 space-y-4">
               <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
@@ -1578,7 +1578,7 @@ export const StudentProfilePage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               
               {/* Total Obligation */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center justify-between">
+              <div className="bg-gradient-to-br from-[#F3F7FF] via-white to-[#E6EEFF] rounded-2xl border border-[#CADBFB] shadow-[0_8px_24px_-14px_rgba(79,70,229,0.2)] p-4 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Assigned Fee</p>
                   <p className="text-lg font-black text-slate-900 mt-1">
@@ -1592,7 +1592,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Total Paid */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center justify-between">
+              <div className="bg-gradient-to-br from-[#F0FDF6] via-white to-[#DCFCE7] rounded-2xl border border-[#B2EACD] shadow-[0_8px_24px_-14px_rgba(22,163,74,0.2)] p-4 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Paid</p>
                   <p className="text-lg font-black text-emerald-600 mt-1">
@@ -1606,7 +1606,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Total Pending */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center justify-between">
+              <div className="bg-gradient-to-br from-[#FFF5F6] via-white to-[#FFE7EB] rounded-2xl border border-[#F7CDD4] shadow-[0_8px_24px_-14px_rgba(225,29,72,0.18)] p-4 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pending Balance</p>
                   <p className={`text-lg font-black mt-1 ${totalFeePending > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
@@ -1627,7 +1627,7 @@ export const StudentProfilePage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
               
               {/* Fee Ledger Card */}
-              <div className="lg:col-span-1 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+              <div className="lg:col-span-1 bg-gradient-to-br from-[#F2FCF7] via-white to-[#EBFBF3] rounded-2xl border border-[#C5EBD8] shadow-[0_8px_24px_-14px_rgba(16,185,129,0.2)] overflow-hidden flex flex-col">
                 <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-emerald-50/60 to-transparent">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 bg-emerald-500 rounded-xl text-white shadow-md shadow-emerald-500/20">
@@ -1719,7 +1719,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Transaction History Card */}
-              <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+              <div className="lg:col-span-2 bg-gradient-to-br from-[#F4F6FF] via-white to-[#EDF1FF] rounded-2xl border border-[#CFD9FA] shadow-[0_8px_24px_-14px_rgba(79,70,229,0.2)] overflow-hidden flex flex-col">
                 <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-indigo-50/60 to-transparent">
                   <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                     <div className="p-1.5 bg-indigo-500 rounded-xl text-white shadow-md shadow-indigo-500/20">
@@ -1834,7 +1834,7 @@ export const StudentProfilePage: React.FC = () => {
           <div className="space-y-4 animate-fade-in">
             
             {/* Header Strip with Edit Button */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-gradient-to-r from-[#FFF8EC] via-white to-[#FFF1DD] rounded-2xl border border-[#F5DCB4] p-4 shadow-[0_8px_24px_-14px_rgba(217,119,6,0.2)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-amber-100 text-amber-600">
                   <MapPin className="w-5 h-5" />
@@ -1859,7 +1859,7 @@ export const StudentProfilePage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               
               {/* Left Column: Residential Address Showcase */}
-              <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-5">
+              <div className="lg:col-span-7 bg-gradient-to-br from-[#FFFDF7] via-white to-[#FFF4E6] rounded-2xl border border-[#F5DEC0] shadow-[0_8px_24px_-14px_rgba(217,119,6,0.18)] p-6 space-y-5">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 rounded-lg bg-rose-50 text-rose-500">
@@ -1926,7 +1926,7 @@ export const StudentProfilePage: React.FC = () => {
               <div className="lg:col-span-5 space-y-4">
                 
                 {/* Transport Info Card */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+                <div className="bg-gradient-to-br from-[#F2F8FF] via-white to-[#EAF3FF] rounded-2xl border border-[#C8DDFB] shadow-[0_8px_24px_-14px_rgba(37,99,235,0.18)] p-5 space-y-4">
                   <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
                     <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
                       <Bus className="w-4 h-4" />
@@ -1975,7 +1975,7 @@ export const StudentProfilePage: React.FC = () => {
         {/* ============================================================ */}
         {activeTab === 'documents' && (
           <div className="space-y-4 animate-fade-in">
-            <div className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-gradient-to-r from-[#EFF9FF] via-white to-[#EEF4FF] rounded-2xl border border-[#CBE4F8] p-4 shadow-[0_8px_24px_-14px_rgba(2,132,199,0.2)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-blue-50 text-[#2563EB]">
                   <FolderOpen className="w-5 h-5" />
@@ -2000,7 +2000,7 @@ export const StudentProfilePage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Card 1: National Registry & KYC */}
-              <div className="bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-5 space-y-4">
+              <div className="bg-gradient-to-br from-[#F2FCF7] via-white to-[#E9FBF2] rounded-2xl border border-[#C3EAD6] shadow-[0_8px_24px_-14px_rgba(16,185,129,0.18)] p-5 space-y-4">
                 <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
                   <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
                     <Hash className="w-4 h-4" />
@@ -2039,7 +2039,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Card 2: Health & Medical Clearance */}
-              <div className="bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-5 space-y-4">
+              <div className="bg-gradient-to-br from-[#FFF5F7] via-white to-[#FFECEF] rounded-2xl border border-[#F7CFD8] shadow-[0_8px_24px_-14px_rgba(225,29,72,0.16)] p-5 space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600">
@@ -2073,7 +2073,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Card 3: Printable Certificates & Cards */}
-              <div className="bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-5 space-y-4">
+              <div className="bg-gradient-to-br from-[#F4F7FF] via-white to-[#FFFBF0] rounded-2xl border border-[#D4E0F5] shadow-[0_8px_24px_-14px_rgba(37,99,235,0.18)] p-5 space-y-4">
                 <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
                   <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600">
                     <FileText className="w-4 h-4" />
@@ -2117,7 +2117,7 @@ export const StudentProfilePage: React.FC = () => {
         {/* ============================================================ */}
         {activeTab === 'activity' && (
           <div className="space-y-4 animate-fade-in">
-            <div className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-gradient-to-r from-[#F6F2FF] via-white to-[#EEF4FF] rounded-2xl border border-[#DDD2FA] p-4 shadow-[0_8px_24px_-14px_rgba(124,58,237,0.2)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-violet-50 text-violet-600">
                   <History className="w-5 h-5" />
@@ -2131,7 +2131,7 @@ export const StudentProfilePage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               {/* Portal Account Card */}
-              <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-5 space-y-3 text-xs">
+              <div className="lg:col-span-5 bg-gradient-to-br from-[#F5F2FF] via-white to-[#EFEAFF] rounded-2xl border border-[#D8CEF8] shadow-[0_8px_24px_-14px_rgba(124,58,237,0.18)] p-5 space-y-3 text-xs">
                 <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
                   <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
                     <ShieldCheck className="w-4 h-4" />
@@ -2166,7 +2166,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Recent Fee & Activity Timeline */}
-              <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-5 space-y-3">
+              <div className="lg:col-span-7 bg-gradient-to-br from-[#F2FBF7] via-white to-[#ECF8F3] rounded-2xl border border-[#C8E9DA] shadow-[0_8px_24px_-14px_rgba(16,185,129,0.18)] p-5 space-y-3">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">

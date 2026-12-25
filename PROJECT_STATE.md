@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 25, 2026): Student Profile Light Pastel Theme Across All 6 Tabs (`StudentProfilePage.tsx`)**
+> - **యూజర్ అభ్యర్థన:** Student Profile లోని అన్ని ట్యాబ్ పేజీలకు అందమైన లైట్ కలర్ థీమ్ బ్యాక్‌గ్రౌండ్ పెట్టాలి.
+> - **మార్పు ([StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx)):**
+>   - పేజీ మొత్తం సాఫ్ట్ లైట్ రేడియల్ గ్రేడియంట్ కాన్వాస్ (`#E8F1FF → #F4F7FC → #F6F1FF → #ECFAF4`).
+>   - 6-ట్యాబ్ నేవిగేషన్ బార్ గ్లాస్ ఎఫెక్ట్ + ప్రత్యేక కలర్-కోడెడ్ యాక్టివ్ గ్రేడియంట్ పిల్స్.
+>   - మొత్తం **6 ట్యాబ్‌లలోని 25 కార్డులు / హెడర్ స్ట్రిప్‌లకు** (`Personal`, `Family`, `Academic & Fees`, `Address`, `Documents`, `Activity & History`) సాఫ్ట్ లైట్ పాస్టెల్ గ్రేడియంట్ బ్యాక్‌గ్రౌండ్లు, కలర్-మ్యాచ్డ్ బార్డర్లు & మృదువైన షాడోలు అప్లై చేశాము (జీరో లాజిక్/API/ప్రింట్ మార్పులు).
+
 > ✅ **DONE (User Request — December 25, 2026): ERP Logout Redirects to Public Website (`AuthContext.tsx`)**
 > - **యూజర్ అభ్యర్థన:** Logout క్లిక్ చేసిన వెంటనే వెబ్‌సైట్‌కు (`https://jyschool.vercel.app`) రీడైరెక్ట్ అవ్వాలి.
 > - **మార్పు ([AuthContext.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/contexts/AuthContext.tsx)):** `clearDashboardCaches()` కు ముందే `getSchoolBranding().websiteUrl` ను సేవ్ చేసి, Primary JY School ERP లాగ్అవుట్ అయిన వెంటనే `/login` బదులుగా వెబ్‌సైట్ URL (డిఫాల్ట్ **`https://jyschool.vercel.app`**) కు రీడైరెక్ట్ చేశాము. SaaS Owner (`/saas-login`) మరియు client tenants (`/s/:schoolCode`) యథాతథం.
