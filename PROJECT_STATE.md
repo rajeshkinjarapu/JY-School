@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` Content Increase + Smaller Text (`Website/pages.js`)**
+> - **యూజర్ అభ్యర్థన:** కార్డుల లోపల content ఇంకా ఎక్కువ ఉండాలి, text చాలా పెద్దగా ఉంది — చిన్నదిగా చేయాలి.
+> - **మార్చిన ఫైల్:** `Website/pages.js` లో `/about/vision` టెంప్లేట్ మాత్రమే.
+> - **మార్పులు:** Lead text ఫాంట్ చిన్నదిగా (`text-[13.5px]` → `lg:text-[1.02rem]`, bold) మార్చారు; ప్రతి కార్డులో రెండో వివరణ paragraph మరియు 3-point checklist (What We Focus On / How We Achieve It) జోడించారు; హెడింగ్, icon tile, quote icon కొంచెం చిన్నవి చేశారు.
+> - **CMS కాంపాటిబిలిటీ:** `#page-vision-text` మరియు `#page-mission-text` IDs అలాగే ఉన్నాయి.
+> - **Verification:** `node --check Website/pages.js` మరియు `Website/cms.js` pass. బ్రౌజర్‌లో చూడలేదు.
+
 > ✅ **DONE (User Request — December 25, 2026): Website `/about/vision` Page — Full-Screen Two-Box Layout (`Website/pages.js`)**
 > - **యూజర్ అభ్యర్థన:** కింద ఉన్న pillars, CTA band, ఖాళీ స్థలం మొత్తం తొలగించి, Vision & Mission రెండు బాక్సులు స్క్రీన్ ఫుల్ గా అందంగా ఉండాలి.
 > - **మార్చిన ఫైల్:** `Website/pages.js` లో `/about/vision` టెంప్లేట్ మాత్రమే. Hero banner, Four Institutional Pillars, Core Values, Mentors CTA band అన్నీ తీసేశారు.

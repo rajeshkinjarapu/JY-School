@@ -1,5 +1,17 @@
 # Progress Log
 
+## 2026-12-25 — Website `/about/vision`: Content Increase + Smaller Text
+
+యూజర్ అభ్యర్థన: కార్డుల లోపల content ఎక్కువగా ఉండాలి, text చాలా పెద్దగా ఉంది — చిన్నదిగా చేయాలి.
+
+### ఏమి మార్చాము
+- [Website/pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/Website/pages.js) — `/about/vision` లో Vision & Mission కార్డుల text ఫాంట్ తగ్గించారు (`text-[13.5px]` → `lg:text-[1.02rem]`).
+- ప్రతి కార్డులో రెండో వివరణ paragraph + 3-point checklist (What We Focus On / How We Achieve It) జోడించారు.
+- హెడింగ్ (`lg:text-[2rem]`), icon tile, quote icon కొంచెం చిన్నవి చేశారు. `#page-vision-text`, `#page-mission-text` IDs అలాగే.
+
+### Verification
+`node --check Website/pages.js` మరియు `node --check Website/cms.js` pass అయ్యాయి. బ్రౌజర్ preview చూడలేదు.
+
 ## 2026-12-25 — Website `/about/vision`: Full-Screen Two-Box Layout
 
 యూజర్ అభ్యర్థన: కింద ఉన్న చెత్త మొత్తం తీసేసి, Vision & Mission రెండు layout boxes స్క్రీన్ ఫుల్ గా ప్రొఫెషనల్ గా డిజైన్ చేయాలి.

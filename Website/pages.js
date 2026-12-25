@@ -524,36 +524,54 @@ const PAGE_TEMPLATES = {
                         <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-amber-100/70 blur-2xl pointer-events-none"></div>
                         <i class="fa-solid fa-eye absolute -bottom-8 -right-6 text-[12rem] leading-none text-amber-100/60 pointer-events-none"></i>
 
-                        <div class="relative flex-1 flex flex-col p-6 sm:p-8 lg:p-10">
+                        <div class="relative flex-1 flex flex-col p-5 sm:p-7 lg:p-8">
                             <div class="flex items-start justify-between gap-4">
-                                <div class="flex items-center gap-4">
-                                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#B45309] text-white flex items-center justify-center shadow-[0_14px_28px_-12px_rgba(245,158,11,0.75)] ring-4 ring-amber-50 shrink-0">
-                                        <i class="fa-solid fa-eye text-xl sm:text-2xl"></i>
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#B45309] text-white flex items-center justify-center shadow-[0_14px_28px_-12px_rgba(245,158,11,0.75)] ring-4 ring-amber-50 shrink-0">
+                                        <i class="fa-solid fa-eye text-lg sm:text-xl"></i>
                                     </div>
                                     <div>
-                                        <span class="block text-[10px] sm:text-[11px] font-black uppercase tracking-[0.2em] text-amber-700">Our Direction</span>
-                                        <h1 class="font-display text-2xl sm:text-[1.75rem] lg:text-4xl font-black text-slate-900 leading-tight mt-0.5">Our School Vision</h1>
+                                        <span class="block text-[10px] font-black uppercase tracking-[0.2em] text-amber-700">Our Direction</span>
+                                        <h1 class="font-display text-xl sm:text-2xl lg:text-[2rem] font-black text-slate-900 leading-tight mt-0.5">Our School Vision</h1>
                                     </div>
                                 </div>
                                 <span class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-black shrink-0">01</span>
                             </div>
 
-                            <div class="my-6 sm:my-7 h-px w-full bg-gradient-to-r from-amber-200 via-amber-100 to-transparent"></div>
+                            <div class="my-5 sm:my-6 h-px w-full bg-gradient-to-r from-amber-200 via-amber-100 to-transparent"></div>
 
                             <div class="flex-1 flex flex-col justify-center">
-                                <i class="fa-solid fa-quote-left text-amber-300 text-2xl mb-3"></i>
-                                <p id="page-vision-text" class="font-display text-lg sm:text-xl lg:text-[1.55rem] text-slate-800 leading-relaxed sm:leading-[1.6] font-semibold tracking-tight">
+                                <i class="fa-solid fa-quote-left text-amber-300 text-lg mb-2"></i>
+                                <p id="page-vision-text" class="text-[13.5px] sm:text-[0.95rem] lg:text-[1.02rem] text-slate-800 leading-relaxed font-bold">
                                     Being a benchmark school in Andhra Pradesh for academic excellence, competitive readiness, and smart digital mentorship.
                                 </p>
+                                <p class="mt-3 text-[12.5px] sm:text-[0.88rem] lg:text-[0.94rem] text-slate-600 leading-relaxed">
+                                    At JY School, every classroom is built to turn curiosity into understanding. We set high academic standards, use activity-based teaching, and give each child personal attention from Nursery to Class X. Our goal is to prepare every student for competitive exams and for life beyond school.
+                                </p>
+
+                                <div class="mt-5">
+                                    <span class="block text-[10px] font-black uppercase tracking-[0.16em] text-amber-700 mb-2">What We Focus On</span>
+                                    <ul class="space-y-2">
+                                        ${[
+                                            ['fa-circle-check', 'Concept clarity before rote learning'],
+                                            ['fa-circle-check', 'Smart classrooms and digital labs'],
+                                            ['fa-circle-check', 'Personal mentoring for every student']
+                                        ].map(([ic, item]) => `
+                                            <li class="flex items-start gap-2 text-[12.5px] sm:text-[0.88rem] font-semibold text-slate-700 leading-snug">
+                                                <i class="fa-solid ${ic} text-amber-500 text-[11px] mt-0.5 shrink-0"></i><span>${item}</span>
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
                             </div>
 
-                            <div class="mt-6 sm:mt-7 flex flex-wrap gap-2">
+                            <div class="mt-5 flex flex-wrap gap-2">
                                 ${['Benchmark Academics', 'Competitive Readiness', 'Digital Mentorship'].map((tag) => `
-                                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-[10.5px] sm:text-[11.5px] font-black text-amber-800"><i class="fa-solid fa-star text-[8px]"></i>${tag}</span>
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-[10.5px] sm:text-[11px] font-black text-amber-800"><i class="fa-solid fa-star text-[8px]"></i>${tag}</span>
                                 `).join('')}
                             </div>
 
-                            <div class="mt-6 sm:mt-7 pt-4 border-t border-amber-100 flex items-center justify-between gap-3">
+                            <div class="mt-5 pt-3.5 border-t border-amber-100 flex items-center justify-between gap-3">
                                 <span class="text-[10.5px] sm:text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">Est. 2010 &middot; Narasannapeta</span>
                                 <span class="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-black text-amber-700"><i class="fa-solid fa-star text-[9px]"></i> Academic Excellence</span>
                             </div>
@@ -566,36 +584,54 @@ const PAGE_TEMPLATES = {
                         <div class="absolute -top-16 -left-16 w-56 h-56 rounded-full bg-blue-100/70 blur-2xl pointer-events-none"></div>
                         <i class="fa-solid fa-bullseye absolute -bottom-8 -right-6 text-[12rem] leading-none text-blue-100/60 pointer-events-none"></i>
 
-                        <div class="relative flex-1 flex flex-col p-6 sm:p-8 lg:p-10">
+                        <div class="relative flex-1 flex flex-col p-5 sm:p-7 lg:p-8">
                             <div class="flex items-start justify-between gap-4">
-                                <div class="flex items-center gap-4">
-                                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-[#1D4ED8] to-[#0C2E7A] text-white flex items-center justify-center shadow-[0_14px_28px_-12px_rgba(29,78,216,0.75)] ring-4 ring-blue-50 shrink-0">
-                                        <i class="fa-solid fa-bullseye text-xl sm:text-2xl"></i>
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#1D4ED8] to-[#0C2E7A] text-white flex items-center justify-center shadow-[0_14px_28px_-12px_rgba(29,78,216,0.75)] ring-4 ring-blue-50 shrink-0">
+                                        <i class="fa-solid fa-bullseye text-lg sm:text-xl"></i>
                                     </div>
                                     <div>
-                                        <span class="block text-[10px] sm:text-[11px] font-black uppercase tracking-[0.2em] text-[#C81E1E]">Our Purpose</span>
-                                        <h2 class="font-display text-2xl sm:text-[1.75rem] lg:text-4xl font-black text-slate-900 leading-tight mt-0.5">Our School Mission</h2>
+                                        <span class="block text-[10px] font-black uppercase tracking-[0.2em] text-[#C81E1E]">Our Purpose</span>
+                                        <h2 class="font-display text-xl sm:text-2xl lg:text-[2rem] font-black text-slate-900 leading-tight mt-0.5">Our School Mission</h2>
                                     </div>
                                 </div>
                                 <span class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full bg-blue-50 border border-blue-200 text-[#0C2E7A] text-[11px] font-black shrink-0">02</span>
                             </div>
 
-                            <div class="my-6 sm:my-7 h-px w-full bg-gradient-to-r from-blue-200 via-blue-100 to-transparent"></div>
+                            <div class="my-5 sm:my-6 h-px w-full bg-gradient-to-r from-blue-200 via-blue-100 to-transparent"></div>
 
                             <div class="flex-1 flex flex-col justify-center">
-                                <i class="fa-solid fa-quote-left text-blue-300 text-2xl mb-3"></i>
-                                <p id="page-mission-text" class="font-display text-lg sm:text-xl lg:text-[1.55rem] text-slate-800 leading-relaxed sm:leading-[1.6] font-semibold tracking-tight">
+                                <i class="fa-solid fa-quote-left text-blue-300 text-lg mb-2"></i>
+                                <p id="page-mission-text" class="text-[13.5px] sm:text-[0.95rem] lg:text-[1.02rem] text-slate-800 leading-relaxed font-bold">
                                     Nurturing curious learners into confident, disciplined achievers through conceptual clarity, foundation coaching, and moral values.
                                 </p>
+                                <p class="mt-3 text-[12.5px] sm:text-[0.88rem] lg:text-[0.94rem] text-slate-600 leading-relaxed">
+                                    Our teaching is structured, child-friendly, and goal-oriented. Strong reading and numeracy habits begin early, and concept-first coaching in high school prepares students for IIT-JEE, NEET, Navodaya, and Olympiad exams. Regular assessment, clear feedback, and a strong parent partnership help every child grow. Along with academics, we build discipline, confidence, and respect for others.
+                                </p>
+
+                                <div class="mt-5">
+                                    <span class="block text-[10px] font-black uppercase tracking-[0.16em] text-[#0C2E7A] mb-2">How We Achieve It</span>
+                                    <ul class="space-y-2">
+                                        ${[
+                                            ['fa-circle-check', 'Structured daily learning and practice'],
+                                            ['fa-circle-check', 'Foundation coaching within school hours'],
+                                            ['fa-circle-check', 'Values, discipline and confidence']
+                                        ].map(([ic, item]) => `
+                                            <li class="flex items-start gap-2 text-[12.5px] sm:text-[0.88rem] font-semibold text-slate-700 leading-snug">
+                                                <i class="fa-solid ${ic} text-blue-500 text-[11px] mt-0.5 shrink-0"></i><span>${item}</span>
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
                             </div>
 
-                            <div class="mt-6 sm:mt-7 flex flex-wrap gap-2">
+                            <div class="mt-5 flex flex-wrap gap-2">
                                 ${['Conceptual Clarity', 'Foundation Coaching', 'Moral Values'].map((tag) => `
-                                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 text-[10.5px] sm:text-[11.5px] font-black text-[#0C2E7A]"><i class="fa-solid fa-star text-[8px]"></i>${tag}</span>
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[10.5px] sm:text-[11px] font-black text-[#0C2E7A]"><i class="fa-solid fa-star text-[8px]"></i>${tag}</span>
                                 `).join('')}
                             </div>
 
-                            <div class="mt-6 sm:mt-7 pt-4 border-t border-blue-100 flex items-center justify-between gap-3">
+                            <div class="mt-5 pt-3.5 border-t border-blue-100 flex items-center justify-between gap-3">
                                 <span class="text-[10.5px] sm:text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">Nursery &ndash; Class X &middot; English Medium</span>
                                 <span class="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-black text-[#0C2E7A]"><i class="fa-solid fa-star text-[9px]"></i> Future Ready</span>
                             </div>
