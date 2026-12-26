@@ -41,6 +41,12 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 =======
+> ✅ **DONE (User Request — December 26, 2026): Result Card PDF — Candidate Details Clipping Fix (`ProgressCardTemplate.tsx`)**
+> - **సమస్య:** JEE Result Card PDF లో `CANDIDATE DETAILS` బాక్స్ `ACADEMIC YEAR: 2026-2027` దగ్గర సగానికి కట్ అయ్యి `MOBILE`, `LOCATION` వివరాలు కనిపించకుండా పోయాయి.
+> - **రూట్ కాజ్:** `297mm` flex column లో `overflow-hidden` ఉన్న `CANDIDATE DETAILS` బాక్స్‌కు `shrink-0` లేకపోవడంతో CSS Flexbox దానిని నొక్కేసింది (`flex-shrink: 1`).
+> - **ఫిక్స్ ([ProgressCardTemplate.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/ProgressCardTemplate.tsx)):** `Header`, `Candidate Details`, `Performance Summary`, `Gauge`, `Remarks`, `Signatures`, `Footer` అన్నింటికీ **`shrink-0`** జతచేశాము + `isDense` footer margin (`-mx-4 -mb-4`) సెట్ చేశాము.
+> - **Deploy అవసరం:** Local `npm run build`, `git push`, VPS లో `frontend` rebuild + `pm2 restart all`.
+
 > ✅ **DONE (User Request — December 26, 2026): Admissions Management — Full Edit Option (`EditAdmissionModal.tsx`, `AdmissionsManagementPage.tsx`, `admissions.routes.ts`)**
 > - **యూజర్ అభ్యర్థన:** Admissions Management లో అప్లికేషన్లను ఎడిట్ చేసే ఆప్షన్ కావాలి.
 > - **మార్పులు:**

@@ -225,7 +225,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
         <div className={`w-full h-full flex-1 border flex flex-col justify-between bg-white/95 relative box-border ${isDense ? 'p-4' : 'p-5'}`} style={{ borderColor: theme.innerBorder }}>
 
           {/* 1. Header Area */}
-          <div>
+          <div className="shrink-0">
             <div className={`flex items-center gap-4 ${isDense ? 'pb-2' : 'pb-3'} border-b-2 border-slate-900/80`}>
               {cfg.showLogo && (
                 <div className={`${isDense ? 'w-16 h-16' : 'w-20 h-20'} shrink-0 bg-white border border-slate-200 p-1.5 shadow-xs rounded-xl flex items-center justify-center overflow-hidden`}>
@@ -266,7 +266,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
           </div>
 
           {/* 2. Candidate Details Box */}
-          <div className="rounded-xl border border-slate-300 overflow-hidden shadow-2xs bg-white my-3">
+          <div className="shrink-0 rounded-xl border border-slate-300 overflow-hidden shadow-2xs bg-white my-2.5">
             <div className="px-4 py-2 flex items-center justify-between" style={{ backgroundColor: theme.headerBg }}>
               <h4 className="text-xs font-bold uppercase tracking-widest text-white flex items-center gap-2">
                 <User className="w-3.5 h-3.5" style={{ color: theme.accentColor }} /> Candidate Details
@@ -278,8 +278,8 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
               ) : null}
             </div>
 
-            <div className={`flex items-center ${isNavodaya ? 'px-6 py-5' : 'px-5 py-3.5'} gap-5`}>
-              <div className={`flex-1 flex flex-col justify-center ${isNavodaya ? 'gap-2.5' : 'gap-1.5'} divide-y divide-slate-100`}>
+            <div className={`flex items-center shrink-0 ${isNavodaya ? 'px-6 py-4' : 'px-5 py-3'} gap-5`}>
+              <div className={`flex-1 min-w-0 flex flex-col justify-center ${isNavodaya ? 'gap-2' : 'gap-1.5'} divide-y divide-slate-100`}>
                 <div className="flex items-center gap-3 pt-0.5">
                   <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
                     <User className="w-3.5 h-3.5 text-purple-600 shrink-0" /> Student Name:
@@ -343,7 +343,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
           </div>
 
           {/* 3. Performance Summary Table */}
-          <div className={isDense ? 'my-1' : 'my-2'}>
+          <div className={`shrink-0 ${isDense ? 'my-1' : 'my-2'}`}>
             <div className={`flex items-center justify-between ${isDense ? 'mb-1' : 'mb-2'}`}>
               <h4 className="text-xs font-black uppercase tracking-wider text-[#0b1a33] flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-indigo-600" /> Performance Summary
@@ -443,7 +443,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
 
           {/* 4. Visual Score & Progress Gauge */}
           {cfg.showGauge && (
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2">
+            <div className="shrink-0 bg-slate-50 border border-slate-200 rounded-xl p-3 my-2">
               <div className="flex justify-between items-center text-xs font-bold text-slate-600 mb-1.5">
                 <span>Overall Performance Gauge</span>
                 <span className="text-indigo-700 font-black">{totalPct}% Overall Score</span>
@@ -463,7 +463,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
           )}
 
           {cfg.showRemarksBox && (
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 my-1 text-xs">
+            <div className="shrink-0 bg-slate-50 border border-slate-200 rounded-xl p-2.5 my-1 text-xs">
               <span className="font-black uppercase tracking-wider text-slate-700 text-[10px] block mb-0.5">Teacher Remarks / Note:</span>
               <p className="text-slate-600 font-semibold text-[11px]">
                 {cfg.remarksText?.trim() || 'Keep up the good effort and maintain consistent daily practice.'}
@@ -472,7 +472,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
           )}
 
           {/* 5. Balanced 3-Column Signatures Row (Parent Signature + Class Teacher + Principal) */}
-          <div className="mt-auto pt-3 border-t-2 border-dashed border-slate-200 flex items-end justify-between gap-6 px-2">
+          <div className="shrink-0 mt-auto pt-3 border-t-2 border-dashed border-slate-200 flex items-end justify-between gap-6 px-2">
             {/* Left: Parent Signature with generous empty signing space */}
             {cfg.showParentSignature ? (
               <div className="text-center w-44 flex flex-col items-center">
@@ -535,7 +535,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
           </div>
 
           {/* 6. Footer bar */}
-          <div className="text-white text-[9.5px] font-semibold text-center py-1.5 px-3 rounded-b -mx-5 -mb-5 mt-2 tracking-wide" style={{ backgroundColor: theme.headerBg }}>
+          <div className={`shrink-0 text-white text-[9.5px] font-semibold text-center py-1.5 px-3 rounded-b ${isDense ? '-mx-4 -mb-4' : '-mx-5 -mb-5'} mt-2 tracking-wide`} style={{ backgroundColor: theme.headerBg }}>
             {cfg.footerText?.trim() || `★ Official ${cardBadgeTitle} issued by ${getEffectiveSchoolName(settings?.schoolName)} ★`}
           </div>
 
