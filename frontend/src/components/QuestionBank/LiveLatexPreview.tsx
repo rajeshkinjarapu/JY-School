@@ -1934,7 +1934,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 : strippedTitle;
 
         const cleanSectionInstr = (section.instructions || '')
+          .replace(/\r\n/g, '\n')
           .replace(/^(?:\s*(?:Note\s*:\s*|[IVXLCDM]+\.\s*|\([ivxlcdm]+\)\s*))+/i, '')
+          .replace(/\n[ \t]*\n+/g, '\n')
           .trim();
 
         const showMarksOnRomanRow = (!showSectionHeadings || !showSectionMarks) && Boolean(marksText);
@@ -1947,7 +1949,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             {paperStyle === 'academic' ? (
               <div
                 data-mcq-block="true"
-                className={`section-header w-full mt-3.5 mb-2 break-inside-avoid relative ${interactiveMode && onEditSectionHeader ? 'group rounded-md transition-colors hover:bg-indigo-50/35' : ''
+                className={`section-header w-full mt-3 mb-1 break-inside-avoid relative ${interactiveMode && onEditSectionHeader ? 'group rounded-md transition-colors hover:bg-indigo-50/35' : ''
                   }`}
               >
                 {interactiveMode && onEditSectionHeader && (
@@ -2007,10 +2009,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                           ? '1.9rem minmax(0, 1fr) auto'
                           : '1.9rem minmax(0, 1fr)',
                         alignItems: 'start',
-                        marginTop: showSectionHeadings ? '6px' : '2px',
+                        marginTop: showSectionHeadings ? '4px' : '1px',
                         fontSize: `${sectionInstrPt}pt`,
                         fontWeight: 700,
-                        lineHeight: 1.38,
+                        lineHeight: 1.28,
                         color: '#000000',
                       }}
                     >
@@ -2043,10 +2045,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                           ? 'minmax(0, 1fr) auto'
                           : 'minmax(0, 1fr)',
                         alignItems: 'end',
-                        marginTop: showSectionHeadings ? '6px' : '2px',
+                        marginTop: showSectionHeadings ? '4px' : '1px',
                         fontSize: `${sectionInstrPt}pt`,
                         fontWeight: 700,
-                        lineHeight: 1.38,
+                        lineHeight: 1.28,
                         color: '#000000',
                       }}
                     >
