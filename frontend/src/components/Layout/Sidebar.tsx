@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Sliders, Grid3x3, Building2, Package
+  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Sliders, Grid3x3, Building2, Package, ScanLine
 } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import {
@@ -193,6 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       items.push(
         { to: '/exams', label: 'Examination', icon: ClipboardList },
         { to: '/competitive-exams', label: 'Online Exam Module', icon: PenTool },
+        { to: '/exams/omr-scanner', label: 'OMR Scanner', icon: ScanLine },
         { to: '/timetable', label: 'Timetable', icon: Calendar },
         ...(role !== 'TEACHER' ? [{ to: '/reports', label: 'Reports', icon: BarChart3 }] : []),
       );

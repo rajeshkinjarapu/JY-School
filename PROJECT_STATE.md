@@ -1182,3 +1182,5 @@
   - Flutter లో `CustomNetworkImage` (Base64 + HTTP/S + `/uploads/...`) మరియు `ExamMathText` లో `[IMAGE:...]` + `ApiService.baseUrl` resolve యాడ్ చేశాము. (Shorebird Patch compatible)
 - **Backend — Final 75Q (300M) OpenCV OMR Engine Upgrade (`backend/scripts/omr_scanner.py`):**
   - 4-corner black fiducial squares homography warp (`warpPerspective`), self-calibrating contour box detection (5 Q-columns + 8-col `STUDENT ID`), Hough circle median snap refinement, Adaptive+Otsu ink fusion, double-mark/doubtful detection, మరియు readable proof overlay image with live top-right score badge యాడ్ చేశాము (`/api/exams/scan-omr` తో 100% backwards-compatible).
+- **Web — Sidebar `OMR Scanner` Link (`frontend/src/components/Layout/Sidebar.tsx`):**
+  - `Online Exam Module` కింద **`OMR Scanner`** (`/exams/omr-scanner`, `ScanLine` icon) యాడ్ చేశాము (`SUPER_ADMIN`, `ADMIN`, `TEACHER`).
