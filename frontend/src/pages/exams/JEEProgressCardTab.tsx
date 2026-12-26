@@ -13,6 +13,7 @@ import { triggerDownloadNotification } from "../../utils/downloadNotification";
 import { shareFileNatively } from '../../utils/nativeShare';
 import toast from 'react-hot-toast';
 import { ProgressCardTemplate } from '../../components/Exams/ProgressCardTemplate';
+import { generateJeeResultCardPdf } from '../../components/Exams/jeeProgressCardCanvas';
 import { ProgressCardSettingsModal } from '../../components/Exams/ProgressCardSettingsModal';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
@@ -264,13 +265,41 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     }
   };
 
+  const isJeeTemplateActive = () => {
+    const settingsObj = selectedExam?.admitCardSettings || {};
+    const overrideTheme = settingsObj?.progressCardConfig?.themeOverride;
+    if (overrideTheme) return overrideTheme === 'JEE';
+    if (streamCategory === 'JEE') return true;
+    const cat = String(selectedExam?.category || '').toUpperCase();
+    if (cat === 'JEE') return true;
+    const upper = String(examNameOverride || selectedExam?.name || '').toUpperCase();
+    return upper.includes('JEE');
+  };
+
+  const getCurrentCardSettings = () => ({
+    ...(selectedExam?.admitCardSettings || {}),
+    logoUrl,
+    signatureUrl,
+    teacherSignatureUrl,
+    examNameOverride,
+  });
+
   const handleDownloadSingle = async (studentId: string, studentName: string, index: number) => {
-    const el = document.getElementById(`progress-card-${index}`);
-    if (!el) return toast.error('Could not find card element');
-    
     const toastId = toast.loading(`Generating PDF for ${studentName}...`);
     try {
-      const pdf = await generatePDFForElement(el, studentName);
+      let pdf: any = null;
+      if (isJeeTemplateActive() && studentsData[index]) {
+        pdf = await generateJeeResultCardPdf({
+          data: studentsData[index],
+          exam: selectedExam,
+          settings: getCurrentCardSettings(),
+        });
+      }
+      if (!pdf) {
+        const el = document.getElementById(`progress-card-${index}`);
+        if (!el) return toast.error('Could not find card element', { id: toastId });
+        pdf = await generatePDFForElement(el, studentName);
+      }
       pdf.save(`${studentName}_JEE_ProgressCard.pdf`);
       toast.success("Downloaded successfully!", { id: toastId });
       triggerDownloadNotification("⬇️ Download Complete", `Progress Card for ${studentName} has been saved.`);
@@ -288,14 +317,26 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
   };
 
   const handleWhatsAppShare = async (studentId: string, studentName: string, index: number, mobile: string) => {
-    const el = document.getElementById(`progress-card-${index}`);
-    if (!el) return toast.error('Could not find card element');
-
     const toastId = toast.loading(`Preparing card for ${studentName}...`);
 
     let blob: Blob | null = null;
     try {
-      const pdf = await generatePDFForElement(el, studentName);
+      let pdf: any = null;
+      if (isJeeTemplateActive() && studentsData[index]) {
+        pdf = await generateJeeResultCardPdf({
+          data: studentsData[index],
+          exam: selectedExam,
+          settings: getCurrentCardSettings(),
+        });
+      }
+      if (!pdf) {
+        const el = document.getElementById(`progress-card-${index}`);
+        if (!el) {
+          toast.error('Could not find card element', { id: toastId });
+          return;
+        }
+        pdf = await generatePDFForElement(el, studentName);
+      }
       blob = pdf.output('blob');
     } catch (e) {
       console.error('PDF generation failed:', e);
@@ -349,6 +390,37 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     const loadingToastId = toast.loading(`Generating ${studentsData.length} progress cards...`);
     try {
       const zip = new JSZip();
+
+      // Fast TRUE 300 DPI canvas path for JEE Result Card template
+      if (isJeeTemplateActive()) {
+        const cardSettings = getCurrentCardSettings();
+        let builtCount = 0;
+        for (let i = 0; i < studentsData.length; i++) {
+          const data = studentsData[i];
+          if (i % 3 === 0) {
+            toast.loading(`Generated ${i} of ${studentsData.length}...`, { id: loadingToastId });
+          }
+          const pdf = await generateJeeResultCardPdf({
+            data,
+            exam: selectedExam,
+            settings: cardSettings,
+          });
+          if (pdf) {
+            const safeName = String(data.studentName || `Student_${i + 1}`)
+              .replace(/[^a-zA-Z0-9_-]+/g, '_');
+            zip.file(`${safeName}_JEE_ResultCard.pdf`, pdf.output('blob'));
+            builtCount += 1;
+          }
+        }
+        if (builtCount > 0) {
+          toast.loading('Zipping files...', { id: loadingToastId });
+          const content = await zip.generateAsync({ type: 'blob' });
+          saveAs(content, `JEE_ResultCards_${builtCount}.zip`);
+          toast.success('Downloaded all progress cards successfully!', { id: loadingToastId });
+          triggerDownloadNotification('Download Complete', `All ${builtCount} progress cards have been downloaded.`);
+          return;
+        }
+      }
       
       const dlContainer = document.getElementById('progress-cards-print-container');
       const origDlPosition = dlContainer?.style.position;

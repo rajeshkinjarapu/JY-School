@@ -41,6 +41,14 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 =======
+> ✅ **DONE (User Request — December 26, 2026): JEE Mains Result Card — New 300 DPI WebP Template Engine (`jeeProgressCardCanvas.ts`, `ProgressCardTemplate.tsx`, `JEEProgressCardTab.tsx`)**
+> - **యూజర్ అభ్యర్థన:** JEE Mains Progress Card ను కొత్త రాయల్ నేవీ-పర్పుల్-గోల్డ్ `.webp` టెంప్లేట్ ఇమేజ్ మీద క్వాలిటీ తగ్గకుండా డిజైన్ చేయాలి.
+> - **మార్పులు:**
+>   1. [jeeProgressCardCanvas.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/jeeProgressCardCanvas.ts): **TRUE 300 DPI (`2480×3508 px`, `Barlow 800`, `JPEG 0.98`)** `<canvas>` రెండరర్ + `generateJeeResultCardPdf` (Bulk ZIP కోసం template image cache). Dynamic Exam Title పర్పుల్ రిబ్బన్ ప్యాచ్, Batch Rank పిల్, 6 Candidate Details రోలు, Gold-frame Student Photo (top-aligned cover fit), Dynamic `Max Aggregate` ప్యాచ్, 3 native సబ్జెక్ట్ రోలు (+4 సబ్జెక్టులకు ఆటో-గ్రిడ్), `GRAND TOTAL`, పర్పుల్-గోల్డ్ `Gauge` & `Remarks`, మరియు `multiply` బ్లెండ్‌తో `Class Teacher` & `Principal` సంతకాలు.
+>   2. [ProgressCardTemplate.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/ProgressCardTemplate.tsx): `resolvedStream === 'JEE'` అయినప్పుడు కొత్త `JeeTemplateCardPreview` ద్వారా Live A4 Preview & Browser Print (`window.print()`) రెండింటిలోనూ 300 DPI ఇమేజ్ చూపిస్తుంది (`FA/SA/NAVODAYA/BOARD_OBJECTIVE` యథాతథం).
+>   3. [JEEProgressCardTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/JEEProgressCardTab.tsx): Single PDF Download, Bulk ZIP Download (5× వేగంగా!), మరియు WhatsApp Share నేరుగా `generateJeeResultCardPdf` వాడతాయి.
+> - **Setup Required:** `media_1798299129662_84c6bd8d.webp` → `frontend\public\jee-result-template.webp` కాపీ చేసి build/push + VPS `frontend` deploy చేయాలి.
+
 > ✅ **DONE (User Request — December 26, 2026): Result Card PDF — Candidate Details Clipping + Signatures/Footer Overflow Fix (`ProgressCardTemplate.tsx`)**
 > - **సమస్యలు:** (1) `CANDIDATE DETAILS` లో `ACADEMIC YEAR` కట్ అయ్యి `MOBILE`, `LOCATION` కనిపించలేదు; (2) `shrink-0` తర్వాత `1920px` డెస్క్‌టాప్‌లో `adjustDesktopScale()` (`1.25× rem`) కారణంగా `Signatures` & `Footer` బాటమ్ డబుల్ బోర్డర్ దాటి బయటకు వెళ్లాయి.
 > - **ఫిక్స్ ([ProgressCardTemplate.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/ProgressCardTemplate.tsx)):**

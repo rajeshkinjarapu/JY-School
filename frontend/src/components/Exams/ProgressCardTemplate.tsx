@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Award, User, Hash, GraduationCap, Phone, Calendar, MapPin, Medal, BarChart3, PenTool, ClipboardList } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import { DEFAULT_PROGRESS_CARD_CONFIG, getStreamProgressCardDefaults, type ProgressCardConfig } from './ProgressCardSettingsModal';
 import { SCHOOL_NAME, getSchoolBranding, getEffectiveSchoolName, getEffectiveSchoolAddress, getEffectiveSchoolCity } from '../../config/branding';
+import { renderJeeResultCardCanvas } from './jeeProgressCardCanvas';
 
 type StreamCategory = 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA';
 
@@ -72,6 +73,83 @@ const STREAM_CARD_THEMES: Record<StreamCategory, {
     accentColor: '#ddd6fe',
     subBarBg: '#f5f3ff',
   },
+};
+
+const JeeTemplateCardPreview: React.FC<{ data: any; exam: any; settings: any }> = ({
+  data,
+  exam,
+  settings,
+}) => {
+  const [imgUrl, setImgUrl] = useState<string>('');
+  const [failed, setFailed] = useState(false);
+
+  const renderKey = JSON.stringify({
+    id: data?.studentId || data?.rollNo || data?.studentName,
+    name: data?.studentName,
+    rank: data?.rank,
+    total: data?.total,
+    marks: data?.marks,
+    photo: data?.photo,
+    mobile: data?.mobile,
+    year: data?.academicYear,
+    loc: data?.location,
+    examName: settings?.examNameOverride || exam?.name,
+    tSig: settings?.teacherSignatureUrl,
+    pSig: settings?.signatureUrl || settings?.principalSignatureUrl,
+    cfg: settings?.progressCardConfig,
+  });
+
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    renderJeeResultCardCanvas({ data, exam, settings })
+      .then((canvas) => {
+        if (!active) return;
+        if (!canvas) {
+          setFailed(true);
+          return;
+        }
+        setImgUrl(canvas.toDataURL('image/jpeg', 0.96));
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renderKey]);
+
+  return (
+    <div
+      className="progress-card-container progress-card-page bg-white w-[210mm] min-h-[297mm] h-[297mm] max-h-[297mm] mx-auto relative overflow-hidden flex items-center justify-center"
+      style={{ boxSizing: 'border-box', background: '#ffffff' }}
+    >
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: 0; }
+          body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; margin: 0 !important; padding: 0 !important; background: white !important; }
+          .progress-card-wrapper { page-break-after: always; break-after: page; page-break-inside: avoid; display: block !important; width: 210mm !important; min-height: 297mm !important; height: 297mm !important; margin: 0 auto !important; }
+          .progress-card-page { width: 210mm !important; min-height: 297mm !important; height: 297mm !important; margin: 0 auto !important; box-shadow: none !important; }
+        }
+      `}</style>
+      {imgUrl ? (
+        <img
+          src={imgUrl}
+          alt="JEE Mains Result Card"
+          className="w-full h-full object-fill block"
+        />
+      ) : failed ? (
+        <div className="p-8 text-center text-sm font-bold text-rose-600">
+          JEE Result Card template image missing (frontend/public/jee-result-template.webp).
+        </div>
+      ) : (
+        <div className="text-xs font-bold text-slate-500 animate-pulse">
+          Rendering 300 DPI JEE Mains Result Card...
+        </div>
+      )}
+    </div>
+  );
 };
 
 export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
@@ -186,6 +264,16 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
     if (url === '/logo.png' || url === 'logo.png') return '/logo.png';
     return getPhotoUrl(url) || '';
   };
+
+  if (resolvedStream === 'JEE') {
+    return (
+      <JeeTemplateCardPreview
+        data={safeData}
+        exam={exam}
+        settings={settings}
+      />
+    );
+  }
 
   return (
     <div
