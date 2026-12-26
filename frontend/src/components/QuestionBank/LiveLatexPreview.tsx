@@ -1288,8 +1288,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       /(^|\n)(\s*(?:\*\*|__)?(?:comprehension(?:\s+passage)?|passage|paragraph|case\s*study|extract|directions?(?:\s*\([^)]+\))?|read\s+the\s+(?:following\s+)?(?:passage|paragraph|extract|case\s*study))\b[^\n]*:?\s*)\n\n+(?!\s*(?:\d+|[IVXLCDM]+)\.\s)/gi,
       '$1$2\n',
     );
-    // Ensure every question start (e.g. "\n2. ", "\n10. ", "\n18. ") is preceded by \n\n unless it is a pipe-table row
-    normalizedText = normalizedText.replace(/([^\n])\n+(\s*(?:\d+|[IVXLCDM]+)\.\s+(?![^\n]*\|))/gi, '$1\n\n$2');
+    // Ensure every question start (e.g. "\n2. ", "\n10. ", "\n18. ") has at least \n\n before it,
+    // while PRESERVING extra Enter presses (\n\n\n+) the author intentionally typed for MS Word-style spacing.
+    normalizedText = normalizedText.replace(/([^\n])\n(\s*(?:\d+|[IVXLCDM]+)\.\s+(?![^\n]*\|))/gi, '$1\n\n$2');
     const rawBlocks = normalizedText.split(/(\n\n+)/);
 
     for (let i = 0; i < rawBlocks.length; i += 2) {
@@ -1327,12 +1328,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       const nextBlockText = i + 2 < rawBlocks.length ? (rawBlocks[i + 2] || '').trim() : '';
       const nextIsQuestion = /^(?:\d+|[IVXLCDM]+)\.\s/i.test(nextBlockText.replace(layoutTagRegex, ''));
       const baseGap = getBlockGap();
-      // Only blank lines that start a paragraph (not a new numbered question) expand the gap,
-      // so question-to-question spacing keeps using the configured questionSpacing value.
-      const paragraphGapEm = questionSpacing === 'tight' ? 0.5 : questionSpacing === 'compact' ? 0.7 : questionSpacing === 'relaxed' ? 1.05 : 0.85;
-      const marginBottom = blankLines > 0 && !nextIsQuestion
-        ? `calc(${baseGap}rem + ${Math.min(blankLines, 2) * paragraphGapEm}em)`
-        : `${baseGap}rem`;
+      const extraEnters = Math.max(0, blankLines - 1);
+      const stepEm = questionSpacing === 'tight' ? 0.75 : questionSpacing === 'compact' ? 0.9 : questionSpacing === 'relaxed' ? 1.25 : 1.05;
+      const marginBottom = nextIsQuestion
+        ? (extraEnters > 0 ? `calc(${baseGap}rem + ${Math.min(extraEnters, 15) * stepEm}em)` : `${baseGap}rem`)
+        : (blankLines > 0 ? `calc(${baseGap}rem + ${Math.min(blankLines, 15) * stepEm}em)` : `${baseGap}rem`);
 
       // Detect "Edit the following passage" questions so inline (a)/(b)/(c)/(d) markers
       // are NEVER split or misparsed as MCQ options.

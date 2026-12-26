@@ -1184,3 +1184,5 @@
   - 4-corner black fiducial squares homography warp (`warpPerspective`), self-calibrating contour box detection (5 Q-columns + 8-col `STUDENT ID`), Hough circle median snap refinement, Adaptive+Otsu ink fusion, double-mark/doubtful detection, మరియు readable proof overlay image with live top-right score badge యాడ్ చేశాము (`/api/exams/scan-omr` తో 100% backwards-compatible).
 - **Web — Sidebar `OMR Scanner` Link (`frontend/src/components/Layout/Sidebar.tsx`):**
   - `Online Exam Module` కింద **`OMR Scanner`** (`/exams/omr-scanner`, `ScanLine` icon) యాడ్ చేశాము (`SUPER_ADMIN`, `ADMIN`, `TEACHER`).
+- **Web — LiveLatexPreview MS Word Enter Key Step-Down (`LiveLatexPreview.tsx`):**
+  - Line 1291 లో `\n+` → `\n` మార్చి question ముందు user press చేసిన extra Enter newlines (`\n\n\n+`) preserve చేశాము; normal `\n\n` compact `0.22rem` అలాగే ఉండి, ప్రతి extra Enter కి `+1.05em` step-down (max 15 lines) అవుతుంది (`printPaper`, KaTeX, API routes untouched).
