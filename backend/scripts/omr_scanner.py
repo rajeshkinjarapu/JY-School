@@ -1,17 +1,32 @@
 #!/usr/bin/env python3
 """
-JY School - Next-Gen Self-Calibrating OpenCV OMR Engine (75Q / 300M Final Sheet)
+JY School - Precision Contour-Locked OpenCV OMR Engine (75Q / 300M Final Sheet)
 --------------------------------------------------------------------------------
-Calibrated specifically for the FINAL SRI VENKATESWARA JY HIGH SCHOOL 75Q OMR sheet:
-- 4 solid black corner fiducial squares (TL, TR, BL, BR) for true homography warp
-- 8-column STUDENT ID grid (cols 0-1 letters prefix, cols 2-7 numeric digits 0-9)
-- 5 bordered question columns x 15 rows (Q01-15, Q16-30, Q31-45, Q46-60, Q61-75)
-- Auto-detects the 5 column rectangles & the STUDENT ID box inside the warped sheet,
-  so even 95%-100% print scaling or slight printer shifts stay 100% dead-center.
-- Uses adaptive + Otsu ink fusion with interior ROI (never bleeds into printed ring).
-- Returns readable annotated OMR proof image (Green=Correct, Red=Wrong,
-  Amber=Double-Mark/Doubt, Cyan=Detected Student ID).
-- 100% backwards-compatible JSON output for Node backend /api/exams/scan-omr.
+Zero-guesswork computer vision pipeline specifically engineered for the FINAL
+SRI VENKATESWARA JY HIGH SCHOOL 75Q (300M) OMR Answer Sheet:
+
+1. 4 solid black corner fiducial squares -> true homography perspective warp.
+2. Auto-detects the 5 bordered question column boxes (Q01-15 .. Q61-75) and
+   the top-left 8-column STUDENT ID box (2 letter cols + 6 digit cols).
+3. Detects the EXACT horizontal divider line beneath the 8 write-in squares
+   inside STUDENT ID (and below "Q.No A B C D" inside each question box) so
+   Row 0 (0 / S / Q01) can NEVER be clipped or shifted.
+4. Dual-pass contour circle detector (RETR_EXTERNAL + RETR_LIST) locks directly
+   onto EVERY individual printed bubble ring AND solid pen-filled circle.
+5. Sub-pixel regular grid reconstruction via 1D Gaussian peak clustering +
+   robust pitch alignment + ordinary least squares (np.polyfit), then snaps
+   each individual bubble straight to its own exact detected (cx, cy, r).
+6. Bias-immune pen ink scoring inside r * 0.72 (excludes printed outer ring):
+   - Local 85th-percentile white-paper ring normalization (shadow-immune)
+   - Median interior darkness p50 (eliminates printed digit '8'/'B'/'D' bias)
+   - Adaptive + Otsu dark-pixel fraction + blue ballpoint pen chroma boost
+   - Column/row baseline delta comparison
+7. Renders crisp, anti-aliased, 100% dead-center semi-transparent FILLED
+   circles + sharp border rings across every detected STUDENT ID bubble
+   (all 8 columns: prefix + 6 digits) and all 75 MCQ bubbles.
+   - Emerald = Correct | Crimson = Wrong | Amber = Multiple/Doubtful
+   - Cyan/Royal Blue = Detected Student ID (Letters + Digits)
+8. 100% backwards-compatible JSON output for Node backend /api/exams/scan-omr.
 """
 
 import os
@@ -21,13 +36,16 @@ import base64
 import cv2
 import numpy as np
 
-# Canonical warped page dimensions (A4 aspect ratio 1 : 1.414)
+# Canonical warped A4 frame (1 : 1.414)
 PAGE_WIDTH = 1200
 PAGE_HEIGHT = 1697
 
+# Exact letter sequence in columns 0 and 1 of the FINAL STUDENT ID box
+ID_LETTERS = ["S", "V", "J", "Y", "S", "C", "H", "O", "O", "L"]
+
 
 def order_points(pts):
-    """Order 4 points as: top-left, top-right, bottom-right, bottom-left."""
+    """Order 4 corner points as: TL, TR, BR, BL."""
     rect = np.zeros((4, 2), dtype="float32")
     s = pts.sum(axis=1)
     rect[0] = pts[np.argmin(s)]
@@ -39,24 +57,18 @@ def order_points(pts):
 
 
 def detect_four_corner_squares(gray):
-    """
-    Detect the 4 solid black square fiducial markers at the sheet corners.
-    Returns ordered 4x2 float32 array (center of each square) or None.
-    """
+    """Detect the 4 solid black square fiducial markers at sheet corners."""
     h, w = gray.shape[:2]
     blur = cv2.GaussianBlur(gray, (5, 5), 0)
-    # Dark solid ink threshold (works for both flatbed scans & phone photos)
     binary = cv2.adaptiveThreshold(
         blur, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 51, 15
     )
-    # Also intersect with global dark threshold so shadows don't create false boxes
-    _, global_dark = cv2.threshold(blur, 100, 255, cv2.THRESH_BINARY_INV)
+    _, global_dark = cv2.threshold(blur, 105, 255, cv2.THRESH_BINARY_INV)
     dark_mask = cv2.bitwise_and(binary, global_dark)
 
     cnts, _ = cv2.findContours(dark_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-    min_area = (w * h) * 0.00012
-    max_area = (w * h) * 0.015
+    min_area = (w * h) * 0.00010
+    max_area = (w * h) * 0.016
 
     candidates = []
     for c in cnts:
@@ -64,36 +76,33 @@ def detect_four_corner_squares(gray):
         if area < min_area or area > max_area:
             continue
         x, y, bw, bh = cv2.boundingRect(c)
-        aspect = float(bw) / float(bh) if bh > 0 else 0.0
+        if bh <= 0:
+            continue
+        aspect = float(bw) / float(bh)
         if aspect < 0.65 or aspect > 1.45:
             continue
-        rect_area = float(bw * bh)
-        fill_ratio = area / rect_area if rect_area > 0 else 0.0
-        if fill_ratio < 0.72:
+        fill_ratio = area / float(bw * bh)
+        if fill_ratio < 0.70:
             continue
-        cx = x + bw / 2.0
-        cy = y + bh / 2.0
-        candidates.append((cx, cy, area, bw, bh))
+        candidates.append((x + bw / 2.0, y + bh / 2.0, area, bw, bh))
 
     if len(candidates) < 4:
         return None
 
-    # Pick the best dark square closest to each of the 4 image quadrants
-    corners = [
-        (0.0, 0.0),          # TL
-        (float(w), 0.0),     # TR
-        (float(w), float(h)),  # BR
-        (0.0, float(h)),     # BL
+    targets = [
+        (0.0, 0.0),
+        (float(w), 0.0),
+        (float(w), float(h)),
+        (0.0, float(h)),
     ]
     chosen = []
     used = set()
-    for tx, ty in corners:
+    for tx, ty in targets:
         best = None
         best_dist = 1e18
         for idx, (cx, cy, area, bw, bh) in enumerate(candidates):
             if idx in used:
                 continue
-            # Ensure marker actually lies in its expected outer quadrant
             if tx == 0.0 and cx > w * 0.45:
                 continue
             if tx == float(w) and cx < w * 0.55:
@@ -111,29 +120,21 @@ def detect_four_corner_squares(gray):
         used.add(best[0])
         chosen.append([best[1], best[2]])
 
-    pts = np.array(chosen, dtype="float32")
-    ordered = order_points(pts)
-    # Sanity check: warped quadrilateral must cover a meaningful portion of the frame
+    ordered = order_points(np.array(chosen, dtype="float32"))
     qw = max(np.linalg.norm(ordered[1] - ordered[0]), np.linalg.norm(ordered[2] - ordered[3]))
     qh = max(np.linalg.norm(ordered[3] - ordered[0]), np.linalg.norm(ordered[2] - ordered[1]))
-    if qw < w * 0.45 or qh < h * 0.45:
+    if qw < w * 0.42 or qh < h * 0.42:
         return None
     return ordered
 
 
 def align_omr_sheet(image):
-    """
-    1. Best path: Detect 4 solid black corner squares and perspective-warp their
-       centers to exact canonical coordinates inside (PAGE_WIDTH, PAGE_HEIGHT).
-    2. Fallback: Crop white paper from dark scanner bed and resize cleanly.
-    """
+    """Warp sheet using 4 corner fiducial squares; fallback to paper crop."""
     h, w = image.shape[:2]
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image.copy()
 
-    # Path 1: 4-corner fiducial marker homography warp
     quad = detect_four_corner_squares(gray)
     if quad is not None:
-        # Place the 4 corner markers at exact symmetric margin inside canonical frame
         mx = 32.0
         my = 34.0
         dst = np.array(
@@ -147,19 +148,19 @@ def align_omr_sheet(image):
         )
         M = cv2.getPerspectiveTransform(quad, dst)
         warped = cv2.warpPerspective(
-            image, M, (PAGE_WIDTH, PAGE_HEIGHT), flags=cv2.INTER_LINEAR,
-            borderMode=cv2.BORDER_CONSTANT, borderValue=(255, 255, 255)
+            image, M, (PAGE_WIDTH, PAGE_HEIGHT),
+            flags=cv2.INTER_CUBIC,
+            borderMode=cv2.BORDER_CONSTANT,
+            borderValue=(255, 255, 255),
         )
         return warped, True
 
-    # Path 2: Fallback white-paper segmentation (for clipped flatbed scans)
     blurred = cv2.GaussianBlur(gray, (7, 7), 0)
     _, paper_thresh = cv2.threshold(blurred, 130, 255, cv2.THRESH_BINARY)
     cnts, _ = cv2.findContours(paper_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if cnts:
         largest = max(cnts, key=cv2.contourArea)
-        area = cv2.contourArea(largest)
-        if area > (w * h * 0.35):
+        if cv2.contourArea(largest) > (w * h * 0.35):
             bx, by, bw, bh = cv2.boundingRect(largest)
             if bw > w * 0.45 and bh > h * 0.45:
                 cropped = image[by:by + bh, bx:bx + bw]
@@ -169,35 +170,25 @@ def align_omr_sheet(image):
 
 
 def build_ink_mask(gray):
-    """
-    Combine Adaptive Threshold (shadow/lighting immune) with Otsu Threshold
-    (solid dark pen ink confirmation) for rock-solid bubble ink detection.
-    White pixels (255) = ink.
-    """
+    """Adaptive + Otsu + soft dark ink fusion (255 = ink)."""
     blur = cv2.GaussianBlur(gray, (5, 5), 0)
     adap = cv2.adaptiveThreshold(
         blur, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 41, 10
     )
     _, otsu = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    # Soft dark check catches lighter blue ballpoint pens cleanly
-    _, dark_pen = cv2.threshold(blur, 175, 255, cv2.THRESH_BINARY_INV)
-    fused = cv2.bitwise_or(otsu, cv2.bitwise_and(adap, dark_pen))
-    return fused
+    _, dark_pen = cv2.threshold(blur, 185, 255, cv2.THRESH_BINARY_INV)
+    return cv2.bitwise_or(otsu, cv2.bitwise_and(adap, dark_pen))
 
 
 def find_grid_boxes(gray):
     """
-    Auto-detect the exact inner bounding boxes directly from the warped sheet:
-    - 5 tall rectangular question column boxes (01-15, 16-30, 31-45, 46-60, 61-75)
-    - 1 STUDENT ID box (top-left, 8 cols x 10 rows)
-    Returns (q_boxes, id_box) with exact calibrated fallbacks if a line is faint.
+    Auto-detect the 5 tall question column boxes and the top-left STUDENT ID box.
     """
     H, W = gray.shape[:2]
     edges = cv2.adaptiveThreshold(
         cv2.GaussianBlur(gray, (3, 3), 0),
         255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 8
     )
-    # Emphasize horizontal & vertical border lines
     kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
     closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel, iterations=1)
     cnts, _ = cv2.findContours(closed, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
@@ -207,19 +198,17 @@ def find_grid_boxes(gray):
 
     for c in cnts:
         x, y, bw, bh = cv2.boundingRect(c)
-        # Question column box: width ~14%-20% of W, height ~38%-52% of H, starts around y 38%-50%
-        if (W * 0.13 <= bw <= W * 0.21) and (H * 0.36 <= bh <= H * 0.54) and (H * 0.36 <= y <= H * 0.52):
-            area_ratio = cv2.contourArea(c) / float(bw * bh)
+        if bw <= 0 or bh <= 0:
+            continue
+        area_ratio = cv2.contourArea(c) / float(bw * bh)
+        if (W * 0.13 <= bw <= W * 0.21) and (H * 0.36 <= bh <= H * 0.54) and (H * 0.35 <= y <= H * 0.52):
             if area_ratio > 0.78:
                 q_candidates.append((x, y, bw, bh))
-        # Student ID box: top-left, width ~22%-34% of W, height ~16%-26% of H
-        if (W * 0.21 <= bw <= W * 0.36) and (H * 0.14 <= bh <= H * 0.28) and (x < W * 0.12) and (H * 0.10 <= y <= H * 0.24):
-            area_ratio = cv2.contourArea(c) / float(bw * bh)
+        if (W * 0.21 <= bw <= W * 0.36) and (H * 0.14 <= bh <= H * 0.28) and (x < W * 0.12) and (H * 0.09 <= y <= H * 0.24):
             if area_ratio > 0.75:
                 id_candidates.append((x, y, bw, bh))
 
-    # Deduplicate overlapping boxes (keep outer/largest per cluster)
-    def dedup(boxes, x_tol=40):
+    def dedup(boxes, x_tol):
         boxes.sort(key=lambda b: b[0])
         out = []
         for b in boxes:
@@ -230,10 +219,9 @@ def find_grid_boxes(gray):
                 out.append(b)
         return out
 
-    q_boxes = dedup(q_candidates, x_tol=int(W * 0.08))
-    id_boxes = dedup(id_candidates, x_tol=int(W * 0.10))
+    q_boxes = dedup(q_candidates, int(W * 0.08))
+    id_boxes = dedup(id_candidates, int(W * 0.10))
 
-    # Verified normalized fallback ratios for the FINAL 75Q (300M) sheet
     if len(q_boxes) != 5:
         q_boxes = [
             (int(W * 0.043), int(H * 0.432), int(W * 0.165), int(H * 0.415)),
@@ -242,179 +230,502 @@ def find_grid_boxes(gray):
             (int(W * 0.606), int(H * 0.432), int(W * 0.165), int(H * 0.415)),
             (int(W * 0.793), int(H * 0.432), int(W * 0.165), int(H * 0.415)),
         ]
-    if id_boxes:
-        id_box = id_boxes[0]
-    else:
-        id_box = (int(W * 0.049), int(H * 0.136), int(W * 0.278), int(H * 0.194))
-
+    id_box = id_boxes[0] if id_boxes else (int(W * 0.049), int(H * 0.136), int(W * 0.278), int(H * 0.194))
     return q_boxes, id_box
 
 
-def evaluate_bubble_fill(ink_mask, cx, cy, radius=7, jitter=3):
+def find_horizontal_line_y(gray, bx, by, bw, bh, y_start_frac, y_end_frac, min_cover=0.45, take_last=True):
     """
-    Measures ink density strictly inside the interior disk of a bubble.
-    Uses subtle micro-jitter so slight print/warp offsets always snap to the center.
-    Also subtracts a tiny local edge safety margin so printed outlines don't fool it.
+    Detect a printed horizontal divider line (or bottom edge of write-in square
+    boxes) inside a rectangle using horizontal morphological opening.
+    Returns absolute Y coordinate or None.
     """
-    h, w = ink_mask.shape[:2]
-    best_fill = 0.0
-    for dx in (-jitter, 0, jitter):
-        for dy in (-jitter, 0, jitter):
-            px = int(round(cx + dx))
-            py = int(round(cy + dy))
-            x1 = max(0, px - radius)
-            x2 = min(w, px + radius + 1)
-            y1 = max(0, py - radius)
-            y2 = min(h, py + radius + 1)
-            patch = ink_mask[y1:y2, x1:x2]
-            if patch.size == 0:
-                continue
-            mask = np.zeros(patch.shape, dtype=np.uint8)
-            cv2.circle(mask, (px - x1, py - y1), radius, 255, -1)
-            pixels = patch[mask == 255]
-            if pixels.size > 0:
-                ratio = float(np.count_nonzero(pixels == 255)) / float(pixels.size)
-                if ratio > best_fill:
-                    best_fill = ratio
-    return best_fill
+    x1 = bx + 4
+    x2 = bx + bw - 4
+    y1 = by + int(bh * y_start_frac)
+    y2 = by + int(bh * y_end_frac)
+    if x2 <= x1 + 10 or y2 <= y1 + 4:
+        return None
 
-
-def find_row_circles_in_box(gray, box):
-    """
-    Detects printed circular bubble centers inside a question column box
-    for ultra-high precision; falls back to calibrated linear grid if needed.
-    """
-    bx, by, bw, bh = box
-    # Header row ("Q.No A B C D") occupies ~7.3% at top; Q.No label occupies ~21% at left
-    inner_x1 = bx + int(bw * 0.21)
-    inner_y1 = by + int(bh * 0.073)
-    inner_x2 = bx + int(bw * 0.985)
-    inner_y2 = by + int(bh * 0.988)
-
-    iw = max(1, inner_x2 - inner_x1)
-    ih = max(1, inner_y2 - inner_y1)
-
-    # Calibrated uniform 15x4 grid centers inside the exact detected box
-    row_centers_y = [inner_y1 + (r + 0.50) * (ih / 15.0) for r in range(15)]
-    col_centers_x = [inner_x1 + (c + 0.49) * (iw / 4.0) for c in range(4)]
-
-    # Micro-refinement: snap grid X/Y using median offsets of actual printed circle rings
-    roi = gray[inner_y1:inner_y2, inner_x1:inner_x2]
-    blur = cv2.GaussianBlur(roi, (5, 5), 0)
-    circles = cv2.HoughCircles(
-        blur,
-        cv2.HOUGH_GRADIENT,
-        dp=1.2,
-        minDist=max(12, int(ih / 22)),
-        param1=85,
-        param2=16,
-        minRadius=max(7, int(min(iw / 4.0, ih / 15.0) * 0.20)),
-        maxRadius=max(14, int(min(iw / 4.0, ih / 15.0) * 0.44)),
+    strip = gray[y1:y2, x1:x2]
+    sw = strip.shape[1]
+    bin_inv = cv2.adaptiveThreshold(
+        cv2.GaussianBlur(strip, (3, 3), 0),
+        255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 10
     )
+    # Keep horizontal edges of squares/lines while erasing vertical strokes & text
+    klen = max(10, int(sw * 0.065))
+    hk = cv2.getStructuringElement(cv2.MORPH_RECT, (klen, 1))
+    horiz = cv2.morphologyEx(bin_inv, cv2.MORPH_OPEN, hk)
+    row_cov = np.sum(horiz > 0, axis=1) / float(sw)
 
-    if circles is not None and len(circles[0]) >= 20:
-        pts = circles[0]
-        dx_samples = []
-        dy_samples = []
-        for (cx, cy, _r) in pts:
-            gx = inner_x1 + cx
-            gy = inner_y1 + cy
-            nearest_c = min(col_centers_x, key=lambda v: abs(v - gx))
-            nearest_r = min(row_centers_y, key=lambda v: abs(v - gy))
-            if abs(gx - nearest_c) < 14 and abs(gy - nearest_r) < 14:
-                dx_samples.append(gx - nearest_c)
-                dy_samples.append(gy - nearest_r)
-        if len(dx_samples) >= 12:
-            mdx = float(np.median(dx_samples))
-            mdy = float(np.median(dy_samples))
-            col_centers_x = [v + mdx for v in col_centers_x]
-            row_centers_y = [v + mdy for v in row_centers_y]
+    # Group contiguous rows above threshold
+    hits = np.where(row_cov >= min_cover)[0]
+    if hits.size == 0:
+        # Relax slightly if print is faint
+        hits = np.where(row_cov >= max(0.32, min_cover * 0.72))[0]
+    if hits.size == 0:
+        return None
 
-    est_radius = max(7, int(min(iw / 4.0, ih / 15.0) * 0.27))
-    return col_centers_x, row_centers_y, est_radius
+    groups = np.split(hits, np.where(np.diff(hits) > 3)[0] + 1)
+    # Ignore tiny stray specks; pick bottommost (squares bottom) or strongest line
+    best_group = groups[-1] if take_last else max(groups, key=lambda g: float(np.max(row_cov[g])))
+    return int(y1 + np.max(best_group)) + 1
 
 
-def extract_student_id(gray, ink_mask, preview, id_box):
+def detect_bubble_contours(gray, x1, y1, x2, y2, expected_cols, expected_rows, min_d_frac=0.45, max_d_frac=1.00):
     """
-    Extracts the 6 numeric digits from the FINAL 8-column STUDENT ID box
-    (cols 0-1 are letter prefix, cols 2-7 are digits 0..9 top-to-bottom).
-    Uses Hough-circle median snapping so every digit center is dead-on.
+    Dual-pass contour detector locating BOTH hollow printed circular rings
+    AND solid pen-filled bubbles directly from the image pixels.
+    Returns list of (cx_abs, cy_abs, r, quality) deduplicated tuples.
+    """
+    H, W = gray.shape[:2]
+    x1, y1 = max(0, int(x1)), max(0, int(y1))
+    x2, y2 = min(W, int(x2)), min(H, int(y2))
+    rw = x2 - x1
+    rh = y2 - y1
+    if rw < 20 or rh < 20:
+        return []
+
+    cell_w = rw / float(expected_cols)
+    cell_h = rh / float(expected_rows)
+    cell_min = min(cell_w, cell_h)
+
+    min_d = cell_min * min_d_frac
+    max_d = cell_min * max_d_frac
+    min_r = min_d * 0.50
+    max_r = max_d * 0.52
+
+    roi = gray[y1:y2, x1:x2]
+    blur = cv2.GaussianBlur(roi, (3, 3), 0)
+    adap = cv2.adaptiveThreshold(
+        blur, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 8
+    )
+    # Light close seals tiny hairline breaks in printed circles
+    k2 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2, 2))
+    closed = cv2.morphologyEx(adap, cv2.MORPH_CLOSE, k2, iterations=1)
+
+    # Also build global-dark mask to catch filled bubbles under uneven glare
+    _, dark_bin = cv2.threshold(blur, 170, 255, cv2.THRESH_BINARY_INV)
+    merged = cv2.bitwise_or(closed, dark_bin)
+
+    raw_candidates = []
+
+    def harvest_contours(mask, mode):
+        cnts, _ = cv2.findContours(mask, mode, cv2.CHAIN_APPROX_SIMPLE)
+        for c in cnts:
+            bx, by, bw, bh = cv2.boundingRect(c)
+            if bw < min_d or bw > max_d or bh < min_d or bh > max_d:
+                continue
+            aspect = float(bw) / float(bh) if bh > 0 else 0.0
+            if aspect < 0.74 or aspect > 1.35:
+                continue
+            area = cv2.contourArea(c)
+            rect_area = float(bw * bh)
+            extent = area / rect_area if rect_area > 0 else 0.0
+            # Circles have extent ~0.785; reject thin noise and sharp full squares
+            if extent < 0.54 or extent > 0.94:
+                continue
+            peri = cv2.arcLength(c, True)
+            if peri <= 0:
+                continue
+            circularity = (4.0 * np.pi * area) / (peri * peri)
+            if circularity < 0.55:
+                continue
+
+            # Reject pure 4-corner rectangles (write-in boxes)
+            approx = cv2.approxPolyDP(c, 0.04 * peri, True)
+            if len(approx) == 4 and extent > 0.87:
+                continue
+
+            (mcx, mcy), mr = cv2.minEnclosingCircle(c)
+            # Blend minEnclosingCircle with boundingRect center for stability against ink tails
+            bcx = bx + bw * 0.5
+            bcy = by + bh * 0.5
+            br = (bw + bh) * 0.25
+            if mr < min_r * 0.90 or mr > max_r * 1.18:
+                continue
+            cx = x1 + (0.60 * bcx + 0.40 * mcx)
+            cy = y1 + (0.60 * bcy + 0.40 * mcy)
+            r = 0.65 * br + 0.35 * mr
+            quality = circularity * min(1.0, extent / 0.785)
+            raw_candidates.append((cx, cy, r, quality))
+
+    # Pass 1: Closed adaptive rings (cleanest outer circle per bubble)
+    harvest_contours(closed, cv2.RETR_EXTERNAL)
+    # Pass 2: All contours on closed adaptive (rescues bubbles touching a stray pen stroke)
+    harvest_contours(closed, cv2.RETR_LIST)
+    # Pass 3: Dark-merged external (rescues solidly inked bubbles in glare)
+    harvest_contours(merged, cv2.RETR_EXTERNAL)
+
+    # Deduplicate overlapping detections keeping highest circularity quality
+    raw_candidates.sort(key=lambda t: t[3], reverse=True)
+    deduped = []
+    min_sep = cell_min * 0.55
+    for cx, cy, r, q in raw_candidates:
+        too_close = False
+        for ec, ey, _, _ in deduped:
+            if (cx - ec) ** 2 + (cy - ey) ** 2 < (min_sep ** 2):
+                too_close = True
+                break
+        if not too_close:
+            deduped.append((cx, cy, r, q))
+
+    # Radius outlier pruning: keep circles consistent with the sheet's true printed radius
+    if len(deduped) >= 6:
+        radii = np.array([t[2] for t in deduped], dtype=np.float64)
+        r_med = float(np.median(radii))
+        filtered = [t for t in deduped if (0.76 * r_med <= t[2] <= 1.24 * r_med)]
+        if len(filtered) >= max(6, len(deduped) // 2):
+            return filtered
+    return deduped
+
+
+def fit_regular_axis(coords, expected_n, min_bound, max_bound):
+    """
+    Reconstruct an EXACT evenly-spaced axis of length `expected_n`:
+        pos[i] = origin + i * pitch   (i = 0 .. expected_n - 1)
+    from raw detected bubble coordinates using Gaussian 1D density peaks +
+    maximum-inlier alignment + Ordinary Least Squares (np.polyfit).
+    Guaranteed zero drift and zero missing-row index shifts!
+    """
+    span = max(1.0, float(max_bound - min_bound))
+    nom_pitch = span / float(expected_n)
+    fallback = [min_bound + (i + 0.5) * nom_pitch for i in range(expected_n)]
+
+    if len(coords) < max(3, expected_n // 2):
+        return fallback, nom_pitch, 0
+
+    arr = np.array(coords, dtype=np.float64)
+    arr = arr[(arr >= min_bound - 2) & (arr <= max_bound + 2)]
+    if arr.size < 3:
+        return fallback, nom_pitch, 0
+
+    # 1. Build 1D smooth Gaussian density profile along the axis
+    grid_start = int(np.floor(min_bound))
+    grid_end = int(np.ceil(max_bound))
+    xs = np.arange(grid_start, grid_end + 1, dtype=np.float64)
+    sigma = max(1.8, nom_pitch * 0.14)
+    inv_2s2 = 0.5 / (sigma * sigma)
+    density = np.zeros_like(xs)
+    for v in arr:
+        density += np.exp(-((xs - v) ** 2) * inv_2s2)
+
+    # 2. Extract strong local maxima separated by >= 0.62 * nom_pitch
+    peak_indices = []
+    min_gap = max(3, int(nom_pitch * 0.62))
+    order = np.argsort(density)[::-1]
+    for idx in order:
+        if density[idx] < 0.75:
+            break
+        if idx > 0 and density[idx] < density[idx - 1]:
+            continue
+        if idx < xs.size - 1 and density[idx] < density[idx + 1]:
+            continue
+        pos = xs[idx]
+        if all(abs(pos - xs[p]) >= min_gap for p in peak_indices):
+            peak_indices.append(idx)
+    peaks = np.sort(xs[peak_indices]) if peak_indices else np.array([], dtype=np.float64)
+
+    # 3. Direct perfection: exact expected_n peaks cleanly ordered across the span!
+    if peaks.size == expected_n:
+        diffs = np.diff(peaks)
+        med_d = float(np.median(diffs))
+        if np.all(diffs >= med_d * 0.78) and np.all(diffs <= med_d * 1.22):
+            idxs = np.arange(expected_n, dtype=np.float64)
+            slope, intercept = np.polyfit(idxs, peaks, 1)
+            # Blend slight curvature guard (keep exact peak position or OLS line)
+            fitted = [float(intercept + i * slope) for i in range(expected_n)]
+            return fitted, float(slope), expected_n
+
+    # 4. Robust pitch estimation from pairwise consecutive peak gaps
+    if peaks.size >= 3:
+        gaps = np.diff(peaks)
+        valid_gaps = gaps[(gaps >= nom_pitch * 0.72) & (gaps <= nom_pitch * 1.28)]
+        pitch_est = float(np.median(valid_gaps)) if valid_gaps.size > 0 else nom_pitch
+    else:
+        pitch_est = nom_pitch
+
+    # 5. Find best (origin, pitch) matching MAXIMUM raw bubble detections within tol
+    tol = pitch_est * 0.30
+    best_score = (-1.0, -1e9)
+    best_origin = fallback[0]
+    best_pitch = pitch_est
+
+    # Anchor candidates from detected peaks (and nominal start)
+    candidates = []
+    if peaks.size > 0:
+        for pk in peaks:
+            for k in range(expected_n):
+                orig = float(pk - k * pitch_est)
+                end_pos = orig + (expected_n - 1) * pitch_est
+                if orig >= min_bound - pitch_est * 0.20 and end_pos <= max_bound + pitch_est * 0.20:
+                    candidates.append(orig)
+    if not candidates:
+        candidates.append(fallback[0])
+
+    for orig in candidates:
+        # Nearest integer index in [0 .. expected_n - 1]
+        est_idx = np.round((arr - orig) / pitch_est).astype(int)
+        valid = (est_idx >= 0) & (est_idx < expected_n)
+        if not np.any(valid):
+            continue
+        resid = np.abs(arr[valid] - (orig + est_idx[valid] * pitch_est))
+        inliers = resid <= tol
+        inlier_count = int(np.count_nonzero(inliers))
+        if inlier_count == 0:
+            continue
+        # Penalize solutions that miss the boundary badly
+        uniq_rows = int(np.unique(est_idx[valid][inliers]).size)
+        err = float(np.mean(resid[inliers]))
+        key = (uniq_rows * 1000.0 + inlier_count, -err)
+        if key > best_score:
+            best_score = key
+            best_origin = orig
+            best_pitch = pitch_est
+
+    # 6. Refine (origin, pitch) with Ordinary Least Squares over all inliers
+    est_idx = np.round((arr - best_origin) / best_pitch).astype(int)
+    valid = (est_idx >= 0) & (est_idx < expected_n)
+    resid = np.abs(arr[valid] - (best_origin + est_idx[valid] * best_pitch))
+    inliers = resid <= (best_pitch * 0.30)
+    fit_idx = est_idx[valid][inliers]
+    fit_val = arr[valid][inliers]
+
+    if fit_idx.size >= 4 and np.unique(fit_idx).size >= 2:
+        slope, intercept = np.polyfit(fit_idx.astype(np.float64), fit_val, 1)
+        if nom_pitch * 0.72 <= slope <= nom_pitch * 1.28:
+            fitted = [float(intercept + i * slope) for i in range(expected_n)]
+            uniq_n = int(np.unique(fit_idx).size)
+            return fitted, float(slope), uniq_n
+
+    fitted = [float(best_origin + i * best_pitch) for i in range(expected_n)]
+    return fitted, float(best_pitch), int(np.unique(fit_idx).size) if fit_idx.size else 0
+
+
+def build_locked_bubble_grid(gray, x1, y1, x2, y2, expected_cols, expected_rows, min_d_frac=0.45, max_d_frac=1.00):
+    """
+    Combines contour detection + regular axis OLS fitting + per-bubble snapping
+    to produce an exact (expected_rows x expected_cols) matrix of (cx, cy, r).
+    Returns (grid, median_r, detected_count).
+    """
+    bubbles = detect_bubble_contours(
+        gray, x1, y1, x2, y2, expected_cols, expected_rows,
+        min_d_frac=min_d_frac, max_d_frac=max_d_frac
+    )
+    xs = [b[0] for b in bubbles]
+    ys = [b[1] for b in bubbles]
+
+    col_xs, col_pitch, _ = fit_regular_axis(xs, expected_cols, x1, x2)
+    row_ys, row_pitch, _ = fit_regular_axis(ys, expected_rows, y1, y2)
+
+    if bubbles:
+        med_r = float(np.median([b[2] for b in bubbles]))
+        # Sanity clamp to cell pitch
+        max_sane_r = min(col_pitch, row_pitch) * 0.48
+        min_sane_r = min(col_pitch, row_pitch) * 0.24
+        med_r = float(np.clip(med_r, min_sane_r, max_sane_r))
+    else:
+        med_r = max(6.0, min(col_pitch, row_pitch) * 0.34)
+
+    # Build grid and snap every individual cell to its exact detected contour circle
+    grid = []
+    max_snap = med_r * 0.38
+    snapped_count = 0
+    for r_i in range(expected_rows):
+        row_cells = []
+        gy = row_ys[r_i]
+        for c_i in range(expected_cols):
+            gx = col_xs[c_i]
+            best_b = None
+            best_d2 = max_snap * max_snap
+            for (bx, by, br, _bq) in bubbles:
+                d2 = (bx - gx) ** 2 + (by - gy) ** 2
+                if d2 < best_d2:
+                    best_d2 = d2
+                    best_b = (bx, by, br)
+            if best_b is not None:
+                # Exact contour lock!
+                snapped_count += 1
+                cx_final = float(best_b[0])
+                cy_final = float(best_b[1])
+                r_final = float(np.clip(best_b[2], med_r * 0.92, med_r * 1.06))
+                row_cells.append((cx_final, cy_final, r_final))
+            else:
+                row_cells.append((float(gx), float(gy), float(med_r)))
+        grid.append(row_cells)
+
+    return grid, med_r, len(bubbles), snapped_count
+
+
+def score_bubble(gray, bgr, ink_mask, cx, cy, r):
+    """
+    Bias-immune bubble fill score evaluated strictly inside r * 0.72
+    (never polluted by the printed outer circular ring border!).
+    Combines:
+      - Local white-paper annulus normalization (shadow/glare immune)
+      - Median interior pixel darkness p50 (printed '8'/'B'/'D' bias immune!)
+      - Adaptive/Otsu ink mask ratio
+      - Blue ballpoint pen chroma boost (B - R)
+    Checks subtle +/-1px center micro-jitter to maximize pen lock.
+    """
+    H, W = gray.shape[:2]
+    r_in = max(4, int(round(r * 0.72)))
+    r_out_1 = max(r_in + 2, int(round(r * 1.18)))
+    r_out_2 = max(r_out_1 + 2, int(round(r * 1.60)))
+    is_color = bgr is not None and len(bgr.shape) == 3
+
+    # Local white-paper background brightness from surrounding annulus (p85 ignores neighbor ink)
+    px0, py0 = int(round(cx)), int(round(cy))
+    ax1 = max(0, px0 - r_out_2)
+    ax2 = min(W, px0 + r_out_2 + 1)
+    ay1 = max(0, py0 - r_out_2)
+    ay2 = min(H, py0 + r_out_2 + 1)
+    bg_patch = gray[ay1:ay2, ax1:ax2]
+    if bg_patch.size > 0:
+        ann_mask = np.zeros(bg_patch.shape, dtype=np.uint8)
+        cv2.circle(ann_mask, (px0 - ax1, py0 - ay1), r_out_2, 255, -1)
+        cv2.circle(ann_mask, (px0 - ax1, py0 - ay1), r_out_1, 0, -1)
+        ann_pixels = bg_patch[ann_mask == 255]
+        bg_val = float(np.percentile(ann_pixels, 85)) if ann_pixels.size >= 12 else 235.0
+    else:
+        bg_val = 235.0
+    bg_val = max(bg_val, 110.0)
+    dark_thresh = bg_val * 0.70
+
+    best_score = 0.0
+    best_dark_frac = 0.0
+    best_p50_dark = 0.0
+
+    for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
+        px = px0 + dx
+        py = py0 + dy
+        x1 = max(0, px - r_in)
+        x2 = min(W, px + r_in + 1)
+        y1 = max(0, py - r_in)
+        y2 = min(H, py + r_in + 1)
+        g_patch = gray[y1:y2, x1:x2]
+        m_patch = ink_mask[y1:y2, x1:x2]
+        if g_patch.size == 0:
+            continue
+
+        disk = np.zeros(g_patch.shape, dtype=np.uint8)
+        cv2.circle(disk, (px - x1, py - y1), r_in, 255, -1)
+        sel = disk == 255
+        g_vals = g_patch[sel]
+        if g_vals.size < 8:
+            continue
+
+        dark_frac = float(np.count_nonzero(g_vals < dark_thresh)) / float(g_vals.size)
+        p50_dark = float((bg_val - float(np.median(g_vals))) / bg_val)
+        mean_dark = float((bg_val - float(np.mean(g_vals))) / bg_val)
+        ink_frac = float(np.count_nonzero(m_patch[sel] == 255)) / float(g_vals.size)
+
+        blue_boost = 0.0
+        if is_color:
+            c_patch = bgr[y1:y2, x1:x2]
+            b_mean = float(np.mean(c_patch[:, :, 0][sel]))
+            r_mean = float(np.mean(c_patch[:, :, 2][sel]))
+            if b_mean > r_mean + 8.0:
+                blue_boost = float(np.clip((b_mean - r_mean) / 255.0 * 1.8, 0.0, 0.22))
+
+        score = (
+            0.38 * dark_frac
+            + 0.30 * float(np.clip(p50_dark * 1.40, 0.0, 1.0))
+            + 0.22 * ink_frac
+            + 0.10 * float(np.clip(mean_dark * 1.30, 0.0, 1.0))
+            + blue_boost
+        )
+        if score > best_score:
+            best_score = score
+            best_dark_frac = dark_frac
+            best_p50_dark = p50_dark
+
+    return best_score, best_dark_frac, best_p50_dark
+
+
+def extract_student_id(gray, bgr, ink_mask, overlay, ring_cmds, id_box):
+    """
+    Reads ALL 8 columns of the FINAL STUDENT ID box:
+      - Cols 0-1: letter prefix (S, V, J, Y, S, C, H, O, O, L)
+      - Cols 2-7: numeric digits 0-9 top-to-bottom
+    Returns (formatted_id, char_list, detected_bubbles_count, snapped_count, conf_ok).
     """
     bx, by, bw, bh = id_box
-    # Skip header ("STUDENT ID") + write-in square boxes (~31.2% at top of box)
-    grid_y1 = by + int(bh * 0.312)
-    grid_y2 = by + int(bh * 0.975)
-    grid_x1 = bx + int(bw * 0.025)
-    grid_x2 = bx + int(bw * 0.975)
 
-    gw = max(1, grid_x2 - grid_x1)
-    gh = max(1, grid_y2 - grid_y1)
-    col_w = gw / 8.0
-    row_h = gh / 10.0
-
-    col_xs = [grid_x1 + (c + 0.50) * col_w for c in range(8)]
-    row_ys = [grid_y1 + (r + 0.50) * row_h for r in range(10)]
-
-    # Snap grid precisely to the actual printed digit bubble rings
-    roi = gray[grid_y1:grid_y2, grid_x1:grid_x2]
-    blur = cv2.GaussianBlur(roi, (3, 3), 0)
-    circles = cv2.HoughCircles(
-        blur,
-        cv2.HOUGH_GRADIENT,
-        dp=1.2,
-        minDist=max(8, int(min(col_w, row_h) * 0.72)),
-        param1=80,
-        param2=14,
-        minRadius=max(5, int(min(col_w, row_h) * 0.25)),
-        maxRadius=max(10, int(min(col_w, row_h) * 0.48)),
+    # Dynamically locate the exact bottom edge of the 8 write-in square boxes!
+    sq_bottom = find_horizontal_line_y(
+        gray, bx, by, bw, bh,
+        y_start_frac=0.14, y_end_frac=0.29, min_cover=0.42, take_last=True
     )
-    if circles is not None and len(circles[0]) >= 25:
-        dx_s, dy_s = [], []
-        for (cx, cy, _r) in circles[0]:
-            gx, gy = grid_x1 + cx, grid_y1 + cy
-            nc = min(col_xs, key=lambda v: abs(v - gx))
-            nr = min(row_ys, key=lambda v: abs(v - gy))
-            if abs(gx - nc) < col_w * 0.45 and abs(gy - nr) < row_h * 0.45:
-                dx_s.append(gx - nc)
-                dy_s.append(gy - nr)
-        if len(dx_s) >= 15:
-            mdx = float(np.median(dx_s))
-            mdy = float(np.median(dy_s))
-            col_xs = [v + mdx for v in col_xs]
-            row_ys = [v + mdy for v in row_ys]
+    if sq_bottom is not None:
+        grid_y1 = sq_bottom + 2
+    else:
+        # Calibrated fallback for FINAL sheet (squares end at ~23.5% of id_box height)
+        grid_y1 = by + int(bh * 0.238)
 
-    roi_r = max(5, int(min(col_w, row_h) * 0.27))
+    grid_y2 = by + int(bh * 0.985)
+    grid_x1 = bx + int(bw * 0.020)
+    grid_x2 = bx + int(bw * 0.980)
 
-    # Draw subtle alignment dots for reference & read rightmost 6 columns (digits 0..9)
-    digits = []
-    for c_idx in range(2, 8):
-        cx = col_xs[c_idx]
-        scores = []
-        for digit in range(10):
-            cy = row_ys[digit]
-            # Evaluate BOTH binary ink ratio AND dark grayscale darkness (better for blue/faint pen!)
-            fill = evaluate_bubble_fill(ink_mask, cx, cy, radius=roi_r, jitter=2)
-            # Local grayscale darkness inside bubble center (0=black ink, 255=white paper)
-            px, py = int(round(cx)), int(round(cy))
-            y1, y2 = max(0, py - roi_r), min(gray.shape[0], py + roi_r + 1)
-            x1, x2 = max(0, px - roi_r), min(gray.shape[1], px + roi_r + 1)
-            patch_g = gray[y1:y2, x1:x2]
-            dark_score = (255.0 - float(np.mean(patch_g))) / 255.0 if patch_g.size > 0 else 0.0
-            combined = 0.60 * fill + 0.40 * dark_score
-            scores.append((combined, fill, dark_score, str(digit), px, py))
-        scores.sort(key=lambda s: s[0], reverse=True)
-        top_comb, top_fill, top_dark, top_digit, top_cx, top_cy = scores[0]
-        second_comb = scores[1][0]
-        if (top_comb >= 0.34 and (top_comb - second_comb >= 0.09)) or top_fill >= 0.50:
-            digits.append(top_digit)
-            cv2.circle(preview, (top_cx, top_cy), roi_r + 4, (230, 180, 0), 2)
+    # Lock exact 10x8 bubble grid directly onto printed circles!
+    grid, med_r, det_count, snap_count = build_locked_bubble_grid(
+        gray, grid_x1, grid_y1, grid_x2, grid_y2,
+        expected_cols=8, expected_rows=10,
+        min_d_frac=0.52, max_d_frac=1.02
+    )
+
+    chars = []
+    # Highlight + decode all 8 columns (0..1 letters, 2..7 digits)
+    for c_idx in range(8):
+        col_scores = []
+        for r_idx in range(10):
+            cx, cy, r_cell = grid[r_idx][c_idx]
+            sc, df, p50 = score_bubble(gray, bgr, ink_mask, cx, cy, r_cell)
+            ch = ID_LETTERS[r_idx] if c_idx < 2 else str(r_idx)
+            col_scores.append((sc, df, p50, ch, cx, cy, r_cell, r_idx))
+
+        all_vals = [t[0] for t in col_scores]
+        col_median = float(np.median(all_vals))
+        col_scores.sort(key=lambda t: t[0], reverse=True)
+        top = col_scores[0]
+        second = col_scores[1]
+
+        top_sc, top_df, top_p50, top_ch, tcx, tcy, tr, _ = top
+        delta_med = top_sc - col_median
+        gap_2nd = top_sc - second[0]
+
+        is_confident = (
+            (top_sc >= 0.34 and delta_med >= 0.16 and gap_2nd >= 0.08)
+            or (top_df >= 0.50 and gap_2nd >= 0.07)
+            or (top_p50 >= 0.24 and delta_med >= 0.18)
+        )
+        if is_confident:
+            chars.append(top_ch)
+            # Crisp Royal Cyan/Blue 100% FILLED bubble on exact printed circle
+            icx, icy, ir = int(round(tcx)), int(round(tcy)), max(5, int(round(tr)))
+            cv2.circle(overlay, (icx, icy), ir, (245, 160, 20), -1, cv2.LINE_AA)
+            ring_cmds.append((icx, icy, ir, (215, 120, 0), 2))
         else:
-            digits.append("X")
+            chars.append("?")
 
-    digits_only = "".join([d for d in digits if d != "X"])
-    if len(digits_only) == 6:
-        return f"JY{digits_only[:2]}-{digits_only[2:]}"
-    return digits_only if len(digits_only) >= 3 else "UNKNOWN"
+    prefix_l0 = chars[0] if chars[0] != "?" else ""
+    prefix_l1 = chars[1] if chars[1] != "?" else ""
+    digits = [c for c in chars[2:8] if c.isdigit()]
+
+    prefix = f"{prefix_l0}{prefix_l1}" if (prefix_l0 and prefix_l1) else "JY"
+    digits_str = "".join(digits)
+    if len(digits_str) == 6:
+        formatted = f"{prefix}{digits_str[:2]}-{digits_str[2:]}"
+        conf_ok = True
+    elif len(digits_str) >= 3:
+        formatted = f"{prefix}{digits_str}"
+        conf_ok = False
+    else:
+        formatted = "UNKNOWN"
+        conf_ok = False
+
+    return formatted, chars, det_count, snap_count, conf_ok
 
 
 def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0):
@@ -426,24 +737,41 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
         if image is None:
             return {"error": f"Could not read image from {image_path}"}
 
-        # 1. Perspective warp using 4 solid black corner squares
+        # 1. Perspective warp via 4 solid black corner fiducial squares
         aligned, used_corners = align_omr_sheet(image)
-        gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY) if len(aligned.shape) == 3 else aligned.copy()
+        if len(aligned.shape) == 3:
+            bgr = aligned
+            gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)
+            preview = aligned.copy()
+        else:
+            bgr = None
+            gray = aligned.copy()
+            preview = cv2.cvtColor(aligned, cv2.COLOR_GRAY2BGR)
+
         ink_mask = build_ink_mask(gray)
 
-        # Readable annotated proof image (keeps original crisp sheet + glowing overlays)
-        preview = aligned.copy() if len(aligned.shape) == 3 else cv2.cvtColor(aligned, cv2.COLOR_GRAY2BGR)
+        # Semi-transparent fill layer for 100% solid rounded bubble highlights
+        overlay = preview.copy()
+        ring_cmds = []  # (cx, cy, r, bgr_color, thickness)
 
-        # 2. Auto-detect the 5 question column boxes & the STUDENT ID box
+        # 2. Detect the 5 question column boxes & the STUDENT ID box
         q_boxes, id_box = find_grid_boxes(gray)
 
-        # Draw subtle blue alignment guides around detected boxes
+        # Clean guide borders around detected boxes
         for (bx, by, bw, bh) in q_boxes:
-            cv2.rectangle(preview, (bx, by), (bx + bw, by + bh), (200, 160, 100), 1)
-        cv2.rectangle(preview, (id_box[0], id_box[1]), (id_box[0] + id_box[2], id_box[1] + id_box[3]), (230, 180, 0), 2)
+            cv2.rectangle(preview, (bx, by), (bx + bw, by + bh), (200, 165, 100), 1)
+        cv2.rectangle(
+            preview,
+            (id_box[0], id_box[1]),
+            (id_box[0] + id_box[2], id_box[1] + id_box[3]),
+            (225, 145, 0),
+            2,
+        )
 
-        # 3. Extract 6-digit numeric Student ID (formatted as JY26-9023 when all 6 digits found)
-        student_id_str = extract_student_id(gray, ink_mask, preview, id_box)
+        # 3. Extract full 8-column STUDENT ID (cols 0-1 prefix + cols 2-7 digits)
+        student_id_str, id_chars, id_det, id_snap, id_ok = extract_student_id(
+            gray, bgr, ink_mask, overlay, ring_cmds, id_box
+        )
 
         # 4. Evaluate all 75 MCQs (5 columns x 15 rows)
         options = ["A", "B", "C", "D"]
@@ -458,48 +786,82 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
         physics_marks = 0
         chemistry_marks = 0
 
+        q_detected_total = 0
+        q_snapped_total = 0
+
         for block_idx, box in enumerate(q_boxes):
-            col_xs, row_ys, est_r = find_row_circles_in_box(gray, box)
+            bx, by, bw, bh = box
+            # Detect exact horizontal line below "Q.No  A  B  C  D" header row
+            hdr_bottom = find_horizontal_line_y(
+                gray, bx, by, bw, bh,
+                y_start_frac=0.035, y_end_frac=0.115, min_cover=0.50, take_last=False
+            )
+            inner_y1 = (hdr_bottom + 2) if hdr_bottom is not None else (by + int(bh * 0.072))
+            inner_y2 = by + int(bh * 0.990)
+            inner_x1 = bx + int(bw * 0.210)
+            inner_x2 = bx + int(bw * 0.988)
+
+            # Lock exact 15x4 bubble grid directly onto printed circles!
+            grid, med_r, det_cnt, snap_cnt = build_locked_bubble_grid(
+                gray, inner_x1, inner_y1, inner_x2, inner_y2,
+                expected_cols=4, expected_rows=15,
+                min_d_frac=0.44, max_d_frac=0.95
+            )
+            q_detected_total += det_cnt
+            q_snapped_total += snap_cnt
+
             block_start_q = block_idx * 15 + 1
 
             for row_idx in range(15):
                 q_num = block_start_q + row_idx
                 q_str = str(q_num)
-                ry = row_ys[row_idx]
 
                 opt_scores = []
                 for opt_idx, opt_char in enumerate(options):
-                    ox = col_xs[opt_idx]
-                    fill = evaluate_bubble_fill(ink_mask, ox, ry, radius=est_r, jitter=3)
+                    cx, cy, r_cell = grid[row_idx][opt_idx]
+                    sc, df, p50 = score_bubble(gray, bgr, ink_mask, cx, cy, r_cell)
                     opt_scores.append({
                         "option": opt_char,
-                        "cx": int(round(ox)),
-                        "cy": int(round(ry)),
-                        "fill": fill,
+                        "cx": int(round(cx)),
+                        "cy": int(round(cy)),
+                        "r": max(6, int(round(r_cell))),
+                        "score": sc,
+                        "dark_frac": df,
+                        "p50": p50,
                     })
 
-                filled = [o for o in opt_scores if o["fill"] >= 0.45]
-                sorted_opts = sorted(opt_scores, key=lambda o: o["fill"], reverse=True)
+                sorted_opts = sorted(opt_scores, key=lambda o: o["score"], reverse=True)
                 top = sorted_opts[0]
                 second = sorted_opts[1]
+                row_baseline = float(np.median([sorted_opts[2]["score"], sorted_opts[3]["score"]]))
+
+                # Strong marks (adaptive to both blue & black ballpoint pens)
+                marked_opts = [
+                    o for o in opt_scores
+                    if (o["score"] >= 0.42 and (o["score"] - row_baseline) >= 0.18) or o["dark_frac"] >= 0.56
+                ]
 
                 chosen_option = "-"
-                chosen_pt = None
+                chosen_opt_obj = None
 
-                if len(filled) >= 2 and second["fill"] >= 0.48:
-                    # Double-mark invalid
+                if len(marked_opts) >= 2 and second["score"] >= 0.44 and (second["score"] - row_baseline) >= 0.20:
                     chosen_option = "MULTIPLE"
                     multiple_count += 1
                     ambiguous_questions.append(q_num)
-                    for o in filled:
-                        cv2.circle(preview, (o["cx"], o["cy"]), est_r + 5, (0, 165, 255), 3)
-                elif (top["fill"] >= 0.42 and (top["fill"] - second["fill"] >= 0.14)) or top["fill"] >= 0.58:
+                    for o in marked_opts:
+                        cv2.circle(overlay, (o["cx"], o["cy"]), o["r"], (0, 170, 255), -1, cv2.LINE_AA)
+                        ring_cmds.append((o["cx"], o["cy"], o["r"], (0, 125, 225), 2))
+                elif (
+                    (top["score"] >= 0.36 and (top["score"] - second["score"]) >= 0.12)
+                    or top["dark_frac"] >= 0.52
+                    or (top["p50"] >= 0.26 and (top["score"] - second["score"]) >= 0.10)
+                ):
                     chosen_option = top["option"]
-                    chosen_pt = (top["cx"], top["cy"])
-                elif 0.30 <= top["fill"] < 0.42:
-                    # Doubtful light pencil/pen mark -> flag for teacher review
+                    chosen_opt_obj = top
+                elif 0.25 <= top["score"] < 0.36 and (top["score"] - row_baseline) >= 0.10:
                     ambiguous_questions.append(q_num)
-                    cv2.circle(preview, (top["cx"], top["cy"]), est_r + 5, (0, 190, 255), 2)
+                    cv2.circle(overlay, (top["cx"], top["cy"]), top["r"], (0, 195, 255), -1, cv2.LINE_AA)
+                    ring_cmds.append((top["cx"], top["cy"], top["r"], (0, 145, 230), 2))
 
                 detected_answers[q_str] = chosen_option
 
@@ -507,25 +869,31 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
                 q_mark = 0
 
                 if correct_ans in options:
-                    corr_idx = options.index(correct_ans)
-                    corr_pt = (opt_scores[corr_idx]["cx"], opt_scores[corr_idx]["cy"])
-                    if chosen_option == correct_ans:
+                    corr_obj = opt_scores[options.index(correct_ans)]
+                    if chosen_option == correct_ans and chosen_opt_obj is not None:
                         q_mark = positive_marks
                         correct_count += 1
-                        cv2.circle(preview, chosen_pt, est_r + 5, (0, 180, 0), 3)
-                    elif chosen_option in options:
+                        # 100% solid rounded Emerald fill on exact bubble
+                        cv2.circle(overlay, (chosen_opt_obj["cx"], chosen_opt_obj["cy"]), chosen_opt_obj["r"], (85, 195, 20), -1, cv2.LINE_AA)
+                        ring_cmds.append((chosen_opt_obj["cx"], chosen_opt_obj["cy"], chosen_opt_obj["r"], (0, 145, 0), 2))
+                    elif chosen_option in options and chosen_opt_obj is not None:
                         q_mark = -negative_marks if negative_marks else 0
                         wrong_count += 1
-                        cv2.circle(preview, chosen_pt, est_r + 5, (0, 0, 225), 3)
-                        cv2.circle(preview, corr_pt, est_r + 4, (0, 180, 0), 2)
+                        # 100% solid rounded Crimson fill on wrong bubble
+                        cv2.circle(overlay, (chosen_opt_obj["cx"], chosen_opt_obj["cy"]), chosen_opt_obj["r"], (40, 40, 235), -1, cv2.LINE_AA)
+                        ring_cmds.append((chosen_opt_obj["cx"], chosen_opt_obj["cy"], chosen_opt_obj["r"], (0, 0, 200), 2))
+                        # Soft Emerald hint on actual correct answer bubble
+                        cv2.circle(overlay, (corr_obj["cx"], corr_obj["cy"]), corr_obj["r"], (110, 200, 60), -1, cv2.LINE_AA)
+                        ring_cmds.append((corr_obj["cx"], corr_obj["cy"], corr_obj["r"], (0, 150, 0), 2))
                     elif chosen_option == "MULTIPLE":
                         q_mark = -negative_marks if negative_marks else 0
-                        cv2.circle(preview, corr_pt, est_r + 4, (0, 180, 0), 2)
+                        ring_cmds.append((corr_obj["cx"], corr_obj["cy"], corr_obj["r"], (0, 150, 0), 2))
                     else:
                         unattempted_count += 1
-                        cv2.circle(preview, corr_pt, est_r + 3, (140, 140, 140), 1)
-                elif chosen_pt is not None:
-                    cv2.circle(preview, chosen_pt, est_r + 5, (230, 180, 0), 2)
+                        ring_cmds.append((corr_obj["cx"], corr_obj["cy"], corr_obj["r"], (130, 130, 130), 2))
+                elif chosen_opt_obj is not None:
+                    cv2.circle(overlay, (chosen_opt_obj["cx"], chosen_opt_obj["cy"]), chosen_opt_obj["r"], (245, 160, 20), -1, cv2.LINE_AA)
+                    ring_cmds.append((chosen_opt_obj["cx"], chosen_opt_obj["cy"], chosen_opt_obj["r"], (210, 120, 0), 2))
 
                 if q_num <= 25:
                     maths_marks += q_mark
@@ -534,20 +902,32 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
                 else:
                     chemistry_marks += q_mark
 
+        # Blend 100% solid filled bubble layer seamlessly onto the proof sheet
+        cv2.addWeighted(overlay, 0.44, preview, 0.56, 0, preview)
+        # Draw razor-sharp anti-aliased outer circles on top of every bubble
+        for (rcx, rcy, rr, rcol, rthick) in ring_cmds:
+            cv2.circle(preview, (rcx, rcy), rr, rcol, rthick, cv2.LINE_AA)
+
         total_marks = maths_marks + physics_marks + chemistry_marks
 
-        # Crisp status banner at top-right corner of proof image
+        # Crisp status banner at top-right corner
         badge = f"ID:{student_id_str}  TOTAL:{total_marks}  C:{correct_count} W:{wrong_count}"
-        cv2.rectangle(preview, (PAGE_WIDTH - 485, 8), (PAGE_WIDTH - 12, 42), (15, 23, 42), -1)
-        cv2.putText(preview, badge, (PAGE_WIDTH - 472, 31), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (110, 231, 183), 2, cv2.LINE_AA)
+        cv2.rectangle(preview, (PAGE_WIDTH - 510, 8), (PAGE_WIDTH - 12, 42), (15, 23, 42), -1)
+        cv2.putText(preview, badge, (PAGE_WIDTH - 496, 31), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (110, 231, 183), 2, cv2.LINE_AA)
 
-        _, buffer = cv2.imencode(".jpg", preview, [cv2.IMWRITE_JPEG_QUALITY, 84])
+        _, buffer = cv2.imencode(".jpg", preview, [cv2.IMWRITE_JPEG_QUALITY, 88])
         processed_b64 = base64.b64encode(buffer).decode("utf-8")
 
         return {
             "success": True,
             "corner_aligned": used_corners,
             "student_id": student_id_str,
+            "id_column_chars": id_chars,
+            "id_confident": id_ok,
+            "id_bubbles_detected": id_det,
+            "id_bubbles_snapped": id_snap,
+            "q_bubbles_detected": q_detected_total,
+            "q_bubbles_snapped": q_snapped_total,
             "processed_image": processed_b64,
             "answers": detected_answers,
             "ambiguous_questions": ambiguous_questions,

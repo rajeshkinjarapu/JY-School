@@ -1,5 +1,19 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 26, 2026): 75Q OMR Scanner — 100% Contour-Locked Bubble Detection, Filled Round Overlays & `JY26-9023` Fix (`backend/scripts/omr_scanner.py`)**
+> - **యూజర్ అభ్యర్థన:** *"neku kavalasina libraries anni use cheyu naku bubble exact ga round ayipovali ... 100% fill ayipovali"* + `STUDENT ID` **`JY26-9023`** exact గా డిటెక్ట్ అయ్యి DB లోని అసలు స్టూడెంట్ పేరు రావాలి.
+> - **రూట్ కాజ్ ([media_1798281494044_67a4cfe5.jpg]):**
+>   1. `extract_student_id` లో `grid_y1 = 0.312` హార్డ్‌కోడ్ వల్ల పైన ఉన్న 8 write-in బాక్సులు (~23%) దాటి రో `0` (`S, S, 0, 0, 0, 0, 0, 0`) కట్ అయ్యి **`JY26-9023` → `JY16-9812`** గా షిఫ్ట్ అయింది.
+>   2. `find_row_circles_in_box` లోని లీనియర్ `0.073..0.988` అంచనా వల్ల `Q01, Q16, Q31, Q46, Q61` సర్కిల్స్ కొంచెం పైకి జరిగి ఉన్నాయి.
+> - **ఫిక్స్ ([omr_scanner.py](file:///d:/JY%20School/JY-School-main/backend/scripts/omr_scanner.py)):**
+>   1. **`find_horizontal_line_y`:** `STUDENT ID` లోని 8 write-in స్క్వేర్ బాక్సుల ఖచ్చితమైన బాటమ్ లైన్ మరియు ప్రతి ప్రశ్న కాలమ్ `"Q.No A B C D"` హెడర్ లైన్‌ను morphological opening ద్వారా ఆటో-డిటెక్ట్ చేసి రో `0` ఎప్పటికీ కట్ కాకుండా లాక్ చేశాము.
+>   2. **`detect_bubble_contours` + `fit_regular_axis` + `build_locked_bubble_grid`:** హార్డ్‌కోడ్ నిష్పత్తులను పూర్తిగా తొలగించి, ప్రతి ప్రింటెడ్ బబుల్ రింగ్ & సాలిడ్ ఫిల్డ్ బబుల్ కాంటూర్లను (`RETR_EXTERNAL` + `RETR_LIST` + dark-merged) గుర్తించి, 1D Gaussian peak clustering + Ordinary Least Squares (`np.polyfit`) ద్వారా సబ్-పిక్సెల్ గ్రిడ్ అమర్చి, ప్రతి బబుల్‌ను తన అసలు `(cx, cy, r)` వద్ద నేరుగా లాక్ చేశాము.
+>   3. **`score_bubble` (Zero-Bias):** `bg_p85` లోకల్ పేపర్ బ్యాక్‌గ్రౌండ్ రింగ్, `p50` మీడియన్ డార్క్‌నెస్ (ప్రింటెడ్ `'8'`, `'B'`, `'D'` అక్షరాల ప్రభావం లేకుండా!), adaptive+Otsu ఇన్క్ రేషియో, బ్లూ బాల్‌పాయింట్ పెన్ క్రోమా బూస్ట్ (`B - R`), మరియు కాలమ్/రో మీడియన్ డెల్టా ఆధారిత స్కోరింగ్.
+>   4. **100% Solid Rounded Filled Overlay:** `cv2.addWeighted` సెమీ-ట్రాన్స్‌పరెంట్ ఫిల్డ్ సర్కిల్స్ + యాంటీ-అలియాస్డ్ రింగ్స్ (`cv2.LINE_AA`) తో **Emerald** (Correct), **Crimson** (Wrong), **Amber** (Multiple/Doubtful), మరియు **Royal Cyan/Blue** (మొత్తం 8 `STUDENT ID` కాలమ్స్: `J Y` + `2 6 9 0 2 3`) అన్నీ డెడ్-సెంటర్‌లో 100% నిండి కనిపిస్తాయి.
+> - **Extra Package Install అవసరం లేదు:** పూర్తిగా `cv2` + `numpy` తోనే VPS లో వెంటనే నడుస్తుంది.
+> - **Verification:** మాన్యువల్ సింటాక్స్, బ్రేస్, షేప్, బాక్స్/డైమీటర్ రేషియో & ఎడ్జ్-కేస్ తనిఖీ పూర్తయింది; `git push` + VPS `git pull` + `pm2 restart backend` తర్వాత లైవ్ రీ-స్కాన్ చేసి ధృవీకరించాలి.
+> - **Deploy అవసరం:** లోకల్ నుండి `git push` చేసి VPS లో `backend` restart (`python` స్క్రిప్ట్ కాబట్టి rebuild అవసరం లేకపోయినా `git pull` + `pm2 restart` చేయాలి).
+
 > ✅ **DONE (User Request — December 25, 2026): Admission Form 2-Page PDF Royal Upgrade (`AdmissionPrintModal.tsx`)**
 > - **యూజర్ అభ్యర్థన:** A4 2-పేజీలు exact గా రావాలి, టేబుల్‌లో టెక్స్ట్ exact center లో ఉండాలి, `TeX Gyre Schola` ఫాంట్ రావాలి, మొత్తం CAPITAL LETTERS లో ప్రీమియం లుక్‌లో కావాలి.
 > - **ఫిక్స్ ([AdmissionPrintModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionPrintModal.tsx)):**
