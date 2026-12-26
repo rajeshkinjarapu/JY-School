@@ -1401,6 +1401,102 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           {!hasOptions ? (
             (() => {
               const cleanBlockNoOpt = block.replace(layoutTagRegex, '');
+              // Handle internal-choice questions like "35(A). ... [OR] B) ..." with exact MS Word hanging alignment
+              const qChoiceMatch = cleanBlockNoOpt.match(/^(\d+)\s*\(([A-D])\)\s*\.?\s+([\s\S]+)$/i);
+              if (qChoiceMatch) {
+                const qNumLabel = qChoiceMatch[1];
+                const firstChoiceLetter = qChoiceMatch[2].toUpperCase();
+                const fullChoiceBody = qChoiceMatch[3].trim();
+                const orParts = fullChoiceBody.split(/\n\s*(?:\[OR\]|---\s*OR\s*---|\(OR\))\s*\n/i);
+
+                const parseChoiceMarks = (txt: string) => {
+                  let cleaned = txt.trim();
+                  let found: string | null = null;
+                  const m = cleaned.match(/[ \t]+(\d+\s*[×xX*]\s*\d+\s*=\s*\d+(?:\s*M(?:arks?)?)?|\d+\s*M(?:arks?)?)\s*$/i);
+                  if (m) {
+                    found = m[1].replace(/\s+/g, ' ').trim();
+                    cleaned = cleaned.slice(0, m.index).trimEnd();
+                  }
+                  return { cleaned, found };
+                };
+
+                const renderChoiceRow = (
+                  numText: string | null,
+                  choiceLetter: string,
+                  rawBody: string,
+                  rowMarks: string | null,
+                  keyStr: string
+                ) => (
+                  <div
+                    key={keyStr}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: rowMarks ? '28px 22px minmax(0, 1fr) auto' : '28px 22px minmax(0, 1fr)',
+                      alignItems: 'start',
+                      lineHeight: 1.42,
+                    }}
+                  >
+                    <strong style={{ gridColumn: 1, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      {numText ? `${numText}.` : ''}
+                    </strong>
+                    <strong style={{ gridColumn: 2, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      {choiceLetter})
+                    </strong>
+                    <div style={{ gridColumn: 3, minWidth: 0, textAlign: 'justify', whiteSpace: 'pre-wrap' }}>
+                      {renderRichQuestionBody(rawBody)}
+                    </div>
+                    {rowMarks && (
+                      <strong style={{ gridColumn: 4, paddingLeft: '10px', whiteSpace: 'nowrap', fontSize: '9.5pt' }}>
+                        {rowMarks}
+                      </strong>
+                    )}
+                  </div>
+                );
+
+                return (
+                  <div className={`question-item break-inside-avoid ${getFontSizeClass()} ${getSpacingClasses()}`}>
+                    {orParts.map((part, pIdx) => {
+                      const trimmedPart = part.trim();
+                      let letter = pIdx === 0 ? firstChoiceLetter : String.fromCharCode(firstChoiceLetter.charCodeAt(0) + pIdx);
+                      let bodyText = trimmedPart;
+                      if (pIdx > 0) {
+                        const subLetterMatch = trimmedPart.match(/^\(?([A-D])[\)\.]\s*([\s\S]+)$/i);
+                        if (subLetterMatch) {
+                          letter = subLetterMatch[1].toUpperCase();
+                          bodyText = subLetterMatch[2].trim();
+                        }
+                      }
+                      const { cleaned, found } = parseChoiceMarks(bodyText);
+                      const effectiveRowMarks = found || (pIdx === 0 ? marksBadge : null);
+                      return (
+                        <React.Fragment key={pIdx}>
+                          {pIdx > 0 && (
+                            <div
+                              style={{
+                                textAlign: 'center',
+                                fontWeight: 700,
+                                letterSpacing: '0.12em',
+                                margin: '5px 0',
+                                fontSize: '0.9em',
+                              }}
+                            >
+                              (OR)
+                            </div>
+                          )}
+                          {renderChoiceRow(
+                            pIdx === 0 ? qNumLabel : null,
+                            letter,
+                            cleaned,
+                            effectiveRowMarks,
+                            `choice-${qNumLabel}-${pIdx}`
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
               const qNumMatch2 = cleanBlockNoOpt.match(/^(\d+|[IVXLCDM]+)\.\s+/i);
               if (qNumMatch2 && /^[IVXLCDM]+$/i.test(qNumMatch2[1])) {
                 // Roman sub-part row inside a section (II., III., IV. ...) - aligns with the section's roman column
