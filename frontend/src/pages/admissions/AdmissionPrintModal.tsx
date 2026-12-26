@@ -313,14 +313,43 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         if (isGirl) drawCheckmark(ctx1, px(40.10), py(41.52), px(2.38), NAVY);
         if (isOtherGender) drawCheckmark(ctx1, px(50.45), py(41.52), px(2.38), NAVY);
 
-        // Aadhaar No. (12 individual joined square boxes — exact vertical center)
-        const aadhaarStart = 27.3;
-        const aadhaarTotalW = 43.6;
-        const aadhaarStep = aadhaarTotalW / 12;
+        // Aadhaar No. — Redraw exact 12 equal joined boxes (fixes uneven AI template box widths)
+        const aadhaarBoxX = px(27.3);
+        const aadhaarBoxY = py(42.95);
+        const aadhaarBoxW = px(43.6);
+        const aadhaarBoxH = py(2.38);
+        const aadhaarCellW = aadhaarBoxW / 12;
+        const aadhaarCenterY = aadhaarBoxY + aadhaarBoxH / 2;
+
+        ctx1.save();
+        ctx1.fillStyle = '#FFFFFF';
+        ctx1.fillRect(px(26.8), py(42.72), px(44.8), py(2.82));
+
+        // Outer rounded box border
+        drawRoundedRect(ctx1, aadhaarBoxX, aadhaarBoxY, aadhaarBoxW, aadhaarBoxH, 8);
+        ctx1.fillStyle = '#FFFFFF';
+        ctx1.fill();
+        ctx1.strokeStyle = '#9CA3AF';
+        ctx1.lineWidth = 3.5;
+        ctx1.stroke();
+
+        // 11 perfectly equal internal dividers
+        ctx1.beginPath();
+        for (let i = 1; i < 12; i++) {
+          const lx = aadhaarBoxX + i * aadhaarCellW;
+          ctx1.moveTo(lx, aadhaarBoxY);
+          ctx1.lineTo(lx, aadhaarBoxY + aadhaarBoxH);
+        }
+        ctx1.strokeStyle = '#9CA3AF';
+        ctx1.lineWidth = 3;
+        ctx1.stroke();
+        ctx1.restore();
+
+        // Draw 12 Aadhaar digits dead-center inside each box
         studentAadhaarDigits.forEach((digit, idx) => {
-          const cxPct = aadhaarStart + (idx + 0.5) * aadhaarStep;
-          drawBoldUpper(ctx1, digit, px(cxPct), py(44.20), px(aadhaarStep - 0.5), {
-            size: 48,
+          const cx = aadhaarBoxX + (idx + 0.5) * aadhaarCellW;
+          drawBoldUpper(ctx1, digit, cx, aadhaarCenterY + 2, aadhaarCellW - 10, {
+            size: 50,
             weight: '800',
             align: 'center',
           });
