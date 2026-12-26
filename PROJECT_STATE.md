@@ -41,12 +41,13 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 =======
-> ✅ **DONE (User Request — December 26, 2026): Admission Form 2-Page PDF Exact Reference Match Redesign (`AdmissionPrintModal.tsx`)**
-> - **యూజర్ అభ్యర్థన:** యూజర్ పంపిన 2 exact reference ఇమేజ్‌ల (`Royal Navy + Gold wavy banner`, floating navy pill tabs, soft cream Terms with navy circles, wavy footer) లాగే అందంగా 2-page A4 Admission PDF రావాలి.
-> - **ఫిక్స్ ([AdmissionPrintModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionPrintModal.tsx)):**
->   - **Page 1:** Wavy Royal Navy + Gold SVG top banner, circular logo, `SRI VENKATESWARA — JY SCHOOL —`, `ADMISSION FORM` pill + golden `Academic Year`, cream `Reg. No. / Date` bar, floating-pill rounded cards (`STUDENT DETAILS` + dashed photo box + SVG DOB boxes with `DD MM YYYY`, `PARENT / GUARDIAN DETAILS`, `SIBLING DETAILS` 3 rows, `FEE DETAILS`), wavy footer (`Page 1 of 2`).
->   - **Page 2:** `Additional Information`, side-by-side `ADMISSION FEE DETAILS` + `Office Use Only` (`Admission Approved`), cream `TERMS & CONDITIONS` (`1–10` dark navy SVG circles), consent checkbox, signatures (`Father / Guardian` & `Student`), wavy footer (`Page 2 of 2`).
->   - **Zero `html2canvas` bugs:** All DOB boxes, circles, checkboxes are inline SVG; `linear-gradient` underlines (no strikethrough); zero text bottom clipping; `scale: 2.5`.
+> ✅ **DONE (User Request — December 26, 2026): Admission Form 2-Page PDF Exact Template Image Overlay Engine (`AdmissionPrintModal.tsx`)**
+> - **యూజర్ అభ్యర్థన:** యూజర్ పంపిన 2 అసలు Admission Form ఇమేజ్‌ల మీదే నేరుగా రియల్ స్టూడెంట్ డేటా & ఫోటో రావాలి + అప్లికేషన్ ఫారమ్‌లో నింపిన ప్రతి ఫీల్డ్ PDF లో కనిపించాలి.
+> - **మార్పు ([AdmissionPrintModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionPrintModal.tsx)):**
+>   - Pure **HTML5 `<canvas>` (`1654×2339px`, 200 DPI A4) → `jsPDF`** ఇంజిన్ (zero `html2canvas` bugs!).
+>   - **Page 1 (`/admission-page1.jpg`):** `Academic Year`, `Reg. No.`, `Date`, `Student Name`, `Class / Grade`, `DOB` 8 బాక్స్‌లు, `Boy/Girl` టిక్, `Address` (2 lines), `Student Photo` (rounded clip, top-aligned), `Father/Mother Name`, `Mobile`, `Occupation`, `Siblings (3 rows)`, `Admission Fee`, `Paid/Pending` టిక్.
+>   - **Page 2 (`/admission-page2.jpg`):** డూప్లికేట్ `SIBLING(S) DETAILS` స్థానంలో matching Royal Navy + Ice-Blue **`ADDITIONAL STUDENT DETAILS`** (`Nationality`, `State`, `Religion`, `Caste / Sub-Caste`, `Mother Tongue`, `Student/Father/Mother Aadhaar`, `Previous School`) + `ADMISSION FEE DETAILS` (`Fee`, `Mode`, `Txn No.`, `Date`).
+> - **Setup Required:** యూజర్ అప్‌లోడ్ చేసిన `media_1798295136826_0336e811.jpg` & `media_1798295137007_7d1b8280.jpg` లను `frontend/public/admission-page1.jpg` & `admission-page2.jpg` గా కాపీ చేసి push + VPS frontend rebuild చేయాలి.
 >>>>>>> Stashed changes
 
 > ✅ **DONE (User Request — December 25, 2026): Student Profile Light Pastel Theme Across All 6 Tabs (`StudentProfilePage.tsx`)**
