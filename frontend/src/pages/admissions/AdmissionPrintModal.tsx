@@ -253,14 +253,14 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         ctx1.fillRect(0, 0, CW, CH);
         ctx1.drawImage(bg1, 0, 0, CW, CH);
 
-        // Top 4 Rounded Meta Boxes (Bigger, crisp template-matched bold text)
-        drawBoldUpper(ctx1, regNo, px(34.4), py(22.42), px(22.5), { size: 46, weight: '800', align: 'center' });
-        drawBoldUpper(ctx1, admissionDate, px(34.4), py(26.12), px(22.5), { size: 46, weight: '800', align: 'center' });
-        drawBoldUpper(ctx1, academicYear, px(85.4), py(22.42), px(21.0), { size: 46, weight: '800', align: 'center' });
-        drawBoldUpper(ctx1, admission?.classApplied, px(85.4), py(26.12), px(21.0), { size: 48, weight: '800', align: 'center' });
+        // Top 4 Rounded Meta Boxes (Visually dead-center vertically + larger bold Barlow text)
+        drawBoldUpper(ctx1, regNo, px(34.4), py(22.70), px(23.0), { size: 54, weight: '800', align: 'center' });
+        drawBoldUpper(ctx1, admissionDate, px(34.4), py(26.55), px(23.0), { size: 54, weight: '800', align: 'center' });
+        drawBoldUpper(ctx1, academicYear, px(85.4), py(22.70), px(22.5), { size: 54, weight: '800', align: 'center' });
+        drawBoldUpper(ctx1, admission?.classApplied, px(85.4), py(26.55), px(22.5), { size: 56, weight: '800', align: 'center' });
 
         // STUDENT DETAILS — Student Name
-        drawBoldUpper(ctx1, admission?.studentName, px(28.5), py(35.15), px(41.5), { size: 48, weight: '800' });
+        drawBoldUpper(ctx1, admission?.studentName, px(28.5), py(35.22), px(41.5), { size: 52, weight: '800' });
 
         // Date of Birth — Redraw exact 8 clean DD / MM / YYYY rounded boxes (fixes AI template 2/3/3 grouping)
         ctx1.save();

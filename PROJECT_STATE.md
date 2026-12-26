@@ -55,7 +55,7 @@
 >   - **TRUE 300 DPI (`2480×3508 px`) HTML5 `<canvas>` → `jsPDF` (`JPEG 0.98`)** + **`Barlow` (500/600/700/800)** Google Font (టెంప్లేట్ లేబుల్ స్టైల్‌కు మ్యాచ్ అయ్యే Bold Grotesque font, కాన్వాస్ డ్రా చేయకముందే `document.fonts.load` ద్వారా లోడ్).
 >   - **DOB AI టెంప్లేట్ బగ్ ఫిక్స్:** ఒరిజినల్ ఇమేజ్‌లో `2 / 3 / 3` బాక్స్‌లు ఉన్నాయి — వైట్ ప్యాచ్ + వెక్టర్ రౌండెడ్ బాక్స్‌లతో ఖచ్చితమైన **`DD / MM / YYYY` (`2 / 2 / 4`)** 8 బాక్స్‌లు డ్రా చేశాము.
 >   - **Pixel Calibration & Bigger Bold Uppercase Text (`+25%`):**
->     - Top 4 boxes (`46–48px`), `Student Name` (`48px`), `DOB` (`50px`), `Gender` (`y: 41.52%`), `Aadhaar 12 boxes` (వైట్ ప్యాచ్ + 12 సమాన-వెడల్పు వెక్టర్ బాక్స్‌లు, `50px` డెడ్-సెంటర్ — AI ఇమేజ్ uneven dividers ఫిక్స్).
+>     - Top 4 boxes (`54–56px`, `y: 22.70% / 26.55%` exact cap-height visual center!), `Student Name` (`52px`, `y: 35.22%`), `DOB` (`50px`), `Gender` (`y: 41.52%`), `Aadhaar 12 boxes` (వైట్ ప్యాచ్ + 12 సమాన-వెడల్పు వెక్టర్ బాక్స్‌లు, `50px` డెడ్-సెంటర్ — AI ఇమేజ్ uneven dividers ఫిక్స్).
 >     - `Blood Group → Nationality` (`44px`, అన్నింటినీ `~0.55%` పైకి జరిపి అండర్‌లైన్‌ను తాకకుండా సెట్).
 >     - `Father / Mother` 4 రోలు (`44–46px`, `Aadhaar` రోను `78.90%` పైకి జరిపి బోర్డర్‌ను తాకకుండా సెట్).
 >     - `Residential Address` (`43–45px`, అన్నింటినీ పైకి అడ్జస్ట్).
