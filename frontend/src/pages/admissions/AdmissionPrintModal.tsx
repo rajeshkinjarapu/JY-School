@@ -18,117 +18,79 @@ interface AdmissionPrintModalProps {
   schoolSettings?: any;
 }
 
-// Royal Executive School Palette (Deep Navy + Antique Gold + Emerald)
-const NAVY = '#0B1F54';
-const NAVY_MID = '#14337A';
-const GOLD = '#C89B3C';
-const GOLD_LIGHT = '#FDE68A';
-const GOLD_SOFT = '#FFFBEB';
-const EMERALD = '#047857';
-const EMERALD_SOFT = '#ECFDF5';
-const EMERALD_BORDER = '#A7F3D0';
-const SURFACE = '#F4F7FC';
-const BORDER = '#CBD5E1';
+// Royal Navy + Gold + Soft Cream/Ice Palette (Matches Reference Form Exactly)
+const NAVY = '#062163';
+const NAVY_DARK = '#041747';
+const GOLD = '#EAB308';
+const GOLD_DEEP = '#C99610';
+const CREAM = '#FFFBEB';
+const CREAM_BORDER = '#D9B969';
+const ICE_BLUE = '#EDF4FF';
+const ICE_HEADER = '#CFE0FB';
+const CARD_BORDER = '#0B2B72';
+const RULE = '#CBD5E1';
 const TEXT_DARK = '#0F172A';
 const TEXT_MUTED = '#475569';
-
-// Exact TeX Gyre Schola font stack (matches LiveLatexPreview & Question Papers)
-const FONT =
-  "'TeX Gyre Schola', 'TeXGyreSchola', 'C059', 'Century Schoolbook', 'New Century Schoolbook', 'STIX Two Text', Georgia, 'Times New Roman', serif";
+const EMERALD = '#16A34A';
+const FONT = 'Georgia, "Times New Roman", "STIX Two Text", serif';
+const SANS = '"Segoe UI", Arial, Helvetica, sans-serif';
 
 const TERMS = [
-  'The student must obey all rules, discipline standards, and regulations established by the school management.',
-  'The student is strictly not permitted inside the campus without wearing the prescribed school uniform.',
-  'During school hours, visitors and parents are not allowed to meet students directly inside classrooms.',
-  'Parents should not approach teachers during class hours without prior permission from the management.',
-  'The management reserves the right to reject/cancel any admission or remove a student violating school discipline.',
-  'Any damage caused to school property must be compensated by the parent equal to the actual replacement cost.',
-  'The decision of the school management shall be final and binding in all academic and administrative matters.',
-  'Continuous absence for 10 days without prior intimation may result in the name being struck off the rolls.',
-  'Students seeking re-admission must clear all previous pending dues prior to re-enrolment.',
-  'Fees are payable in 3 scheduled terms. No concession applies unless officially sanctioned. Fee once paid will not be refunded.',
+  'The student must obey all rules, discipline codes, and regulations set by the school management.',
+  'The student is strictly not allowed to move around the campus without wearing the prescribed school uniform.',
+  'During school hours, visitors and parents are not permitted to meet students inside classrooms.',
+  'During class hours, parents should not approach teachers directly without prior permission from the management.',
+  'The management reserves the right to reject or cancel any admission, or strike off a student who violates school rules.',
+  'In case of any damage caused to school property, the parent shall pay compensation equal to the actual value of damage.',
+  'The decision of the school management shall be final and binding on all concerned parties.',
+  'If a student remains absent continuously for 10 days without prior notice, the name will be struck off the rolls. Prior permission is mandatory for leave.',
+  'A re-admitted student must clear all pending dues before re-enrolment.',
+  'Fees are collected in 3 terms as scheduled. No fee concession will be granted unless formally sanctioned by the management. Fee once paid will not be refunded.',
 ];
 
-// html2canvas-safe underline span (gradient sits strictly beneath baseline — zero strikethrough)
-const UnderlineField: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span
-    style={{
-      fontWeight: 700,
-      color: NAVY,
-      paddingLeft: 6,
-      paddingRight: 6,
-      paddingBottom: 2,
-      lineHeight: 1.4,
-      backgroundImage: `linear-gradient(${NAVY}, ${NAVY})`,
-      backgroundPosition: '0 100%',
-      backgroundSize: '100% 1.1px',
-      backgroundRepeat: 'no-repeat',
-      display: 'inline-block',
-      verticalAlign: 'baseline',
-      textTransform: 'uppercase',
-    }}
-  >
-    {children}
-  </span>
-);
-
-// SVG Badge guarantees pixel-perfect vertical & horizontal centering in html2canvas (never disappears!)
-const SvgNumberBadge: React.FC<{ num: number; danger?: boolean }> = ({ num, danger }) => (
-  <svg
-    width="20"
-    height="20"
-    viewBox="0 0 20 20"
-    style={{ display: 'block', margin: '0 auto' }}
-  >
-    <rect
-      x="0.75"
-      y="0.75"
-      width="18.5"
-      height="18.5"
-      rx="4.5"
-      fill={danger ? '#FEE2E2' : EMERALD_SOFT}
-      stroke={danger ? '#DC2626' : EMERALD}
-      strokeWidth="1.1"
-    />
+// Inline SVG dark-navy numbered circle (1–10) — ALWAYS visible & pixel-centered in html2canvas
+const SvgTermCircle: React.FC<{ num: number }> = ({ num }) => (
+  <svg width="22" height="22" viewBox="0 0 22 22" style={{ display: 'block', margin: '0 auto' }}>
+    <circle cx="11" cy="11" r="10" fill={NAVY} />
     <text
-      x="10"
-      y="13.5"
+      x="11"
+      y="14.6"
       textAnchor="middle"
-      fontSize="9.5"
+      fontSize="10.2"
       fontWeight="700"
-      fontFamily={FONT}
-      fill={danger ? '#991B1B' : EMERALD}
+      fontFamily={SANS}
+      fill="#ffffff"
     >
       {num}
     </text>
   </svg>
 );
 
-// SVG DOB Box guarantees digits ALWAYS render dead-center inside every box in html2canvas
+// Inline SVG DOB digit box with sub-label below
 const SvgDobBox: React.FC<{ ch: string }> = ({ ch }) => (
   <svg
-    width="22"
-    height="24"
-    viewBox="0 0 22 24"
-    style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 2.5 }}
+    width="21"
+    height="23"
+    viewBox="0 0 21 23"
+    style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 2 }}
   >
     <rect
-      x="0.8"
-      y="0.8"
-      width="20.4"
-      height="22.4"
-      rx="3.5"
-      fill={SURFACE}
+      x="0.7"
+      y="0.7"
+      width="19.6"
+      height="21.6"
+      rx="2.5"
+      fill="#ffffff"
       stroke={NAVY}
-      strokeWidth="1.2"
+      strokeWidth="1.15"
     />
     <text
-      x="11"
-      y="16"
+      x="10.5"
+      y="15.5"
       textAnchor="middle"
       fontSize="11.5"
       fontWeight="700"
-      fontFamily={FONT}
+      fontFamily={SANS}
       fill={NAVY}
     >
       {ch}
@@ -136,60 +98,196 @@ const SvgDobBox: React.FC<{ ch: string }> = ({ ch }) => (
   </svg>
 );
 
-// SVG Checkbox guarantees crisp centering and checkmark rendering in html2canvas
-const CheckItem: React.FC<{ checked: boolean; label: string; mr?: number }> = ({
-  checked,
-  label,
-  mr = 14,
-}) => (
-  <span
-    style={{
-      display: 'inline-block',
-      marginRight: mr,
-      whiteSpace: 'nowrap',
-      verticalAlign: 'middle',
-    }}
-  >
+// Inline SVG checkbox (clean square, navy/green fill when checked)
+const SvgCheckbox: React.FC<{
+  checked: boolean;
+  label?: string;
+  size?: number;
+  fill?: string;
+  mr?: number;
+}> = ({ checked, label, size = 14, fill = NAVY, mr = 14 }) => (
+  <span style={{ display: 'inline-block', marginRight: label ? mr : 0, whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
     <svg
-      width="13"
-      height="13"
-      viewBox="0 0 14 14"
-      style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 5 }}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: label ? 5 : 0 }}
     >
       <rect
-        x="0.9"
-        y="0.9"
-        width="12.2"
-        height="12.2"
-        rx="2.6"
-        fill={checked ? EMERALD : '#ffffff'}
-        stroke={checked ? EMERALD : NAVY}
-        strokeWidth="1.3"
+        x="1"
+        y="1"
+        width="14"
+        height="14"
+        rx="3"
+        fill={checked ? fill : '#ffffff'}
+        stroke={checked ? fill : NAVY}
+        strokeWidth="1.4"
       />
       {checked && (
         <path
-          d="M3.1 7.2L5.8 9.9L10.9 4.2"
+          d="M3.6 8.3L6.5 11.2L12.5 4.8"
           fill="none"
           stroke="#ffffff"
-          strokeWidth="2.0"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       )}
     </svg>
-    <span
+    {label && (
+      <span style={{ fontSize: 11, fontWeight: 700, color: TEXT_DARK, fontFamily: SANS, verticalAlign: 'middle' }}>
+        {label}
+      </span>
+    )}
+  </span>
+);
+
+// html2canvas-safe lined field (gradient sits strictly below text baseline — never strikes through!)
+const LineValue: React.FC<{
+  value?: string | null;
+  width?: string;
+  bold?: boolean;
+  center?: boolean;
+  uppercase?: boolean;
+}> = ({ value, width = '100%', bold = true, center = false, uppercase = true }) => (
+  <div
+    style={{
+      width,
+      minHeight: 19,
+      paddingBottom: 2,
+      paddingLeft: 4,
+      paddingRight: 4,
+      fontSize: 11,
+      fontWeight: bold ? 700 : 600,
+      color: TEXT_DARK,
+      fontFamily: SANS,
+      lineHeight: 1.35,
+      textAlign: center ? 'center' : 'left',
+      textTransform: uppercase ? 'uppercase' : 'none',
+      backgroundImage: `linear-gradient(${NAVY}, ${NAVY})`,
+      backgroundPosition: '0 100%',
+      backgroundSize: '100% 1px',
+      backgroundRepeat: 'no-repeat',
+      boxSizing: 'border-box',
+    }}
+  >
+    {value && String(value).trim() ? String(value).trim() : '\u00A0'}
+  </div>
+);
+
+// Floating Royal Navy Section Pill overlapping top border of rounded card
+const FloatingCard: React.FC<{
+  title: string;
+  iconSvg?: React.ReactNode;
+  centered?: boolean;
+  bg?: string;
+  borderColor?: string;
+  children: React.ReactNode;
+  paddingTop?: number;
+}> = ({
+  title,
+  iconSvg,
+  centered = false,
+  bg = '#ffffff',
+  borderColor = CARD_BORDER,
+  children,
+  paddingTop = 20,
+}) => (
+  <div style={{ position: 'relative', paddingTop: 12 }}>
+    {/* Pill Tab */}
+    <div
       style={{
-        fontSize: 9.2,
-        fontWeight: 700,
-        color: TEXT_DARK,
-        verticalAlign: 'middle',
-        letterSpacing: '0.02em',
-        textTransform: 'uppercase',
+        position: 'absolute',
+        top: 0,
+        left: centered ? '50%' : 12,
+        transform: centered ? 'translateX(-50%)' : 'none',
+        background: `linear-gradient(180deg, #0D3285 0%, ${NAVY} 100%)`,
+        color: '#ffffff',
+        borderRadius: 999,
+        padding: '4px 16px 5px',
+        zIndex: 2,
+        whiteSpace: 'nowrap',
+        boxShadow: '0 2px 5px rgba(6,33,99,0.22)',
       }}
     >
-      {label}
-    </span>
-  </span>
+      <table style={{ borderCollapse: 'collapse' }}>
+        <tbody>
+          <tr>
+            {iconSvg && (
+              <td style={{ paddingRight: 6, verticalAlign: 'middle' }}>{iconSvg}</td>
+            )}
+            <td
+              style={{
+                fontSize: 10.8,
+                fontWeight: 800,
+                fontFamily: SANS,
+                letterSpacing: '0.05em',
+                color: '#ffffff',
+                verticalAlign: 'middle',
+                textTransform: 'uppercase',
+                lineHeight: 1.2,
+              }}
+            >
+              {title}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    {/* Rounded Card Body */}
+    <div
+      style={{
+        border: `1.5px solid ${borderColor}`,
+        borderRadius: 12,
+        background: bg,
+        padding: `${paddingTop}px 14px 12px`,
+        boxSizing: 'border-box',
+      }}
+    >
+      {children}
+    </div>
+  </div>
+);
+
+// Small crisp white inline SVG icons for section pills
+const IcoUser = (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="#ffffff">
+    <circle cx="12" cy="8" r="4.5" />
+    <path d="M4 20c0-4.2 3.6-7 8-7s8 2.8 8 7v1H4v-1z" />
+  </svg>
+);
+const IcoParents = (
+  <svg width="14" height="13" viewBox="0 0 24 24" fill="#ffffff">
+    <circle cx="8" cy="7.5" r="3" />
+    <circle cx="16.5" cy="8.5" r="2.7" />
+    <path d="M3 20c0-3.2 2.2-5.5 5-5.5s5 2.3 5 5.5H3zm10 0c0-2.6 1.6-4.5 3.8-4.5 2.1 0 3.7 1.9 3.7 4.5H13z" />
+  </svg>
+);
+const IcoSiblings = (
+  <svg width="14" height="13" viewBox="0 0 24 24" fill="#ffffff">
+    <circle cx="6.5" cy="9" r="2.6" />
+    <circle cx="12" cy="7" r="3" />
+    <circle cx="17.5" cy="9" r="2.6" />
+    <path d="M2 19c0-2.4 1.9-4.3 4.5-4.3.7 0 1.3.1 1.9.4-.4.9-.6 1.9-.6 3v.9H2zm6.5 0c0-3 1.7-5 3.5-5s3.5 2 3.5 5h-7zm7.7 0v-.9c0-1.1-.2-2.1-.6-3 .6-.3 1.2-.4 1.9-.4 2.6 0 4.5 1.9 4.5 4.3h-5.8z" />
+  </svg>
+);
+const IcoRupee = (
+  <svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke={GOLD} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M6 4h12M6 9h12M14 4c0 5-4 6-8 6l8 10" />
+  </svg>
+);
+const IcoDoc = (
+  <svg width="12" height="13" viewBox="0 0 24 24" fill={GOLD}>
+    <path d="M6 2h9l5 5v15H6V2zm8 1.8V8h4.2L14 3.8zM9 12v1.8h6V12H9zm0 4v1.8h6V16H9z" />
+  </svg>
+);
+const IcoInfo = (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="#ffffff">
+    <circle cx="12" cy="12" r="10" fill={GOLD} />
+    <rect x="10.8" y="10" width="2.4" height="7" rx="1" fill={NAVY} />
+    <circle cx="12" cy="7.2" r="1.4" fill={NAVY} />
+  </svg>
 );
 
 export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
@@ -205,37 +303,31 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
   // ─── DATA ────────────────────────────────────────────────────────────────
   const branding = getSchoolBranding();
   const rawName = getEffectiveSchoolName(schoolSettings?.schoolName);
-  const schoolName = (
+  const fullName = (
     branding.isPrimary && (!rawName || /^jy\s*school$/i.test(rawName.trim()))
       ? 'SRI VENKATESWARA JY SCHOOL'
       : rawName
   ).toUpperCase();
-  const schoolSub = String(schoolSettings?.schoolSubtitle || branding.tagline || '').toUpperCase();
-  const schoolAddr = String(
+  const shortTitle = branding.isPrimary ? 'JY SCHOOL' : fullName;
+  const superTitle = branding.isPrimary ? 'SRI VENKATESWARA' : '';
+  const schoolAddr =
     getEffectiveSchoolAddress(schoolSettings?.address) ||
-      (!branding.isPrimary ? '' : 'OPP. HERO SHOWROOM, SVL PARADISE CAMPUS, NARASANNAPETA')
-  ).toUpperCase();
-  const schoolPhone = String(schoolSettings?.phone || branding.phone || '').toUpperCase();
+    (!branding.isPrimary ? '' : 'Near Axis Bank, Old Bus Stand, Narasannapeta');
   const schoolLogo = schoolSettings?.logoUrl || branding.logoUrl || '/logo.png';
 
   const yr = new Date().getFullYear();
-  const academicYear = String(admission?.academicYear || `${yr}-${yr + 1}`).toUpperCase();
-  const regNo = String(
+  const academicYear = admission?.academicYear || `${yr} – ${yr + 1}`;
+  const regNo =
     admission?.regNo ||
-      `ADM-${new Date(admission?.createdAt || Date.now()).getFullYear()}-${(
-        admission?.id?.slice(0, 6) || '001'
-      ).toUpperCase()}`
-  ).toUpperCase();
+    `ADM-${new Date(admission?.createdAt || Date.now()).getFullYear()}-${(
+      admission?.id?.slice(0, 6) || '001'
+    ).toUpperCase()}`;
 
-  const fmt = (d: Date) =>
-    d.toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  const regDate = admission?.createdAt
-    ? fmt(new Date(admission.createdAt))
-    : fmt(new Date());
+  const dObj = admission?.createdAt ? new Date(admission.createdAt) : new Date();
+  const regDD = String(dObj.getDate()).padStart(2, '0');
+  const regMM = String(dObj.getMonth() + 1).padStart(2, '0');
+  const regYYYY = String(dObj.getFullYear());
+  const regDateFormatted = `${regDD} / ${regMM} / ${regYYYY}`;
 
   let dobBoxes: string[] = Array(8).fill('');
   if (admission?.dob) {
@@ -267,21 +359,16 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
       siblingsList = [];
     }
   }
-  const hasSiblings = siblingsList.length > 0;
-  const siblingRows = hasSiblings
-    ? siblingsList
-    : [
-        {
-          name: 'NA — ONLY CHILD',
-          className: '—',
-          schoolName: '—',
-          _only: true,
-        },
-      ];
+  // Always show 3 neat classic rows on Page 1
+  const siblingRows3 = [0, 1, 2].map((idx) => siblingsList[idx] || null);
 
   const feeAmount = admission?.admissionFee
-    ? `RS. ${Number(admission.admissionFee).toLocaleString('en-IN')}`
-    : '—';
+    ? `${Number(admission.admissionFee).toLocaleString('en-IN')}/-`
+    : '';
+  const payStatus = String(admission?.paymentStatus || '').toUpperCase();
+  const isPaid = payStatus === 'PAID' || payStatus === 'COMPLETED' || payStatus === 'APPROVED';
+  const isPending = payStatus === 'PENDING' || (!isPaid && Boolean(admission?.admissionFee));
+  const isApproved = String(admission?.status || '').toUpperCase() === 'APPROVED';
 
   const resolveImg = (src?: string) => {
     if (!src) return '';
@@ -298,18 +385,17 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
   const studentPhoto = resolveImg(admission?.studentImage);
   const logoSrc = resolveImg(schoolLogo);
 
-  const address = (
+  const addressFull =
     [
-      admission?.doorNo ? `D.NO: ${admission.doorNo}` : null,
+      admission?.doorNo ? `D.No: ${admission.doorNo}` : null,
       admission?.village || null,
-      admission?.mandal ? `MANDAL: ${admission.mandal}` : null,
-      admission?.district ? `${admission.district} DIST` : null,
+      admission?.mandal ? `Mandal: ${admission.mandal}` : null,
+      admission?.district ? `${admission.district} Dist` : null,
     ]
       .filter(Boolean)
       .join(', ') ||
     admission?.address ||
-    ''
-  ).toUpperCase();
+    '';
 
   // Auto-generate & download exact 2-page A4 PDF immediately
   useEffect(() => {
@@ -334,7 +420,7 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         if (document.fonts && document.fonts.ready) {
           await document.fonts.ready;
         }
-        await new Promise((r) => setTimeout(r, 150));
+        await new Promise((r) => setTimeout(r, 140));
         if (!page1Ref.current || !page2Ref.current) {
           throw new Error('Admission pages not mounted');
         }
@@ -376,9 +462,8 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
 
         const safeName = String(admission.studentName || regNo)
           .replace(/[^a-zA-Z0-9_-]+/g, '_')
-          .slice(0, 40)
-          .toUpperCase();
-        pdf.save(`ADMISSION_FORM_${safeName}.pdf`);
+          .slice(0, 40);
+        pdf.save(`Admission_Form_${safeName}.pdf`);
         toast.success('2-Page Admission Form PDF downloaded!');
       } catch (err) {
         console.error('Direct Admission PDF failed:', err);
@@ -394,870 +479,855 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
 
   if (!isOpen || !admission) return null;
 
-  // ─── SHARED ROYAL DESIGN HELPERS ─────────────────────────────────────────
-  const SectionTitle = ({ num, title }: { num: string; title: string }) => (
-    <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-      <tbody>
-        <tr>
-          <td
-            style={{
-              height: 25,
-              background: `linear-gradient(90deg, ${NAVY} 0%, ${NAVY_MID} 100%)`,
-              borderLeft: `4px solid ${GOLD}`,
-              verticalAlign: 'middle',
-              textAlign: 'center',
-              padding: '0 10px 1px',
-            }}
-          >
-            <span
-              style={{
-                fontSize: 9,
-                fontWeight: 700,
-                color: GOLD_LIGHT,
-                letterSpacing: '0.09em',
-                marginRight: 7,
-              }}
-            >
-              {num}
-            </span>
-            <span
-              style={{
-                fontSize: 9.8,
-                fontWeight: 700,
-                color: '#ffffff',
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-              }}
-            >
-              {title}
-            </span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  );
-
-  // Every table cell strictly centered horizontally & vertically with generous breathing room
-  const Cell = ({
-    label,
-    value,
-    width,
-    noRightBorder = false,
-    bg,
-    nowrap = false,
-    valueSize = 10.5,
-  }: {
-    label: string;
-    value?: string | null;
-    width?: string;
-    noRightBorder?: boolean;
-    bg?: string;
-    nowrap?: boolean;
-    valueSize?: number;
-  }) => (
-    <td
+  // ─── PAGE 1 (794 × 1123 px = Exact A4 Portrait) ──────────────────────────
+  const page1 = (
+    <div
+      ref={page1Ref}
       style={{
-        width,
-        padding: '6px 8px 8px',
-        borderRight: noRightBorder ? 'none' : `1px solid ${BORDER}`,
-        verticalAlign: 'middle',
-        textAlign: 'center',
-        background: bg || '#ffffff',
+        width: 794,
+        height: 1123,
+        background: '#ffffff',
+        position: 'relative',
+        fontFamily: SANS,
+        color: TEXT_DARK,
+        boxSizing: 'border-box',
+        overflow: 'hidden',
       }}
     >
+      {/* Wavy Royal Navy + Gold Top Banner SVG */}
+      <svg
+        width="794"
+        height="176"
+        viewBox="0 0 794 176"
+        style={{ position: 'absolute', top: 0, left: 0, display: 'block' }}
+      >
+        {/* Gold sweeping wave behind bottom edge */}
+        <path
+          d="M0,0 L794,0 L794,142 C610,192 270,136 0,170 Z"
+          fill={GOLD}
+        />
+        {/* Deep Navy top wave */}
+        <path
+          d="M0,0 L794,0 L794,132 C610,180 270,124 0,158 Z"
+          fill={NAVY}
+        />
+      </svg>
+
+      {/* Banner Content Overlay */}
       <div
         style={{
-          fontSize: 7.2,
-          fontWeight: 700,
-          color: TEXT_MUTED,
-          textTransform: 'uppercase',
-          letterSpacing: '0.06em',
-          lineHeight: 1.3,
-          marginBottom: 2,
-          whiteSpace: 'nowrap',
+          position: 'relative',
+          zIndex: 2,
+          padding: '18px 34px 0',
+          boxSizing: 'border-box',
         }}
       >
-        {label}
-      </div>
-      <div
-        style={{
-          fontSize: valueSize,
-          fontWeight: 700,
-          color: TEXT_DARK,
-          textTransform: 'uppercase',
-          lineHeight: 1.35,
-          whiteSpace: nowrap ? 'nowrap' : 'normal',
-          wordBreak: nowrap ? 'normal' : 'break-word',
-          minHeight: 15,
-        }}
-      >
-        {value && String(value).trim() ? String(value).trim().toUpperCase() : '—'}
-      </div>
-    </td>
-  );
-
-  const pageShellStyle: React.CSSProperties = {
-    width: 794,
-    height: 1123,
-    background: '#ffffff',
-    padding: 16,
-    boxSizing: 'border-box',
-    fontFamily: FONT,
-    color: TEXT_DARK,
-    textTransform: 'uppercase',
-    position: 'relative',
-  };
-
-  const outerFrameStyle: React.CSSProperties = {
-    width: '100%',
-    height: '100%',
-    border: `2px solid ${NAVY}`,
-    padding: 4,
-    boxSizing: 'border-box',
-  };
-
-  const innerFrameStyle: React.CSSProperties = {
-    width: '100%',
-    height: '100%',
-    border: `1.2px solid ${GOLD}`,
-    padding: '16px 20px 14px',
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'space-between',
-  };
-
-  // ─── PAGE 1 (Exact A4 794 × 1123 px) ────────────────────────────────────
-  const page1 = (
-    <div ref={page1Ref} style={pageShellStyle}>
-      <div style={outerFrameStyle}>
-        <div style={innerFrameStyle}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-            {/* HEADER */}
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                tableLayout: 'fixed',
-                borderBottom: `2px solid ${NAVY}`,
-              }}
-            >
-              <tbody>
-                <tr>
-                  <td style={{ width: 78, paddingBottom: 10, verticalAlign: 'middle' }}>
-                    <div
-                      style={{
-                        width: 66,
-                        height: 66,
-                        borderRadius: 12,
-                        border: `2px solid ${GOLD}`,
-                        background: GOLD_SOFT,
-                        padding: 3,
-                        boxSizing: 'border-box',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {logoSrc ? (
-                        <img
-                          src={logoSrc}
-                          alt="LOGO"
-                          crossOrigin="anonymous"
-                          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                        />
-                      ) : (
-                        <span style={{ fontSize: 18, fontWeight: 700, color: NAVY, lineHeight: '56px' }}>
-                          JY
-                        </span>
-                      )}
-                    </div>
-                  </td>
-
-                  <td style={{ paddingBottom: 10, paddingLeft: 6, paddingRight: 8, verticalAlign: 'middle', textAlign: 'center' }}>
-                    <div
-                      style={{
-                        fontSize: 18.5,
-                        fontWeight: 700,
-                        color: NAVY,
-                        letterSpacing: '0.03em',
-                        lineHeight: 1.18,
-                      }}
-                    >
-                      {schoolName}
-                    </div>
-                    {schoolSub && (
-                      <div
-                        style={{
-                          fontSize: 9.2,
-                          fontWeight: 700,
-                          color: EMERALD,
-                          marginTop: 3,
-                          letterSpacing: '0.04em',
-                          lineHeight: 1.25,
-                        }}
-                      >
-                        {schoolSub}
-                      </div>
-                    )}
-                    <div style={{ fontSize: 8.2, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.3 }}>
-                      {schoolAddr}
-                      {schoolPhone ? `  •  PH: ${schoolPhone}` : ''}
-                    </div>
-                  </td>
-
-                  <td style={{ width: 132, paddingBottom: 10, verticalAlign: 'middle' }}>
-                    <div
-                      style={{
-                        background: NAVY,
-                        color: '#ffffff',
-                        padding: '9px 8px',
-                        borderRadius: 8,
-                        borderTop: `3.5px solid ${GOLD}`,
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div style={{ fontSize: 9.8, fontWeight: 700, letterSpacing: '0.06em', lineHeight: 1.25 }}>
-                        ADMISSION FORM
-                      </div>
-                      <div style={{ fontSize: 8.5, color: GOLD_LIGHT, fontWeight: 700, marginTop: 3, lineHeight: 1.25 }}>
-                        AY {academicYear}
-                      </div>
-                      <div style={{ fontSize: 7.5, color: '#CBD5E1', marginTop: 2, lineHeight: 1.2 }}>
-                        PAGE 1 OF 2
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            {/* META STRIP */}
-            <div
-              style={{
-                borderRadius: 8,
-                border: `1.4px solid ${EMERALD_BORDER}`,
-                background: EMERALD_SOFT,
-                overflow: 'hidden',
-              }}
-            >
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-                <tbody>
-                  <tr>
-                    <Cell
-                      label="ADMISSION NUMBER"
-                      value={regNo}
-                      width="38%"
-                      bg={EMERALD_SOFT}
-                      nowrap
-                      valueSize={11.5}
+        <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+          <tbody>
+            <tr>
+              <td style={{ width: 130, verticalAlign: 'middle' }}>
+                <div
+                  style={{
+                    width: 112,
+                    height: 112,
+                    borderRadius: '50%',
+                    background: '#ffffff',
+                    border: `4px solid ${GOLD}`,
+                    boxShadow: '0 6px 14px rgba(0,0,0,0.28)',
+                    padding: 5,
+                    boxSizing: 'border-box',
+                    textAlign: 'center',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {logoSrc ? (
+                    <img
+                      src={logoSrc}
+                      alt="School Logo"
+                      crossOrigin="anonymous"
+                      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                     />
-                    <Cell
-                      label="DATE OF ADMISSION"
-                      value={regDate}
-                      width="31%"
-                      bg={EMERALD_SOFT}
-                      nowrap
-                      valueSize={11.5}
-                    />
-                    <Cell
-                      label="CLASS APPLIED FOR"
-                      value={admission.classApplied || '—'}
-                      width="31%"
-                      bg={EMERALD_SOFT}
-                      noRightBorder
-                      nowrap
-                      valueSize={11.5}
-                    />
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* SECTION 01: STUDENT INFORMATION */}
-            <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 8, overflow: 'hidden' }}>
-              <SectionTitle num="01" title="STUDENT INFORMATION" />
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', background: '#ffffff' }}>
-                <tbody>
-                  <tr>
-                    <td style={{ padding: 0, verticalAlign: 'top' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-                        <tbody>
-                          <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                            <Cell
-                              label="FULL NAME OF THE STUDENT (CAPITAL LETTERS)"
-                              value={admission.studentName}
-                              noRightBorder
-                              valueSize={12}
-                            />
-                          </tr>
-                        </tbody>
-                      </table>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-                        <tbody>
-                          <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                            <td style={{ width: '43%', padding: '7px 6px 8px', borderRight: `1px solid ${BORDER}`, textAlign: 'center', verticalAlign: 'middle' }}>
-                              <div style={{ fontSize: 7.2, fontWeight: 700, color: TEXT_MUTED, letterSpacing: '0.06em', marginBottom: 5 }}>
-                                GENDER
-                              </div>
-                              <div>
-                                <CheckItem checked={isBoy} label="BOY / MALE" mr={10} />
-                                <CheckItem checked={isGirl} label="GIRL / FEMALE" mr={0} />
-                              </div>
-                            </td>
-                            <td style={{ width: '57%', padding: '7px 6px 8px', textAlign: 'center', verticalAlign: 'middle' }}>
-                              <div style={{ fontSize: 7.2, fontWeight: 700, color: TEXT_MUTED, letterSpacing: '0.06em', marginBottom: 5 }}>
-                                DATE OF BIRTH (DD / MM / YYYY)
-                              </div>
-                              <div style={{ whiteSpace: 'nowrap' }}>
-                                {dobBoxes.map((ch, i) => (
-                                  <React.Fragment key={i}>
-                                    <SvgDobBox ch={ch} />
-                                    {(i === 1 || i === 3) && (
-                                      <span
-                                        style={{
-                                          display: 'inline-block',
-                                          fontSize: 12,
-                                          fontWeight: 700,
-                                          color: EMERALD,
-                                          marginRight: 3,
-                                          verticalAlign: 'middle',
-                                        }}
-                                      >
-                                        /
-                                      </span>
-                                    )}
-                                  </React.Fragment>
-                                ))}
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-                        <tbody>
-                          <tr>
-                            <Cell label="MOTHER TONGUE" value={admission.motherTongue} width="43%" />
-                            <Cell label="STUDENT AADHAAR NUMBER" value={admission.aadharNo} width="57%" noRightBorder nowrap />
-                          </tr>
-                        </tbody>
-                      </table>
-                    </td>
-
-                    {/* Student Photo Cell */}
-                    <td
-                      style={{
-                        width: 132,
-                        padding: '8px 10px',
-                        background: SURFACE,
-                        borderLeft: `1px solid ${BORDER}`,
-                        verticalAlign: 'middle',
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: 102,
-                          height: 122,
-                          borderRadius: 7,
-                          border: `1.6px solid ${NAVY}`,
-                          background: '#ffffff',
-                          padding: 3,
-                          margin: '0 auto',
-                          boxSizing: 'border-box',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        {studentPhoto ? (
-                          <img
-                            src={studentPhoto}
-                            alt="STUDENT"
-                            crossOrigin="anonymous"
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              objectPosition: 'center top',
-                              borderRadius: 4,
-                              display: 'block',
-                            }}
-                          />
-                        ) : (
-                          <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse' }}>
-                            <tbody>
-                              <tr>
-                                <td style={{ textAlign: 'center', verticalAlign: 'middle', fontSize: 8, color: '#94A3B8', fontWeight: 700, lineHeight: 1.45 }}>
-                                  AFFIX
-                                  <br />
-                                  PASSPORT
-                                  <br />
-                                  PHOTO
-                                </td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        )}
-                      </div>
-                      <div style={{ fontSize: 7.2, fontWeight: 700, color: NAVY, marginTop: 5, letterSpacing: '0.06em' }}>
-                        STUDENT PHOTO
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* SECTION 02: PARENT / GUARDIAN INFORMATION */}
-            <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 8, overflow: 'hidden' }}>
-              <SectionTitle num="02" title="PARENT / GUARDIAN INFORMATION" />
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', background: '#ffffff' }}>
-                <thead>
-                  <tr style={{ background: GOLD_SOFT, borderBottom: `1px solid ${BORDER}` }}>
-                    <th style={{ width: '50%', padding: '5px 8px 6px', borderRight: `1px solid ${BORDER}`, textAlign: 'center', fontSize: 8.2, fontWeight: 700, color: NAVY, letterSpacing: '0.07em' }}>
-                      FATHER&apos;S DETAILS
-                    </th>
-                    <th style={{ width: '50%', padding: '5px 8px 6px', textAlign: 'center', fontSize: 8.2, fontWeight: 700, color: NAVY, letterSpacing: '0.07em' }}>
-                      MOTHER&apos;S DETAILS
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                    <Cell label="FATHER'S NAME" value={admission.fatherName} width="50%" />
-                    <Cell label="MOTHER'S NAME" value={admission.motherName} width="50%" noRightBorder />
-                  </tr>
-                  <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                    <Cell label="OCCUPATION" value={admission.fatherOccupation} width="50%" />
-                    <Cell label="OCCUPATION" value={admission.motherOccupation} width="50%" noRightBorder />
-                  </tr>
-                  <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                    <Cell label="AADHAAR NUMBER" value={admission.fatherAadhar} width="50%" nowrap />
-                    <Cell label="AADHAAR NUMBER" value={admission.motherAadhar} width="50%" noRightBorder nowrap />
-                  </tr>
-                  <tr>
-                    <Cell label="MOBILE NUMBER" value={admission.fatherPhone || admission.phone} width="50%" nowrap />
-                    <Cell label="MOBILE NUMBER" value={admission.motherPhone || admission.alternatePhone} width="50%" noRightBorder nowrap />
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* SECTION 03: PERSONAL, ADDRESS & PREVIOUS SCHOOL */}
-            <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 8, overflow: 'hidden' }}>
-              <SectionTitle num="03" title="PERSONAL, ADDRESS & PREVIOUS SCHOOL DETAILS" />
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', background: '#ffffff' }}>
-                <tbody>
-                  <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                    <Cell label="NATIONALITY" value={admission.nationality || 'INDIAN'} width="18%" valueSize={9.6} />
-                    <Cell label="STATE" value={admission.state} width="24%" valueSize={9.6} />
-                    <Cell label="RELIGION" value={admission.religion} width="18%" valueSize={9.6} />
-                    <Cell label="CASTE" value={admission.caste} width="15%" valueSize={9.6} />
-                    <Cell label="SUB-CASTE" value={admission.subCaste} width="25%" noRightBorder valueSize={9.6} />
-                  </tr>
-                </tbody>
-              </table>
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', background: '#ffffff' }}>
-                <tbody>
-                  <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                    <Cell
-                      label="COMPLETE RESIDENTIAL ADDRESS"
-                      value={address}
-                      noRightBorder
-                      valueSize={10.2}
-                    />
-                  </tr>
-                </tbody>
-              </table>
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', background: '#ffffff' }}>
-                <tbody>
-                  <tr>
-                    <Cell label="PREVIOUS SCHOOL STUDIED" value={admission.previousSchool} width="60%" />
-                    <Cell
-                      label={`ANNUAL FEE FIXED (${academicYear})`}
-                      value={feeAmount}
-                      width="40%"
-                      noRightBorder
-                      bg={EMERALD_SOFT}
-                      nowrap
-                      valueSize={14}
-                    />
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* PAGE 1 SIGNATURES (Extra space so ZERO overlap with CUT HERE) */}
-            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 34, marginBottom: 4 }}>
-              <tbody>
-                <tr>
-                  <td style={{ width: '38%', textAlign: 'center', borderTop: `1.4px solid ${NAVY}`, paddingTop: 6, fontSize: 8.8, fontWeight: 700, color: NAVY, letterSpacing: '0.05em' }}>
-                    SIGNATURE OF PARENT / GUARDIAN
-                  </td>
-                  <td style={{ width: '24%' }} />
-                  <td style={{ width: '38%', textAlign: 'center', borderTop: `1.4px solid ${NAVY}`, paddingTop: 6, fontSize: 8.8, fontWeight: 700, color: NAVY, letterSpacing: '0.05em' }}>
-                    SIGNATURE OF PRINCIPAL
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          {/* TEAR-OFF ACKNOWLEDGEMENT SLIP (Ample breathing space above dashed cut line) */}
-          <div style={{ marginTop: 14 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 10 }}>
-              <tbody>
-                <tr>
-                  <td style={{ borderTop: `1.4px dashed ${EMERALD}`, width: '29%' }} />
-                  <td style={{ textAlign: 'center', fontSize: 8, fontWeight: 700, letterSpacing: '0.1em', color: EMERALD, padding: '0 8px', whiteSpace: 'nowrap' }}>
-                    ✂ CUT HERE — PARENT ACKNOWLEDGEMENT SLIP
-                  </td>
-                  <td style={{ borderTop: `1.4px dashed ${EMERALD}`, width: '29%' }} />
-                </tr>
-              </tbody>
-            </table>
-
-            <div style={{ border: `1.6px solid ${NAVY}`, borderRadius: 8, overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-                <tbody>
-                  <tr>
-                    <td
-                      style={{
-                        width: '72%',
-                        background: `linear-gradient(90deg, ${NAVY} 0%, ${NAVY_MID} 100%)`,
-                        borderBottom: `3px solid ${GOLD}`,
-                        padding: '6px 12px 7px',
-                        verticalAlign: 'middle',
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        color: '#ffffff',
-                        letterSpacing: '0.03em',
-                      }}
-                    >
-                      {schoolName}
-                      <span style={{ fontSize: 8, fontWeight: 700, color: GOLD_LIGHT, marginLeft: 8 }}>
-                        • ACKNOWLEDGEMENT SLIP
-                      </span>
-                    </td>
-                    <td
-                      style={{
-                        width: '28%',
-                        background: NAVY_MID,
-                        borderBottom: `3px solid ${GOLD}`,
-                        padding: '6px 12px 7px',
-                        textAlign: 'right',
-                        verticalAlign: 'middle',
-                        fontSize: 9.2,
-                        fontWeight: 700,
-                        color: GOLD_LIGHT,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {regNo}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', background: '#ffffff' }}>
-                <tbody>
-                  <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                    <Cell label="STUDENT NAME" value={admission.studentName} width="46%" valueSize={10.2} />
-                    <Cell label="CLASS APPLIED" value={admission.classApplied} width="26%" nowrap valueSize={10.2} />
-                    <Cell label="DATE" value={regDate} width="28%" noRightBorder nowrap valueSize={10.2} />
-                  </tr>
-                  <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                    <Cell label="FATHER'S NAME" value={admission.fatherName} width="46%" valueSize={10.2} />
-                    <Cell label={`ANNUAL FEE FIXED (${academicYear})`} value={feeAmount} width="54%" noRightBorder bg={EMERALD_SOFT} nowrap valueSize={12} />
-                  </tr>
-                </tbody>
-              </table>
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', background: SURFACE }}>
-                <tbody>
-                  <tr>
-                    <td style={{ padding: '24px 12px 8px', width: '34%', verticalAlign: 'bottom' }}>
-                      <div style={{ borderTop: `1.2px solid ${NAVY}`, paddingTop: 4, textAlign: 'center', fontSize: 8, fontWeight: 700, color: NAVY }}>
-                        PARENT SIGNATURE
-                      </div>
-                    </td>
-                    <td style={{ padding: '24px 8px 9px', width: '32%', textAlign: 'center', verticalAlign: 'bottom', fontSize: 7.5, fontWeight: 700, color: TEXT_MUTED }}>
-                      RETAIN FOR FUTURE REFERENCE
-                    </td>
-                    <td style={{ padding: '24px 12px 8px', width: '34%', verticalAlign: 'bottom' }}>
-                      <div style={{ borderTop: `1.2px solid ${NAVY}`, paddingTop: 4, textAlign: 'center', fontSize: 8, fontWeight: 700, color: NAVY }}>
-                        PRINCIPAL SIGNATURE &amp; SEAL
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  // ─── PAGE 2 (Exact A4 794 × 1123 px) ────────────────────────────────────
-  const page2 = (
-    <div ref={page2Ref} style={pageShellStyle}>
-      <div style={outerFrameStyle}>
-        <div style={innerFrameStyle}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {/* COMPACT PAGE 2 HEADER */}
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                tableLayout: 'fixed',
-                borderBottom: `2px solid ${NAVY}`,
-              }}
-            >
-              <tbody>
-                <tr>
-                  <td style={{ width: '70%', paddingBottom: 8, verticalAlign: 'middle' }}>
-                    <div style={{ fontSize: 14.5, fontWeight: 700, color: NAVY, letterSpacing: '0.03em', lineHeight: 1.2 }}>
-                      {schoolName}
-                    </div>
-                    <div style={{ fontSize: 8.5, color: TEXT_MUTED, fontWeight: 700, marginTop: 2 }}>
-                      TERMS, DECLARATION &amp; OFFICIAL RECORD  •  APPLICANT: <strong style={{ color: NAVY }}>{String(admission.studentName || '—').toUpperCase()}</strong>
-                    </div>
-                  </td>
-                  <td style={{ width: '30%', paddingBottom: 8, textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
-                    <div style={{ fontSize: 10, fontWeight: 700, color: EMERALD, lineHeight: 1.25 }}>
-                      {regNo}
-                    </div>
-                    <div style={{ fontSize: 8, color: TEXT_MUTED, fontWeight: 700, marginTop: 2 }}>
-                      AY {academicYear}  •  PAGE 2 OF 2
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            {/* SECTION 04: SIBLING DETAILS */}
-            <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 8, overflow: 'hidden' }}>
-              <SectionTitle num="04" title="SIBLING DETAILS" />
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 9.5 }}>
-                <thead>
-                  <tr style={{ background: GOLD_SOFT }}>
-                    <th style={{ padding: '7px 6px', borderBottom: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, width: '10%', fontSize: 7.8, fontWeight: 700, color: NAVY, textAlign: 'center', verticalAlign: 'middle' }}>
-                      S.NO
-                    </th>
-                    <th style={{ padding: '7px 8px', borderBottom: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, width: '35%', fontSize: 7.8, fontWeight: 700, color: NAVY, textAlign: 'center', verticalAlign: 'middle' }}>
-                      SIBLING NAME
-                    </th>
-                    <th style={{ padding: '7px 8px', borderBottom: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, width: '20%', fontSize: 7.8, fontWeight: 700, color: NAVY, textAlign: 'center', verticalAlign: 'middle' }}>
-                      CLASS / GRADE
-                    </th>
-                    <th style={{ padding: '7px 8px', borderBottom: `1px solid ${BORDER}`, width: '35%', fontSize: 7.8, fontWeight: 700, color: NAVY, textAlign: 'center', verticalAlign: 'middle' }}>
-                      SCHOOL CURRENTLY STUDYING
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {siblingRows.map((sib: any, idx: number) => (
-                    <tr key={idx}>
-                      <td style={{ padding: '8px 6px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, textAlign: 'center', verticalAlign: 'middle', fontWeight: 700, color: TEXT_MUTED }}>
-                        {sib._only ? '—' : idx + 1}
-                      </td>
-                      <td style={{ padding: '8px 8px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, textAlign: 'center', verticalAlign: 'middle', fontWeight: 700, color: sib._only ? TEXT_MUTED : TEXT_DARK }}>
-                        {String(sib.name || '—').toUpperCase()}
-                      </td>
-                      <td style={{ padding: '8px 8px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}`, textAlign: 'center', verticalAlign: 'middle', fontWeight: 700 }}>
-                        {String(sib.className || '—').toUpperCase()}
-                      </td>
-                      <td style={{ padding: '8px 8px', borderBottom: idx === siblingRows.length - 1 ? 'none' : `1px solid ${BORDER}`, textAlign: 'center', verticalAlign: 'middle', fontWeight: 700 }}>
-                        {String(sib.schoolName || '—').toUpperCase()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* SECTION 05: TERMS & CONDITIONS (SVG Numbers 1-10 ALWAYS Visible & Centered!) */}
-            <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 8, overflow: 'hidden' }}>
-              <SectionTitle num="05" title="TERMS & CONDITIONS (RULES & REGULATIONS)" />
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', background: '#ffffff' }}>
-                <tbody>
-                  {TERMS.map((rule, idx) => {
-                    const isLast = idx === TERMS.length - 1;
-                    return (
-                      <tr key={idx}>
-                        <td
-                          style={{
-                            width: 34,
-                            padding: idx === 0 ? '9px 0 4px 10px' : isLast ? '4px 0 10px 10px' : '4px 0 4px 10px',
-                            verticalAlign: 'middle',
-                            textAlign: 'center',
-                          }}
-                        >
-                          <SvgNumberBadge num={idx + 1} danger={isLast} />
-                        </td>
-                        <td
-                          style={{
-                            padding: idx === 0 ? '9px 12px 4px 4px' : isLast ? '4px 12px 10px 4px' : '4px 12px 4px 4px',
-                            verticalAlign: 'middle',
-                            fontSize: 8.8,
-                            lineHeight: 1.4,
-                            color: isLast ? '#991B1B' : '#1E293B',
-                            fontWeight: isLast ? 700 : 400,
-                            letterSpacing: '0.015em',
-                          }}
-                        >
-                          {rule.toUpperCase()}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* SECTION 06: DECLARATION */}
-            <div style={{ border: `1.4px solid ${EMERALD_BORDER}`, borderRadius: 8, overflow: 'hidden', background: EMERALD_SOFT }}>
-              <SectionTitle num="06" title="DECLARATION BY PARENT / GUARDIAN" />
-              <div style={{ padding: '12px 16px 14px' }}>
-                <p style={{ margin: 0, fontSize: 9.2, lineHeight: 1.85, color: '#1E293B', textAlign: 'justify', letterSpacing: '0.015em' }}>
-                  I,{' '}
-                  <UnderlineField>
-                    {admission.fatherName || admission.motherName || '______________________'}
-                  </UnderlineField>
-                  , PARENT / GUARDIAN OF{' '}
-                  <UnderlineField>
-                    {admission.studentName || '______________________'}
-                  </UnderlineField>
-                  , HEREBY DECLARE THAT IF MY WARD IS ADMITTED, I WILL SEND MY CHILD REGULARLY TO SCHOOL ON TIME WITH NECESSARY BOOKS AND UNIFORM, AND PAY ALL FEES AS SCHEDULED. I AGREE TO ABIDE BY ALL RULES AND REGULATIONS OF THE INSTITUTION. I ALSO TAKE FULL RESPONSIBILITY FOR MY CHILD OUTSIDE SCHOOL HOURS AND CONFIRM THAT ALL PARTICULARS FURNISHED ABOVE ARE TRUE AND ACCURATE.
-                </p>
-                <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 26 }}>
-                  <tbody>
-                    <tr>
-                      <td style={{ width: '62%', verticalAlign: 'bottom', fontSize: 9, fontWeight: 700, color: NAVY }}>
-                        <span style={{ marginRight: 18 }}>
-                          PLACE: <UnderlineField>{admission.village || '____________'}</UnderlineField>
-                        </span>
-                        <span>
-                          DATE: <UnderlineField>{regDate}</UnderlineField>
-                        </span>
-                      </td>
-                      <td style={{ width: '38%', verticalAlign: 'bottom' }}>
-                        <div style={{ borderTop: `1.4px solid ${NAVY}`, paddingTop: 5, textAlign: 'center', fontSize: 8.2, fontWeight: 700, color: NAVY }}>
-                          SIGNATURE OF PARENT / GUARDIAN
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* SECTION 07: FEE SCHEDULE */}
-            <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 8, overflow: 'hidden' }}>
-              <SectionTitle num="07" title="FEE PAYMENT SCHEDULE (3 TERMS)" />
-              <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 10, tableLayout: 'fixed', background: '#ffffff' }}>
-                <tbody>
-                  <tr>
-                    {[
-                      { term: '1ST TERM', due: 'AUGUST 1ST WEEK', note: 'OPENING & TUITION' },
-                      { term: '2ND TERM', due: 'NOVEMBER 1ST WEEK', note: 'MID-YEAR INSTALLMENT' },
-                      { term: '3RD TERM', due: 'BEFORE SANKRANTI HOLIDAYS', note: 'FINAL INSTALLMENT' },
-                    ].map((item, i) => (
-                      <td
-                        key={i}
-                        style={{
-                          width: '33.33%',
-                          background: SURFACE,
-                          border: `1px solid ${BORDER}`,
-                          borderTop: `3.5px solid ${i === 1 ? GOLD : EMERALD}`,
-                          borderRadius: 7,
-                          padding: '10px 6px 11px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                        }}
-                      >
-                        <div style={{ fontSize: 10, fontWeight: 700, color: NAVY, letterSpacing: '0.05em', lineHeight: 1.3 }}>
-                          {item.term}
-                        </div>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: EMERALD, marginTop: 3, lineHeight: 1.3 }}>
-                          {item.due}
-                        </div>
-                        <div style={{ fontSize: 7.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.3 }}>
-                          {item.note}
-                        </div>
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* SECTION 08: OFFICE USE ONLY */}
-            <div style={{ border: `1.2px solid ${BORDER}`, borderRadius: 8, overflow: 'hidden' }}>
-              <SectionTitle num="08" title="FOR OFFICE USE ONLY (CHECKLIST & APPROVAL)" />
-              <div style={{ padding: '12px 14px 12px', background: '#ffffff' }}>
-                <div style={{ marginBottom: 11, textAlign: 'center', lineHeight: 2 }}>
-                  <CheckItem checked={false} label="BIRTH CERTIFICATE" mr={12} />
-                  <CheckItem checked={false} label="TRANSFER CERT. (TC)" mr={12} />
-                  <CheckItem checked={false} label="AADHAAR COPY" mr={12} />
-                  <CheckItem checked={false} label="PHOTOS (2)" mr={12} />
-                  <CheckItem checked={false} label="CASTE CERTIFICATE" mr={0} />
+                  ) : (
+                    <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse' }}>
+                      <tbody>
+                        <tr>
+                          <td style={{ textAlign: 'center', verticalAlign: 'middle', fontSize: 22, fontWeight: 900, color: NAVY }}>
+                            JY
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  )}
                 </div>
-                <div style={{ padding: '8px 12px', background: SURFACE, borderRadius: 7, border: `1px solid ${BORDER}` }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+              </td>
+              <td style={{ verticalAlign: 'middle', textAlign: 'center', paddingRight: 16 }}>
+                {superTitle && (
+                  <div
+                    style={{
+                      fontFamily: FONT,
+                      fontSize: 27,
+                      fontWeight: 700,
+                      color: '#ffffff',
+                      letterSpacing: '0.07em',
+                      lineHeight: 1.12,
+                    }}
+                  >
+                    {superTitle}
+                  </div>
+                )}
+                <div
+                  style={{
+                    fontFamily: FONT,
+                    fontSize: branding.isPrimary ? 40 : 28,
+                    fontWeight: 700,
+                    color: '#FACC15',
+                    letterSpacing: '0.06em',
+                    lineHeight: 1.12,
+                    marginTop: 2,
+                  }}
+                >
+                  <span style={{ color: GOLD, marginRight: 10, fontSize: 28, verticalAlign: 'middle' }}>—</span>
+                  <span style={{ verticalAlign: 'middle' }}>{shortTitle}</span>
+                  <span style={{ color: GOLD, marginLeft: 10, fontSize: 28, verticalAlign: 'middle' }}>—</span>
+                </div>
+                <div
+                  style={{
+                    marginTop: 6,
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    color: '#ffffff',
+                    letterSpacing: '0.02em',
+                    fontFamily: SANS,
+                  }}
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="#FACC15"
+                    style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 6 }}
+                  >
+                    <path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5c-1.4 0-2.5-1.1-2.5-2.5S10.6 6.5 12 6.5s2.5 1.1 2.5 2.5S13.4 11.5 12 11.5z" />
+                  </svg>
+                  <span style={{ verticalAlign: 'middle' }}>{schoolAddr}</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* Main Body Content */}
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 2,
+          padding: '48px 30px 0',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 15,
+          boxSizing: 'border-box',
+        }}
+      >
+        {/* Centered ADMISSION FORM Ribbon + Academic Year + Page 1 of 2 Pill */}
+        <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+          <tbody>
+            <tr>
+              <td style={{ width: 104 }} />
+              <td style={{ textAlign: 'center', verticalAlign: 'top' }}>
+                <div
+                  style={{
+                    display: 'inline-block',
+                    background: `linear-gradient(180deg, #0E348A 0%, ${NAVY} 100%)`,
+                    color: '#ffffff',
+                    fontSize: 20,
+                    fontWeight: 900,
+                    fontFamily: FONT,
+                    letterSpacing: '0.1em',
+                    padding: '6px 34px 7px',
+                    borderRadius: 10,
+                    border: `2px solid ${GOLD}`,
+                    boxShadow: '0 4px 10px rgba(6,33,99,0.2)',
+                  }}
+                >
+                  ADMISSION FORM
+                </div>
+                <div style={{ marginTop: 4 }}>
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      background: 'linear-gradient(180deg, #FEF08A 0%, #FACC15 100%)',
+                      color: NAVY,
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      fontFamily: SANS,
+                      padding: '4px 24px 5px',
+                      borderRadius: 8,
+                      border: `1.2px solid ${GOLD_DEEP}`,
+                    }}
+                  >
+                    Academic Year : {academicYear}
+                  </span>
+                </div>
+              </td>
+              <td style={{ width: 104, textAlign: 'right', verticalAlign: 'middle' }}>
+                <span
+                  style={{
+                    display: 'inline-block',
+                    background: NAVY,
+                    color: '#ffffff',
+                    fontSize: 11,
+                    fontWeight: 800,
+                    padding: '5px 13px 6px',
+                    borderRadius: 999,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Page 1 of 2
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* Warm Cream Reg No & Date Bar */}
+        <div
+          style={{
+            background: CREAM,
+            border: `1.5px solid ${CREAM_BORDER}`,
+            borderRadius: 12,
+            padding: '8px 18px',
+          }}
+        >
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <tbody>
+              <tr>
+                <td style={{ width: '50%', verticalAlign: 'middle', borderRight: `1.5px solid ${GOLD_DEEP}`, paddingRight: 16 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <tbody>
                       <tr>
-                        <td style={{ width: '68%', verticalAlign: 'middle', textAlign: 'center' }}>
-                          <CheckItem checked={false} label="APPROVED" mr={14} />
-                          <CheckItem checked={false} label="WAITLISTED" mr={14} />
-                          <CheckItem checked={false} label="PENDING DOCS" mr={0} />
+                        <td style={{ width: 72, fontSize: 12.5, fontWeight: 800, color: NAVY, whiteSpace: 'nowrap', verticalAlign: 'bottom', paddingBottom: 2 }}>
+                          Reg. No. :
                         </td>
-                        <td style={{ width: '32%', textAlign: 'center', verticalAlign: 'middle', fontSize: 9.5, fontWeight: 700, color: NAVY, whiteSpace: 'nowrap', borderLeft: `1px solid ${BORDER}`, paddingLeft: 8 }}>
-                          FEE FIXED: <strong style={{ color: EMERALD }}>{feeAmount}</strong>
+                        <td style={{ verticalAlign: 'bottom' }}>
+                          <LineValue value={regNo} center />
                         </td>
                       </tr>
                     </tbody>
                   </table>
-                </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 32 }}>
-                  <tbody>
-                    <tr>
-                      <td style={{ width: '30%', textAlign: 'center', borderTop: `1.2px solid ${NAVY}`, paddingTop: 5, fontSize: 8.2, fontWeight: 700, color: NAVY }}>
-                        OFFICE CLERK
-                      </td>
-                      <td style={{ width: '34%', textAlign: 'center', verticalAlign: 'bottom', fontSize: 8.5, fontWeight: 700, color: TEXT_MUTED, paddingBottom: 3 }}>
-                        DATE: {regDate}
-                      </td>
-                      <td style={{ width: '36%', textAlign: 'center', borderTop: `1.4px solid ${NAVY}`, paddingTop: 5, fontSize: 8.2, fontWeight: 700, color: NAVY }}>
-                        PRINCIPAL SIGNATURE &amp; SEAL
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          {/* FOOTER */}
-          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', borderTop: `1px solid ${BORDER}` }}>
-            <tbody>
-              <tr>
-                <td style={{ paddingTop: 7, fontSize: 7.8, color: TEXT_MUTED, fontWeight: 700, width: '46%', textAlign: 'left' }}>
-                  {schoolName} • OFFICIAL RECORD
                 </td>
-                <td style={{ paddingTop: 7, fontSize: 7.8, color: TEXT_MUTED, fontWeight: 700, width: '34%', textAlign: 'center' }}>
-                  APP ID: {regNo}
-                </td>
-                <td style={{ paddingTop: 7, fontSize: 7.8, color: TEXT_MUTED, fontWeight: 700, width: '20%', textAlign: 'right' }}>
-                  PAGE 2 OF 2
+                <td style={{ width: '50%', verticalAlign: 'middle', paddingLeft: 18 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 52, fontSize: 12.5, fontWeight: 800, color: NAVY, whiteSpace: 'nowrap', verticalAlign: 'bottom', paddingBottom: 2 }}>
+                          Date :
+                        </td>
+                        <td style={{ verticalAlign: 'bottom' }}>
+                          <LineValue value={regDateFormatted} center />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+
+        {/* CARD 1: STUDENT DETAILS */}
+        <FloatingCard title="Student Details" iconSvg={IcoUser} paddingTop={18}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <tbody>
+              <tr>
+                <td style={{ verticalAlign: 'top', paddingRight: 16 }}>
+                  {/* Student Name */}
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 11 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.5, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>
+                          Student Name
+                        </td>
+                        <td style={{ width: 12, fontSize: 11.5, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td style={{ verticalAlign: 'bottom' }}>
+                          <LineValue value={admission.studentName} />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  {/* Class / Grade & Aadhaar */}
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 11 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.5, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>
+                          Class / Grade
+                        </td>
+                        <td style={{ width: 12, fontSize: 11.5, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td style={{ width: 150, verticalAlign: 'bottom' }}>
+                          <LineValue value={admission.classApplied} />
+                        </td>
+                        <td style={{ width: 68, paddingLeft: 12, fontSize: 11, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>
+                          Aadhaar :
+                        </td>
+                        <td style={{ verticalAlign: 'bottom' }}>
+                          <LineValue value={admission.aadharNo} center />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  {/* Date of Birth & Gender */}
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 11 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.5, fontWeight: 700, color: NAVY, verticalAlign: 'middle', paddingBottom: 10, whiteSpace: 'nowrap' }}>
+                          Date of Birth
+                        </td>
+                        <td style={{ width: 12, fontSize: 11.5, fontWeight: 800, color: NAVY, verticalAlign: 'middle', paddingBottom: 10 }}>:</td>
+                        <td style={{ verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                          <div>
+                            {dobBoxes.map((ch, i) => (
+                              <React.Fragment key={i}>
+                                <SvgDobBox ch={ch} />
+                                {(i === 1 || i === 3) && (
+                                  <span style={{ display: 'inline-block', fontSize: 14, fontWeight: 700, color: NAVY, marginRight: 3, verticalAlign: 'middle' }}>
+                                    /
+                                  </span>
+                                )}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                          <div style={{ fontSize: 7.8, fontWeight: 800, color: TEXT_MUTED, letterSpacing: '0.24em', paddingLeft: 6, marginTop: 2 }}>
+                            DD&nbsp;&nbsp;&nbsp;MM&nbsp;&nbsp;&nbsp;YYYY
+                          </div>
+                        </td>
+                        <td style={{ textAlign: 'right', verticalAlign: 'middle', paddingBottom: 10, whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 11.2, fontWeight: 700, color: NAVY, marginRight: 7, verticalAlign: 'middle' }}>
+                            Gender :
+                          </span>
+                          <SvgCheckbox checked={isBoy} label="Boy" size={14} mr={10} />
+                          <SvgCheckbox checked={isGirl} label="Girl" size={14} mr={0} />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  {/* Mother Tongue & Category */}
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 11 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.5, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>
+                          Mother Tongue
+                        </td>
+                        <td style={{ width: 12, fontSize: 11.5, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td style={{ width: 140, verticalAlign: 'bottom' }}>
+                          <LineValue value={admission.motherTongue} />
+                        </td>
+                        <td style={{ width: 70, paddingLeft: 12, fontSize: 11, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>
+                          Caste :
+                        </td>
+                        <td style={{ verticalAlign: 'bottom' }}>
+                          <LineValue value={[admission.caste, admission.subCaste].filter(Boolean).join(' / ')} center />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  {/* Address */}
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.5, fontWeight: 700, color: NAVY, verticalAlign: 'top', paddingTop: 3, whiteSpace: 'nowrap' }}>
+                          Address
+                        </td>
+                        <td style={{ width: 12, fontSize: 11.5, fontWeight: 800, color: NAVY, verticalAlign: 'top', paddingTop: 3 }}>:</td>
+                        <td style={{ verticalAlign: 'top' }}>
+                          <LineValue value={addressFull} />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+
+                {/* Dashed Student Photo Box */}
+                <td style={{ width: 132, verticalAlign: 'middle', textAlign: 'center' }}>
+                  <div
+                    style={{
+                      width: 122,
+                      height: 148,
+                      border: `1.8px dashed ${NAVY}`,
+                      borderRadius: 12,
+                      background: '#F3F6FB',
+                      padding: 4,
+                      boxSizing: 'border-box',
+                      marginLeft: 'auto',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {studentPhoto ? (
+                      <img
+                        src={studentPhoto}
+                        alt="Student"
+                        crossOrigin="anonymous"
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: 'center top',
+                          borderRadius: 8,
+                          display: 'block',
+                        }}
+                      />
+                    ) : (
+                      <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse' }}>
+                        <tbody>
+                          <tr>
+                            <td style={{ textAlign: 'center', verticalAlign: 'middle' }}>
+                              <svg width="46" height="46" viewBox="0 0 24 24" fill="#94A3B8" style={{ display: 'block', margin: '0 auto 6px' }}>
+                                <circle cx="12" cy="8" r="4.5" />
+                                <path d="M4 20c0-4.2 3.6-7 8-7s8 2.8 8 7v1H4v-1z" />
+                              </svg>
+                              <div style={{ fontSize: 10, fontWeight: 800, color: NAVY, lineHeight: 1.3 }}>
+                                STUDENT
+                                <br />
+                                PHOTO
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </FloatingCard>
+
+        {/* CARD 2: PARENT / GUARDIAN DETAILS */}
+        <FloatingCard title="Parent / Guardian Details" iconSvg={IcoParents} paddingTop={18}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <tbody>
+              <tr>
+                <td style={{ width: '50%', paddingRight: 16, verticalAlign: 'top' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 10 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.2, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>Father&apos;s Name</td>
+                        <td style={{ width: 10, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td><LineValue value={admission.fatherName} /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 10 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.2, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>Mobile Number</td>
+                        <td style={{ width: 10, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td><LineValue value={admission.fatherPhone || admission.phone} /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 10 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.2, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>Occupation</td>
+                        <td style={{ width: 10, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td><LineValue value={admission.fatherOccupation} /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.2, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>Aadhaar No.</td>
+                        <td style={{ width: 10, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td><LineValue value={admission.fatherAadhar} /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+
+                <td style={{ width: '50%', paddingLeft: 16, borderLeft: `1.2px solid ${GOLD_DEEP}`, verticalAlign: 'top' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 10 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.2, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>Mother&apos;s Name</td>
+                        <td style={{ width: 10, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td><LineValue value={admission.motherName} /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 10 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.2, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>Mobile Number</td>
+                        <td style={{ width: 10, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td><LineValue value={admission.motherPhone || admission.alternatePhone} /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 10 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.2, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>Occupation</td>
+                        <td style={{ width: 10, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td><LineValue value={admission.motherOccupation} /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 108, fontSize: 11.2, fontWeight: 700, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2, whiteSpace: 'nowrap' }}>Aadhaar No.</td>
+                        <td style={{ width: 10, fontWeight: 800, color: NAVY, verticalAlign: 'bottom', paddingBottom: 2 }}>:</td>
+                        <td><LineValue value={admission.motherAadhar} /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </FloatingCard>
+
+        {/* CARD 3: SIBLING DETAILS (IF ANY) */}
+        <FloatingCard title="Sibling Details (If Any)" iconSvg={IcoSiblings} paddingTop={18}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `1.2px solid ${NAVY}`, borderRadius: 6, overflow: 'hidden' }}>
+            <thead>
+              <tr style={{ background: NAVY, color: '#ffffff' }}>
+                <th style={{ width: '11%', padding: '7px 6px', fontSize: 11, fontWeight: 800, textAlign: 'center', borderRight: '1px solid rgba(255,255,255,0.25)' }}>
+                  S.No.
+                </th>
+                <th style={{ width: '38%', padding: '7px 8px', fontSize: 11, fontWeight: 800, textAlign: 'center', borderRight: '1px solid rgba(255,255,255,0.25)' }}>
+                  Sibling Name
+                </th>
+                <th style={{ width: '19%', padding: '7px 8px', fontSize: 11, fontWeight: 800, textAlign: 'center', borderRight: '1px solid rgba(255,255,255,0.25)' }}>
+                  Class / Grade
+                </th>
+                <th style={{ width: '32%', padding: '7px 8px', fontSize: 11, fontWeight: 800, textAlign: 'center' }}>
+                  School Name
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {siblingRows3.map((sib: any, idx: number) => (
+                <tr key={idx} style={{ background: idx % 2 === 1 ? '#F8FAFF' : '#ffffff' }}>
+                  <td style={{ padding: '9px 6px', borderTop: `1px solid ${NAVY}`, borderRight: `1px solid ${NAVY}`, textAlign: 'center', fontWeight: 800, fontSize: 11, color: NAVY }}>
+                    {idx + 1}.
+                  </td>
+                  <td style={{ padding: '9px 8px', borderTop: `1px solid ${NAVY}`, borderRight: `1px solid ${NAVY}`, textAlign: 'center', fontWeight: 700, fontSize: 10.5, color: TEXT_DARK, textTransform: 'uppercase' }}>
+                    {sib?.name || '\u00A0'}
+                  </td>
+                  <td style={{ padding: '9px 8px', borderTop: `1px solid ${NAVY}`, borderRight: `1px solid ${NAVY}`, textAlign: 'center', fontWeight: 700, fontSize: 10.5, color: TEXT_DARK, textTransform: 'uppercase' }}>
+                    {sib?.className || '\u00A0'}
+                  </td>
+                  <td style={{ padding: '9px 8px', borderTop: `1px solid ${NAVY}`, textAlign: 'center', fontWeight: 700, fontSize: 10.5, color: TEXT_DARK, textTransform: 'uppercase' }}>
+                    {sib?.schoolName || '\u00A0'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </FloatingCard>
+
+        {/* CARD 4: FEE DETAILS */}
+        <FloatingCard title="Fee Details" iconSvg={IcoRupee} paddingTop={18}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <tbody>
+              <tr>
+                <td style={{ width: '56%', paddingRight: 16, borderRight: `1.5px solid ${GOLD_DEEP}`, verticalAlign: 'middle' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 122, fontSize: 12, fontWeight: 800, color: NAVY, whiteSpace: 'nowrap', verticalAlign: 'bottom', paddingBottom: 2 }}>
+                          Admission Fee : &nbsp;₹
+                        </td>
+                        <td style={{ verticalAlign: 'bottom' }}>
+                          <LineValue value={feeAmount} center />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+                <td style={{ width: '44%', paddingLeft: 18, verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 12, fontWeight: 800, color: NAVY, marginRight: 12, verticalAlign: 'middle' }}>
+                    Status :
+                  </span>
+                  <SvgCheckbox checked={isPaid} label="Paid" fill={EMERALD} size={15} mr={16} />
+                  <SvgCheckbox checked={isPending} label="Pending" fill="#D97706" size={15} mr={0} />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </FloatingCard>
+      </div>
+
+      {/* Subtle Bottom Navy + Gold Curved Wave Footer */}
+      <svg
+        width="794"
+        height="48"
+        viewBox="0 0 794 48"
+        style={{ position: 'absolute', bottom: 0, left: 0, display: 'block' }}
+      >
+        <path d="M0,24 C230,-4 560,44 794,10 L794,48 L0,48 Z" fill={GOLD} />
+        <path d="M0,32 C230,4 560,50 794,18 L794,48 L0,48 Z" fill={NAVY} />
+      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 10,
+          left: 30,
+          fontSize: 9.5,
+          fontWeight: 700,
+          color: '#ffffff',
+          zIndex: 3,
+          letterSpacing: '0.03em',
+        }}
+      >
+        {fullName} &nbsp;•&nbsp; OFFICIAL ADMISSION APPLICATION
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 10,
+          right: 30,
+          fontSize: 11,
+          fontWeight: 800,
+          color: '#FDE68A',
+          zIndex: 3,
+        }}
+      >
+        Page 1 of 2
+      </div>
+    </div>
+  );
+
+  // ─── PAGE 2 (794 × 1123 px = Exact A4 Portrait) ──────────────────────────
+  const page2 = (
+    <div
+      ref={page2Ref}
+      style={{
+        width: 794,
+        height: 1123,
+        background: '#ffffff',
+        position: 'relative',
+        fontFamily: SANS,
+        color: TEXT_DARK,
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+      }}
+    >
+      {/* Thin Top Royal Accent Strip */}
+      <div style={{ height: 7, width: '100%', background: `linear-gradient(90deg, ${NAVY} 0%, ${GOLD} 55%, ${NAVY} 100%)` }} />
+
+      <div style={{ padding: '18px 30px 0', display: 'flex', flexDirection: 'column', gap: 14, boxSizing: 'border-box' }}>
+        {/* Compact Continuation Header */}
+        <table style={{ width: '100%', borderCollapse: 'collapse', borderBottom: `1.5px solid ${GOLD_DEEP}` }}>
+          <tbody>
+            <tr>
+              <td style={{ paddingBottom: 7, verticalAlign: 'middle' }}>
+                <span style={{ fontFamily: FONT, fontSize: 14.5, fontWeight: 700, color: NAVY, letterSpacing: '0.04em' }}>
+                  {fullName}
+                </span>
+                <span style={{ fontSize: 10, fontWeight: 700, color: TEXT_MUTED, marginLeft: 10 }}>
+                  • Applicant: <strong style={{ color: NAVY }}>{String(admission.studentName || '—').toUpperCase()}</strong>
+                </span>
+              </td>
+              <td style={{ paddingBottom: 7, textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap', fontSize: 10.5, fontWeight: 800, color: NAVY }}>
+                REG NO: <span style={{ color: GOLD_DEEP }}>{regNo}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* ADDITIONAL STUDENT RECORD (Keeps Nationality, Religion, State, Previous School!) */}
+        <FloatingCard title="Additional Information" iconSvg={IcoInfo} paddingTop={18}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', border: `1.2px solid ${NAVY}` }}>
+            <thead>
+              <tr style={{ background: ICE_HEADER }}>
+                <th style={{ width: '20%', padding: '6px 6px', borderRight: `1px solid ${NAVY}`, borderBottom: `1px solid ${NAVY}`, fontSize: 10, fontWeight: 800, color: NAVY, textAlign: 'center' }}>Nationality</th>
+                <th style={{ width: '20%', padding: '6px 6px', borderRight: `1px solid ${NAVY}`, borderBottom: `1px solid ${NAVY}`, fontSize: 10, fontWeight: 800, color: NAVY, textAlign: 'center' }}>State</th>
+                <th style={{ width: '18%', padding: '6px 6px', borderRight: `1px solid ${NAVY}`, borderBottom: `1px solid ${NAVY}`, fontSize: 10, fontWeight: 800, color: NAVY, textAlign: 'center' }}>Religion</th>
+                <th style={{ width: '42%', padding: '6px 6px', borderBottom: `1px solid ${NAVY}`, fontSize: 10, fontWeight: 800, color: NAVY, textAlign: 'center' }}>Previous School Studied</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style={{ padding: '8px 6px', borderRight: `1px solid ${NAVY}`, fontSize: 10.5, fontWeight: 700, textAlign: 'center', textTransform: 'uppercase' }}>{admission.nationality || 'INDIAN'}</td>
+                <td style={{ padding: '8px 6px', borderRight: `1px solid ${NAVY}`, fontSize: 10.5, fontWeight: 700, textAlign: 'center', textTransform: 'uppercase' }}>{admission.state || '—'}</td>
+                <td style={{ padding: '8px 6px', borderRight: `1px solid ${NAVY}`, fontSize: 10.5, fontWeight: 700, textAlign: 'center', textTransform: 'uppercase' }}>{admission.religion || '—'}</td>
+                <td style={{ padding: '8px 6px', fontSize: 10.5, fontWeight: 700, textAlign: 'center', textTransform: 'uppercase' }}>{admission.previousSchool || '—'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </FloatingCard>
+
+        {/* ADMISSION FEE DETAILS (Left) + OFFICE USE ONLY (Right) */}
+        <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+          <tbody>
+            <tr>
+              <td style={{ width: '58%', paddingRight: 10, verticalAlign: 'top' }}>
+                <FloatingCard title="Admission Fee Details" iconSvg={IcoRupee} paddingTop={18}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: 112, fontSize: 11.2, fontWeight: 700, color: NAVY, paddingBottom: 9, whiteSpace: 'nowrap', verticalAlign: 'bottom' }}>Admission Fee</td>
+                        <td style={{ width: 14, fontWeight: 800, color: NAVY, paddingBottom: 9, verticalAlign: 'bottom' }}>: ₹</td>
+                        <td style={{ paddingBottom: 9, verticalAlign: 'bottom' }}><LineValue value={feeAmount} center /></td>
+                      </tr>
+                      <tr>
+                        <td style={{ fontSize: 11.2, fontWeight: 700, color: NAVY, paddingBottom: 9, whiteSpace: 'nowrap', verticalAlign: 'bottom' }}>Payment Mode</td>
+                        <td style={{ fontWeight: 800, color: NAVY, paddingBottom: 9, verticalAlign: 'bottom' }}>:</td>
+                        <td style={{ paddingBottom: 9, verticalAlign: 'bottom' }}><LineValue value={admission.paymentMethod} center /></td>
+                      </tr>
+                      <tr>
+                        <td style={{ fontSize: 11.2, fontWeight: 700, color: NAVY, paddingBottom: 9, whiteSpace: 'nowrap', verticalAlign: 'bottom' }}>Transaction No.</td>
+                        <td style={{ fontWeight: 800, color: NAVY, paddingBottom: 9, verticalAlign: 'bottom' }}>:</td>
+                        <td style={{ paddingBottom: 9, verticalAlign: 'bottom' }}><LineValue value={admission.transactionId || admission.utrNumber} center /></td>
+                      </tr>
+                      <tr>
+                        <td style={{ fontSize: 11.2, fontWeight: 700, color: NAVY, whiteSpace: 'nowrap', verticalAlign: 'bottom' }}>Payment Date</td>
+                        <td style={{ fontWeight: 800, color: NAVY, verticalAlign: 'bottom' }}>:</td>
+                        <td style={{ verticalAlign: 'bottom' }}><LineValue value={isPaid ? regDateFormatted : ''} center /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </FloatingCard>
+              </td>
+              <td style={{ width: '42%', paddingLeft: 10, verticalAlign: 'top' }}>
+                <FloatingCard title="Office Use Only" centered bg={ICE_BLUE} paddingTop={20}>
+                  <div style={{ textAlign: 'center', padding: '10px 0 6px' }}>
+                    <div style={{ marginBottom: 24 }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 800, color: NAVY, marginRight: 10, verticalAlign: 'middle' }}>
+                        Admission Approved
+                      </span>
+                      <SvgCheckbox checked={isApproved} fill={EMERALD} size={22} />
+                    </div>
+                    <div style={{ width: '76%', margin: '34px auto 0', borderTop: `1.5px solid ${NAVY}`, paddingTop: 6, fontSize: 12, fontWeight: 800, color: NAVY }}>
+                      Principal Signature &amp; Seal
+                    </div>
+                  </div>
+                </FloatingCard>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* TERMS & CONDITIONS (Soft Cream Card with Navy Numbered Circles 1–10) */}
+        <FloatingCard title="Terms & Conditions" iconSvg={IcoDoc} bg={CREAM} paddingTop={16}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <tbody>
+              {TERMS.map((rule, idx) => {
+                const isLast = idx === TERMS.length - 1;
+                return (
+                  <tr key={idx}>
+                    <td
+                      style={{
+                        width: 34,
+                        padding: '7px 0 7px 2px',
+                        borderBottom: isLast ? 'none' : `1px solid ${RULE}`,
+                        verticalAlign: 'middle',
+                        textAlign: 'center',
+                      }}
+                    >
+                      <SvgTermCircle num={idx + 1} />
+                    </td>
+                    <td
+                      style={{
+                        padding: '7px 4px 7px 8px',
+                        borderBottom: isLast ? 'none' : `1px solid ${RULE}`,
+                        verticalAlign: 'middle',
+                        fontSize: 10.6,
+                        lineHeight: 1.42,
+                        color: '#1E293B',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {rule}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </FloatingCard>
+
+        {/* CONSENT CHECKBOX BANNER */}
+        <div
+          style={{
+            background: ICE_BLUE,
+            border: `1.4px solid #93B4E8`,
+            borderRadius: 10,
+            padding: '10px 16px',
+            verticalAlign: 'middle',
+          }}
+        >
+          <SvgCheckbox checked size={18} fill={NAVY} mr={10} />
+          <span style={{ fontSize: 11.4, fontWeight: 800, color: NAVY, verticalAlign: 'middle' }}>
+            I have read and understood the above terms and conditions and I agree to abide by them.
+          </span>
+        </div>
+
+        {/* BOTTOM SIGNATURES */}
+        <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: 42 }}>
+          <tbody>
+            <tr>
+              <td style={{ width: '38%', textAlign: 'center', borderTop: `1.6px solid ${NAVY}`, paddingTop: 7, fontSize: 12, fontWeight: 800, color: NAVY }}>
+                Signature of Father / Guardian
+              </td>
+              <td style={{ width: '24%' }} />
+              <td style={{ width: '38%', textAlign: 'center', borderTop: `1.6px solid ${NAVY}`, paddingTop: 7, fontSize: 12, fontWeight: 800, color: NAVY }}>
+                Signature of the Student
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* Bottom Wavy Royal Navy + Gold Footer SVG */}
+      <svg
+        width="794"
+        height="58"
+        viewBox="0 0 794 58"
+        style={{ position: 'absolute', bottom: 0, left: 0, display: 'block' }}
+      >
+        <path d="M0,26 C240,-4 540,48 794,10 L794,58 L0,58 Z" fill={GOLD} />
+        <path d="M0,36 C240,6 540,56 794,18 L794,58 L0,58 Z" fill={NAVY} />
+      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 12,
+          left: 30,
+          fontSize: 9.5,
+          fontWeight: 700,
+          color: '#E2E8F0',
+          zIndex: 3,
+        }}
+      >
+        {fullName} &nbsp;•&nbsp; AY {academicYear}
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 12,
+          right: 30,
+          fontSize: 12.5,
+          fontWeight: 800,
+          color: '#ffffff',
+          zIndex: 3,
+        }}
+      >
+        Page 2 of 2
       </div>
     </div>
   );
 
   return createPortal(
     <>
-      <div className="fixed bottom-5 right-5 z-[9999] bg-[#0B1F54] text-white px-4 py-2.5 rounded-xl shadow-xl border border-amber-400/50 flex items-center gap-2.5 text-xs font-bold">
+      <div className="fixed bottom-5 right-5 z-[9999] bg-[#062163] text-white px-4 py-2.5 rounded-xl shadow-xl border border-amber-400/60 flex items-center gap-2.5 text-xs font-bold">
         <Loader2 className="w-4 h-4 text-amber-300 animate-spin" />
         Generating 2-Page Admission PDF...
       </div>

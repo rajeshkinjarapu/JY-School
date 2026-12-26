@@ -1,5 +1,6 @@
 # JY School Project State
 
+<<<<<<< Updated upstream
 > ✅ **DONE (User Request — December 26, 2026): OMR Scanner Pro — Full-Class Batch Upload (Multi-Page PDF, ZIP, Folder, Drag & Drop, 3× Parallel Scan & Manual Student Match Dropdown)**
 > - **యూజర్ అభ్యర్థన:** ఒక్కొక్క ఇమేజ్ అప్‌లోడ్ చేయకుండా ఒకేసారి ఒక క్లాస్ మొత్తం (40–60 షీట్లు) వేగంగా అప్‌లోడ్ చేసి స్కాన్ చేసే ఆప్షన్ కావాలి (`Multi-Page PDF + ZIP + Folder + Parallel + Unknown Student Fix`).
 > - **ఫైల్ ([OMRScannerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/omr/OMRScannerPage.tsx)):**
@@ -39,6 +40,14 @@
 >   - **`TeX Gyre Schola`** ఫాంట్ స్టాక్ + **100% `UPPERCASE`** రెండు పేజీల అంతటా.
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
+=======
+> ✅ **DONE (User Request — December 26, 2026): Admission Form 2-Page PDF Exact Reference Match Redesign (`AdmissionPrintModal.tsx`)**
+> - **యూజర్ అభ్యర్థన:** యూజర్ పంపిన 2 exact reference ఇమేజ్‌ల (`Royal Navy + Gold wavy banner`, floating navy pill tabs, soft cream Terms with navy circles, wavy footer) లాగే అందంగా 2-page A4 Admission PDF రావాలి.
+> - **ఫిక్స్ ([AdmissionPrintModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionPrintModal.tsx)):**
+>   - **Page 1:** Wavy Royal Navy + Gold SVG top banner, circular logo, `SRI VENKATESWARA — JY SCHOOL —`, `ADMISSION FORM` pill + golden `Academic Year`, cream `Reg. No. / Date` bar, floating-pill rounded cards (`STUDENT DETAILS` + dashed photo box + SVG DOB boxes with `DD MM YYYY`, `PARENT / GUARDIAN DETAILS`, `SIBLING DETAILS` 3 rows, `FEE DETAILS`), wavy footer (`Page 1 of 2`).
+>   - **Page 2:** `Additional Information`, side-by-side `ADMISSION FEE DETAILS` + `Office Use Only` (`Admission Approved`), cream `TERMS & CONDITIONS` (`1–10` dark navy SVG circles), consent checkbox, signatures (`Father / Guardian` & `Student`), wavy footer (`Page 2 of 2`).
+>   - **Zero `html2canvas` bugs:** All DOB boxes, circles, checkboxes are inline SVG; `linear-gradient` underlines (no strikethrough); zero text bottom clipping; `scale: 2.5`.
+>>>>>>> Stashed changes
 
 > ✅ **DONE (User Request — December 25, 2026): Student Profile Light Pastel Theme Across All 6 Tabs (`StudentProfilePage.tsx`)**
 > - **యూజర్ అభ్యర్థన:** Student Profile లోని అన్ని ట్యాబ్ పేజీలకు అందమైన లైట్ కలర్ థీమ్ బ్యాక్‌గ్రౌండ్ పెట్టాలి.
