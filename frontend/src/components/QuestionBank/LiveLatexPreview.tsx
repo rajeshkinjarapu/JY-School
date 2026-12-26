@@ -582,6 +582,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       const rebuiltHtml = rawHtmlSegments.map((segment) => {
         if (/^<div\b/i.test(segment)) return segment;
         const htmlLines = segment.split('<br/>');
+        let seenRomanSub = false;
         const processedLines = htmlLines.map((ln) => {
           const leadMatch = ln.match(/^((?:&nbsp;|&#9;|\s)*)/);
           const lead = leadMatch ? leadMatch[1] : '';
@@ -607,18 +608,21 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           // MS Word-style hanging indent for Roman sub-questions: i), ii), iii), iv), v)...
           const romanSubMatch = body.match(/^([ivx]{1,4}\))(?:&nbsp;|&#9;|\s)+([\s\S]+)$/i);
           if (romanSubMatch && !/<\/?(?:div|hr|table|tr|td)\b/i.test(body)) {
+            seenRomanSub = true;
             return {
               isBlock: true,
               html: `<div class="flex items-baseline" style="line-height:1.42;"><span style="width:26px;flex-shrink:0;font-weight:600;">${romanSubMatch[1]}</span><span class="flex-1 min-w-0">${romanSubMatch[2]}</span></div>`,
             };
           }
 
-          // Align lowercase sub-options (a) ... h)) directly under the Roman question text column (26px)
+          // Align lowercase sub-options (a) ... h)):
+          // - Under a Roman sub-question (i), ii)...), indent 26px to match the Roman text column.
+          // - Directly inside a numbered question (Q21: "Fill in the blanks..."), stay flush at 0px!
           const subOptMatch = body.match(/^([a-h]\))(?:&nbsp;|&#9;|\s)+([\s\S]+)$/i);
           if (subOptMatch && !/<\/?(?:div|hr|table|tr|td)\b/i.test(body)) {
             return {
               isBlock: true,
-              html: `<div style="padding-left:26px;line-height:1.42;">${body}</div>`,
+              html: `<div style="${seenRomanSub ? 'padding-left:26px;' : ''}line-height:1.42;">${body}</div>`,
             };
           }
 
@@ -1330,20 +1334,28 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         ? `calc(${baseGap}rem + ${Math.min(blankLines, 2) * paragraphGapEm}em)`
         : `${baseGap}rem`;
 
+      // Detect "Edit the following passage" questions so inline (a)/(b)/(c)/(d) markers
+      // are NEVER split or misparsed as MCQ options.
+      const isEditingPassage =
+        /edit\s+the\s+(?:following\s+)?passage/i.test(block) ||
+        (/[a-d]\)\s*_{3,}/i.test(block) && /\(a\)[\s\S]*\(b\)[\s\S]*\(c\)/i.test(block));
+
       // Ensure single-line options (A), (B), (C), (D) or (a), (b), (c), (d) are cleanly split to newlines
-      // IMPORTANT: NEVER split inside pipe-table rows ("A | (b) B") and NEVER eat English words ending in d./b./c./a.
-      block = block
-        .split('\n')
-        .map((ln) => {
-          if (splitPipeCellsOutsideMath(ln) !== null) return ln;
-          let updated = ln.replace(/([^\n\s])\s+(\([B-Db-d]\))\s*/g, '$1\n$2 ');
-          updated = updated.replace(/([^\n\s])(?:\s{2,}|\t)([B-Db-d]\.)\s+/g, (match, charBefore, opt) => {
-            if (/[a-zA-Z0-9]/.test(charBefore)) return match; // Belongs to an English word like "land."
-            return `${charBefore}\n${opt} `;
-          });
-          return updated;
-        })
-        .join('\n');
+      // IMPORTANT: NEVER split inside pipe-table rows ("A | (b) B"), editing passages, or English words ending in d./b./c./a.
+      if (!isEditingPassage) {
+        block = block
+          .split('\n')
+          .map((ln) => {
+            if (splitPipeCellsOutsideMath(ln) !== null) return ln;
+            let updated = ln.replace(/([^\n\s])\s+(\([B-Db-d]\))\s*/g, '$1\n$2 ');
+            updated = updated.replace(/([^\n\s])(?:\s{2,}|\t)([B-Db-d]\.)\s+/g, (match, charBefore, opt) => {
+              if (/[a-zA-Z0-9]/.test(charBefore)) return match; // Belongs to an English word like "land."
+              return `${charBefore}\n${opt} `;
+            });
+            return updated;
+          })
+          .join('\n');
+      }
 
       // Normalize stacked List-I / List-II match blocks into pipe rows before MCQ option detection
       block = normalizeStackedMatchLines(block.split('\n')).join('\n');
@@ -1355,14 +1367,15 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         .join('\n');
 
       // Support both 3-option (A)(B)(C) and 4-option (A)(B)(C)(D) in uppercase or lowercase
-      const optMatchA = /(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(nonPipeBlock);
-      const optMatchB = /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(nonPipeBlock);
-      const optMatchC = /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(nonPipeBlock);
-      const optMatchD = /(?:^|\n|\s{2,}|\t)\s*\(D\)/.test(nonPipeBlock);
+      const optMatchA = !isEditingPassage && /(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(nonPipeBlock);
+      const optMatchB = !isEditingPassage && /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(nonPipeBlock);
+      const optMatchC = !isEditingPassage && /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(nonPipeBlock);
       const hasUpperOptions = optMatchA && optMatchB && optMatchC;
-      const hasLowerOptions = (/(?:^|\n|\s{2,}|\t)\s*\(a\)\.?\s*/.test(nonPipeBlock)) &&
-        (/(?:^|\n|\s{2,}|\t)\s*\(b\)\.?\s*/.test(nonPipeBlock)) &&
-        (/(?:^|\n|\s{2,}|\t)\s*\(c\)\.?\s*/.test(nonPipeBlock));
+      const hasLowerOptions =
+        !isEditingPassage &&
+        /(?:^|\n|\s{2,}|\t)\s*\(a\)\.?\s*/.test(nonPipeBlock) &&
+        /(?:^|\n|\s{2,}|\t)\s*\(b\)\.?\s*/.test(nonPipeBlock) &&
+        /(?:^|\n|\s{2,}|\t)\s*\(c\)\.?\s*/.test(nonPipeBlock);
 
       if (!hasUpperOptions && hasLowerOptions) {
         block = block
@@ -1383,10 +1396,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         .filter((ln) => splitPipeCellsOutsideMath(ln) === null)
         .join('\n');
       const hasOptions =
-        hasUpperOptions ||
-        (/(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(finalNonPipeBlock) &&
-          /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(finalNonPipeBlock) &&
-          /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(finalNonPipeBlock));
+        !isEditingPassage &&
+        (hasUpperOptions ||
+          (/(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(finalNonPipeBlock) &&
+            /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(finalNonPipeBlock) &&
+            /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(finalNonPipeBlock)));
 
       // Extract optional [MARKS:...] badge for academic/board questions
       const marksTagRegex = /\[MARKS:\s*([^\]]+)\]/gi;

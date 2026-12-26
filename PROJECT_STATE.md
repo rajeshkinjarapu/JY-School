@@ -1170,3 +1170,6 @@
   - ఇప్పుడు non-MCQ & MCQ రెండింటిలోనూ **editor లో టైప్ చేసిన exact question number** మాత్రమే రెండర్ అవుతుంది; `runningCounter` మరియు `nextQuestionNumInSection` కేవలం real numbered questions (`\d+\.\s+`) పైనే ఆధారపడతాయి (`printPaper`, KaTeX, API routes untouched).
 - **Web — LiveLatexPreview Question-to-Question Spacing Bug Fix (`LiveLatexPreview.tsx`):**
   - `nextBlockText` ను `rawBlocks[i + 1]` (separator) బదులు `rawBlocks[i + 2]` (actual next block) గా ఫిక్స్ చేసి, `nextIsQuestion` ఎప్పుడూ `false` అయి భారీ గ్యాప్ (`+0.85em`) వస్తున్న bug ను తొలగించాము (`printPaper`, KaTeX, API routes untouched).
+- **Web — LiveLatexPreview Q21 & Q22 Fixes (`LiveLatexPreview.tsx`):**
+  - `seenRomanSub` flag ద్వారా numbered questions (`Q21`) లో `a)`/`b)` కు extra `26px` double-indent తొలగించి `Fill` తో exact flush alignment చేశాము.
+  - `isEditingPassage` detection జత చేసి `Q22` (*"Edit the following passage"*) లోని inline `(a)`–`(d)` markers MCQ options గా విడిపోకుండా smooth paragraph గా రెండర్ అయ్యేలా ఫిక్స్ చేశాము (`printPaper`, KaTeX, API routes untouched).
