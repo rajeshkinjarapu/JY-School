@@ -41,13 +41,18 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 =======
-> ✅ **DONE (User Request — December 26, 2026): Admission Form 2-Page PDF — New WebP Templates @ 300 DPI Bold Uppercase (`AdmissionPrintModal.tsx`)**
-> - **యూజర్ అభ్యర్థన:** కొత్తగా ఇచ్చిన 2 `.webp` టెంప్లేట్ ఇమేజ్‌లను వాడాలి, క్వాలిటీ తగ్గకూడదు, అన్ని ఫీల్డ్స్ Bold CAPITAL LETTERS లో అందంగా ఫిల్ అవ్వాలి.
-> - **మార్పు ([AdmissionPrintModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionPrintModal.tsx)):**
->   - **TRUE 300 DPI (`2480×3508 px`) HTML5 `<canvas>` → `jsPDF` (`JPEG 0.98`)** — జీరో బ్లర్, ప్రింట్-షాప్ క్వాలిటీ!
->   - **Page 1 (`/admission-page1.webp`):** 4 top meta boxes, `Student Name`, `DOB` 8 boxes, `Boy/Girl/Other`, `Aadhaar` **12 joined boxes**, `Blood Group`, `Religion`, `Caste`, `Category`, `Mother Tongue`, `Nationality`, `Student Photo` (rounded clip), `Father/Mother` columns (`Name`, `Mobile`, `Occupation`, `Aadhaar`), `D.No. / Village / Mandal / District / Pincode`.
->   - **Page 2 (`/admission-page2.webp`):** `Siblings (2 rows)`, `Admission Fee / Mode / Txn No. / Date`, `Admission Approved` green checkmark, Consent checkmark.
-> - **Setup Required:** `media_1798296389339_acc52c14.webp` → `frontend\public\admission-page1.webp` మరియు `media_1798296389332_2c4fc796.webp` → `frontend\public\admission-page2.webp` కాపీ చేసి build/push + VPS frontend deploy చేయాలి.
+> ✅ **DONE (User Request — December 26, 2026): Admission Form 2-Page PDF — New WebP Templates @ 300 DPI + Barlow Font + Pixel Calibration (`AdmissionPrintModal.tsx`, `frontend/index.html`)**
+> - **యూజర్ అభ్యర్థన:** కొత్త `.webp` టెంప్లేట్‌లు వాడాలి, క్వాలిటీ తగ్గకూడదు; ఆ తర్వాత టెస్ట్ PDF స్క్రీన్‌షాట్ ఆధారంగా టెక్స్ట్ సైజ్ పెంచి, టెంప్లేట్‌కు మ్యాచ్ అయ్యే ఫాంట్ పెట్టి, ప్రతి ఫీల్డ్‌ను ఖచ్చితంగా అలైన్ చేయాలి.
+> - **మార్పులు ([AdmissionPrintModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionPrintModal.tsx), [index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/index.html)):**
+>   - **TRUE 300 DPI (`2480×3508 px`) HTML5 `<canvas>` → `jsPDF` (`JPEG 0.98`)** + **`Barlow` (500/600/700/800)** Google Font (టెంప్లేట్ లేబుల్ స్టైల్‌కు మ్యాచ్ అయ్యే Bold Grotesque font, కాన్వాస్ డ్రా చేయకముందే `document.fonts.load` ద్వారా లోడ్).
+>   - **DOB AI టెంప్లేట్ బగ్ ఫిక్స్:** ఒరిజినల్ ఇమేజ్‌లో `2 / 3 / 3` బాక్స్‌లు ఉన్నాయి — వైట్ ప్యాచ్ + వెక్టర్ రౌండెడ్ బాక్స్‌లతో ఖచ్చితమైన **`DD / MM / YYYY` (`2 / 2 / 4`)** 8 బాక్స్‌లు డ్రా చేశాము.
+>   - **Pixel Calibration & Bigger Bold Uppercase Text (`+25%`):**
+>     - Top 4 boxes (`46–48px`), `Student Name` (`48px`), `DOB` (`50px`), `Gender` (`y: 41.52%`), `Aadhaar 12 boxes` (`y: 44.20%`, `48px`).
+>     - `Blood Group → Nationality` (`44px`, అన్నింటినీ `~0.55%` పైకి జరిపి అండర్‌లైన్‌ను తాకకుండా సెట్).
+>     - `Father / Mother` 4 రోలు (`44–46px`, `Aadhaar` రోను `78.90%` పైకి జరిపి బోర్డర్‌ను తాకకుండా సెట్).
+>     - `Residential Address` (`43–45px`, అన్నింటినీ పైకి అడ్జస్ట్).
+>     - `Page 2`: `Siblings` (`40–44px`, `y: 13.15% / 16.65%`), `Admission Fee Details` (`42–47px`), `Admission Approved` (`88.95%, 27.0%`), `Consent` (`10.0%, 82.95%`).
+> - **Deploy అవసరం:** Local `npm run build`, `git push`, తర్వాత VPS లో `frontend` rebuild + `pm2 restart all`.
 >>>>>>> Stashed changes
 
 > ✅ **DONE (User Request — December 25, 2026): Student Profile Light Pastel Theme Across All 6 Tabs (`StudentProfilePage.tsx`)**
