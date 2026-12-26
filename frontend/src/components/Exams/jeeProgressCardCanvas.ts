@@ -264,42 +264,42 @@ export const renderJeeResultCardCanvas = async ({
   ctx.fill();
   ctx.restore();
 
-  drawTextFit(ctx, examTitle, px(50.0), py(16.98), px(55.5), {
-    size: 62,
-    minSize: 32,
+  drawTextFit(ctx, examTitle, px(50.0), py(16.98), px(56.0), {
+    size: 82,
+    minSize: 40,
     weight: '800',
     color: '#FFFFFF',
     align: 'center',
   });
 
-  // 2. Batch Rank Pill Box (Top right of Candidate Details)
+  // 2. Batch Rank Pill Box (Top right of Candidate Details — matched to heading size)
   if (cfg.showRank && rankText) {
     drawTextFit(ctx, rankText, px(89.05), py(25.68), px(10.8), {
-      size: 54,
-      minSize: 30,
+      size: 64,
+      minSize: 36,
       weight: '800',
       color: PURPLE_DARK,
       align: 'center',
     });
   }
 
-  // 3. Candidate Details (6 dotted-underline rows, bold heading-matched size)
+  // 3. Candidate Details (6 dotted-underline rows, exact heading-matched bold size)
   const valX = px(32.8);
-  const valMaxW = px(38.0);
+  const valMaxW = px(39.0);
 
-  drawTextFit(ctx, studentName, valX, py(29.40), valMaxW, { size: 52, weight: '800', color: NAVY });
+  drawTextFit(ctx, studentName, valX, py(29.25), valMaxW, { size: 72, minSize: 36, weight: '800', color: NAVY });
   if (cfg.showRollNo) {
-    drawTextFit(ctx, rollNo, valX, py(33.10), valMaxW, { size: 50, weight: '800', color: NAVY });
+    drawTextFit(ctx, rollNo, valX, py(32.95), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
   }
-  drawTextFit(ctx, classSec, valX, py(36.82), valMaxW, { size: 50, weight: '800', color: NAVY });
+  drawTextFit(ctx, classSec, valX, py(36.67), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
   if (cfg.showAcademicYear) {
-    drawTextFit(ctx, academicYear, valX, py(40.52), valMaxW, { size: 50, weight: '800', color: NAVY });
+    drawTextFit(ctx, academicYear, valX, py(40.37), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
   }
   if (cfg.showMobile) {
-    drawTextFit(ctx, mobile, valX, py(44.22), valMaxW, { size: 50, weight: '800', color: NAVY });
+    drawTextFit(ctx, mobile, valX, py(44.07), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
   }
   if (cfg.showLocation) {
-    drawTextFit(ctx, location, valX, py(47.92), valMaxW, { size: 50, weight: '800', color: NAVY });
+    drawTextFit(ctx, location, valX, py(47.77), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
   }
 
   // 4. Student Photo (clipped strictly inside gold rounded frame)
@@ -332,9 +332,9 @@ export const renderJeeResultCardCanvas = async ({
   ctx.fill();
   ctx.restore();
 
-  drawTextFit(ctx, String(totalMaxMarks), px(92.45), py(55.38), px(6.8), {
-    size: 56,
-    minSize: 32,
+  drawTextFit(ctx, String(totalMaxMarks), px(92.45), py(55.40), px(7.0), {
+    size: 74,
+    minSize: 40,
     weight: '800',
     color: '#4A0D57',
     align: 'center',
@@ -402,36 +402,36 @@ export const renderJeeResultCardCanvas = async ({
     ctx.save();
     ctx.fillStyle = PURPLE_DARK;
     ctx.beginPath();
-    ctx.arc(colSubjectDot, cy, 9 * fontScale, 0, Math.PI * 2);
+    ctx.arc(colSubjectDot, cy, 11 * fontScale, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    drawTextFit(ctx, sub?.subject || `SUBJECT ${idx + 1}`, colSubjectLeft, cy + 2, px(26.5), {
-      size: Math.round(48 * fontScale),
-      minSize: 28,
+    drawTextFit(ctx, sub?.subject || `SUBJECT ${idx + 1}`, colSubjectLeft + 8, cy + 2, px(26.5), {
+      size: Math.round(64 * fontScale),
+      minSize: 34,
       weight: '800',
       color: '#1E1B4B',
     });
 
     drawTextFit(ctx, obtLabel, colMarksCenter, cy + 2, px(17.5), {
-      size: Math.round(62 * fontScale),
-      minSize: 32,
+      size: Math.round(76 * fontScale),
+      minSize: 40,
       weight: '800',
       color: isAB ? RED : NAVY,
       align: 'center',
     });
 
     drawTextFit(ctx, String(max), colMaxCenter, cy + 2, px(13.5), {
-      size: Math.round(52 * fontScale),
-      minSize: 30,
-      weight: '700',
+      size: Math.round(66 * fontScale),
+      minSize: 36,
+      weight: '800',
       color: '#334155',
       align: 'center',
     });
 
     drawTextFit(ctx, subPctStr, colPctCenter, cy + 2, px(13.0), {
-      size: Math.round(52 * fontScale),
-      minSize: 28,
+      size: Math.round(66 * fontScale),
+      minSize: 36,
       weight: '800',
       color: isAB ? RED : INDIGO,
       align: 'center',
@@ -442,21 +442,21 @@ export const renderJeeResultCardCanvas = async ({
       const badgeBg = isAB ? '#FEE2E2' : isPass ? '#DCFCE7' : '#FFE4E6';
       const badgeBorder = isAB ? '#FCA5A5' : isPass ? '#86EFAC' : '#FDA4AF';
       const badgeText = isAB ? RED : isPass ? GREEN : '#BE123C';
-      const bw = px(badgeLabel.length > 6 ? 11.4 : 8.2);
-      const bh = py(2.45) * fontScale;
+      const bw = px(badgeLabel.length > 6 ? 12.2 : 9.6);
+      const bh = py(2.85) * fontScale;
 
       ctx.save();
-      drawRoundedRect(ctx, colStatusCenter - bw / 2, cy - bh / 2, bw, bh, 18);
+      drawRoundedRect(ctx, colStatusCenter - bw / 2, cy - bh / 2, bw, bh, 22);
       ctx.fillStyle = badgeBg;
       ctx.fill();
       ctx.strokeStyle = badgeBorder;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3;
       ctx.stroke();
       ctx.restore();
 
-      drawTextFit(ctx, badgeLabel, colStatusCenter, cy + 2, bw - 14, {
-        size: Math.round((badgeLabel.length > 6 ? 30 : 38) * fontScale),
-        minSize: 20,
+      drawTextFit(ctx, badgeLabel, colStatusCenter, cy + 2, bw - 16, {
+        size: Math.round((badgeLabel.length > 6 ? 36 : 48) * fontScale),
+        minSize: 24,
         weight: '800',
         color: badgeText,
         align: 'center',
@@ -464,25 +464,25 @@ export const renderJeeResultCardCanvas = async ({
     }
   });
 
-  // 7. GRAND TOTAL Row (cream-gold bottom row)
+  // 7. GRAND TOTAL Row (cream-gold bottom row — matched to large GRAND TOTAL heading)
   const totalY = py(77.45);
   drawTextFit(ctx, String(totalObtained), colMarksCenter, totalY + 2, px(17.5), {
-    size: 66,
-    minSize: 36,
+    size: 84,
+    minSize: 44,
     weight: '800',
     color: RED,
     align: 'center',
   });
   drawTextFit(ctx, String(totalMaxMarks), colMaxCenter, totalY + 2, px(13.5), {
-    size: 56,
-    minSize: 32,
+    size: 72,
+    minSize: 38,
     weight: '800',
     color: '#1E1B4B',
     align: 'center',
   });
   drawTextFit(ctx, `${totalPctStr}%`, colPctCenter, totalY + 2, px(13.0), {
-    size: 56,
-    minSize: 32,
+    size: 72,
+    minSize: 38,
     weight: '800',
     color: '#1E1B4B',
     align: 'center',
@@ -502,9 +502,9 @@ export const renderJeeResultCardCanvas = async ({
         : 'FAILED';
     const overallColor = totalPctNum >= passThreshold ? GREEN : RED;
 
-    drawTextFit(ctx, overallStatus, colStatusCenter, totalY + 2, px(12.2), {
-      size: 42,
-      minSize: 24,
+    drawTextFit(ctx, overallStatus, colStatusCenter, totalY + 2, px(12.6), {
+      size: 52,
+      minSize: 28,
       weight: '800',
       color: overallColor,
       align: 'center',
@@ -527,13 +527,13 @@ export const renderJeeResultCardCanvas = async ({
     ctx.stroke();
     ctx.restore();
 
-    drawTextFit(ctx, 'OVERALL PERFORMANCE GAUGE', gx + 36, gy + py(0.82), px(42), {
-      size: 32,
+    drawTextFit(ctx, 'OVERALL PERFORMANCE GAUGE', gx + 36, gy + py(0.84), px(45), {
+      size: 40,
       weight: '800',
       color: '#475569',
     });
-    drawTextFit(ctx, `${totalPctStr}% OVERALL SCORE`, gx + gw - 36, gy + py(0.82), px(34), {
-      size: 34,
+    drawTextFit(ctx, `${totalPctStr}% OVERALL SCORE`, gx + gw - 36, gy + py(0.84), px(38), {
+      size: 44,
       weight: '800',
       color: PURPLE_DARK,
       align: 'right',
@@ -589,14 +589,14 @@ export const renderJeeResultCardCanvas = async ({
     ctx.stroke();
     ctx.restore();
 
-    drawTextFit(ctx, 'REMARKS :', rx + 36, ry + rh / 2 + 1, px(14), {
-      size: 32,
+    drawTextFit(ctx, 'REMARKS :', rx + 36, ry + rh / 2 + 1, px(15), {
+      size: 40,
       weight: '800',
       color: '#92400E',
     });
-    drawTextFit(ctx, remarks, rx + px(11.5), ry + rh / 2 + 1, rw - px(13.5), {
-      size: 32,
-      minSize: 22,
+    drawTextFit(ctx, remarks, rx + px(13.2), ry + rh / 2 + 1, rw - px(15.2), {
+      size: 38,
+      minSize: 26,
       weight: '700',
       color: '#334155',
       uppercase: false,
