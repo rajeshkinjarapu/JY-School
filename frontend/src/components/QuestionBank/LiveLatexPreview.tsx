@@ -613,8 +613,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             };
           }
 
-          // Align lowercase sub-options (a) ... b) ... c) ...) directly under the Roman question text column (26px)
-          const subOptMatch = body.match(/^([a-d]\))(?:&nbsp;|&#9;|\s)+([\s\S]+)$/i);
+          // Align lowercase sub-options (a) ... h)) directly under the Roman question text column (26px)
+          const subOptMatch = body.match(/^([a-h]\))(?:&nbsp;|&#9;|\s)+([\s\S]+)$/i);
           if (subOptMatch && !/<\/?(?:div|hr|table|tr|td)\b/i.test(body)) {
             return {
               isBlock: true,
