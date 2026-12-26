@@ -603,6 +603,25 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               };
             }
           }
+
+          // MS Word-style hanging indent for Roman sub-questions: i), ii), iii), iv), v)...
+          const romanSubMatch = body.match(/^([ivx]{1,4}\))(?:&nbsp;|&#9;|\s)+([\s\S]+)$/i);
+          if (romanSubMatch && !/<\/?(?:div|hr|table|tr|td)\b/i.test(body)) {
+            return {
+              isBlock: true,
+              html: `<div class="flex items-baseline" style="line-height:1.42;"><span style="width:26px;flex-shrink:0;font-weight:600;">${romanSubMatch[1]}</span><span class="flex-1 min-w-0">${romanSubMatch[2]}</span></div>`,
+            };
+          }
+
+          // Align lowercase sub-options (a) ... b) ... c) ...) directly under the Roman question text column (26px)
+          const subOptMatch = body.match(/^([a-d]\))(?:&nbsp;|&#9;|\s)+([\s\S]+)$/i);
+          if (subOptMatch && !/<\/?(?:div|hr|table|tr|td)\b/i.test(body)) {
+            return {
+              isBlock: true,
+              html: `<div style="padding-left:26px;line-height:1.42;">${body}</div>`,
+            };
+          }
+
           return { isBlock: false, html: ln };
         });
         let segHtml = '';
@@ -2219,6 +2238,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           color: inherit !important;
           border-bottom: 1px dotted #999;
           font-family: inherit !important;
+        }
+        #a4-preview-paper,
+        #a4-preview-paper * {
+          tab-size: 2.5 !important;
+          -moz-tab-size: 2.5 !important;
         }
         @page { size: A4; margin: 10mm 0; }
 

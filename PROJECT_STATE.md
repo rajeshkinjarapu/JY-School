@@ -1159,3 +1159,6 @@
 - **Web — Direct 2-Page Admission Form PDF Download (`frontend/src/pages/admissions/AdmissionPrintModal.tsx`):**
   - Popup modal / live preview పూర్తిగా తొలగించి, **Print PDF** క్లిక్ చేసిన వెంటనే **`html2canvas` + `jsPDF`** తో నేరుగా **2-page A4 PDF (`Admission_Form_<Name>.pdf`)** download అయ్యేలా మార్చాము.
   - కొత్త **Deep Slate (`#0F172A`) + Emerald (`#059669`)** modern international-school design అప్లై చేశాము (zero caller edits needed).
+- **Web — Question Paper Studio MS Word Tab & Hanging Indent (`QuestionPaperGeneratorPage.tsx` + `LiveLatexPreview.tsx`):**
+  - Editor `<textarea>` కు `tabSize: 3`, మరియు `#a4-preview-paper` కు `tab-size: 2.5` సెట్ చేసి default `tab-size: 8` అతి పెద్ద గ్యాప్ ఫిక్స్ చేశాము.
+  - `LiveLatexPreview.tsx` లో `i)`–`xii)` Roman sub-questions కు `26px` hanging indent flex row & `a)`–`d)` sub-options కు exact `padding-left: 26px` alignment జత చేశాము (`printPaper`, KaTeX, API routes untouched).

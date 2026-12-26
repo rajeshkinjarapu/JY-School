@@ -5174,6 +5174,7 @@ export const QuestionPaperGeneratorPage = () => {
                       }
                     }}
                     placeholder={`Type, paste text, or Ctrl+V an image for ${resolvedManualSection.name}...\nExample:\n1. Question text ($x^2 + y^2 = r^2$)\n(A) Option 1   (B) Option 2\n(C) Option 3   (D) Option 4`}
+                    style={{ tabSize: 3, MozTabSize: 3 }}
                     className="flex-1 w-full min-h-[290px] rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white p-3 text-xs font-mono text-slate-800 leading-relaxed focus:outline-none focus:border-indigo-500 resize-none custom-scrollbar"
                   />
                 </div>
