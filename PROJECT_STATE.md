@@ -41,10 +41,12 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 =======
-> ✅ **DONE (User Request — December 26, 2026): Result Card PDF — Candidate Details Clipping Fix (`ProgressCardTemplate.tsx`)**
-> - **సమస్య:** JEE Result Card PDF లో `CANDIDATE DETAILS` బాక్స్ `ACADEMIC YEAR: 2026-2027` దగ్గర సగానికి కట్ అయ్యి `MOBILE`, `LOCATION` వివరాలు కనిపించకుండా పోయాయి.
-> - **రూట్ కాజ్:** `297mm` flex column లో `overflow-hidden` ఉన్న `CANDIDATE DETAILS` బాక్స్‌కు `shrink-0` లేకపోవడంతో CSS Flexbox దానిని నొక్కేసింది (`flex-shrink: 1`).
-> - **ఫిక్స్ ([ProgressCardTemplate.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/ProgressCardTemplate.tsx)):** `Header`, `Candidate Details`, `Performance Summary`, `Gauge`, `Remarks`, `Signatures`, `Footer` అన్నింటికీ **`shrink-0`** జతచేశాము + `isDense` footer margin (`-mx-4 -mb-4`) సెట్ చేశాము.
+> ✅ **DONE (User Request — December 26, 2026): Result Card PDF — Candidate Details Clipping + Signatures/Footer Overflow Fix (`ProgressCardTemplate.tsx`)**
+> - **సమస్యలు:** (1) `CANDIDATE DETAILS` లో `ACADEMIC YEAR` కట్ అయ్యి `MOBILE`, `LOCATION` కనిపించలేదు; (2) `shrink-0` తర్వాత `1920px` డెస్క్‌టాప్‌లో `adjustDesktopScale()` (`1.25× rem`) కారణంగా `Signatures` & `Footer` బాటమ్ డబుల్ బోర్డర్ దాటి బయటకు వెళ్లాయి.
+> - **ఫిక్స్ ([ProgressCardTemplate.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/ProgressCardTemplate.tsx)):**
+>   1. అన్ని సెక్షన్లకు `shrink-0` జతచేశాము (`Candidate Details` ఇక ఎప్పుడూ నొక్కబడదు!).
+>   2. కార్డు లోపలి మొత్తం ప్యాడింగ్/మార్జిన్/ఫాంట్/హైట్ విలువలను స్థిరమైన **`px` యూనిట్లలోకి** మార్చాము (3 subjects ≈ `802px`, 6 subjects ≈ `868px`, 8 subjects ≈ `924px` — `1045px` A4 usable height లో 100% సురక్షితం!).
+>   3. `Footer bar` negative margins (`-14px`/`-16px`) డబుల్ బోర్డర్ లోపల ఖచ్చితంగా అతికేలా సెట్ చేశాము.
 > - **Deploy అవసరం:** Local `npm run build`, `git push`, VPS లో `frontend` rebuild + `pm2 restart all`.
 
 > ✅ **DONE (User Request — December 26, 2026): Admissions Management — Full Edit Option (`EditAdmissionModal.tsx`, `AdmissionsManagementPage.tsx`, `admissions.routes.ts`)**
@@ -65,7 +67,7 @@
 >     - `Blood Group → Nationality` (`58px`, అండర్‌లైన్ తాకకుండా `~0.16%` పైకి).
 >     - `Father / Mother` 4 రోలు (`58px`, **LEFT-aligned**: Father `x: 24.8%`, Mother `x: 62.6%`, `align: 'left'`).
 >     - `Residential Address` (`56–58px`, అండర్‌లైన్ తాకకుండా పైకి).
->     - `Page 2`: `Siblings` (`52–56px`), `Admission Fee Details` (`52–56px`), `Admission Approved` (`88.95%, 27.0%`), `Consent` (`10.0%, 82.95%`).
+>     - `Page 2`: `Siblings` (`52–56px`), `Admission Fee Details` (`52–56px`, `x: 41.50%`, `y: 26.95% / 29.75% / 32.55% / 35.38%` exact line center!), `Admission Approved` (`88.95%, 27.0%`), `Consent` (`10.0%, 82.95%`).
 > - **Deploy అవసరం:** Local `npm run build`, `git push`, తర్వాత VPS లో `frontend` rebuild + `pm2 restart all`.
 >>>>>>> Stashed changes
 

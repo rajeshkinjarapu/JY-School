@@ -487,13 +487,14 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
           });
         }
 
-        // ADMISSION FEE DETAILS (left card — exact heading label size, cleanly ABOVE each line)
-        drawBoldUpper(ctx2, feeDisplay, px(41.15), py(26.32), px(20.5), {
+        // ADMISSION FEE DETAILS (left card — dead-center on every underline & level with labels)
+        const feeCenterX = px(41.50);
+        drawBoldUpper(ctx2, feeDisplay, feeCenterX, py(26.95), px(20.5), {
           size: 56,
           weight: '800',
           align: 'center',
         });
-        drawBoldUpper(ctx2, admission?.paymentMethod, px(41.15), py(29.20), px(20.5), {
+        drawBoldUpper(ctx2, admission?.paymentMethod, feeCenterX, py(29.75), px(20.5), {
           size: 56,
           weight: '800',
           align: 'center',
@@ -501,12 +502,12 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         drawBoldUpper(
           ctx2,
           admission?.transactionId || admission?.utrNumber,
-          px(41.15),
-          py(32.06),
+          feeCenterX,
+          py(32.55),
           px(20.5),
           { size: 52, weight: '800', align: 'center' }
         );
-        drawBoldUpper(ctx2, isPaid ? admissionDate : '', px(41.15), py(34.90), px(20.5), {
+        drawBoldUpper(ctx2, isPaid ? admissionDate : '', feeCenterX, py(35.38), px(20.5), {
           size: 56,
           weight: '800',
           align: 'center',
