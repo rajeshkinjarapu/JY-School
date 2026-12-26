@@ -1936,8 +1936,15 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         const cleanSectionInstr = (section.instructions || '')
           .replace(/\r\n/g, '\n')
           .replace(/^(?:\s*(?:Note\s*:\s*|[IVXLCDM]+\.\s*|\([ivxlcdm]+\)\s*))+/i, '')
-          .replace(/\n[ \t]*\n+/g, '\n')
+          .replace(/\n[ \t]*\n+/g, '\n\n')
           .trim();
+
+        const renderSectionInstr = (raw: string) =>
+          raw.split('\n\n').map((para, pIdx) => (
+            <div key={pIdx} style={{ marginTop: pIdx === 0 ? 0 : '5px' }}>
+              {para}
+            </div>
+          ));
 
         const showMarksOnRomanRow = (!showSectionHeadings || !showSectionMarks) && Boolean(marksText);
         const hasRomanOrInstrBlock = Boolean(
@@ -1949,7 +1956,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             {paperStyle === 'academic' ? (
               <div
                 data-mcq-block="true"
-                className={`section-header w-full mt-3 mb-1 break-inside-avoid relative ${interactiveMode && onEditSectionHeader ? 'group rounded-md transition-colors hover:bg-indigo-50/35' : ''
+                className={`section-header w-full mt-3 mb-1.5 break-inside-avoid relative ${interactiveMode && onEditSectionHeader ? 'group rounded-md transition-colors hover:bg-indigo-50/35' : ''
                   }`}
               >
                 {interactiveMode && onEditSectionHeader && (
@@ -2020,7 +2027,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                         {toRoman(secIdx + 1)}.
                       </span>
                       <div style={{ gridColumn: 2, minWidth: 0, whiteSpace: 'pre-wrap' }}>
-                        {cleanSectionInstr || 'Answer the following questions.'}
+                        {cleanSectionInstr ? renderSectionInstr(cleanSectionInstr) : 'Answer the following questions.'}
                       </div>
                       {showMarksOnRomanRow && (
                         <div
@@ -2053,7 +2060,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       }}
                     >
                       <div style={{ gridColumn: 1, minWidth: 0, whiteSpace: 'pre-wrap' }}>
-                        {cleanSectionInstr}
+                        {renderSectionInstr(cleanSectionInstr)}
                       </div>
                       {showMarksOnRomanRow && (
                         <div
