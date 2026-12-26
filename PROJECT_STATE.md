@@ -1186,3 +1186,6 @@
   - `Online Exam Module` కింద **`OMR Scanner`** (`/exams/omr-scanner`, `ScanLine` icon) యాడ్ చేశాము (`SUPER_ADMIN`, `ADMIN`, `TEACHER`).
 - **Web — LiveLatexPreview MS Word Enter Key Step-Down (`LiveLatexPreview.tsx`):**
   - Line 1291 లో `\n+` → `\n` మార్చి question ముందు user press చేసిన extra Enter newlines (`\n\n\n+`) preserve చేశాము; normal `\n\n` compact `0.22rem` అలాగే ఉండి, ప్రతి extra Enter కి `+1.05em` step-down (max 15 lines) అవుతుంది (`printPaper`, KaTeX, API routes untouched).
+- **Backend — OMR Real-Sheet Fine Calibration & `JY26-9023` Lookup (`omr_scanner.py`, `exams.controller.ts`):**
+  - Proof screenshot ఆధారంగా 5 question columns (`inner_y1: 0.073`, Hough snap `±14px`) మరియు `STUDENT ID` grid (`grid_y1: 0.312`, `grid_y2: 0.975`, Hough snap, binary+grayscale fusion) calibrate చేశాము.
+  - 6-digit ID ను `JY26-9023` format లో return చేసి `resolveStudent()` లో exact match (`JY26-9023` / `JY269023` / `269023`) ముందు చెక్ చేసేలా ఫిక్స్ చేశాము.

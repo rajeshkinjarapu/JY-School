@@ -1471,44 +1471,54 @@ export const scanOmr = async (req: AuthRequest, res: Response, next: NextFunctio
 
     const imagePath = req.file.path;
 
-    // Helper to resolve student from database
+    // Helper to resolve student from database (exact match on JY26-9023 / JY269023 / 269023 first!)
     const resolveStudent = async (detectedId: string, fallbackName?: string) => {
       if (!detectedId || detectedId === "AUTO_DETECT" || detectedId === "UNKNOWN") {
         return { student_name: fallbackName || "Not Detected", real_student_id: undefined, student_id: detectedId };
       }
-      const rawId = String(detectedId);
+      const rawId = String(detectedId).trim();
       const cleanDigits = rawId.replace(/[^0-9]/g, '');
+      const formattedJy = cleanDigits.length === 6 ? `JY${cleanDigits.slice(0, 2)}-${cleanDigits.slice(2)}` : '';
+      const plainJy = cleanDigits.length === 6 ? `JY${cleanDigits}` : '';
       const last4Digits = cleanDigits.length >= 4 ? cleanDigits.slice(-4) : cleanDigits;
-      const searchConditions: any[] = [
-        { rollNo: { equals: rawId, mode: 'insensitive' as const } },
-        { rollNo: { contains: rawId, mode: 'insensitive' as const } },
-      ];
-      if (cleanDigits.length >= 3) {
-        searchConditions.push({ rollNo: { contains: cleanDigits, mode: 'insensitive' as const } });
-      }
-      if (last4Digits.length >= 3 && last4Digits !== cleanDigits) {
-        searchConditions.push(
-          { rollNo: { equals: last4Digits, mode: 'insensitive' as const } },
-          { rollNo: { contains: last4Digits, mode: 'insensitive' as const } }
-        );
-      }
 
-      const student: any = await (prisma.student as any).findFirst({
-        where: { OR: searchConditions },
-        include: { user: true }
+      // 1. Try exact match first (prevents wrong student hits)
+      const exactCandidates = [rawId, formattedJy, plainJy, cleanDigits].filter(Boolean);
+      let student: any = await (prisma.student as any).findFirst({
+        where: {
+          OR: exactCandidates.map((val) => ({ rollNo: { equals: val, mode: 'insensitive' as const } })),
+        },
+        include: { user: true },
       });
+
+      // 2. Fallback: substring / last-4-digit match
+      if (!student && last4Digits.length >= 3) {
+        const searchConditions: any[] = [
+          { rollNo: { contains: rawId, mode: 'insensitive' as const } },
+        ];
+        if (cleanDigits.length >= 4) {
+          searchConditions.push({ rollNo: { contains: cleanDigits, mode: 'insensitive' as const } });
+        }
+        if (last4Digits.length === 4) {
+          searchConditions.push({ rollNo: { endsWith: last4Digits, mode: 'insensitive' as const } });
+        }
+        student = await (prisma.student as any).findFirst({
+          where: { OR: searchConditions },
+          include: { user: true },
+        });
+      }
 
       if (student && student.user) {
         return {
           student_name: student.user.name,
           real_student_id: student.id,
-          student_id: student.rollNo || rawId
+          student_id: student.rollNo || formattedJy || rawId,
         };
       }
       return {
         student_name: fallbackName || "Unknown Student",
         real_student_id: undefined,
-        student_id: rawId
+        student_id: formattedJy || rawId,
       };
     };
 

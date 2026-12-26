@@ -285,21 +285,20 @@ def find_row_circles_in_box(gray, box):
     for ultra-high precision; falls back to calibrated linear grid if needed.
     """
     bx, by, bw, bh = box
-    # Header row ("Q.No A B C D") occupies ~6% at top; Q.No label occupies ~21% at left
+    # Header row ("Q.No A B C D") occupies ~7.3% at top; Q.No label occupies ~21% at left
     inner_x1 = bx + int(bw * 0.21)
-    inner_y1 = by + int(bh * 0.065)
+    inner_y1 = by + int(bh * 0.073)
     inner_x2 = bx + int(bw * 0.985)
-    inner_y2 = by + int(bh * 0.990)
+    inner_y2 = by + int(bh * 0.988)
 
     iw = max(1, inner_x2 - inner_x1)
     ih = max(1, inner_y2 - inner_y1)
 
     # Calibrated uniform 15x4 grid centers inside the exact detected box
-    # Option centers are spaced evenly across the 4 option sub-columns
-    row_centers_y = [inner_y1 + (r + 0.52) * (ih / 15.0) for r in range(15)]
-    col_centers_x = [inner_x1 + (c + 0.48) * (iw / 4.0) for c in range(4)]
+    row_centers_y = [inner_y1 + (r + 0.50) * (ih / 15.0) for r in range(15)]
+    col_centers_x = [inner_x1 + (c + 0.49) * (iw / 4.0) for c in range(4)]
 
-    # Optional micro-refinement: check actual printed bubble centroids inside box
+    # Micro-refinement: snap grid X/Y using median offsets of actual printed circle rings
     roi = gray[inner_y1:inner_y2, inner_x1:inner_x2]
     blur = cv2.GaussianBlur(roi, (5, 5), 0)
     circles = cv2.HoughCircles(
@@ -307,15 +306,14 @@ def find_row_circles_in_box(gray, box):
         cv2.HOUGH_GRADIENT,
         dp=1.2,
         minDist=max(12, int(ih / 22)),
-        param1=90,
-        param2=18,
-        minRadius=max(8, int(min(iw / 4.0, ih / 15.0) * 0.22)),
-        maxRadius=max(13, int(min(iw / 4.0, ih / 15.0) * 0.42)),
+        param1=85,
+        param2=16,
+        minRadius=max(7, int(min(iw / 4.0, ih / 15.0) * 0.20)),
+        maxRadius=max(14, int(min(iw / 4.0, ih / 15.0) * 0.44)),
     )
 
-    if circles is not None and len(circles[0]) >= 30:
+    if circles is not None and len(circles[0]) >= 20:
         pts = circles[0]
-        # Snap grid X/Y using median offsets of detected circles
         dx_samples = []
         dy_samples = []
         for (cx, cy, _r) in pts:
@@ -323,28 +321,29 @@ def find_row_circles_in_box(gray, box):
             gy = inner_y1 + cy
             nearest_c = min(col_centers_x, key=lambda v: abs(v - gx))
             nearest_r = min(row_centers_y, key=lambda v: abs(v - gy))
-            if abs(gx - nearest_c) < 10 and abs(gy - nearest_r) < 10:
+            if abs(gx - nearest_c) < 14 and abs(gy - nearest_r) < 14:
                 dx_samples.append(gx - nearest_c)
                 dy_samples.append(gy - nearest_r)
-        if len(dx_samples) >= 18:
+        if len(dx_samples) >= 12:
             mdx = float(np.median(dx_samples))
             mdy = float(np.median(dy_samples))
             col_centers_x = [v + mdx for v in col_centers_x]
             row_centers_y = [v + mdy for v in row_centers_y]
 
-    est_radius = max(7, int(min(iw / 4.0, ih / 15.0) * 0.26))
+    est_radius = max(7, int(min(iw / 4.0, ih / 15.0) * 0.27))
     return col_centers_x, row_centers_y, est_radius
 
 
-def extract_student_id(ink_mask, preview, id_box):
+def extract_student_id(gray, ink_mask, preview, id_box):
     """
     Extracts the 6 numeric digits from the FINAL 8-column STUDENT ID box
     (cols 0-1 are letter prefix, cols 2-7 are digits 0..9 top-to-bottom).
+    Uses Hough-circle median snapping so every digit center is dead-on.
     """
     bx, by, bw, bh = id_box
-    # Skip header ("STUDENT ID") + write-in boxes (~27% at top)
-    grid_y1 = by + int(bh * 0.285)
-    grid_y2 = by + int(bh * 0.985)
+    # Skip header ("STUDENT ID") + write-in square boxes (~31.2% at top of box)
+    grid_y1 = by + int(bh * 0.312)
+    grid_y2 = by + int(bh * 0.975)
     grid_x1 = bx + int(bw * 0.025)
     grid_x2 = bx + int(bw * 0.975)
 
@@ -352,27 +351,69 @@ def extract_student_id(ink_mask, preview, id_box):
     gh = max(1, grid_y2 - grid_y1)
     col_w = gw / 8.0
     row_h = gh / 10.0
-    roi_r = max(5, int(min(col_w, row_h) * 0.26))
 
+    col_xs = [grid_x1 + (c + 0.50) * col_w for c in range(8)]
+    row_ys = [grid_y1 + (r + 0.50) * row_h for r in range(10)]
+
+    # Snap grid precisely to the actual printed digit bubble rings
+    roi = gray[grid_y1:grid_y2, grid_x1:grid_x2]
+    blur = cv2.GaussianBlur(roi, (3, 3), 0)
+    circles = cv2.HoughCircles(
+        blur,
+        cv2.HOUGH_GRADIENT,
+        dp=1.2,
+        minDist=max(8, int(min(col_w, row_h) * 0.72)),
+        param1=80,
+        param2=14,
+        minRadius=max(5, int(min(col_w, row_h) * 0.25)),
+        maxRadius=max(10, int(min(col_w, row_h) * 0.48)),
+    )
+    if circles is not None and len(circles[0]) >= 25:
+        dx_s, dy_s = [], []
+        for (cx, cy, _r) in circles[0]:
+            gx, gy = grid_x1 + cx, grid_y1 + cy
+            nc = min(col_xs, key=lambda v: abs(v - gx))
+            nr = min(row_ys, key=lambda v: abs(v - gy))
+            if abs(gx - nc) < col_w * 0.45 and abs(gy - nr) < row_h * 0.45:
+                dx_s.append(gx - nc)
+                dy_s.append(gy - nr)
+        if len(dx_s) >= 15:
+            mdx = float(np.median(dx_s))
+            mdy = float(np.median(dy_s))
+            col_xs = [v + mdx for v in col_xs]
+            row_ys = [v + mdy for v in row_ys]
+
+    roi_r = max(5, int(min(col_w, row_h) * 0.27))
+
+    # Draw subtle alignment dots for reference & read rightmost 6 columns (digits 0..9)
     digits = []
-    # Rightmost 6 columns (cols 2..7) are pure numeric digits 0..9
     for c_idx in range(2, 8):
-        cx = grid_x1 + (c_idx + 0.5) * col_w
+        cx = col_xs[c_idx]
         scores = []
         for digit in range(10):
-            cy = grid_y1 + (digit + 0.5) * row_h
+            cy = row_ys[digit]
+            # Evaluate BOTH binary ink ratio AND dark grayscale darkness (better for blue/faint pen!)
             fill = evaluate_bubble_fill(ink_mask, cx, cy, radius=roi_r, jitter=2)
-            scores.append((fill, str(digit), int(round(cx)), int(round(cy))))
+            # Local grayscale darkness inside bubble center (0=black ink, 255=white paper)
+            px, py = int(round(cx)), int(round(cy))
+            y1, y2 = max(0, py - roi_r), min(gray.shape[0], py + roi_r + 1)
+            x1, x2 = max(0, px - roi_r), min(gray.shape[1], px + roi_r + 1)
+            patch_g = gray[y1:y2, x1:x2]
+            dark_score = (255.0 - float(np.mean(patch_g))) / 255.0 if patch_g.size > 0 else 0.0
+            combined = 0.60 * fill + 0.40 * dark_score
+            scores.append((combined, fill, dark_score, str(digit), px, py))
         scores.sort(key=lambda s: s[0], reverse=True)
-        top_fill, top_digit, top_cx, top_cy = scores[0]
-        second_fill = scores[1][0]
-        if top_fill >= 0.42 and (top_fill - second_fill >= 0.14 or top_fill >= 0.58):
+        top_comb, top_fill, top_dark, top_digit, top_cx, top_cy = scores[0]
+        second_comb = scores[1][0]
+        if (top_comb >= 0.34 and (top_comb - second_comb >= 0.09)) or top_fill >= 0.50:
             digits.append(top_digit)
-            cv2.circle(preview, (top_cx, top_cy), roi_r + 5, (230, 180, 0), 2)
+            cv2.circle(preview, (top_cx, top_cy), roi_r + 4, (230, 180, 0), 2)
         else:
             digits.append("X")
 
     digits_only = "".join([d for d in digits if d != "X"])
+    if len(digits_only) == 6:
+        return f"JY{digits_only[:2]}-{digits_only[2:]}"
     return digits_only if len(digits_only) >= 3 else "UNKNOWN"
 
 
@@ -401,8 +442,8 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
             cv2.rectangle(preview, (bx, by), (bx + bw, by + bh), (200, 160, 100), 1)
         cv2.rectangle(preview, (id_box[0], id_box[1]), (id_box[0] + id_box[2], id_box[1] + id_box[3]), (230, 180, 0), 2)
 
-        # 3. Extract 6-digit numeric Student ID
-        student_id_str = extract_student_id(ink_mask, preview, id_box)
+        # 3. Extract 6-digit numeric Student ID (formatted as JY26-9023 when all 6 digits found)
+        student_id_str = extract_student_id(gray, ink_mask, preview, id_box)
 
         # 4. Evaluate all 75 MCQs (5 columns x 15 rows)
         options = ["A", "B", "C", "D"]
@@ -497,8 +538,8 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
 
         # Crisp status banner at top-right corner of proof image
         badge = f"ID:{student_id_str}  TOTAL:{total_marks}  C:{correct_count} W:{wrong_count}"
-        cv2.rectangle(preview, (PAGE_WIDTH - 430, 8), (PAGE_WIDTH - 12, 42), (15, 23, 42), -1)
-        cv2.putText(preview, badge, (PAGE_WIDTH - 420, 31), cv2.FONT_HERSHEY_SIMPLEX, 0.62, (110, 231, 183), 2, cv2.LINE_AA)
+        cv2.rectangle(preview, (PAGE_WIDTH - 485, 8), (PAGE_WIDTH - 12, 42), (15, 23, 42), -1)
+        cv2.putText(preview, badge, (PAGE_WIDTH - 472, 31), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (110, 231, 183), 2, cv2.LINE_AA)
 
         _, buffer = cv2.imencode(".jpg", preview, [cv2.IMWRITE_JPEG_QUALITY, 84])
         processed_b64 = base64.b64encode(buffer).decode("utf-8")
