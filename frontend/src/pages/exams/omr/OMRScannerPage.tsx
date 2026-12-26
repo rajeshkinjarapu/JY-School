@@ -1,14 +1,23 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
-  Upload, CheckCircle, Save, Scan, Loader, AlertTriangle,
-  FileText, Maximize, Minimize, Key, Zap, BarChart3,
-  ChevronRight, ImagePlus, X, RefreshCw
+  Upload, Save, Scan, Loader, FileText, Maximize, Minimize, Key, Zap,
+  BarChart3, ImagePlus, RefreshCw, FolderOpen, AlertTriangle, CheckCircle2,
+  XCircle, Edit3, Trash2
 } from "lucide-react";
+import * as pdfjsLib from "pdfjs-dist";
+import JSZip from "jszip";
 import toast from "react-hot-toast";
 import api from "../../../api/axios";
 import { ManageAnswerKeyModal } from "./ManageAnswerKeyModal";
 
+// Configure pdf.js worker cleanly for Vite 8 production & dev builds
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).toString();
+
 interface ScanResult {
+  fileIndex: number;
   fileName: string;
   student_id: string;
   student_name: string;
@@ -19,12 +28,37 @@ interface ScanResult {
   total: number;
   correct: number;
   wrong: number;
+  multiple?: number;
+  ambiguous_count?: number;
+  previewUrl?: string;
   doubtful?: boolean;
+  error?: string;
 }
+
+interface ClassStudent {
+  id: string;
+  rollNo: string;
+  name: string;
+}
+
+const SCAN_CONCURRENCY = 3;
+const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|bmp)$/i;
+
+const naturalSortName = (a: string, b: string) =>
+  a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
+const getMimeFromName = (name: string): string => {
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".bmp")) return "image/bmp";
+  return "image/jpeg";
+};
 
 export const OMRScannerPage: React.FC = () => {
   const [exams, setExams] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
+  const [classStudents, setClassStudents] = useState<ClassStudent[]>([]);
   const [selectedExamId, setSelectedExamId] = useState("");
   const [selectedClassId, setSelectedClassId] = useState("");
   const [answerKey, setAnswerKey] = useState<Record<number, string>>({});
@@ -33,19 +67,46 @@ export const OMRScannerPage: React.FC = () => {
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [currentPreview, setCurrentPreview] = useState<string | null>(null);
   const [currentFileName, setCurrentFileName] = useState<string | null>(null);
+  const [selectedResultIdx, setSelectedResultIdx] = useState<number | null>(null);
+
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [extractStatus, setExtractStatus] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [processedResults, setProcessedResults] = useState<ScanResult[]>([]);
+  const [completedCount, setCompletedCount] = useState(0);
+  const [failedCount, setFailedCount] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [resultFilter, setResultFilter] = useState<"ALL" | "MATCHED" | "UNMATCHED">("ALL");
+  const [editingRowIndex, setEditingRowIndex] = useState<number | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
+  const cancelScanRef = useRef(false);
+  const previewUrlsRef = useRef<string[]>([]);
 
   useEffect(() => {
-    api.get("/api/exams").then((res: any) => setExams(res.data)).catch(() => {});
-    api.get("/api/classes").then((res: any) => setClasses(res.data)).catch(() => {});
+    previewUrlsRef.current = previewUrls;
+  }, [previewUrls]);
+
+  // Revoke any blob URLs when unmounting
+  useEffect(() => {
+    return () => {
+      previewUrlsRef.current.forEach((url) => {
+        if (url && url.startsWith("blob:")) {
+          try { URL.revokeObjectURL(url); } catch {}
+        }
+      });
+    };
+  }, []);
+
+  useEffect(() => {
+    api.get("/api/exams").then((res: any) => setExams(Array.isArray(res.data) ? res.data : [])).catch(() => {});
+    api.get("/api/classes").then((res: any) => setClasses(Array.isArray(res.data) ? res.data : [])).catch(() => {});
   }, []);
 
   // Fetch answer key from DB when exam/class selected
@@ -59,88 +120,400 @@ export const OMRScannerPage: React.FC = () => {
 
   useEffect(() => { fetchAnswerKey(); }, [selectedExamId, selectedClassId, isModalOpen]);
 
+  // Fetch real students of selected class for Unknown Student manual fix dropdown
+  useEffect(() => {
+    if (!selectedClassId) {
+      setClassStudents([]);
+      return;
+    }
+    api
+      .get(`/api/students?classId=${selectedClassId}&limit=500`)
+      .then((res: any) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        const mapped: ClassStudent[] = list
+          .map((s: any) => ({
+            id: String(s.id || ""),
+            rollNo: String(s.rollNo || "").trim(),
+            name: String(s.user?.name || s.name || "Student").trim(),
+          }))
+          .filter((s: ClassStudent) => Boolean(s.id))
+          .sort((a: ClassStudent, b: ClassStudent) => a.name.localeCompare(b.name));
+        setClassStudents(mapped);
+      })
+      .catch(() => setClassStudents([]));
+  }, [selectedClassId]);
+
   const toggleFullScreen = () => {
-    setIsFullScreen(prev => {
-      if (!prev) { document.body.classList.add('omr-fullscreen'); }
-      else { document.body.classList.remove('omr-fullscreen'); }
+    setIsFullScreen((prev) => {
+      if (!prev) { document.body.classList.add("omr-fullscreen"); }
+      else { document.body.classList.remove("omr-fullscreen"); }
       return !prev;
     });
   };
 
-  const handleFilesSelected = (files: FileList | null) => {
-    if (!files) return;
-    const arr = Array.from(files);
-    setUploadedFiles(arr);
-    setPreviewUrls(arr.map(f => URL.createObjectURL(f)));
-    setProcessedResults([]);
-    if (arr.length > 0) setCurrentPreview(URL.createObjectURL(arr[0]));
+  // Convert every page of a multi-page PDF into crisp JPEG Files directly in browser
+  const extractPdfPagesToFiles = async (pdfFile: File): Promise<File[]> => {
+    const arrayBuffer = await pdfFile.arrayBuffer();
+    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    const pdf = await loadingTask.promise;
+    const baseName = pdfFile.name.replace(/\.pdf$/i, "");
+    const pageFiles: File[] = [];
+
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+      setExtractStatus(`Extracting PDF "${pdfFile.name}" — Page ${pageNum} / ${pdf.numPages}...`);
+      const page = await pdf.getPage(pageNum);
+      const baseViewport = page.getViewport({ scale: 1.0 });
+      // Target ~1400px width for sharp sub-pixel OpenCV circle detection while keeping uploads light
+      const targetScale = Math.min(2.6, Math.max(1.4, 1400 / Math.max(1, baseViewport.width)));
+      const viewport = page.getViewport({ scale: targetScale });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) continue;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/jpeg", 0.90)
+      );
+      canvas.width = 0;
+      canvas.height = 0;
+      if (blob) {
+        const padded = String(pageNum).padStart(3, "0");
+        pageFiles.push(new File([blob], `${baseName}_p${padded}.jpg`, { type: "image/jpeg" }));
+      }
+    }
+    return pageFiles;
   };
 
+  // Extract all images inside a .zip archive directly in browser
+  const extractZipToImageFiles = async (zipFile: File): Promise<File[]> => {
+    setExtractStatus(`Opening ZIP "${zipFile.name}"...`);
+    const zip = await JSZip.loadAsync(zipFile);
+    const entries = Object.values(zip.files)
+      .filter((entry) => {
+        if (entry.dir) return false;
+        const clean = entry.name.replace(/\\/g, "/");
+        if (clean.includes("__MACOSX/")) return false;
+        const fileName = clean.split("/").pop() || "";
+        if (fileName.startsWith(".")) return false;
+        return IMAGE_EXT_REGEX.test(fileName);
+      })
+      .sort((a, b) => naturalSortName(a.name, b.name));
+
+    const out: File[] = [];
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      const cleanName = entry.name.replace(/\\/g, "/").split("/").pop() || `sheet_${i + 1}.jpg`;
+      setExtractStatus(`Extracting ZIP "${zipFile.name}" — Image ${i + 1} / ${entries.length}...`);
+      const blob = await entry.async("blob");
+      const mime = getMimeFromName(cleanName);
+      out.push(new File([blob], cleanName, { type: mime }));
+    }
+    return out;
+  };
+
+  // Unified loader supporting multiple images, whole folders, multi-page PDFs, and .zip archives
+  const ingestSelectedFiles = async (fileList: FileList | File[] | null, append = false) => {
+    if (!fileList || fileList.length === 0) return;
+    const rawFiles = Array.from(fileList);
+
+    setIsExtracting(true);
+    setExtractStatus("Preparing sheets...");
+
+    try {
+      const collectedImages: File[] = [];
+      let pdfCount = 0;
+      let zipCount = 0;
+      let skippedCount = 0;
+
+      // Sort incoming files naturally so pages stay in clean sequence
+      rawFiles.sort((a, b) => naturalSortName(a.name, b.name));
+
+      for (const file of rawFiles) {
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith(".pdf") || file.type === "application/pdf") {
+          pdfCount++;
+          const pages = await extractPdfPagesToFiles(file);
+          collectedImages.push(...pages);
+        } else if (lower.endsWith(".zip") || file.type === "application/zip" || file.type === "application/x-zip-compressed") {
+          zipCount++;
+          const imgs = await extractZipToImageFiles(file);
+          collectedImages.push(...imgs);
+        } else if (file.type.startsWith("image/") || IMAGE_EXT_REGEX.test(file.name)) {
+          if (!file.name.startsWith(".")) {
+            collectedImages.push(file);
+          }
+        } else {
+          skippedCount++;
+        }
+      }
+
+      if (collectedImages.length === 0) {
+        toast.error("No valid OMR images, PDF pages, or ZIP images found.");
+        return;
+      }
+
+      const newUrls = collectedImages.map((f) => URL.createObjectURL(f));
+
+      if (append && uploadedFiles.length > 0) {
+        setUploadedFiles((prev) => [...prev, ...collectedImages]);
+        setPreviewUrls((prev) => [...prev, ...newUrls]);
+        toast.success(`Added ${collectedImages.length} more sheets!`);
+      } else {
+        // Revoke old blob URLs cleanly
+        previewUrls.forEach((url) => {
+          if (url && url.startsWith("blob:")) {
+            try { URL.revokeObjectURL(url); } catch {}
+          }
+        });
+        setUploadedFiles(collectedImages);
+        setPreviewUrls(newUrls);
+        setProcessedResults([]);
+        setCompletedCount(0);
+        setFailedCount(0);
+        setProgress(0);
+        setSelectedResultIdx(null);
+        setEditingRowIndex(null);
+        setResultFilter("ALL");
+        setCurrentPreview(newUrls[0]);
+
+        const sources: string[] = [];
+        if (pdfCount > 0) sources.push(`${pdfCount} PDF`);
+        if (zipCount > 0) sources.push(`${zipCount} ZIP`);
+        const suffix = sources.length > 0 ? ` (from ${sources.join(" + ")})` : "";
+        toast.success(`${collectedImages.length} OMR sheets loaded${suffix}!`);
+      }
+
+      if (skippedCount > 0) {
+        toast(`${skippedCount} unsupported file(s) skipped.`, { icon: "ℹ️" });
+      }
+    } catch (err: any) {
+      toast.error(`Failed to read files: ${err?.message || "Unknown error"}`);
+    } finally {
+      setIsExtracting(false);
+      setExtractStatus("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (folderInputRef.current) folderInputRef.current.value = "";
+    }
+  };
+
+  const clearQueue = () => {
+    cancelScanRef.current = true;
+    previewUrls.forEach((url) => {
+      if (url && url.startsWith("blob:")) {
+        try { URL.revokeObjectURL(url); } catch {}
+      }
+    });
+    setUploadedFiles([]);
+    setPreviewUrls([]);
+    setProcessedResults([]);
+    setCurrentPreview(null);
+    setCurrentFileName(null);
+    setSelectedResultIdx(null);
+    setEditingRowIndex(null);
+    setCompletedCount(0);
+    setFailedCount(0);
+    setProgress(0);
+    setResultFilter("ALL");
+  };
+
+  // Drag & Drop handlers
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (isProcessing || isExtracting) return;
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      ingestSelectedFiles(e.dataTransfer.files, uploadedFiles.length > 0);
+    }
+  };
+
+  // Fast 3x Parallel Worker Pool Batch Scanner
   const processImages = async () => {
     if (!selectedExamId) return toast.error("Please select an exam");
     if (Object.keys(answerKey).length === 0) return toast.error("Master Answer Key missing! Please save it in Manage Key first.");
-    if (uploadedFiles.length === 0) return toast.error("Please select OMR images");
+    if (uploadedFiles.length === 0) return toast.error("Please upload OMR images, a PDF, or a ZIP archive");
 
+    cancelScanRef.current = false;
     setIsProcessing(true);
     setProcessedResults([]);
-    const results: ScanResult[] = [];
+    setCompletedCount(0);
+    setFailedCount(0);
+    setProgress(0);
+    setEditingRowIndex(null);
+    setResultFilter("ALL");
 
-    for (let i = 0; i < uploadedFiles.length; i++) {
-      const file = uploadedFiles[i];
-      setCurrentFileName(file.name);
-      setCurrentPreview(previewUrls[i]);
-      setProgress(Math.round(((i) / uploadedFiles.length) * 100));
+    const total = uploadedFiles.length;
+    const resultsByIdx: (ScanResult | null)[] = new Array(total).fill(null);
+    let nextIdx = 0;
+    let doneCount = 0;
+    let errCount = 0;
 
-      try {
-        const formData = new FormData();
-        formData.append("image", file);
-        formData.append("examId", selectedExamId);
-        formData.append("answerKey", JSON.stringify(answerKey));
+    const runWorker = async () => {
+      while (!cancelScanRef.current) {
+        const myIdx = nextIdx++;
+        if (myIdx >= total) break;
 
-        const res = await api.post("/api/exams/scan-omr", formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        const file = uploadedFiles[myIdx];
+        setCurrentFileName(file.name);
 
-        const data = res.data?.data || res.data;
-        
-        if (data.processed_image) {
-          const newPreview = data.processed_image.startsWith('data:') 
-            ? data.processed_image 
-            : `data:image/jpeg;base64,${data.processed_image}`;
-          setCurrentPreview(newPreview);
-          
-          // Also update the previewUrls array so when clicking thumbnails it shows the processed image
-          setPreviewUrls(prevUrls => {
-            const newUrls = [...prevUrls];
-            newUrls[i] = newPreview;
-            return newUrls;
+        try {
+          const formData = new FormData();
+          formData.append("image", file);
+          formData.append("examId", selectedExamId);
+          formData.append("answerKey", JSON.stringify(answerKey));
+
+          const res = await api.post("/api/exams/scan-omr", formData, {
+            headers: { "Content-Type": "multipart/form-data" },
+            timeout: 60000,
           });
+
+          const data = res.data?.data || res.data;
+          let annotatedUrl = previewUrls[myIdx];
+
+          if (data.processed_image) {
+            annotatedUrl = data.processed_image.startsWith("data:")
+              ? data.processed_image
+              : `data:image/jpeg;base64,${data.processed_image}`;
+            setCurrentPreview(annotatedUrl);
+            setSelectedResultIdx(myIdx);
+            setPreviewUrls((prevUrls) => {
+              const copy = [...prevUrls];
+              copy[myIdx] = annotatedUrl;
+              return copy;
+            });
+          }
+
+          resultsByIdx[myIdx] = {
+            fileIndex: myIdx,
+            fileName: file.name,
+            student_id: data.student_id || "UNKNOWN",
+            student_name: data.student_name || "Unknown Student",
+            real_student_id: data.real_student_id,
+            maths: data.marks?.maths || 0,
+            physics: data.marks?.physics || 0,
+            chemistry: data.marks?.chemistry || 0,
+            total: data.marks?.total || 0,
+            correct: data.correct || 0,
+            wrong: data.wrong || 0,
+            multiple: data.multiple || 0,
+            ambiguous_count: Array.isArray(data.ambiguous_questions) ? data.ambiguous_questions.length : 0,
+            previewUrl: annotatedUrl,
+            doubtful: (Array.isArray(data.ambiguous_questions) && data.ambiguous_questions.length > 0) || !data.real_student_id,
+          };
+        } catch (err: any) {
+          errCount++;
+          setFailedCount(errCount);
+          resultsByIdx[myIdx] = {
+            fileIndex: myIdx,
+            fileName: file.name,
+            student_id: "ERROR",
+            student_name: "Scan Failed",
+            maths: 0,
+            physics: 0,
+            chemistry: 0,
+            total: 0,
+            correct: 0,
+            wrong: 0,
+            previewUrl: previewUrls[myIdx],
+            doubtful: true,
+            error: err?.response?.data?.message || err.message || "Processing failed",
+          };
         }
 
-        results.push({
-          fileName: file.name,
-          student_id: data.student_id || "UNKNOWN",
-          student_name: data.student_name || "Not Detected",
-          real_student_id: data.real_student_id,
-          maths: data.marks?.maths || 0,
-          physics: data.marks?.physics || 0,
-          chemistry: data.marks?.chemistry || 0,
-          total: data.marks?.total || 0,
-          correct: data.correct || 0,
-          wrong: data.wrong || 0,
-          doubtful: false,
-        });
-      } catch (err: any) {
-        toast.error(`${file.name} process failed: ${err?.response?.data?.message || err.message}`);
+        doneCount++;
+        setCompletedCount(doneCount);
+        setProgress(Math.round((doneCount / total) * 100));
+        // Update results progressively so teacher sees rows appearing live
+        setProcessedResults(resultsByIdx.filter((r): r is ScanResult => r !== null));
       }
-    }
+    };
 
-    setProgress(100);
-    setProcessedResults(results);
+    const workerCount = Math.min(SCAN_CONCURRENCY, total);
+    await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+
+    const finalResults = resultsByIdx.filter((r): r is ScanResult => r !== null);
+    setProcessedResults(finalResults);
     setCurrentFileName(null);
     setIsProcessing(false);
-    if (results.length > 0) toast.success(`${results.length} sheets processed successfully!`);
+
+    if (cancelScanRef.current) {
+      toast(`Scan stopped after ${doneCount} of ${total} sheets.`, { icon: "⏹️" });
+    } else if (finalResults.length > 0) {
+      const matched = finalResults.filter((r) => Boolean(r.real_student_id)).length;
+      const unmatched = finalResults.length - matched;
+      if (unmatched > 0) {
+        toast.success(`Scanned ${finalResults.length} sheets! ${matched} matched, ${unmatched} need student selection.`);
+      } else {
+        toast.success(`All ${finalResults.length} sheets scanned & matched!`);
+      }
+    }
   };
+
+  // Manual student match fix for any unmatched (or overridden) row
+  const handleManualAssignStudent = (fileIndex: number, studentId: string) => {
+    if (!studentId) {
+      setProcessedResults((prev) =>
+        prev.map((r) =>
+          r.fileIndex === fileIndex
+            ? { ...r, real_student_id: undefined, student_name: "Unknown Student", doubtful: true }
+            : r
+        )
+      );
+      return;
+    }
+    const student = classStudents.find((s) => s.id === studentId);
+    if (!student) return;
+
+    setProcessedResults((prev) =>
+      prev.map((r) =>
+        r.fileIndex === fileIndex
+          ? {
+              ...r,
+              real_student_id: student.id,
+              student_id: student.rollNo || r.student_id,
+              student_name: student.name,
+              doubtful: Boolean(r.ambiguous_count && r.ambiguous_count > 0),
+            }
+          : r
+      )
+    );
+    setEditingRowIndex(null);
+    toast.success(`Matched to ${student.name} (${student.rollNo})`);
+  };
+
+  // Detect if the same student was accidentally matched to 2+ sheets
+  const duplicateStudentIds = useMemo(() => {
+    const counts = new Map<string, number>();
+    processedResults.forEach((r) => {
+      if (r.real_student_id) {
+        counts.set(r.real_student_id, (counts.get(r.real_student_id) || 0) + 1);
+      }
+    });
+    const dupes = new Set<string>();
+    counts.forEach((cnt, id) => {
+      if (cnt > 1) dupes.add(id);
+    });
+    return dupes;
+  }, [processedResults]);
 
   const handleSaveAll = async () => {
     if (processedResults.length === 0) return toast.error("No results to save.");
@@ -160,30 +533,49 @@ export const OMRScannerPage: React.FC = () => {
     });
 
     if (marksToSave.length === 0) {
-      return toast.error("No valid students found in the scanned results.");
+      return toast.error("No matched students found. Please assign students in the dropdown first.");
     }
 
     try {
-      const loadingToast = toast.loading("Saving marks to database...");
+      const loadingToast = toast.loading(`Saving marks for ${marksToSave.length / 3} students...`);
       await api.post("/api/marks/bulk", { marks: marksToSave });
       toast.dismiss(loadingToast);
-      toast.success("Marks saved successfully!");
+      toast.success(`Saved marks for ${marksToSave.length / 3} students to database!`);
       if (missingStudents > 0) {
-        toast.error(`${missingStudents} sheets were skipped because the student ID was not found in DB.`);
+        toast.error(`${missingStudents} unmatched sheet(s) skipped — assign student & save again if needed.`);
       }
     } catch (err: any) {
+      toast.dismiss();
       toast.error(`Failed to save: ${err?.response?.data?.message || err.message}`);
     }
   };
 
+  const matchedCount = processedResults.filter((r) => Boolean(r.real_student_id)).length;
+  const unmatchedCount = processedResults.length - matchedCount;
   const totalCorrect = processedResults.reduce((a, b) => a + b.correct, 0);
-  const avgTotal = processedResults.length > 0
-    ? Math.round(processedResults.reduce((a, b) => a + b.total, 0) / processedResults.length)
-    : 0;
+  const avgTotal = matchedCount > 0
+    ? Math.round(
+        processedResults.filter((r) => !r.error).reduce((a, b) => a + b.total, 0) /
+          Math.max(1, processedResults.filter((r) => !r.error).length)
+      )
+    : processedResults.length > 0
+      ? Math.round(processedResults.reduce((a, b) => a + b.total, 0) / processedResults.length)
+      : 0;
+
+  const filteredResults = useMemo(() => {
+    if (resultFilter === "MATCHED") return processedResults.filter((r) => Boolean(r.real_student_id));
+    if (resultFilter === "UNMATCHED") return processedResults.filter((r) => !r.real_student_id);
+    return processedResults;
+  }, [processedResults, resultFilter]);
 
   return (
-    <div className={`bg-gray-50 dark:bg-[#0f0f1a] overflow-hidden ${isFullScreen ? 'fixed inset-0 z-50' : 'flex flex-col'}`} style={{ height: isFullScreen ? '100vh' : 'calc(100vh - 4rem)' }}>
-
+    <div
+      className={`bg-gray-50 dark:bg-[#0f0f1a] overflow-hidden ${isFullScreen ? "fixed inset-0 z-50" : "flex flex-col"}`}
+      style={{ height: isFullScreen ? "100vh" : "calc(100vh - 4rem)" }}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       {/* Header */}
       <div className="shrink-0 bg-white dark:bg-[#16162a] border-b border-gray-200 dark:border-gray-800 px-6 py-3 flex items-center justify-between shadow-sm z-10">
         <div className="flex items-center gap-3">
@@ -192,27 +584,40 @@ export const OMRScannerPage: React.FC = () => {
           </div>
           <div>
             <h1 className="text-lg font-black text-gray-900 dark:text-white leading-none">OMR Scanner Pro</h1>
-            <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-widest">Backend AI Processing Engine</p>
+            <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-widest">Batch PDF • ZIP • Folder • 3x Parallel CV Engine</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 px-3 py-1.5 rounded-full border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
+          <span className="hidden sm:flex text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 px-3 py-1.5 rounded-full border border-emerald-200 dark:border-emerald-800 items-center gap-1.5">
             <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-            AI Engine Ready
+            OpenCV Engine Ready
           </span>
-          <button onClick={toggleFullScreen} className="p-2 text-gray-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-lg transition-colors" title="Focus Mode">
+          <button
+            onClick={toggleFullScreen}
+            className="p-2 text-gray-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-lg transition-colors"
+            title="Focus Mode"
+          >
             {isFullScreen ? <Minimize size={18} /> : <Maximize size={18} />}
           </button>
         </div>
       </div>
 
       {/* Main Layout */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-5 overflow-hidden">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-5 overflow-hidden relative">
+        {/* Full-screen Drag Overlay */}
+        {isDragging && (
+          <div className="absolute inset-0 z-40 bg-indigo-600/20 backdrop-blur-[2px] border-4 border-dashed border-indigo-500 flex items-center justify-center pointer-events-none">
+            <div className="bg-white dark:bg-[#16162a] rounded-2xl shadow-2xl px-8 py-6 text-center border border-indigo-200">
+              <Upload className="w-12 h-12 text-indigo-600 mx-auto mb-2" />
+              <p className="text-lg font-black text-gray-900 dark:text-white">Drop OMR Sheets Here</p>
+              <p className="text-xs text-gray-500 mt-1">Supports Images (JPG/PNG), Multi-Page PDF, or ZIP Archive</p>
+            </div>
+          </div>
+        )}
 
         {/* LEFT: Live Preview */}
         <div className="lg:col-span-2 bg-gray-900 dark:bg-[#0a0a14] flex flex-col overflow-hidden relative border-r border-gray-800">
-          {/* Scanner overlay line animation */}
           {isProcessing && (
             <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
               <div className="scanner-line"></div>
@@ -222,15 +627,19 @@ export const OMRScannerPage: React.FC = () => {
 
           <div className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10 bg-gradient-to-b from-black/80 to-transparent">
             <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${isProcessing ? 'bg-red-500 animate-pulse' : 'bg-gray-600'}`}></div>
-              <span className="text-white/80 text-xs font-bold uppercase tracking-widest">Live Preview</span>
+              <div className={`w-2 h-2 rounded-full ${isProcessing ? "bg-emerald-400 animate-pulse" : "bg-gray-600"}`}></div>
+              <span className="text-white/80 text-xs font-bold uppercase tracking-widest">
+                {selectedResultIdx !== null ? `Sheet #${selectedResultIdx + 1} Preview` : "Live Preview"}
+              </span>
             </div>
             {isProcessing && (
-              <span className="text-emerald-400 text-xs font-bold animate-pulse">{progress}% Complete</span>
+              <span className="text-emerald-400 text-xs font-bold animate-pulse">
+                {completedCount}/{uploadedFiles.length} ({progress}%)
+              </span>
             )}
           </div>
 
-          <div className="flex-1 flex items-center justify-center p-6">
+          <div className="flex-1 flex items-center justify-center p-6 min-h-0">
             {currentPreview ? (
               <div className="relative w-full h-full flex items-center justify-center">
                 <img
@@ -238,13 +647,12 @@ export const OMRScannerPage: React.FC = () => {
                   className="max-h-full max-w-full object-contain rounded-lg shadow-2xl border border-gray-700"
                   alt="Scanning"
                 />
-                {isProcessing && (
-                  <div className="absolute inset-0 flex items-center justify-center rounded-lg">
-                    <div className="bg-black/60 backdrop-blur-sm rounded-xl px-6 py-4 flex flex-col items-center gap-2">
-                      <Loader className="animate-spin text-indigo-400 w-8 h-8" />
-                      <p className="text-white text-sm font-bold">Processing...</p>
-                      <p className="text-gray-400 text-xs">{currentFileName}</p>
-                    </div>
+                {(isProcessing || isExtracting) && (
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/75 backdrop-blur-sm rounded-full px-4 py-2 flex items-center gap-2 border border-white/10">
+                    <Loader className="animate-spin text-indigo-400 w-4 h-4" />
+                    <p className="text-white text-xs font-bold whitespace-nowrap">
+                      {isExtracting ? extractStatus : `Scanning ${completedCount}/${uploadedFiles.length} (3x parallel)...`}
+                    </p>
                   </div>
                 )}
               </div>
@@ -257,33 +665,56 @@ export const OMRScannerPage: React.FC = () => {
                   <ImagePlus className="w-12 h-12 text-gray-600 group-hover:text-indigo-400 transition-colors" />
                 </div>
                 <div className="text-center">
-                  <p className="text-gray-400 font-bold text-sm">Scanner Idle</p>
-                  <p className="text-gray-600 text-xs mt-1 max-w-xs">Click here or use "Upload Images" button to load OMR sheets</p>
+                  <p className="text-gray-300 font-bold text-sm">Drop Full Class Batch Here</p>
+                  <p className="text-gray-500 text-xs mt-1 max-w-xs">
+                    Upload 40–60 Images, a Multi-Page PDF, a ZIP Archive, or an entire Folder
+                  </p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Image Strip */}
+          {/* Thumbnail Strip */}
           {previewUrls.length > 1 && (
-            <div className="shrink-0 p-3 bg-black/40 border-t border-gray-800 flex gap-2 overflow-x-auto">
-              {previewUrls.map((url, i) => (
-                <img
-                  key={i}
-                  src={url}
-                  onClick={() => setCurrentPreview(url)}
-                  className={`h-14 w-10 object-cover rounded cursor-pointer border-2 transition-all ${currentPreview === url ? 'border-indigo-500 scale-105' : 'border-gray-700 opacity-60'}`}
-                  alt={`Sheet ${i + 1}`}
-                />
-              ))}
+            <div className="shrink-0 p-2.5 bg-black/50 border-t border-gray-800 flex gap-2 overflow-x-auto">
+              {previewUrls.map((url, i) => {
+                const resItem = processedResults.find((r) => r.fileIndex === i);
+                const statusRing = resItem
+                  ? resItem.error
+                    ? "border-red-500"
+                    : resItem.real_student_id
+                      ? "border-emerald-500"
+                      : "border-amber-400"
+                  : currentPreview === url
+                    ? "border-indigo-500"
+                    : "border-gray-700 opacity-65";
+                return (
+                  <button
+                    key={i}
+                    onClick={() => {
+                      setCurrentPreview(url);
+                      setSelectedResultIdx(i);
+                    }}
+                    className={`relative shrink-0 h-14 w-10 rounded overflow-hidden border-2 transition-all ${statusRing} ${selectedResultIdx === i ? "scale-105 ring-2 ring-white/40" : ""}`}
+                    title={uploadedFiles[i]?.name || `Sheet ${i + 1}`}
+                  >
+                    <img src={url} className="w-full h-full object-cover" alt={`Sheet ${i + 1}`} />
+                    <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] font-bold text-white leading-tight text-center">
+                      {i + 1}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
 
           {/* Status bar */}
-          {currentFileName && (
-            <div className="shrink-0 px-4 py-2.5 bg-indigo-900/40 border-t border-indigo-800/50 flex items-center gap-2">
-              <FileText className="text-indigo-400 w-4 h-4 shrink-0" />
-              <span className="text-indigo-200 text-xs truncate font-mono">{currentFileName}</span>
+          {(currentFileName || isExtracting) && (
+            <div className="shrink-0 px-4 py-2 bg-indigo-950/60 border-t border-indigo-800/50 flex items-center gap-2">
+              <FileText className="text-indigo-400 w-3.5 h-3.5 shrink-0" />
+              <span className="text-indigo-200 text-xs truncate font-mono">
+                {isExtracting ? extractStatus : currentFileName}
+              </span>
               <Loader className="animate-spin ml-auto text-indigo-400 w-3 h-3 shrink-0" />
             </div>
           )}
@@ -303,25 +734,31 @@ export const OMRScannerPage: React.FC = () => {
 
         {/* RIGHT: Controls + Results */}
         <div className="lg:col-span-3 flex flex-col overflow-y-auto custom-scrollbar bg-gray-50 dark:bg-[#0f0f1a]">
-          <div className="p-5 space-y-5">
-
+          <div className="p-5 space-y-4">
             {/* Setup Card */}
             <div className="bg-white dark:bg-[#16162a] rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-              <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800 flex items-center gap-2">
-                <div className="w-1.5 h-4 bg-indigo-500 rounded-full"></div>
-                <h3 className="text-xs font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest">Exam Setup</h3>
+              <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-1.5 h-4 bg-indigo-500 rounded-full"></div>
+                  <h3 className="text-xs font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest">Exam Setup</h3>
+                </div>
+                {classStudents.length > 0 && (
+                  <span className="text-[11px] font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-900/20 px-2.5 py-0.5 rounded-full">
+                    {classStudents.length} Students Loaded
+                  </span>
+                )}
               </div>
-              <div className="p-5 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+              <div className="p-4 space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 block">Target Exam</label>
                     <select
                       className="w-full bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none transition-shadow dark:text-gray-200"
                       value={selectedExamId}
-                      onChange={e => { setSelectedExamId(e.target.value); setProcessedResults([]); }}
+                      onChange={(e) => { setSelectedExamId(e.target.value); setProcessedResults([]); }}
                     >
                       <option value="">Select Exam...</option>
-                      {exams.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+                      {exams.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
                     </select>
                   </div>
                   <div>
@@ -329,24 +766,23 @@ export const OMRScannerPage: React.FC = () => {
                     <select
                       className="w-full bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none transition-shadow dark:text-gray-200"
                       value={selectedClassId}
-                      onChange={e => { setSelectedClassId(e.target.value); setProcessedResults([]); }}
+                      onChange={(e) => { setSelectedClassId(e.target.value); setProcessedResults([]); }}
                     >
                       <option value="">Select Class...</option>
-                      {classes.map(c => <option key={c.id} value={c.id}>{c.name} - {c.section}</option>)}
+                      {classes.map((c) => <option key={c.id} value={c.id}>{c.name} - {c.section}</option>)}
                     </select>
                   </div>
                 </div>
 
                 {/* Answer Key Status */}
-                <div className={`flex items-center gap-3 p-3.5 rounded-xl border ${Object.keys(answerKey).length > 0 ? 'bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/40' : 'bg-amber-50 dark:bg-amber-900/10 border-amber-200 dark:border-amber-800/40'}`}>
-                  <Key size={18} className={Object.keys(answerKey).length > 0 ? 'text-emerald-600' : 'text-amber-500'} />
+                <div className={`flex items-center gap-3 p-3 rounded-xl border ${Object.keys(answerKey).length > 0 ? "bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/40" : "bg-amber-50 dark:bg-amber-900/10 border-amber-200 dark:border-amber-800/40"}`}>
+                  <Key size={18} className={Object.keys(answerKey).length > 0 ? "text-emerald-600" : "text-amber-500"} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-gray-700 dark:text-gray-200">Master Answer Key</p>
-                    <p className={`text-xs ${Object.keys(answerKey).length > 0 ? 'text-emerald-600' : 'text-amber-500'}`}>
+                    <p className={`text-xs ${Object.keys(answerKey).length > 0 ? "text-emerald-600" : "text-amber-500"}`}>
                       {Object.keys(answerKey).length > 0
-                        ? `✓ Ready — ${Object.keys(answerKey).length} answers saved in database`
-                        : '⚠ Not set — Click "Manage Key" to add answers'
-                      }
+                        ? `Ready — ${Object.keys(answerKey).length} answers saved in database`
+                        : "Not set — Click Manage Key to add answers"}
                     </p>
                   </div>
                   <button
@@ -360,7 +796,7 @@ export const OMRScannerPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Upload & Scan Card */}
+            {/* Batch Upload & Scan Card */}
             <div className="bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-700 rounded-2xl overflow-hidden shadow-xl relative">
               <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -mr-12 -mt-12 blur-2xl"></div>
               <div className="absolute bottom-0 left-0 w-32 h-32 bg-purple-500/20 rounded-full -ml-8 -mb-8 blur-xl"></div>
@@ -368,44 +804,96 @@ export const OMRScannerPage: React.FC = () => {
               <div className="relative p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-indigo-200 text-xs font-bold uppercase tracking-widest mb-1">Upload & Process</p>
+                    <p className="text-indigo-200 text-[11px] font-bold uppercase tracking-widest mb-1">
+                      Bulk Upload • PDF • ZIP • Folder • Drag & Drop
+                    </p>
                     <h3 className="text-white text-2xl font-black leading-none">
-                      {uploadedFiles.length === 0 ? "Ready to Scan?" : `${uploadedFiles.length} Sheet${uploadedFiles.length > 1 ? 's' : ''} Loaded`}
+                      {isExtracting
+                        ? "Extracting Pages..."
+                        : uploadedFiles.length === 0
+                          ? "Upload Entire Class"
+                          : `${uploadedFiles.length} Sheet${uploadedFiles.length > 1 ? "s" : ""} Loaded`}
                     </h3>
-                    {uploadedFiles.length > 0 && (
-                      <p className="text-indigo-200 text-xs mt-1">Select "Start Scanner" to begin AI processing</p>
-                    )}
+                    <p className="text-indigo-200 text-xs mt-1.5">
+                      {isExtracting
+                        ? extractStatus
+                        : uploadedFiles.length === 0
+                          ? "Select 40–60 photos, 1 multi-page scanner PDF, a ZIP file, or a folder"
+                          : `Ready for fast 3x parallel scanning • Click Clear to start over`}
+                    </p>
                   </div>
-                  <Zap className="text-indigo-300 w-8 h-8 shrink-0 mt-1" />
+                  <div className="flex items-center gap-2">
+                    {uploadedFiles.length > 0 && !isProcessing && !isExtracting && (
+                      <button
+                        onClick={clearQueue}
+                        className="bg-white/15 hover:bg-red-500/80 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors border border-white/20"
+                        title="Clear loaded sheets"
+                      >
+                        <Trash2 size={12} /> Clear
+                      </button>
+                    )}
+                    <Zap className="text-indigo-300 w-7 h-7 shrink-0" />
+                  </div>
                 </div>
 
-                <div className="flex gap-3 mt-4">
-                  <label className="flex-1 bg-white/15 hover:bg-white/25 border border-white/20 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer transition-all flex items-center justify-center gap-2">
-                    <Upload size={15} /> Upload Images
-                    <input ref={fileInputRef} type="file" multiple accept="image/*" className="hidden" onChange={e => handleFilesSelected(e.target.files)} />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-4">
+                  <label className={`bg-white/15 hover:bg-white/25 border border-white/20 text-white py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${isProcessing || isExtracting ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}>
+                    <Upload size={14} /> Images / PDF / ZIP
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      multiple
+                      accept="image/*,.pdf,application/pdf,.zip,application/zip"
+                      className="hidden"
+                      onChange={(e) => ingestSelectedFiles(e.target.files, uploadedFiles.length > 0)}
+                    />
                   </label>
 
-                  <button
-                    onClick={processImages}
-                    disabled={isProcessing || uploadedFiles.length === 0}
-                    className="flex-1 bg-white text-indigo-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed py-2.5 rounded-xl text-sm font-black transition-all flex items-center justify-center gap-2 shadow-lg"
-                  >
-                    {isProcessing
-                      ? <><Loader className="animate-spin" size={15} /> Processing...</>
-                      : <><Scan size={15} /> Start Scanner</>
-                    }
-                  </button>
+                  <label className={`bg-white/15 hover:bg-white/25 border border-white/20 text-white py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${isProcessing || isExtracting ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}>
+                    <FolderOpen size={14} /> Upload Folder
+                    <input
+                      ref={folderInputRef}
+                      type="file"
+                      multiple
+                      className="hidden"
+                      {...({ webkitdirectory: "", directory: "" } as any)}
+                      onChange={(e) => ingestSelectedFiles(e.target.files, uploadedFiles.length > 0)}
+                    />
+                  </label>
+
+                  {isProcessing ? (
+                    <button
+                      onClick={() => { cancelScanRef.current = true; }}
+                      className="bg-red-500 hover:bg-red-600 text-white py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-lg"
+                    >
+                      <XCircle size={14} /> Stop Scan
+                    </button>
+                  ) : (
+                    <button
+                      onClick={processImages}
+                      disabled={isExtracting || uploadedFiles.length === 0}
+                      className="bg-white text-indigo-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-lg"
+                    >
+                      <Scan size={14} /> Start Scanner ({uploadedFiles.length})
+                    </button>
+                  )}
                 </div>
 
-                {/* Progress */}
-                {isProcessing && (
-                  <div className="mt-3">
-                    <div className="flex justify-between text-white/70 text-xs mb-1">
-                      <span>Processing sheets...</span>
-                      <span>{progress}%</span>
+                {(isProcessing || isExtracting) && (
+                  <div className="mt-3.5">
+                    <div className="flex justify-between text-white/80 text-xs mb-1">
+                      <span>
+                        {isExtracting
+                          ? extractStatus
+                          : `Scanning ${completedCount} of ${uploadedFiles.length} sheets${failedCount > 0 ? ` (${failedCount} failed)` : ""}...`}
+                      </span>
+                      <span>{isExtracting ? "..." : `${progress}%`}</span>
                     </div>
-                    <div className="bg-white/20 rounded-full h-1.5">
-                      <div className="bg-white h-1.5 rounded-full transition-all duration-300" style={{ width: `${progress}%` }}></div>
+                    <div className="bg-white/20 rounded-full h-2 overflow-hidden">
+                      <div
+                        className={`h-2 rounded-full transition-all duration-300 ${isExtracting ? "bg-amber-300 animate-pulse w-2/3" : "bg-emerald-300"}`}
+                        style={isExtracting ? undefined : { width: `${progress}%` }}
+                      ></div>
                     </div>
                   </div>
                 )}
@@ -416,76 +904,213 @@ export const OMRScannerPage: React.FC = () => {
             {processedResults.length > 0 && (
               <div className="bg-white dark:bg-[#16162a] rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
                 {/* Summary Stats */}
-                <div className="grid grid-cols-3 divide-x divide-gray-100 dark:divide-gray-800 border-b border-gray-100 dark:border-gray-800">
-                  <div className="p-4 text-center">
-                    <p className="text-2xl font-black text-indigo-600">{processedResults.length}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">Sheets Scanned</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-gray-100 dark:divide-gray-800 border-b border-gray-100 dark:border-gray-800">
+                  <div className="p-3.5 text-center">
+                    <p className="text-xl font-black text-indigo-600">{processedResults.length}</p>
+                    <p className="text-[11px] text-gray-500 font-medium">Sheets Scanned</p>
                   </div>
-                  <div className="p-4 text-center">
-                    <p className="text-2xl font-black text-emerald-600">{avgTotal}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">Avg Total /300</p>
+                  <div className="p-3.5 text-center">
+                    <p className="text-xl font-black text-emerald-600">{matchedCount}</p>
+                    <p className="text-[11px] text-gray-500 font-medium">DB Matched</p>
                   </div>
-                  <div className="p-4 text-center">
-                    <p className="text-2xl font-black text-amber-600">{totalCorrect}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">Total Correct Ans</p>
+                  <div className="p-3.5 text-center">
+                    <p className={`text-xl font-black ${unmatchedCount > 0 ? "text-amber-500" : "text-gray-400"}`}>{unmatchedCount}</p>
+                    <p className="text-[11px] text-gray-500 font-medium">Need Match</p>
+                  </div>
+                  <div className="p-3.5 text-center">
+                    <p className="text-xl font-black text-purple-600">{avgTotal}<span className="text-xs font-bold text-gray-400">/300</span></p>
+                    <p className="text-[11px] text-gray-500 font-medium">Avg Total ({totalCorrect}✓)</p>
                   </div>
                 </div>
 
-                <div className="p-4 flex justify-between items-center border-b border-gray-100 dark:border-gray-800">
-                  <div className="flex items-center gap-2">
+                {/* Unmatched Banner */}
+                {unmatchedCount > 0 && (
+                  <div className="px-4 py-2.5 bg-amber-50 dark:bg-amber-900/15 border-b border-amber-200 dark:border-amber-800/40 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 text-xs font-bold">
+                      <AlertTriangle size={14} className="shrink-0" />
+                      <span>
+                        {unmatchedCount} sheet(s) could not be auto-matched — pick the student directly from the dropdown below before saving.
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => setResultFilter((prev) => (prev === "UNMATCHED" ? "ALL" : "UNMATCHED"))}
+                      className="text-[11px] font-black bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded-md transition-colors"
+                    >
+                      {resultFilter === "UNMATCHED" ? "Show All" : "Show Unmatched"}
+                    </button>
+                  </div>
+                )}
+
+                {/* Results Toolbar */}
+                <div className="px-4 py-3 flex flex-wrap justify-between items-center gap-2 border-b border-gray-100 dark:border-gray-800">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <BarChart3 size={16} className="text-indigo-500" />
                     <span className="text-sm font-bold text-gray-700 dark:text-gray-200">Scan Results</span>
+                    <div className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5 ml-1">
+                      {(["ALL", "MATCHED", "UNMATCHED"] as const).map((tab) => (
+                        <button
+                          key={tab}
+                          onClick={() => setResultFilter(tab)}
+                          className={`px-2 py-0.5 text-[10px] font-black rounded-md transition-colors ${resultFilter === tab ? "bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-300 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+                        >
+                          {tab === "ALL" ? `All (${processedResults.length})` : tab === "MATCHED" ? `Matched (${matchedCount})` : `Fix (${unmatchedCount})`}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <button onClick={() => { setProcessedResults([]); setUploadedFiles([]); setPreviewUrls([]); setCurrentPreview(null); }} className="text-xs text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors">
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={clearQueue}
+                      className="text-xs text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors px-2 py-1"
+                    >
                       <RefreshCw size={12} /> Reset
                     </button>
-                    <button onClick={handleSaveAll} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-1.5 rounded-lg font-bold transition-colors flex items-center gap-1.5">
-                      <Save size={12} /> Save All
+                    <button
+                      onClick={handleSaveAll}
+                      disabled={matchedCount === 0}
+                      className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs px-4 py-1.5 rounded-lg font-bold transition-colors flex items-center gap-1.5 shadow-sm"
+                    >
+                      <Save size={12} /> Save All ({matchedCount})
                     </button>
                   </div>
                 </div>
 
+                {/* Results Table */}
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="bg-gray-50 dark:bg-gray-800/50 text-xs text-gray-500 dark:text-gray-400 font-bold uppercase">
-                        <th className="px-4 py-3 text-left">Student Info</th>
-                        <th className="px-3 py-3 text-center text-indigo-500">Maths</th>
-                        <th className="px-3 py-3 text-center text-teal-500">Phy</th>
-                        <th className="px-3 py-3 text-center text-amber-500">Chem</th>
-                        <th className="px-3 py-3 text-center text-purple-600 font-black">Total</th>
-                        <th className="px-4 py-3 text-center">C/W</th>
+                      <tr className="bg-gray-50 dark:bg-gray-800/50 text-[11px] text-gray-500 dark:text-gray-400 font-bold uppercase">
+                        <th className="px-3 py-2.5 text-center w-10">#</th>
+                        <th className="px-3 py-2.5 text-left">Student Info / Manual Match</th>
+                        <th className="px-2.5 py-2.5 text-center text-indigo-500">Maths</th>
+                        <th className="px-2.5 py-2.5 text-center text-teal-500">Phy</th>
+                        <th className="px-2.5 py-2.5 text-center text-amber-500">Chem</th>
+                        <th className="px-2.5 py-2.5 text-center text-purple-600 font-black">Total</th>
+                        <th className="px-3 py-2.5 text-center">C/W</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                      {processedResults.map((res, i) => (
-                        <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
-                          <td className="px-4 py-3">
-                            <p className="font-bold text-gray-800 dark:text-gray-200 text-xs truncate max-w-[150px]">{res.student_name}</p>
-                            <p className="text-indigo-500 text-[10px] font-bold mt-0.5">{res.student_id}</p>
-                          </td>
-                          <td className="px-3 py-3 text-center font-bold text-indigo-600">{res.maths}</td>
-                          <td className="px-3 py-3 text-center font-bold text-teal-600">{res.physics}</td>
-                          <td className="px-3 py-3 text-center font-bold text-amber-600">{res.chemistry}</td>
-                          <td className="px-3 py-3 text-center">
-                            <span className="font-black text-purple-700 dark:text-purple-400 text-base">{res.total}</span>
-                            <p className="text-gray-400 text-[10px]">/300</p>
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            <span className="text-emerald-600 font-bold text-xs">{res.correct}✓</span>
-                            <span className="text-gray-400 text-xs"> / </span>
-                            <span className="text-red-500 font-bold text-xs">{res.wrong}✗</span>
-                          </td>
-                        </tr>
-                      ))}
+                      {filteredResults.map((res) => {
+                        const isSelected = selectedResultIdx === res.fileIndex;
+                        const isDuplicate = Boolean(res.real_student_id && duplicateStudentIds.has(res.real_student_id));
+                        const showDropdown = !res.error && (!res.real_student_id || editingRowIndex === res.fileIndex);
+
+                        return (
+                          <tr
+                            key={res.fileIndex}
+                            onClick={() => {
+                              if (res.previewUrl) setCurrentPreview(res.previewUrl);
+                              setSelectedResultIdx(res.fileIndex);
+                            }}
+                            className={`cursor-pointer transition-colors ${isSelected ? "bg-indigo-50/70 dark:bg-indigo-900/20" : "hover:bg-gray-50 dark:hover:bg-gray-800/30"} ${!res.real_student_id && !res.error ? "bg-amber-50/40 dark:bg-amber-900/5" : ""}`}
+                          >
+                            <td className="px-3 py-2.5 text-center text-[11px] font-bold text-gray-400">
+                              {res.fileIndex + 1}
+                            </td>
+                            <td className="px-3 py-2.5 min-w-[210px]">
+                              {res.error ? (
+                                <div>
+                                  <p className="text-xs font-bold text-red-600 flex items-center gap-1">
+                                    <XCircle size={12} /> {res.fileName}
+                                  </p>
+                                  <p className="text-[10px] text-red-400 truncate max-w-[220px]">{res.error}</p>
+                                </div>
+                              ) : showDropdown ? (
+                                <div onClick={(e) => e.stopPropagation()} className="space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wide">
+                                      Detected ID: {res.student_id}
+                                    </span>
+                                    {res.real_student_id && (
+                                      <button
+                                        onClick={() => setEditingRowIndex(null)}
+                                        className="text-[10px] text-gray-400 hover:text-gray-600 font-bold"
+                                      >
+                                        Done
+                                      </button>
+                                    )}
+                                  </div>
+                                  <select
+                                    value={res.real_student_id || ""}
+                                    onChange={(e) => handleManualAssignStudent(res.fileIndex, e.target.value)}
+                                    className="w-full max-w-[240px] bg-white dark:bg-gray-800 border border-amber-300 dark:border-amber-700 rounded-lg px-2 py-1 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-amber-400 outline-none"
+                                  >
+                                    <option value="">
+                                      {classStudents.length === 0 ? "Select Target Class above..." : "Pick Student Manually..."}
+                                    </option>
+                                    {classStudents.map((s) => (
+                                      <option key={s.id} value={s.id}>
+                                        {s.name} ({s.rollNo})
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              ) : (
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-gray-800 dark:text-gray-200 text-xs truncate max-w-[175px] flex items-center gap-1">
+                                      <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
+                                      <span className="truncate">{res.student_name}</span>
+                                    </p>
+                                    <div className="flex items-center gap-1.5 mt-0.5">
+                                      <span className="text-indigo-500 text-[10px] font-bold">{res.student_id}</span>
+                                      {isDuplicate && (
+                                        <span className="text-[9px] font-black bg-red-100 text-red-600 px-1.5 py-0.5 rounded">
+                                          DUPLICATE
+                                        </span>
+                                      )}
+                                      {res.ambiguous_count ? (
+                                        <span className="text-[9px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">
+                                          {res.ambiguous_count} Check
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingRowIndex(res.fileIndex);
+                                    }}
+                                    className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded transition-colors shrink-0"
+                                    title="Change matched student"
+                                  >
+                                    <Edit3 size={12} />
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-2.5 py-2.5 text-center font-bold text-indigo-600 text-xs">{res.error ? "-" : res.maths}</td>
+                            <td className="px-2.5 py-2.5 text-center font-bold text-teal-600 text-xs">{res.error ? "-" : res.physics}</td>
+                            <td className="px-2.5 py-2.5 text-center font-bold text-amber-600 text-xs">{res.error ? "-" : res.chemistry}</td>
+                            <td className="px-2.5 py-2.5 text-center">
+                              {res.error ? (
+                                <span className="text-xs text-gray-400">-</span>
+                              ) : (
+                                <span className="font-black text-purple-700 dark:text-purple-400 text-sm">{res.total}</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                              {res.error ? (
+                                <span className="text-[10px] font-bold text-red-500">ERR</span>
+                              ) : (
+                                <>
+                                  <span className="text-emerald-600 font-bold text-xs">{res.correct}✓</span>
+                                  <span className="text-gray-400 text-xs">/</span>
+                                  <span className="text-red-500 font-bold text-xs">{res.wrong}✗</span>
+                                </>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               </div>
             )}
 
-            <div className="h-6"></div>
+            <div className="h-4"></div>
           </div>
         </div>
       </div>

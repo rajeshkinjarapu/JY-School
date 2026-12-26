@@ -1,5 +1,16 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 26, 2026): OMR Scanner Pro — Full-Class Batch Upload (Multi-Page PDF, ZIP, Folder, Drag & Drop, 3× Parallel Scan & Manual Student Match Dropdown)**
+> - **యూజర్ అభ్యర్థన:** ఒక్కొక్క ఇమేజ్ అప్‌లోడ్ చేయకుండా ఒకేసారి ఒక క్లాస్ మొత్తం (40–60 షీట్లు) వేగంగా అప్‌లోడ్ చేసి స్కాన్ చేసే ఆప్షన్ కావాలి (`Multi-Page PDF + ZIP + Folder + Parallel + Unknown Student Fix`).
+> - **ఫైల్ ([OMRScannerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/omr/OMRScannerPage.tsx)):**
+>   1. **Multi-Page PDF Auto-Split (`pdfjs-dist@4.10.38`):** స్కూల్ ADF స్కానర్ నుండి వచ్చిన ఒక్క PDF (`9A_OMR.pdf`) ను బ్రౌజర్‌లోనే ప్రతి పేజీని ~1400px స్పష్టమైన JPEG గా మార్చి క్యూలో చేరుస్తుంది (VPS లో కొత్త ప్యాకేజీ అవసరం లేదు!).
+>   2. **ZIP Archive Auto-Extract (`jszip@3.10.1`):** వాట్సాప్/డ్రైవ్ `.zip` ఫైల్ నుండి అన్ని OMR ఇమేజ్‌లను సహజ క్రమంలో (`naturalSortName`) ఆటో-ఎక్స్‌ట్రాక్ట్ చేస్తుంది.
+>   3. **Folder Upload (`webkitdirectory`) & Drag-and-Drop Overlay:** మొత్తం ఫోల్డర్ లేదా డ్రాగ్ & డ్రాప్ ద్వారా ఒకేసారి 40–60+ షీట్లను లోడ్ చేయవచ్చు.
+>   4. **3× Parallel Worker Queue + Stop Scan:** `SCAN_CONCURRENCY = 3` తో సమాంతరంగా ప్రాసెస్ చేసి 3× వేగం అందిస్తుంది; లైవ్ ప్రోగ్రెస్, **Stop Scan** బటన్, రో/థంబ్‌నెయిల్ క్లిక్ చేస్తే ఆ విద్యార్థి Annotated OMR Preview ఓపెన్ అవుతుంది.
+>   5. **Unknown Student Manual Fix Dropdown & Duplicate Warning:** ఎంచుకున్న `Target Class` విద్యార్థులను `/api/students?classId=...&limit=500` నుండి లోడ్ చేసి, మ్యాచ్ కాని రో దగ్గరే inline dropdown, `All / Matched / Fix` ఫిల్టర్ ట్యాబ్‌లు, మరియు `DUPLICATE` అలర్ట్ బ్యాడ్జ్ జోడించాము.
+> - **Verification:** `pdfjs-dist/build/pdf.worker.min.mjs`, `jszip`, `/api/students` రెస్పాన్స్ ఫార్మాట్, TypeScript రకాలు & React 19 props పూర్తిగా తనిఖీ చేశాము.
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో `frontend` `npm run build` + `pm2 restart all` చేయాలి (`backend` మార్పులతో కలిపి ఒక్కసారే బిల్డ్ చేసుకోవచ్చు).
+
 > ✅ **DONE (User Request — December 26, 2026): OMR `Save All` Smart Subject Alias Matching Fix (`marks.controller.ts` & `OMRScannerPage.tsx`)**
 > - **సమస్య:** `OMRScannerPage.tsx` `"Maths"` అని పంపుతుండగా `marks.controller.ts` → `bulkCreate` Level-2 కేవలం exact పేరు మాత్రమే చెక్ చేయడం వల్ల `"MATHEMATICS"` ఉన్న ఎగ్జామ్‌లలో `Mark_subjectId_fkey` ఎర్రర్ వచ్చే ప్రమాదం ఉండేది.
 > - **ఫిక్స్:**
