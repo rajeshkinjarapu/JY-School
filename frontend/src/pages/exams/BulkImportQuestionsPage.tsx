@@ -23,7 +23,6 @@ interface ParsedRow {
   difficulty: string;
   marks: number;
   negativeMarks: number;
-  explanation?: string | null;
 }
 
 export const BulkImportQuestionsPage: React.FC = () => {
@@ -54,7 +53,6 @@ export const BulkImportQuestionsPage: React.FC = () => {
         'Option D': '0',
         'Correct Answer': 'A',
         Difficulty: 'EASY',
-        Explanation: 'sin(30) = 1/2 and cos(60) = 1/2. Their sum = 1.',
       },
       {
         Category: 'JEE',
@@ -67,7 +65,6 @@ export const BulkImportQuestionsPage: React.FC = () => {
         'Option D': '3x - 3',
         'Correct Answer': '3x^2 - 3',
         Difficulty: 'MEDIUM',
-        Explanation: 'd/dx (x^3 - 3x + 2) = 3x^2 - 3.',
       },
       {
         Category: 'NEET',
@@ -80,7 +77,6 @@ export const BulkImportQuestionsPage: React.FC = () => {
         'Option D': '10 m/s',
         'Correct Answer': '20 m/s',
         Difficulty: 'EASY',
-        Explanation: 'v = u + at = 0 + 4(5) = 20 m/s.',
       },
       {
         Category: 'NEET',
@@ -93,7 +89,6 @@ export const BulkImportQuestionsPage: React.FC = () => {
         'Option D': '2',
         'Correct Answer': '18',
         Difficulty: 'MEDIUM',
-        Explanation: 'Max electrons = 2n^2 = 2(3^2) = 18.',
       },
       {
         Category: 'NEET',
@@ -106,7 +101,6 @@ export const BulkImportQuestionsPage: React.FC = () => {
         'Option D': 'Golgi Body',
         'Correct Answer': 'Mitochondria',
         Difficulty: 'EASY',
-        Explanation: 'Mitochondria produce cellular energy in the form of ATP.',
       },
     ];
 
@@ -177,8 +171,6 @@ export const BulkImportQuestionsPage: React.FC = () => {
             const marks = 4;
             const negativeMarks = 0;
 
-            const rawExp = String(getField(['Explanation', 'explanation', 'Solution', 'solution']) || '').trim();
-
             return {
               id: `q-temp-${idx}`,
               category: rawCat || 'JEE',
@@ -191,7 +183,6 @@ export const BulkImportQuestionsPage: React.FC = () => {
               difficulty: ['EASY', 'MEDIUM', 'HARD'].includes(rawDiff) ? rawDiff : 'MEDIUM',
               marks,
               negativeMarks,
-              explanation: rawExp || null,
             };
           })
           .filter((q) => q.questionText.length > 0);
@@ -297,123 +288,111 @@ export const BulkImportQuestionsPage: React.FC = () => {
       />
 
       {/* ══ MAIN BODY ══ */}
-      <div className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-        {/* Pastel Feature Summary Strip */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-xl px-4 py-3 bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-sm flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              <FileSpreadsheet className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-sm font-black leading-tight">Excel &amp; CSV Studio</div>
-              <div className="text-[11px] font-semibold text-indigo-100">100–1000+ MCQs Ready</div>
-            </div>
-          </div>
+      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        {/* Executive Two-Panel Upload Studio (No KPI clutter) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left Panel: Royal Navy Template & Format Guide */}
+          <div className="lg:col-span-5 rounded-3xl bg-gradient-to-br from-[#0B1B4D] via-[#122668] to-[#1E3A8A] text-white p-7 shadow-[0_18px_45px_-18px_rgba(11,27,77,0.55)] flex flex-col justify-between relative overflow-hidden">
+            {/* Decorative subtle ambient circles */}
+            <div className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-indigo-400/15 blur-2xl" />
+            <div className="pointer-events-none absolute -bottom-20 -left-16 w-52 h-52 rounded-full bg-amber-400/10 blur-2xl" />
 
-          <div className="rounded-xl px-4 py-3 bg-[#EAF3FF] border border-[#D4E6FF] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#D7E8FF] text-[#2563EB] flex items-center justify-center shrink-0 font-serif font-black text-base">
-              ∑
-            </div>
-            <div>
-              <div className="text-sm font-black text-slate-900 leading-tight">KaTeX Math</div>
-              <div className="text-[11px] font-bold text-[#2563EB]">Auto $...$ Equations</div>
-            </div>
-          </div>
-
-          <div className="rounded-xl px-4 py-3 bg-[#EAFAEE] border border-[#CBEFD6] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#D1F4DC] text-[#16A34A] flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-sm font-black text-slate-900 leading-tight">Live Review</div>
-              <div className="text-[11px] font-bold text-[#16A34A]">Verify Before Saving</div>
-            </div>
-          </div>
-
-          <div className="rounded-xl px-4 py-3 bg-[#FFF4E5] border border-[#FDE2BA] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#FFE7C4] text-[#D97706] flex items-center justify-center shrink-0">
-              <Database className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-sm font-black text-slate-900 leading-tight">PostgreSQL Sync</div>
-              <div className="text-[11px] font-bold text-[#D97706]">Permanent Master Bank</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Step 1 & Step 2 Equal-Height Studio Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Card 1: Sample Template & Format Guide */}
-          <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col justify-between space-y-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF4E5] text-[#D97706] border border-[#FDE2BA] text-[11px] font-black uppercase">
-                Step 1 • Instructions
+            <div className="relative z-10 space-y-5">
+              <div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-amber-300 text-[10.5px] font-black uppercase tracking-widest">
+                  Step 01 • Excel Template
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black tracking-tight mt-3 leading-snug">
+                  Prepare Your Questions Sheet
+                </h2>
+                <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                  Use our official spreadsheet layout for error-free bulk import with automatic KaTeX math equation detection.
+                </p>
               </div>
-              <h3 className="text-base font-black text-slate-900 mt-2.5">
-                Download Official Excel Template
-              </h3>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                Fill your questions in our standard Excel format. The parser automatically detects LaTeX math ($...$), option letters, and explanations.
-              </p>
 
-              <div className="mt-4 p-3.5 bg-[#F8FAFD] rounded-2xl border border-slate-200/80 text-[11px] space-y-2 font-semibold text-slate-600">
-                <div className="flex items-center gap-2 text-slate-800 font-bold">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
-                  <span>Required Spreadsheet Columns:</span>
+              {/* Clean 3-Step Flow */}
+              <div className="space-y-2.5">
+                {[
+                  { n: '1', t: 'Download the official .xlsx template' },
+                  { n: '2', t: 'Paste MCQs, Options (A–D), Answer & Math ($...$)' },
+                  { n: '3', t: 'Upload, verify live preview & save to bank' },
+                ].map((s) => (
+                  <div key={s.n} className="flex items-center gap-3">
+                    <span className="w-6 h-6 rounded-lg bg-amber-400/20 border border-amber-300/40 text-amber-300 text-[11px] font-black flex items-center justify-center shrink-0">
+                      {s.n}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-100">{s.t}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Required Columns */}
+              <div className="p-4 rounded-2xl bg-white/8 border border-white/12 backdrop-blur-xs space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Required Columns
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-300 font-mono">$x^2 + y^2 = r^2$</span>
                 </div>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {['Category', 'Subject', 'Topic', 'Question', 'Option A - D', 'Correct Answer', 'Difficulty', 'Explanation'].map((col) => (
-                    <span key={col} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-bold text-[10.5px]">
+                <div className="flex flex-wrap gap-1.5">
+                  {['Category', 'Subject', 'Topic', 'Question', 'Option A–D', 'Correct Answer', 'Difficulty'].map((col) => (
+                    <span
+                      key={col}
+                      className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-white text-[10.5px] font-bold"
+                    >
                       {col}
                     </span>
                   ))}
                 </div>
-                <p className="text-[10.5px] text-slate-500 leading-snug pt-0.5">
-                  Marks &amp; Negative Marking are configured directly when creating the Online Exam.
-                </p>
               </div>
             </div>
 
             <button
               type="button"
               onClick={handleDownloadSample}
-              className="w-full py-3 rounded-xl bg-[#FFF4E5] hover:bg-[#FFE9CC] text-[#D97706] border border-[#FDE2BA] font-black text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+              className="relative z-10 mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 shadow-[0_10px_25px_-8px_rgba(251,191,36,0.55)] transition-all cursor-pointer active:scale-[0.99]"
             >
-              <Download size={15} />
-              <span>Download Excel Template (.xlsx)</span>
+              <Download size={16} />
+              <span>Download Official Template (.xlsx)</span>
             </button>
           </div>
 
-          {/* Card 2: Upload Zone */}
-          <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col justify-between space-y-4">
+          {/* Right Panel: Expansive Drag & Drop Upload Studio */}
+          <div className="lg:col-span-7 bg-white rounded-3xl p-7 border border-slate-200/90 shadow-[0_12px_36px_-18px_rgba(15,23,42,0.12)] flex flex-col justify-between gap-5">
             <div className="flex-1 flex flex-col">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3EEFF] text-[#5B3DF5] border border-[#DDD4FE] text-[11px] font-black uppercase">
-                  Step 2 • File Upload
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-md bg-[#EAFAEE] text-[#16A34A] text-[10px] font-extrabold">.XLSX</span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#EAF3FF] text-[#2563EB] text-[10px] font-extrabold">.XLS</span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#FFF4E5] text-[#D97706] text-[10px] font-extrabold">.CSV</span>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10.5px] font-black uppercase tracking-widest">
+                    Step 02 • File Upload
+                  </span>
+                  <h3 className="text-xl font-black text-slate-900 mt-2.5 tracking-tight">
+                    Upload Filled Spreadsheet
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Preview every question, check rendered equations, and remove unwanted rows before saving permanently.
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">.XLSX</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-black">.XLS</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-black">.CSV</span>
                 </div>
               </div>
-              <h3 className="text-base font-black text-slate-900 mt-2.5">
-                Upload Your Filled Excel / CSV File
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Select your completed spreadsheet. Preview, search, verify math formulas, and edit before importing permanently.
-              </p>
 
-              <label className="mt-4 flex-1 min-h-[210px] flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-[#C7BDFC] hover:border-[#5B3DF5] bg-[#F8F6FF]/60 hover:bg-[#F3EEFF]/70 transition cursor-pointer group">
-                <div className="w-14 h-14 rounded-2xl bg-[#EDE9FE] text-[#5B3DF5] flex items-center justify-center mb-3 group-hover:scale-110 transition shadow-xs">
-                  <Upload className="w-7 h-7" />
+              <label className="mt-5 flex-1 min-h-[270px] flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-indigo-200 hover:border-indigo-500 bg-gradient-to-b from-indigo-50/45 via-slate-50/50 to-white hover:from-indigo-50/80 transition-all cursor-pointer group">
+                <div className="w-18 h-18 rounded-3xl bg-gradient-to-br from-[#4F46E5] to-[#7C3AED] text-white flex items-center justify-center mb-4 shadow-[0_14px_30px_-10px_rgba(79,70,229,0.55)] group-hover:scale-105 transition-transform">
+                  <Upload className="w-8 h-8" />
                 </div>
-                <span className="text-xs font-black text-slate-800">
-                  {fileName ? fileName : 'Click to select or drag and drop your file here'}
+                <span className="text-sm font-black text-slate-900 text-center">
+                  {fileName ? fileName : 'Drop your Excel / CSV file here'}
                 </span>
-                <span className="text-[11px] text-slate-400 mt-0.5">
-                  Supports Microsoft Excel (.xlsx, .xls) and CSV (.csv)
+                <span className="text-xs text-slate-500 mt-1 text-center">
+                  or <span className="text-indigo-600 font-bold underline underline-offset-2">browse from your computer</span>
                 </span>
+                <div className="mt-4 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[10.5px] font-bold text-slate-500 shadow-xs">
+                  Supports 100 – 1,000+ MCQs per file • Instant KaTeX Preview
+                </div>
                 <input
                   type="file"
                   accept=".xlsx,.xls,.csv"
@@ -424,19 +403,19 @@ export const BulkImportQuestionsPage: React.FC = () => {
             </div>
 
             {loadingFile && (
-              <div className="p-3 bg-indigo-50 rounded-xl flex items-center gap-2 text-xs font-bold text-indigo-700">
-                <RefreshCw className="w-4 h-4 animate-spin text-indigo-600" />
-                <span>Reading and parsing questions from Excel...</span>
+              <div className="p-3.5 bg-indigo-50 rounded-2xl border border-indigo-200 flex items-center gap-2.5 text-xs font-bold text-indigo-800">
+                <RefreshCw className="w-4 h-4 animate-spin text-indigo-600 shrink-0" />
+                <span>Reading and parsing questions from your spreadsheet...</span>
               </div>
             )}
 
             {fileName && !loadingFile && (
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs font-bold text-emerald-800">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Loaded File: <strong>{fileName}</strong></span>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-[10px]">
-                    {rows.length} Questions Found
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-emerald-50 rounded-2xl border border-emerald-200 text-xs font-bold text-emerald-900">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="truncate">Loaded: <strong>{fileName}</strong></span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black shrink-0">
+                    {rows.length} MCQs
                   </span>
                 </div>
                 <button
@@ -446,9 +425,9 @@ export const BulkImportQuestionsPage: React.FC = () => {
                     setFileName('');
                     setRows([]);
                   }}
-                  className="text-xs text-emerald-700 hover:text-rose-600 underline cursor-pointer"
+                  className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer shrink-0"
                 >
-                  Clear File
+                  Remove File
                 </button>
               </div>
             )}
@@ -616,13 +595,6 @@ export const BulkImportQuestionsPage: React.FC = () => {
                       );
                     })}
                   </div>
-
-                  {/* Explanation if present */}
-                  {r.explanation && (
-                    <div className="text-[11px] font-semibold text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                      <strong>Solution / Explanation:</strong> {r.explanation}
-                    </div>
-                  )}
                 </div>
               ))}
             </div>

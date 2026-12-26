@@ -1173,3 +1173,7 @@
 - **Web — LiveLatexPreview Q21 & Q22 Fixes (`LiveLatexPreview.tsx`):**
   - `seenRomanSub` flag ద్వారా numbered questions (`Q21`) లో `a)`/`b)` కు extra `26px` double-indent తొలగించి `Fill` తో exact flush alignment చేశాము.
   - `isEditingPassage` detection జత చేసి `Q22` (*"Edit the following passage"*) లోని inline `(a)`–`(d)` markers MCQ options గా విడిపోకుండా smooth paragraph గా రెండర్ అయ్యేలా ఫిక్స్ చేశాము (`printPaper`, KaTeX, API routes untouched).
+- **Web — Bulk Question Import Studio Redesign (`frontend/src/pages/exams/BulkImportQuestionsPage.tsx`):**
+  - Top 4 KPI summary cards తొలగించి, **Royal Navy Template Guide** (left) + **Expansive Drag & Drop Upload Studio** (right) తో ప్రీమియం Two-Panel layout గా రీడిజైన్ చేశాము (all parse/review/save handlers intact).
+- **Web — Removed Solution / Explanation from Question Bank & Excel (`BulkImportQuestionsPage.tsx`, `MasterQuestionBankWorkspace.tsx`):**
+  - Excel Sample Templates (both bulk import pages), Excel parser/export, Required Columns UI, Question Studio modal input/preview/payload, మరియు Question Bank cards నుండి `Solution / Explanation` పూర్తిగా తొలగించాము.

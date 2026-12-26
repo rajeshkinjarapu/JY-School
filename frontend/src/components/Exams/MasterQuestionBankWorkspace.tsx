@@ -569,7 +569,6 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
         Type: qType,
         Marks: Number(q.marks ?? 4),
         'Negative Marks': Number(q.negativeMarks ?? 0),
-        Explanation: String(q.explanation || ''),
       };
     });
 
@@ -1808,14 +1807,6 @@ const MasterQuestionCard: React.FC<MasterQuestionCardProps> = React.memo(({
           })}
         </div>
       )}
-
-      {/* Solution */}
-      {showSolutions && q.explanation && (
-        <div className="mt-3 p-3 rounded-xl bg-gradient-to-r from-sky-50/90 to-indigo-50/40 border border-sky-200/80 text-xs text-slate-700 leading-relaxed">
-          <span className="font-black text-sky-800 mr-1.5">Solution:</span>
-          <LatexRenderer text={q.explanation} />
-        </div>
-      )}
     </div>
   );
 });
@@ -1897,7 +1888,6 @@ const QuestionStudioModal: React.FC<{
         : ''
     );
     const [imageUrl, setImageUrl] = useState<string>(initialQuestion?.imageUrl || '');
-    const [explanation, setExplanation] = useState<string>(initialQuestion?.explanation || '');
     const [marks, setMarks] = useState<number>(Number(initialQuestion?.marks) || 4);
     const [negativeMarks, setNegativeMarks] = useState<number>(Number(initialQuestion?.negativeMarks) || 0);
     const [rawPaste, setRawPaste] = useState<string>('');
@@ -1996,7 +1986,6 @@ const QuestionStudioModal: React.FC<{
         correctAnswer: finalAnswer,
         marks: Number(marks) || 4,
         negativeMarks: Number(negativeMarks) || 0,
-        explanation: explanation.trim() || null,
       };
 
       setSaving(true);
@@ -2235,19 +2224,6 @@ const QuestionStudioModal: React.FC<{
                   </div>
                 </div>
               )}
-
-              <div className="pt-2 border-t border-slate-100">
-                <label className="block text-xs font-black uppercase tracking-wider text-slate-600 mb-1.5">
-                  Solution / Explanation (Optional)
-                </label>
-                <textarea
-                  rows={3}
-                  value={explanation}
-                  onChange={(e) => setExplanation(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 outline-none focus:border-[#5B3DF5] transition resize-y"
-                  placeholder="Step-by-step explanation or formula..."
-                />
-              </div>
             </div>
           </div>
 
@@ -2302,13 +2278,6 @@ const QuestionStudioModal: React.FC<{
                     })}
                   </div>
                 )}
-
-                {explanation && (
-                  <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-700">
-                    <strong className="text-sky-800">Solution: </strong>
-                    <LatexRenderer text={explanation} />
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -2341,7 +2310,6 @@ const MasterExcelBulkModal: React.FC<{ onClose: () => void; onSaved: () => void 
         'Correct Answer': 'A',
         Difficulty: 'EASY',
         Type: 'MCQ',
-        Explanation: 'Factoring gives $(x-2)(x-3)=0$.',
       },
     ];
     const ws = XLSX.utils.json_to_sheet(sample);
@@ -2391,7 +2359,6 @@ const MasterExcelBulkModal: React.FC<{ onClose: () => void; onSaved: () => void 
               difficulty: String(r.Difficulty ?? r.difficulty ?? 'MEDIUM').toUpperCase(),
               marks: 4,
               negativeMarks: 0,
-              explanation: String(r.Explanation ?? r.explanation ?? '').trim() || null,
             };
           })
           .filter((q) => q.questionText);
