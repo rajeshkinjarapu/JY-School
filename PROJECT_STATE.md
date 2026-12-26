@@ -41,13 +41,13 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 =======
-> ✅ **DONE (User Request — December 26, 2026): Admission Form 2-Page PDF Exact Template Image Overlay Engine (`AdmissionPrintModal.tsx`)**
-> - **యూజర్ అభ్యర్థన:** యూజర్ పంపిన 2 అసలు Admission Form ఇమేజ్‌ల మీదే నేరుగా రియల్ స్టూడెంట్ డేటా & ఫోటో రావాలి + అప్లికేషన్ ఫారమ్‌లో నింపిన ప్రతి ఫీల్డ్ PDF లో కనిపించాలి.
+> ✅ **DONE (User Request — December 26, 2026): Admission Form 2-Page PDF — New WebP Templates @ 300 DPI Bold Uppercase (`AdmissionPrintModal.tsx`)**
+> - **యూజర్ అభ్యర్థన:** కొత్తగా ఇచ్చిన 2 `.webp` టెంప్లేట్ ఇమేజ్‌లను వాడాలి, క్వాలిటీ తగ్గకూడదు, అన్ని ఫీల్డ్స్ Bold CAPITAL LETTERS లో అందంగా ఫిల్ అవ్వాలి.
 > - **మార్పు ([AdmissionPrintModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionPrintModal.tsx)):**
->   - Pure **HTML5 `<canvas>` (`1654×2339px`, 200 DPI A4) → `jsPDF`** ఇంజిన్ (zero `html2canvas` bugs!).
->   - **Page 1 (`/admission-page1.jpg`):** `Academic Year`, `Reg. No.`, `Date`, `Student Name`, `Class / Grade`, `DOB` 8 బాక్స్‌లు, `Boy/Girl` టిక్, `Address` (2 lines), `Student Photo` (rounded clip, top-aligned), `Father/Mother Name`, `Mobile`, `Occupation`, `Siblings (3 rows)`, `Admission Fee`, `Paid/Pending` టిక్.
->   - **Page 2 (`/admission-page2.jpg`):** డూప్లికేట్ `SIBLING(S) DETAILS` స్థానంలో matching Royal Navy + Ice-Blue **`ADDITIONAL STUDENT DETAILS`** (`Nationality`, `State`, `Religion`, `Caste / Sub-Caste`, `Mother Tongue`, `Student/Father/Mother Aadhaar`, `Previous School`) + `ADMISSION FEE DETAILS` (`Fee`, `Mode`, `Txn No.`, `Date`).
-> - **Setup Required:** యూజర్ అప్‌లోడ్ చేసిన `media_1798295136826_0336e811.jpg` & `media_1798295137007_7d1b8280.jpg` లను `frontend/public/admission-page1.jpg` & `admission-page2.jpg` గా కాపీ చేసి push + VPS frontend rebuild చేయాలి.
+>   - **TRUE 300 DPI (`2480×3508 px`) HTML5 `<canvas>` → `jsPDF` (`JPEG 0.98`)** — జీరో బ్లర్, ప్రింట్-షాప్ క్వాలిటీ!
+>   - **Page 1 (`/admission-page1.webp`):** 4 top meta boxes, `Student Name`, `DOB` 8 boxes, `Boy/Girl/Other`, `Aadhaar` **12 joined boxes**, `Blood Group`, `Religion`, `Caste`, `Category`, `Mother Tongue`, `Nationality`, `Student Photo` (rounded clip), `Father/Mother` columns (`Name`, `Mobile`, `Occupation`, `Aadhaar`), `D.No. / Village / Mandal / District / Pincode`.
+>   - **Page 2 (`/admission-page2.webp`):** `Siblings (2 rows)`, `Admission Fee / Mode / Txn No. / Date`, `Admission Approved` green checkmark, Consent checkmark.
+> - **Setup Required:** `media_1798296389339_acc52c14.webp` → `frontend\public\admission-page1.webp` మరియు `media_1798296389332_2c4fc796.webp` → `frontend\public\admission-page2.webp` కాపీ చేసి build/push + VPS frontend deploy చేయాలి.
 >>>>>>> Stashed changes
 
 > ✅ **DONE (User Request — December 25, 2026): Student Profile Light Pastel Theme Across All 6 Tabs (`StudentProfilePage.tsx`)**
