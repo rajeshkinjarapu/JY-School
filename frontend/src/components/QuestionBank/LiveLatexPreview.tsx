@@ -1427,7 +1427,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 );
               }
               if (qNumMatch2) {
-                const numStr = continueCounter ? String(++continueCounter.current) : qNumMatch2[1];
+                const numStr = qNumMatch2[1];
+                if (continueCounter) {
+                  const parsedNum = parseInt(qNumMatch2[1], 10);
+                  if (!isNaN(parsedNum) && parsedNum > continueCounter.current) {
+                    continueCounter.current = parsedNum;
+                  }
+                }
                 let restText = cleanBlockNoOpt.substring(qNumMatch2[0].length);
 
                 // Extract trailing marks from first line (e.g. "2 M", "4 × 1 = 4 M", "5 × 1 = 5")
@@ -1744,8 +1750,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               const qMatch = questionText.match(/^(\d+|[IVXLCDM]+)\.\s+/i);
               const isRomanQ = Boolean(qMatch && /^[IVXLCDM]+$/i.test(qMatch![1]));
               const qNumStr = qMatch
-                ? (isRomanQ ? qMatch[1].toUpperCase() : (continueCounter ? String(++continueCounter.current) : qMatch[1]))
+                ? (isRomanQ ? qMatch[1].toUpperCase() : qMatch[1])
                 : '';
+              if (qMatch && !isRomanQ && continueCounter) {
+                const parsedNum = parseInt(qMatch[1], 10);
+                if (!isNaN(parsedNum) && parsedNum > continueCounter.current) {
+                  continueCounter.current = parsedNum;
+                }
+              }
               const qRest = qMatch ? questionText.substring(qMatch[0].length) : questionText;
 
               return (
@@ -1864,15 +1876,17 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         const sectionBlocks: JSX.Element[] = [];
         parseTextToBlocks(section.content, `section-${section.id}`, sectionBlocks, useContinue ? sectionCounter : undefined, section.id, paperStyle === 'academic' && sectionInstructionRoman);
 
+        const numberedMatches = Array.from((section.content || '').matchAll(/(?:^|\n)[ \t]*(\d+)\.\s+/g));
+        const maxAuthoredNum = numberedMatches.reduce((max, m) => Math.max(max, parseInt(m[1], 10) || 0), 0);
         if (useContinue) {
-          runningCounter.current = sectionCounter.current;
+          runningCounter.current = Math.max(runningCounter.current, sectionCounter.current, maxAuthoredNum);
         } else {
-          // Track authored question count so a subsequent "continue" section resumes accurately
-          const authoredCount = sectionBlocks.length;
-          runningCounter.current += authoredCount;
+          // Track only real numbered questions so passages/headers/images never inflate the counter
+          const authoredCount = maxAuthoredNum > 0 ? maxAuthoredNum : numberedMatches.length;
+          runningCounter.current = Math.max(runningCounter.current, authoredCount);
         }
         const nextQuestionNumInSection =
-          (useContinue ? runningCounter.current : sectionBlocks.length) + 1;
+          (maxAuthoredNum > 0 ? maxAuthoredNum : (useContinue ? runningCounter.current : numberedMatches.length)) + 1;
 
         const effectiveCount = Number(section.attemptCount || section.totalQuestions || 0);
         const mpq = Number(section.marksPerQuestion || 0);

@@ -1165,3 +1165,6 @@
 - **Web — LiveLatexPreview Marks Flush-Right & `a)`–`h)` Sub-Options (`LiveLatexPreview.tsx`):**
   - `subOptMatch` ను `[a-h]\)` కి పెంచి `e)` alignment ఫిక్స్ చేశాము.
   - Non-MCQ numbered blocks లో first-line trailing లేదా line-2 standalone marks (`2 M`, `4 × 1 = 4 M`, `2 × 1 = 2 M`, మొదలైనవి) ను extract చేసి, `allowBreakBetweenSubParts` తో సహా అన్ని blocks లోనూ **flush-right (`float-right` / flex right column)** గా ఒకే vertical line లో align అయ్యేలా చేశాము (`printPaper`, KaTeX, API routes untouched).
+- **Web — LiveLatexPreview Exact Q.No Sync (`LiveLatexPreview.tsx`):**
+  - `continueCounter` override మరియు `sectionBlocks.length` inflation వల్ల editor `18.` → preview `20.` గా మారుతున్న bug ఫిక్స్ చేశాము.
+  - ఇప్పుడు non-MCQ & MCQ రెండింటిలోనూ **editor లో టైప్ చేసిన exact question number** మాత్రమే రెండర్ అవుతుంది; `runningCounter` మరియు `nextQuestionNumInSection` కేవలం real numbered questions (`\d+\.\s+`) పైనే ఆధారపడతాయి (`printPaper`, KaTeX, API routes untouched).
