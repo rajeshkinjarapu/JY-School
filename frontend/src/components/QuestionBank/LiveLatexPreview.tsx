@@ -1320,7 +1320,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       // preview reflects the blank lines the author typed, just like MS Word paragraph gaps.
       const newlineCount = (separator.match(/\n/g) || []).length;
       const blankLines = Math.max(0, newlineCount - 1);
-      const nextBlockText = i + 1 < rawBlocks.length ? (rawBlocks[i + 1] || '').trim() : '';
+      const nextBlockText = i + 2 < rawBlocks.length ? (rawBlocks[i + 2] || '').trim() : '';
       const nextIsQuestion = /^(?:\d+|[IVXLCDM]+)\.\s/i.test(nextBlockText.replace(layoutTagRegex, ''));
       const baseGap = getBlockGap();
       // Only blank lines that start a paragraph (not a new numbered question) expand the gap,
