@@ -1370,6 +1370,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       const optMatchA = !isEditingPassage && /(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(nonPipeBlock);
       const optMatchB = !isEditingPassage && /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(nonPipeBlock);
       const optMatchC = !isEditingPassage && /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(nonPipeBlock);
+      const optMatchD = !isEditingPassage && /(?:^|\n|\s{2,}|\t)\s*\(D\)/.test(nonPipeBlock);
       const hasUpperOptions = optMatchA && optMatchB && optMatchC;
       const hasLowerOptions =
         !isEditingPassage &&
