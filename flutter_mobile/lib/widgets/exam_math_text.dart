@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import '../services/api_service.dart';
 
 /// Renders exam questions, options, and solutions with real KaTeX (identical to
 /// the Web App) via a lightweight auto-sized transparent WebView whenever
@@ -22,7 +23,8 @@ class ExamMathText extends StatelessWidget {
   /// Matches any LaTeX delimiter, command, superscript, subscript, or inline
   /// image tag that deserves real KaTeX rendering.
   static final RegExp _latexPattern = RegExp(
-    r'(\$\$|\$|\\\(|\\\)|\\\[|\\\]|\\[a-zA-Z]+|\^\{?[0-9a-zA-Z+\-]+\}?|_\{?[0-9a-zA-Z+\-]+\}?|!\[[^\]]*\]\([^\)]+\))',
+    r'(\$\$|\$|\\\(|\\\)|\\\[|\\\]|\\[a-zA-Z]+|\^\{?[0-9a-zA-Z+\-]+\}?|_\{?[0-9a-zA-Z+\-]+\}?|!\[[^\]]*\]\([^\)]+\)|\[IMAGE:[^\]]+\])',
+    caseSensitive: false,
   );
 
   static String _formatReadableMath(String raw) {
@@ -266,16 +268,29 @@ class _KatexWebMathViewState extends State<_KatexWebMathView> {
     }).join('');
   }
 
+  function resolveImgUrl(u) {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    if (s.startsWith('data:') || s.startsWith('http://') || s.startsWith('https://')) return s;
+    if (s.startsWith('/')) return '__API_BASE__' + s;
+    return s;
+  }
+
   function renderAll() {
     const root = document.getElementById('root');
     const trimmed = RAW.trim();
-    if (/^(data:image\/|https?:\/\/.+\.(?:png|jpe?g|webp|gif))$/i.test(trimmed)) {
-      root.innerHTML = '<img src="' + escapeHtml(trimmed) + '" />';
+    if (/^(data:image\/|\/uploads\/|https?:\/\/.+\.(?:png|jpe?g|webp|gif))$/i.test(trimmed)) {
+      root.innerHTML = '<img src="' + escapeHtml(resolveImgUrl(trimmed)) + '" />';
     } else {
-      const imgParts = RAW.split(/(!\[[^\]]*\]\([^\)]+\))/g);
+      const imgParts = RAW.split(/(!\[[^\]]*\]\([^\)]+\)|\[IMAGE:[^\]]+\])/gi);
       root.innerHTML = imgParts.map(p => {
-        const m = p.match(/^!\[([^\]]*)\]\(([^\)]+)\)$/);
-        if (m) return '<img alt="' + escapeHtml(m[1]) + '" src="' + escapeHtml(m[2]) + '" />';
+        const md = p.match(/^!\[([^\]]*)\]\(([^\)]+)\)$/);
+        if (md) return '<img alt="' + escapeHtml(md[1]) + '" src="' + escapeHtml(resolveImgUrl(md[2])) + '" />';
+        const tag = p.match(/^\[IMAGE:([^\]]+)\]$/i);
+        if (tag) {
+          const rawSrc = tag[1].split('|')[0].trim();
+          return '<img alt="Diagram" src="' + escapeHtml(resolveImgUrl(rawSrc)) + '" />';
+        }
         return renderSegment(p);
       }).join('');
     }
@@ -364,6 +379,7 @@ class _KatexWebMathViewState extends State<_KatexWebMathView> {
         .replaceAll('__FONT_SIZE__', fontSize.toString())
         .replaceAll('__FONT_WEIGHT__', fontWeight.toString())
         .replaceAll('__LINE_HEIGHT__', lineHeight.toString())
+        .replaceAll('__API_BASE__', ApiService.baseUrl)
         .replaceAll('__RAW_JSON__', safeJsonText);
 
     ctrl.loadHtmlString(html);

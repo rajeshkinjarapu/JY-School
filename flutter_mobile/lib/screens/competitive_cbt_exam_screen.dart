@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
+import '../widgets/custom_network_image.dart';
 import '../widgets/exam_math_text.dart';
 import 'competitive_exam_result_screen.dart';
 
@@ -1041,7 +1042,7 @@ class _CompetitiveCbtExamScreenState extends State<CompetitiveCbtExamScreen>
                           const SizedBox(height: 12),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(12),
-                            child: Image.network(
+                            child: CustomNetworkImage(
                               ApiService.getImageUrl(imgUrl),
                               fit: BoxFit.contain,
                               errorBuilder: (_, __, ___) => const SizedBox.shrink(),

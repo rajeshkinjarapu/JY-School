@@ -1177,3 +1177,6 @@
   - Top 4 KPI summary cards తొలగించి, **Royal Navy Template Guide** (left) + **Expansive Drag & Drop Upload Studio** (right) తో ప్రీమియం Two-Panel layout గా రీడిజైన్ చేశాము (all parse/review/save handlers intact).
 - **Web — Removed Solution / Explanation from Question Bank & Excel (`BulkImportQuestionsPage.tsx`, `MasterQuestionBankWorkspace.tsx`):**
   - Excel Sample Templates (both bulk import pages), Excel parser/export, Required Columns UI, Question Studio modal input/preview/payload, మరియు Question Bank cards నుండి `Solution / Explanation` పూర్తిగా తొలగించాము.
+- **Web & Flutter — Live Exam Question Image Fix (`TakeCompetitiveExamPage.tsx`, `competitive_cbt_exam_screen.dart`, `exam_math_text.dart`):**
+  - Web లో `resolveExamImageUrl` (`getPhotoUrl`) ద్వారా `/uploads/...` port `19999 → 19998` 404 bug ఫిక్స్ మరియు `[IMAGE:...]` inline tag సపోర్ట్ యాడ్ చేశాము.
+  - Flutter లో `CustomNetworkImage` (Base64 + HTTP/S + `/uploads/...`) మరియు `ExamMathText` లో `[IMAGE:...]` + `ApiService.baseUrl` resolve యాడ్ చేశాము. (Shorebird Patch compatible)

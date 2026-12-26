@@ -7,6 +7,14 @@ import toast from 'react-hot-toast';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { SCHOOL_NAME } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
+
+const resolveExamImageUrl = (raw?: string): string => {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('data:image/') || s.startsWith('blob:')) return s;
+  return getPhotoUrl(s) || s;
+};
 
 // KaTeX LaTeX renderer with Diagram & Image support for CBT interface
 const LatexRenderer: React.FC<{ content?: string; text?: string; className?: string }> = ({ content, text, className = '' }) => {
@@ -14,11 +22,34 @@ const LatexRenderer: React.FC<{ content?: string; text?: string; className?: str
   if (!raw) return null;
   const trimmed = raw.trim();
 
+  // Handle [IMAGE:url|...] inline tags pasted from Question Paper Studio
+  if (trimmed.includes('[IMAGE:')) {
+    const tagParts = trimmed.split(/(\[IMAGE:[^\]]+\])/gi);
+    return (
+      <span className={`inline-latex-content ${className}`}>
+        {tagParts.map((part, pIdx) => {
+          const match = part.match(/^\[IMAGE:([^\]]+)\]$/i);
+          if (match) {
+            const rawSrc = match[1].split('|')[0].trim();
+            const src = resolveExamImageUrl(rawSrc);
+            if (!src) return null;
+            return (
+              <span key={pIdx} className="block my-2">
+                <img src={src} alt="Diagram" className="max-h-64 max-w-full rounded-xl object-contain border border-slate-200 shadow-xs" />
+              </span>
+            );
+          }
+          return <LatexRenderer key={pIdx} content={part} />;
+        })}
+      </span>
+    );
+  }
+
   // If content is purely an image URL or data URI
-  if (trimmed.startsWith('data:image/') || trimmed.match(/^https?:\/\/.*\.(png|jpg|jpeg|gif|webp|svg)($|\?)/i)) {
+  if (trimmed.startsWith('data:image/') || trimmed.startsWith('/uploads/') || trimmed.match(/^https?:\/\/.*\.(png|jpg|jpeg|gif|webp|svg)($|\?)/i)) {
     return (
       <div className="my-1.5 inline-block">
-        <img src={trimmed} alt="Diagram" className="max-h-52 max-w-full rounded-xl object-contain border border-slate-200 shadow-xs" />
+        <img src={resolveExamImageUrl(trimmed)} alt="Diagram" className="max-h-52 max-w-full rounded-xl object-contain border border-slate-200 shadow-xs" />
       </div>
     );
   }
@@ -33,7 +64,7 @@ const LatexRenderer: React.FC<{ content?: string; text?: string; className?: str
           if (match) {
             return (
               <span key={pIdx} className="block my-2">
-                <img src={match[2]} alt={match[1] || 'Diagram'} className="max-h-52 max-w-full rounded-xl object-contain border border-slate-200 shadow-xs" />
+                <img src={resolveExamImageUrl(match[2])} alt={match[1] || 'Diagram'} className="max-h-52 max-w-full rounded-xl object-contain border border-slate-200 shadow-xs" />
               </span>
             );
           }
@@ -1186,7 +1217,11 @@ const TakeCompetitiveExamPage = () => {
 
               {currentQuestion.imageUrl && (
                 <div className="mt-5 p-3 bg-slate-50 border border-slate-200 rounded-2xl inline-block">
-                  <img src={currentQuestion.imageUrl} alt="Question Graphic" className="max-w-full max-h-80 object-contain rounded-xl" />
+                  <img
+                    src={resolveExamImageUrl(currentQuestion.imageUrl)}
+                    alt="Question Graphic"
+                    className="max-w-full max-h-80 object-contain rounded-xl"
+                  />
                 </div>
               )}
             </div>
