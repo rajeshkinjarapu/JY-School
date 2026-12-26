@@ -253,14 +253,14 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         ctx1.fillRect(0, 0, CW, CH);
         ctx1.drawImage(bg1, 0, 0, CW, CH);
 
-        // Top 4 Rounded Meta Boxes (Visually dead-center vertically + larger bold Barlow text)
-        drawBoldUpper(ctx1, regNo, px(34.4), py(22.70), px(23.0), { size: 54, weight: '800', align: 'center' });
-        drawBoldUpper(ctx1, admissionDate, px(34.4), py(26.55), px(23.0), { size: 54, weight: '800', align: 'center' });
-        drawBoldUpper(ctx1, academicYear, px(85.4), py(22.70), px(22.5), { size: 54, weight: '800', align: 'center' });
-        drawBoldUpper(ctx1, admission?.classApplied, px(85.4), py(26.55), px(22.5), { size: 56, weight: '800', align: 'center' });
+        // Top 4 Rounded Meta Boxes (Visually dead-center vertically + exact heading-matched bold Barlow size)
+        drawBoldUpper(ctx1, regNo, px(34.4), py(22.72), px(23.0), { size: 58, weight: '800', align: 'center' });
+        drawBoldUpper(ctx1, admissionDate, px(34.4), py(26.57), px(23.0), { size: 58, weight: '800', align: 'center' });
+        drawBoldUpper(ctx1, academicYear, px(85.4), py(22.72), px(22.5), { size: 58, weight: '800', align: 'center' });
+        drawBoldUpper(ctx1, admission?.classApplied, px(85.4), py(26.57), px(22.5), { size: 60, weight: '800', align: 'center' });
 
         // STUDENT DETAILS — Student Name
-        drawBoldUpper(ctx1, admission?.studentName, px(28.5), py(35.22), px(41.5), { size: 52, weight: '800' });
+        drawBoldUpper(ctx1, admission?.studentName, px(28.5), py(35.22), px(41.5), { size: 58, weight: '800' });
 
         // Date of Birth — Redraw exact 8 clean DD / MM / YYYY rounded boxes (fixes AI template 2/3/3 grouping)
         ctx1.save();
@@ -296,12 +296,12 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         });
         ctx1.restore();
 
-        // Draw DOB digits dead-center inside each box
+        // Draw DOB digits dead-center inside each box (matched to heading label size)
         dobDigits.forEach((digit, idx) => {
           if (dobBoxesX[idx] !== undefined) {
             const cx = px(dobBoxesX[idx]) + dobBoxW / 2;
-            drawBoldUpper(ctx1, digit, cx, dobCenterY + 2, dobBoxW - 10, {
-              size: 50,
+            drawBoldUpper(ctx1, digit, cx, dobCenterY + 3, dobBoxW - 10, {
+              size: 58,
               weight: '800',
               align: 'center',
             });
@@ -345,23 +345,23 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         ctx1.stroke();
         ctx1.restore();
 
-        // Draw 12 Aadhaar digits dead-center inside each box
+        // Draw 12 Aadhaar digits dead-center inside each box (matched to heading label size)
         studentAadhaarDigits.forEach((digit, idx) => {
           const cx = aadhaarBoxX + (idx + 0.5) * aadhaarCellW;
-          drawBoldUpper(ctx1, digit, cx, aadhaarCenterY + 2, aadhaarCellW - 10, {
-            size: 50,
+          drawBoldUpper(ctx1, digit, cx, aadhaarCenterY + 3, aadhaarCellW - 10, {
+            size: 56,
             weight: '800',
             align: 'center',
           });
         });
 
-        // Lined Personal Fields (Blood Group -> Nationality — cleanly ABOVE each line, bigger bold font)
-        drawBoldUpper(ctx1, admission?.bloodGroup, px(28.3), py(46.88), px(41.8), { size: 44, weight: '800' });
-        drawBoldUpper(ctx1, admission?.religion, px(28.3), py(49.28), px(41.8), { size: 44, weight: '800' });
-        drawBoldUpper(ctx1, casteText, px(28.3), py(51.72), px(41.8), { size: 44, weight: '800' });
-        drawBoldUpper(ctx1, categoryText, px(28.3), py(54.15), px(41.8), { size: 44, weight: '800' });
-        drawBoldUpper(ctx1, admission?.motherTongue, px(28.3), py(56.58), px(41.8), { size: 44, weight: '800' });
-        drawBoldUpper(ctx1, admission?.nationality || 'INDIAN', px(28.3), py(59.02), px(41.8), { size: 44, weight: '800' });
+        // Lined Personal Fields (Blood Group -> Nationality — exact heading label size, cleanly ABOVE each line)
+        drawBoldUpper(ctx1, admission?.bloodGroup, px(28.3), py(46.72), px(41.8), { size: 58, weight: '800' });
+        drawBoldUpper(ctx1, admission?.religion, px(28.3), py(49.12), px(41.8), { size: 58, weight: '800' });
+        drawBoldUpper(ctx1, casteText, px(28.3), py(51.56), px(41.8), { size: 58, weight: '800' });
+        drawBoldUpper(ctx1, categoryText, px(28.3), py(53.99), px(41.8), { size: 58, weight: '800' });
+        drawBoldUpper(ctx1, admission?.motherTongue, px(28.3), py(56.42), px(41.8), { size: 58, weight: '800' });
+        drawBoldUpper(ctx1, admission?.nationality || 'INDIAN', px(28.3), py(58.86), px(41.8), { size: 58, weight: '800' });
 
         // STUDENT PHOTO (Crisp cover-fit clipped strictly inside the rounded frame)
         if (studentImg) {
@@ -387,57 +387,62 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
           ctx1.restore();
         }
 
-        // PARENT / GUARDIAN DETAILS (Father's Details & Mother's Details Columns — centered cleanly inside every row)
-        drawBoldUpper(ctx1, admission?.fatherName, px(42.65), py(70.95), px(34.0), {
-          size: 46,
+        // PARENT / GUARDIAN DETAILS (LEFT-ALIGNED inside Father's & Mother's columns, exact heading size)
+        const fatherLeftX = px(24.8);
+        const fatherMaxW = px(34.5);
+        const motherLeftX = px(62.6);
+        const motherMaxW = px(33.0);
+
+        drawBoldUpper(ctx1, admission?.fatherName, fatherLeftX, py(70.75), fatherMaxW, {
+          size: 58,
           weight: '800',
-          align: 'center',
+          align: 'left',
         });
-        drawBoldUpper(ctx1, admission?.motherName, px(79.05), py(70.95), px(33.5), {
-          size: 46,
+        drawBoldUpper(ctx1, admission?.motherName, motherLeftX, py(70.75), motherMaxW, {
+          size: 58,
           weight: '800',
-          align: 'center',
+          align: 'left',
         });
 
-        drawBoldUpper(ctx1, admission?.fatherPhone || admission?.phone, px(42.65), py(73.60), px(34.0), {
-          size: 46,
+        drawBoldUpper(ctx1, admission?.fatherPhone || admission?.phone, fatherLeftX, py(73.45), fatherMaxW, {
+          size: 58,
           weight: '800',
-          align: 'center',
+          align: 'left',
         });
-        drawBoldUpper(ctx1, admission?.motherPhone || admission?.alternatePhone, px(79.05), py(73.60), px(33.5), {
-          size: 46,
+        drawBoldUpper(ctx1, admission?.motherPhone || admission?.alternatePhone, motherLeftX, py(73.45), motherMaxW, {
+          size: 58,
           weight: '800',
-          align: 'center',
-        });
-
-        drawBoldUpper(ctx1, admission?.fatherOccupation, px(42.65), py(76.25), px(34.0), {
-          size: 44,
-          weight: '800',
-          align: 'center',
-        });
-        drawBoldUpper(ctx1, admission?.motherOccupation, px(79.05), py(76.25), px(33.5), {
-          size: 44,
-          weight: '800',
-          align: 'center',
+          align: 'left',
         });
 
-        drawBoldUpper(ctx1, formatAadhaarGrouped(admission?.fatherAadhar), px(42.65), py(78.90), px(34.0), {
-          size: 45,
+        drawBoldUpper(ctx1, admission?.fatherOccupation, fatherLeftX, py(76.12), fatherMaxW, {
+          size: 58,
           weight: '800',
-          align: 'center',
+          align: 'left',
         });
-        drawBoldUpper(ctx1, formatAadhaarGrouped(admission?.motherAadhar), px(79.05), py(78.90), px(33.5), {
-          size: 45,
+        drawBoldUpper(ctx1, admission?.motherOccupation, motherLeftX, py(76.12), motherMaxW, {
+          size: 58,
           weight: '800',
-          align: 'center',
+          align: 'left',
         });
 
-        // RESIDENTIAL ADDRESS (Bigger bold text, cleanly ABOVE each line)
-        drawBoldUpper(ctx1, admission?.doorNo, px(24.0), py(86.58), px(26.5), { size: 44, weight: '800' });
-        drawBoldUpper(ctx1, admission?.village || admission?.address, px(24.0), py(89.08), px(41.0), { size: 44, weight: '800' });
-        drawBoldUpper(ctx1, admission?.mandal, px(24.0), py(91.58), px(22.5), { size: 44, weight: '800' });
-        drawBoldUpper(ctx1, admission?.district, px(67.2), py(91.58), px(13.2), { size: 43, weight: '800' });
-        drawBoldUpper(ctx1, pincodeText, px(24.0), py(94.08), px(26.5), { size: 45, weight: '800' });
+        drawBoldUpper(ctx1, formatAadhaarGrouped(admission?.fatherAadhar), fatherLeftX, py(78.78), fatherMaxW, {
+          size: 58,
+          weight: '800',
+          align: 'left',
+        });
+        drawBoldUpper(ctx1, formatAadhaarGrouped(admission?.motherAadhar), motherLeftX, py(78.78), motherMaxW, {
+          size: 58,
+          weight: '800',
+          align: 'left',
+        });
+
+        // RESIDENTIAL ADDRESS (Exact heading label size, cleanly ABOVE each line)
+        drawBoldUpper(ctx1, admission?.doorNo, px(24.0), py(86.42), px(26.5), { size: 58, weight: '800' });
+        drawBoldUpper(ctx1, admission?.village || admission?.address, px(24.0), py(88.92), px(41.0), { size: 58, weight: '800' });
+        drawBoldUpper(ctx1, admission?.mandal, px(24.0), py(91.42), px(22.5), { size: 58, weight: '800' });
+        drawBoldUpper(ctx1, admission?.district, px(67.2), py(91.42), px(14.0), { size: 56, weight: '800' });
+        drawBoldUpper(ctx1, pincodeText, px(24.0), py(93.92), px(26.5), { size: 58, weight: '800' });
 
         // ═══════════════════════════════════════════════════════════════════
         // PAGE 2 (300 DPI — Exact admission-page2.webp Artwork)
@@ -452,11 +457,11 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
         ctx2.fillRect(0, 0, CW, CH);
         ctx2.drawImage(bg2, 0, 0, CW, CH);
 
-        // SIBLING(S) DETAILS (2 template rows — dead-center & larger bold font)
+        // SIBLING(S) DETAILS (2 template rows — dead-center & exact heading label size)
         const sibRowsY = [13.15, 16.65];
         if (siblingsList.length === 0) {
           drawBoldUpper(ctx2, 'NA — ONLY CHILD', px(31.2), py(sibRowsY[0]), px(33.5), {
-            size: 40,
+            size: 52,
             weight: '700',
             color: MUTED,
             align: 'center',
@@ -465,31 +470,31 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
           siblingsList.slice(0, 2).forEach((sib: any, idx: number) => {
             const ry = py(sibRowsY[idx]);
             drawBoldUpper(ctx2, sib?.name || '—', px(31.2), ry, px(33.5), {
-              size: 44,
+              size: 56,
               weight: '800',
               align: 'center',
             });
             drawBoldUpper(ctx2, sib?.className || '—', px(56.5), ry, px(13.0), {
-              size: 44,
+              size: 56,
               weight: '800',
               align: 'center',
             });
             drawBoldUpper(ctx2, sib?.schoolName || '—', px(80.7), ry, px(31.0), {
-              size: 41,
+              size: 54,
               weight: '800',
               align: 'center',
             });
           });
         }
 
-        // ADMISSION FEE DETAILS (left card — bigger crisp bold text matching template)
-        drawBoldUpper(ctx2, feeDisplay, px(41.15), py(26.48), px(20.0), {
-          size: 47,
+        // ADMISSION FEE DETAILS (left card — exact heading label size, cleanly ABOVE each line)
+        drawBoldUpper(ctx2, feeDisplay, px(41.15), py(26.32), px(20.5), {
+          size: 56,
           weight: '800',
           align: 'center',
         });
-        drawBoldUpper(ctx2, admission?.paymentMethod, px(41.15), py(29.36), px(20.0), {
-          size: 45,
+        drawBoldUpper(ctx2, admission?.paymentMethod, px(41.15), py(29.20), px(20.5), {
+          size: 56,
           weight: '800',
           align: 'center',
         });
@@ -497,12 +502,12 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
           ctx2,
           admission?.transactionId || admission?.utrNumber,
           px(41.15),
-          py(32.22),
-          px(20.0),
-          { size: 42, weight: '800', align: 'center' }
+          py(32.06),
+          px(20.5),
+          { size: 52, weight: '800', align: 'center' }
         );
-        drawBoldUpper(ctx2, isPaid ? admissionDate : '', px(41.15), py(35.06), px(20.0), {
-          size: 45,
+        drawBoldUpper(ctx2, isPaid ? admissionDate : '', px(41.15), py(34.90), px(20.5), {
+          size: 56,
           weight: '800',
           align: 'center',
         });
