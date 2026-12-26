@@ -183,11 +183,16 @@ export const bulkCreate = async (req: AuthRequest, res: Response, next: NextFunc
         realSubjectId = directMatch.id;
         resolvedFakeName = directMatch.name;
       } else {
-        // Level 2: Try to find subject via exam's classConfigs by ID or name
+        // Level 2: Try to find subject via exam's classConfigs by ID, exact name, or smart alias match
         const classExamSubjects = getSubjectsForClass(exam?.subjects, classId);
-        const fakeSubject = classExamSubjects.find((s: any) => 
-          String(s.id) === String(m.subjectId) || 
-          s.name?.toLowerCase()?.trim() === m.subjectId?.toLowerCase()?.trim()
+        const sentSubjectStr = String(m.subjectId || '').trim();
+        const sentCanonical = getCanonicalSubjectName(sentSubjectStr);
+        const isUuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sentSubjectStr);
+
+        const fakeSubject = classExamSubjects.find((s: any) =>
+          String(s.id) === sentSubjectStr ||
+          s.name?.toLowerCase()?.trim() === sentSubjectStr.toLowerCase() ||
+          (s.name && areSubjectsMatching(s.name, sentSubjectStr))
         );
         
         if (fakeSubject) {
@@ -224,9 +229,18 @@ export const bulkCreate = async (req: AuthRequest, res: Response, next: NextFunc
              }
           }
         } else {
-          // Level 4b: sent ID not in exam subjects — check if it exists in any class
+          // Level 4b: sent ID not in exam subjects — match same-class alias first, then any-class ID, else auto-create canonical name
+          const sameClassAlias = classId && !isUuidLike
+            ? realSubjects.find(
+                s => s.classId === classId && (areSubjectsMatching(s.name, sentSubjectStr) || getCanonicalSubjectName(s.name) === sentCanonical)
+              )
+            : undefined;
           const anyMatch = realSubjects.find(s => s.id === m.subjectId);
-          if (anyMatch && classId) {
+
+          if (sameClassAlias) {
+            realSubjectId = sameClassAlias.id;
+            resolvedFakeName = sameClassAlias.name;
+          } else if (anyMatch && classId) {
             const canonicalAnyName = getCanonicalSubjectName(anyMatch.name);
             const sameNameSameClass = realSubjects.find(
               s => s.classId === classId && (areSubjectsMatching(s.name, canonicalAnyName) || getCanonicalSubjectName(s.name) === canonicalAnyName)
@@ -244,6 +258,27 @@ export const bulkCreate = async (req: AuthRequest, res: Response, next: NextFunc
               });
               realSubjects.push(newSubject);
               realSubjectId = newSubject.id;
+            }
+          } else if (classId && !isUuidLike && sentCanonical) {
+            const allClassSubs = await prisma.subject.findMany({ where: { classId } });
+            const foundAlias = allClassSubs.find(
+              s => areSubjectsMatching(s.name, sentCanonical) || getCanonicalSubjectName(s.name) === sentCanonical
+            );
+            if (foundAlias) {
+              realSubjectId = foundAlias.id;
+              resolvedFakeName = foundAlias.name;
+              realSubjects.push(foundAlias);
+            } else {
+              const newSubject = await prisma.subject.create({
+                data: {
+                  name: sentCanonical,
+                  code: sentCanonical.substring(0, 3).toUpperCase(),
+                  classId: classId
+                }
+              });
+              realSubjects.push(newSubject);
+              realSubjectId = newSubject.id;
+              resolvedFakeName = newSubject.name;
             }
           }
         }

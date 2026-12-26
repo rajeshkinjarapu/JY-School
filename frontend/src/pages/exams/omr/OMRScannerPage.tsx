@@ -154,9 +154,9 @@ export const OMRScannerPage: React.FC = () => {
         missingStudents++;
         return;
       }
-      marksToSave.push({ studentId: res.real_student_id, examId: selectedExamId, subjectId: "Maths", marksObtained: res.maths, maxMarks: 100 });
-      marksToSave.push({ studentId: res.real_student_id, examId: selectedExamId, subjectId: "Physics", marksObtained: res.physics, maxMarks: 100 });
-      marksToSave.push({ studentId: res.real_student_id, examId: selectedExamId, subjectId: "Chemistry", marksObtained: res.chemistry, maxMarks: 100 });
+      marksToSave.push({ studentId: res.real_student_id, examId: selectedExamId, subjectId: "MATHEMATICS", marksObtained: res.maths, maxMarks: 100 });
+      marksToSave.push({ studentId: res.real_student_id, examId: selectedExamId, subjectId: "PHYSICS", marksObtained: res.physics, maxMarks: 100 });
+      marksToSave.push({ studentId: res.real_student_id, examId: selectedExamId, subjectId: "CHEMISTRY", marksObtained: res.chemistry, maxMarks: 100 });
     });
 
     if (marksToSave.length === 0) {

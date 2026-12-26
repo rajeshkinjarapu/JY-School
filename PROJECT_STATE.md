@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 26, 2026): OMR `Save All` Smart Subject Alias Matching Fix (`marks.controller.ts` & `OMRScannerPage.tsx`)**
+> - **సమస్య:** `OMRScannerPage.tsx` `"Maths"` అని పంపుతుండగా `marks.controller.ts` → `bulkCreate` Level-2 కేవలం exact పేరు మాత్రమే చెక్ చేయడం వల్ల `"MATHEMATICS"` ఉన్న ఎగ్జామ్‌లలో `Mark_subjectId_fkey` ఎర్రర్ వచ్చే ప్రమాదం ఉండేది.
+> - **ఫిక్స్:**
+>   1. [marks.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/marks.controller.ts): `bulkCreate` Level-2 & Level-4b లో `areSubjectsMatching` + `getCanonicalSubjectName` మరియు `!isUuidLike` గార్డ్‌తో స్మార్ట్ alias మ్యాచింగ్ & సేఫ్ canonical subject ఆటో-క్రియేషన్ జతచేశాము.
+>   2. [OMRScannerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/omr/OMRScannerPage.tsx): `handleSaveAll` లో `"Maths" / "Physics" / "Chemistry"` → **`"MATHEMATICS" / "PHYSICS" / "CHEMISTRY"`** canonical పేర్లకు అప్‌డేట్ చేశాము.
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో `backend` మరియు `frontend` రెండూ `npm run build` + `pm2 restart` చేయాలి.
+
 > ✅ **DONE (User Request — December 26, 2026): 75Q OMR Scanner — 100% Contour-Locked Bubble Detection, Filled Round Overlays & `JY26-9023` Fix (`backend/scripts/omr_scanner.py`)**
 > - **యూజర్ అభ్యర్థన:** *"neku kavalasina libraries anni use cheyu naku bubble exact ga round ayipovali ... 100% fill ayipovali"* + `STUDENT ID` **`JY26-9023`** exact గా డిటెక్ట్ అయ్యి DB లోని అసలు స్టూడెంట్ పేరు రావాలి.
 > - **రూట్ కాజ్ ([media_1798281494044_67a4cfe5.jpg]):**
