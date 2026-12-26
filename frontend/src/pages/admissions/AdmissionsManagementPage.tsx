@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   UserPlus, Search, Filter, Phone, Calendar, User, 
   Trash2, Printer, CheckCircle, Clock, XCircle, 
-  RefreshCw, BookOpen, CreditCard, ChevronRight, Eye, UserCheck
+  RefreshCw, BookOpen, CreditCard, ChevronRight, Eye, UserCheck, Pencil
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { getPhotoUrl } from '../../utils/photo';
 import { AdmissionPrintModal } from './AdmissionPrintModal';
+import { EditAdmissionModal } from './EditAdmissionModal';
 
 export const AdmissionsManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -22,6 +23,9 @@ export const AdmissionsManagementPage: React.FC = () => {
 
   // Selected admission for printing
   const [selectedForPrint, setSelectedForPrint] = useState<any>(null);
+
+  // Selected admission for editing
+  const [selectedForEdit, setSelectedForEdit] = useState<any>(null);
 
   // Photo viewer modal
   const [previewPhoto, setPreviewPhoto] = useState<{ url: string; name: string } | null>(null);
@@ -393,6 +397,16 @@ export const AdmissionsManagementPage: React.FC = () => {
                         {/* Action Buttons */}
                         <td className="p-4 text-right">
                           <div className="flex items-center justify-end gap-1.5">
+
+                            {/* EDIT APPLICATION BUTTON */}
+                            <button
+                              type="button"
+                              onClick={() => setSelectedForEdit(adm)}
+                              className="px-3 py-1.5 bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white rounded-xl font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                              title="Edit admission application"
+                            >
+                              <Pencil className="w-3.5 h-3.5" /> Edit
+                            </button>
                             
                             {/* PRINT OFFICIAL FORM BUTTON */}
                             <button
@@ -435,6 +449,22 @@ export const AdmissionsManagementPage: React.FC = () => {
           onClose={() => setSelectedForPrint(null)}
           admission={selectedForPrint}
           schoolSettings={schoolSettings}
+        />
+      )}
+
+      {/* Edit Admission Application Modal */}
+      {selectedForEdit && (
+        <EditAdmissionModal
+          isOpen={!!selectedForEdit}
+          admission={selectedForEdit}
+          onClose={() => setSelectedForEdit(null)}
+          onSaved={(updated, printAfter) => {
+            setAdmissions((prev) => prev.map((a) => (a.id === updated.id ? { ...a, ...updated } : a)));
+            setSelectedForEdit(null);
+            if (printAfter) {
+              setSelectedForPrint(updated);
+            }
+          }}
         />
       )}
 

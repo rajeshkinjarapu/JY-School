@@ -41,6 +41,14 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 =======
+> ✅ **DONE (User Request — December 26, 2026): Admissions Management — Full Edit Option (`EditAdmissionModal.tsx`, `AdmissionsManagementPage.tsx`, `admissions.routes.ts`)**
+> - **యూజర్ అభ్యర్థన:** Admissions Management లో అప్లికేషన్లను ఎడిట్ చేసే ఆప్షన్ కావాలి.
+> - **మార్పులు:**
+>   1. [admissions.routes.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/admissions.routes.ts): `GET /api/admissions/:id` యాడ్ చేసి, `PUT /api/admissions/:id` ను అన్ని `AdmissionInquiry` ఫీల్డ్స్ (Student, Photo, Parents, Caste, Address, Siblings, Fee, Payment Receipt, Cash Receiver, Status) అప్‌డేట్ చేసేలా అప్‌గ్రేడ్ చేశాము (status-only dropdown కు 100% backward-compatible; `schema.prisma` ఫీల్డ్స్‌తో సరిపోల్చాము).
+>   2. [EditAdmissionModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/EditAdmissionModal.tsx): 4 ట్యాబ్‌ల ప్రీమియం మోడల్ (`Student Details`, `Parents & Caste`, `Address & Siblings`, `Fee & Status`) — ఫోటో అప్‌లోడ్/మార్పు/రిమూవ్, రసీదు అప్‌లోడ్, తోబుట్టువుల టేబుల్, **`Save Changes`** & **`Save & Print PDF`** బటన్లు.
+>   3. [AdmissionsManagementPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionsManagementPage.tsx): ప్రతి రో Actions లో `Print PDF` పక్కన **`Edit`** బటన్ జతచేశాము; సేవ్ చేసిన వెంటనే లిస్ట్ అప్‌డేట్ అవుతుంది.
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో **`backend` మరియు `frontend`** రెండూ rebuild + `pm2 restart all` చేయాలి (Prisma migration అవసరం లేదు).
+
 > ✅ **DONE (User Request — December 26, 2026): Admission Form 2-Page PDF — New WebP Templates @ 300 DPI + Barlow Font + Pixel Calibration (`AdmissionPrintModal.tsx`, `frontend/index.html`)**
 > - **యూజర్ అభ్యర్థన:** కొత్త `.webp` టెంప్లేట్‌లు వాడాలి, క్వాలిటీ తగ్గకూడదు; ఆ తర్వాత టెస్ట్ PDF స్క్రీన్‌షాట్ ఆధారంగా టెక్స్ట్ సైజ్ పెంచి, టెంప్లేట్‌కు మ్యాచ్ అయ్యే ఫాంట్ పెట్టి, ప్రతి ఫీల్డ్‌ను ఖచ్చితంగా అలైన్ చేయాలి.
 > - **మార్పులు ([AdmissionPrintModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionPrintModal.tsx), [index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/index.html)):**

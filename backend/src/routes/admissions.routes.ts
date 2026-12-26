@@ -262,24 +262,135 @@ router.get('/', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), asyn
   }
 });
 
-// Protected route: Update admission status
+// Protected route: Get single admission inquiry by ID
+router.get('/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), async (req, res) => {
+  try {
+    await ensureAdmissionsTable();
+    const { id } = req.params;
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore
+    const admission = await prisma.admissionInquiry.findUnique({ where: { id } });
+    if (!admission) {
+      return res.status(404).json({ success: false, message: 'Admission application not found' });
+    }
+    res.json({ success: true, data: admission });
+  } catch (error: any) {
+    console.error('Fetch single admission error:', error);
+    res.status(500).json({ success: false, message: 'Failed to load admission details' });
+  }
+});
+
+// Protected route: Update admission status OR full application fields
 router.put('/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     await ensureAdmissionsTable();
     const { id } = req.params;
-    const { status } = req.body;
-    
-    if (!status) return res.status(400).json({ success: false, message: 'Status is required' });
+    const body = req.body || {};
+
+    const toNullableStr = (v: any) => {
+      if (v === undefined) return undefined;
+      if (v === null) return null;
+      const s = String(v).trim();
+      return s.length > 0 ? s : null;
+    };
+
+    const data: Record<string, any> = {};
+
+    if (body.status !== undefined) data.status = String(body.status).trim();
+    if (body.studentName !== undefined) {
+      const cleaned = String(body.studentName).trim();
+      if (!cleaned) {
+        return res.status(400).json({ success: false, message: 'Student Name cannot be empty' });
+      }
+      data.studentName = cleaned;
+    }
+    if (body.fatherName !== undefined) data.fatherName = toNullableStr(body.fatherName);
+    if (body.motherName !== undefined) data.motherName = toNullableStr(body.motherName);
+    if (body.phone !== undefined) {
+      const phoneVal = String(body.phone || body.fatherPhone || body.motherPhone || '').trim();
+      if (!phoneVal) {
+        return res.status(400).json({ success: false, message: 'At least one contact phone number is required' });
+      }
+      data.phone = phoneVal;
+    }
+    if (body.alternatePhone !== undefined) data.alternatePhone = toNullableStr(body.alternatePhone);
+    if (body.aadharNo !== undefined) data.aadharNo = toNullableStr(body.aadharNo);
+    if (body.dob !== undefined) {
+      if (!body.dob) {
+        data.dob = null;
+      } else {
+        const parsedDob = new Date(body.dob);
+        data.dob = !isNaN(parsedDob.getTime()) ? parsedDob : null;
+      }
+    }
+    if (body.gender !== undefined) data.gender = toNullableStr(body.gender);
+    if (body.classApplied !== undefined) data.classApplied = toNullableStr(body.classApplied);
+    if (body.academicYear !== undefined) data.academicYear = toNullableStr(body.academicYear);
+    if (body.studentImage !== undefined) data.studentImage = toNullableStr(body.studentImage);
+    if (body.motherTongue !== undefined) data.motherTongue = toNullableStr(body.motherTongue);
+    if (body.fatherOccupation !== undefined) data.fatherOccupation = toNullableStr(body.fatherOccupation);
+    if (body.fatherAadhar !== undefined) data.fatherAadhar = toNullableStr(body.fatherAadhar);
+    if (body.fatherPhone !== undefined) data.fatherPhone = toNullableStr(body.fatherPhone);
+    if (body.motherOccupation !== undefined) data.motherOccupation = toNullableStr(body.motherOccupation);
+    if (body.motherAadhar !== undefined) data.motherAadhar = toNullableStr(body.motherAadhar);
+    if (body.motherPhone !== undefined) data.motherPhone = toNullableStr(body.motherPhone);
+    if (body.nationality !== undefined) data.nationality = toNullableStr(body.nationality) || 'Indian';
+    if (body.religion !== undefined) data.religion = toNullableStr(body.religion);
+    if (body.caste !== undefined) data.caste = toNullableStr(body.caste);
+    if (body.subCaste !== undefined) data.subCaste = toNullableStr(body.subCaste);
+    if (body.previousSchool !== undefined) data.previousSchool = toNullableStr(body.previousSchool);
+    if (body.state !== undefined) data.state = toNullableStr(body.state);
+    if (body.district !== undefined) data.district = toNullableStr(body.district);
+    if (body.mandal !== undefined) data.mandal = toNullableStr(body.mandal);
+    if (body.village !== undefined) data.village = toNullableStr(body.village);
+    if (body.doorNo !== undefined) data.doorNo = toNullableStr(body.doorNo);
+    if (body.address !== undefined) {
+      data.address = toNullableStr(body.address);
+    } else if (
+      body.doorNo !== undefined ||
+      body.village !== undefined ||
+      body.mandal !== undefined ||
+      body.district !== undefined ||
+      body.state !== undefined
+    ) {
+      const parts = [body.doorNo, body.village, body.mandal, body.district, body.state]
+        .map((p) => (p ? String(p).trim() : ''))
+        .filter(Boolean);
+      if (parts.length > 0) data.address = parts.join(', ');
+    }
+    if (body.hasSiblings !== undefined) data.hasSiblings = Boolean(body.hasSiblings);
+    if (body.siblingsData !== undefined) {
+      data.siblingsData =
+        typeof body.siblingsData === 'object' && body.siblingsData !== null
+          ? JSON.stringify(body.siblingsData)
+          : toNullableStr(body.siblingsData);
+    }
+    if (body.admissionFee !== undefined) data.admissionFee = toNullableStr(body.admissionFee);
+    if (body.paymentMethod !== undefined) data.paymentMethod = toNullableStr(body.paymentMethod);
+    if (body.paymentReceipt !== undefined) data.paymentReceipt = toNullableStr(body.paymentReceipt);
+    if (body.paymentStatus !== undefined) data.paymentStatus = toNullableStr(body.paymentStatus) || 'PENDING';
+    if (body.cashReceivedByName !== undefined) data.cashReceivedByName = toNullableStr(body.cashReceivedByName);
+    if (body.cashReceivedById !== undefined) data.cashReceivedById = toNullableStr(body.cashReceivedById);
+    if (body.termsAccepted !== undefined) data.termsAccepted = Boolean(body.termsAccepted);
+
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ success: false, message: 'No fields provided to update' });
+    }
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
     const updated = await prisma.admissionInquiry.update({
       where: { id },
-      data: { status }
+      data
     });
-    res.json({ success: true, data: updated, message: 'Status updated' });
+    res.json({
+      success: true,
+      data: updated,
+      message: Object.keys(data).length === 1 && data.status ? 'Status updated' : 'Admission application updated successfully'
+    });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: 'Failed to update admission status' });
+    console.error('Update admission error:', error);
+    res.status(500).json({ success: false, message: error?.message || 'Failed to update admission application' });
   }
 });
 
