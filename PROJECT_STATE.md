@@ -1162,3 +1162,6 @@
 - **Web — Question Paper Studio MS Word Tab & Hanging Indent (`QuestionPaperGeneratorPage.tsx` + `LiveLatexPreview.tsx`):**
   - Editor `<textarea>` కు `tabSize: 3`, మరియు `#a4-preview-paper` కు `tab-size: 2.5` సెట్ చేసి default `tab-size: 8` అతి పెద్ద గ్యాప్ ఫిక్స్ చేశాము.
   - `LiveLatexPreview.tsx` లో `i)`–`xii)` Roman sub-questions కు `26px` hanging indent flex row & `a)`–`d)` sub-options కు exact `padding-left: 26px` alignment జత చేశాము (`printPaper`, KaTeX, API routes untouched).
+- **Web — LiveLatexPreview Marks Flush-Right & `a)`–`h)` Sub-Options (`LiveLatexPreview.tsx`):**
+  - `subOptMatch` ను `[a-h]\)` కి పెంచి `e)` alignment ఫిక్స్ చేశాము.
+  - Non-MCQ numbered blocks లో first-line trailing లేదా line-2 standalone marks (`2 M`, `4 × 1 = 4 M`, `2 × 1 = 2 M`, మొదలైనవి) ను extract చేసి, `allowBreakBetweenSubParts` తో సహా అన్ని blocks లోనూ **flush-right (`float-right` / flex right column)** గా ఒకే vertical line లో align అయ్యేలా చేశాము (`printPaper`, KaTeX, API routes untouched).

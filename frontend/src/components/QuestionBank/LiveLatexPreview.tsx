@@ -1428,7 +1428,32 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }
               if (qNumMatch2) {
                 const numStr = continueCounter ? String(++continueCounter.current) : qNumMatch2[1];
-                const restText = cleanBlockNoOpt.substring(qNumMatch2[0].length);
+                let restText = cleanBlockNoOpt.substring(qNumMatch2[0].length);
+
+                // Extract trailing marks from first line (e.g. "2 M", "4 × 1 = 4 M", "5 × 1 = 5")
+                // OR standalone marks line on line 2 so marks always align flush-right on line 1.
+                let inlineMarks: string | null = null;
+                const firstNl = restText.indexOf('\n');
+                const line1Raw = firstNl === -1 ? restText : restText.slice(0, firstNl);
+                const afterLine1 = firstNl === -1 ? '' : restText.slice(firstNl + 1);
+                const trailingMarksRe = /[ \t]+(\d+\s*[×xX*]\s*\d+\s*=\s*\d+(?:\s*M(?:arks?)?)?|\d+\s*M(?:arks?)?)\s*$/i;
+                const line1MarksMatch = line1Raw.match(trailingMarksRe);
+                if (line1MarksMatch) {
+                  inlineMarks = line1MarksMatch[1].replace(/\s+/g, ' ').trim();
+                  const cleanedLine1 = line1Raw.slice(0, line1MarksMatch.index).trimEnd();
+                  restText = firstNl === -1 ? cleanedLine1 : `${cleanedLine1}\n${afterLine1}`;
+                } else if (afterLine1) {
+                  const secondNl = afterLine1.indexOf('\n');
+                  const line2Raw = (secondNl === -1 ? afterLine1 : afterLine1.slice(0, secondNl)).trim();
+                  const standaloneMarksRe = /^(\d+\s*[×xX*]\s*\d+\s*=\s*\d+(?:\s*M(?:arks?)?)?|\d+\s*M(?:arks?)?)$/i;
+                  if (standaloneMarksRe.test(line2Raw)) {
+                    inlineMarks = line2Raw.replace(/\s+/g, ' ').trim();
+                    const afterLine2 = secondNl === -1 ? '' : afterLine1.slice(secondNl + 1);
+                    restText = afterLine2 ? `${line1Raw}\n${afterLine2}` : line1Raw;
+                  }
+                }
+                const effectiveMarks = inlineMarks || marksBadge;
+
                 const allowBreakBetweenSubParts = restText.includes('\n') && restText.length > 140;
                 if (allowBreakBetweenSubParts) {
                   return (
@@ -1439,11 +1464,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       <strong className="absolute left-0 top-0 w-8 md:w-9 pr-1.5 whitespace-nowrap text-left font-bold">
                         {numStr}.
                       </strong>
+                      {effectiveMarks && (
+                        <span className="float-right font-bold text-[9.5pt] ml-3 whitespace-nowrap">{effectiveMarks}</span>
+                      )}
                       <div className="block min-w-0 whitespace-pre-wrap">
                         {renderRichQuestionBody(restText.trimEnd())}
-                        {marksBadge && (
-                          <span className="font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
-                        )}
                       </div>
                     </div>
                   );
@@ -1452,8 +1477,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   <div className={`question-item break-inside-avoid flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
                     <strong className="flex-shrink-0 min-w-8 md:min-w-9 pr-1.5 whitespace-nowrap text-left font-bold">{numStr}.</strong>
                     <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
-                    {marksBadge && (
-                      <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
+                    {effectiveMarks && (
+                      <span className="flex-shrink-0 font-bold text-[9.5pt] ml-3 whitespace-nowrap">{effectiveMarks}</span>
                     )}
                   </div>
                 );
