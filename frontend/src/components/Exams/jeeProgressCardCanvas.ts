@@ -283,33 +283,34 @@ export const renderJeeResultCardCanvas = async ({
     });
   }
 
-  // 3. Candidate Details (6 dotted-underline rows, exact heading-matched bold size)
-  const valX = px(32.8);
-  const valMaxW = px(39.0);
+  // 3. Candidate Details (6 dotted-underline rows, dead-level with printed headings)
+  const valX = px(32.5);
+  const valMaxW = px(39.3);
 
-  drawTextFit(ctx, studentName, valX, py(29.25), valMaxW, { size: 72, minSize: 36, weight: '800', color: NAVY });
+  drawTextFit(ctx, studentName, valX, py(29.75) + 4, valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
   if (cfg.showRollNo) {
-    drawTextFit(ctx, rollNo, valX, py(32.95), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
+    drawTextFit(ctx, rollNo, valX, py(33.40) + 4, valMaxW, { size: 68, minSize: 36, weight: '800', color: NAVY });
   }
-  drawTextFit(ctx, classSec, valX, py(36.67), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
+  drawTextFit(ctx, classSec, valX, py(37.05) + 4, valMaxW, { size: 68, minSize: 36, weight: '800', color: NAVY });
   if (cfg.showAcademicYear) {
-    drawTextFit(ctx, academicYear, valX, py(40.37), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
+    drawTextFit(ctx, academicYear, valX, py(40.70) + 4, valMaxW, { size: 68, minSize: 36, weight: '800', color: NAVY });
   }
   if (cfg.showMobile) {
-    drawTextFit(ctx, mobile, valX, py(44.07), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
+    drawTextFit(ctx, mobile, valX, py(44.35) + 4, valMaxW, { size: 68, minSize: 36, weight: '800', color: NAVY });
   }
   if (cfg.showLocation) {
-    drawTextFit(ctx, location, valX, py(47.77), valMaxW, { size: 70, minSize: 36, weight: '800', color: NAVY });
+    drawTextFit(ctx, location, valX, py(48.00) + 4, valMaxW, { size: 68, minSize: 36, weight: '800', color: NAVY });
   }
 
-  // 4. Student Photo (clipped strictly inside gold rounded frame)
+  // 4. Student Photo (exact flush fit inside the rounded gold frame with crisp border)
   if (cfg.showPhoto && photoImg) {
-    const bx = px(74.85);
-    const by = py(30.55);
-    const bw = px(19.55);
-    const bh = py(17.45);
+    const bx = px(74.40);
+    const by = py(30.25);
+    const bw = px(20.45);
+    const bh = py(17.85);
+    const frameR = 38;
     ctx.save();
-    drawRoundedRect(ctx, bx, by, bw, bh, 26);
+    drawRoundedRect(ctx, bx, by, bw, bh, frameR);
     ctx.clip();
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(bx, by, bw, bh);
@@ -320,8 +321,16 @@ export const renderJeeResultCardCanvas = async ({
     const dw = iw * scale;
     const dh = ih * scale;
     const dx = bx + (bw - dw) / 2;
-    const dy = by + Math.max(0, (bh - dh) * 0.12);
+    const dy = by + Math.max(0, (bh - dh) * 0.08);
     ctx.drawImage(photoImg, dx, dy, dw, dh);
+    ctx.restore();
+
+    // Subtle crisp inner gold frame stroke for razor-sharp edges
+    ctx.save();
+    drawRoundedRect(ctx, bx, by, bw, bh, frameR);
+    ctx.strokeStyle = '#D4A017';
+    ctx.lineWidth = 6;
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -511,15 +520,15 @@ export const renderJeeResultCardCanvas = async ({
     });
   }
 
-  // 8. Overall Performance Gauge (compact purple-gold strip below GRAND TOTAL)
+  // 8. Overall Performance Gauge (compact purple-gold strip right below GRAND TOTAL)
   if (cfg.showGauge) {
     const gx = px(2.6);
-    const gy = py(80.85);
+    const gy = py(80.35);
     const gw = px(94.8);
-    const gh = py(2.85);
+    const gh = py(2.30);
 
     ctx.save();
-    drawRoundedRect(ctx, gx, gy, gw, gh, 20);
+    drawRoundedRect(ctx, gx, gy, gw, gh, 18);
     ctx.fillStyle = '#FAF8FF';
     ctx.fill();
     ctx.strokeStyle = '#DDD6FE';
@@ -527,22 +536,22 @@ export const renderJeeResultCardCanvas = async ({
     ctx.stroke();
     ctx.restore();
 
-    drawTextFit(ctx, 'OVERALL PERFORMANCE GAUGE', gx + 36, gy + py(0.84), px(45), {
-      size: 40,
+    drawTextFit(ctx, 'OVERALL PERFORMANCE GAUGE', gx + 36, gy + py(0.68), px(45), {
+      size: 36,
       weight: '800',
       color: '#475569',
     });
-    drawTextFit(ctx, `${totalPctStr}% OVERALL SCORE`, gx + gw - 36, gy + py(0.84), px(38), {
-      size: 44,
+    drawTextFit(ctx, `${totalPctStr}% OVERALL SCORE`, gx + gw - 36, gy + py(0.68), px(38), {
+      size: 38,
       weight: '800',
       color: PURPLE_DARK,
       align: 'right',
     });
 
     const barX = gx + 36;
-    const barY = gy + py(1.58);
+    const barY = gy + py(1.30);
     const barW = gw - 72;
-    const barH = py(0.82);
+    const barH = py(0.68);
 
     ctx.save();
     drawRoundedRect(ctx, barX, barY, barW, barH, barH / 2);
@@ -565,8 +574,8 @@ export const renderJeeResultCardCanvas = async ({
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(passX, barY - 6);
-    ctx.lineTo(passX, barY + barH + 6);
+    ctx.moveTo(passX, barY - 5);
+    ctx.lineTo(passX, barY + barH + 5);
     ctx.stroke();
     ctx.restore();
   }
@@ -574,14 +583,14 @@ export const renderJeeResultCardCanvas = async ({
   // 9. Teacher Remarks / Note Strip
   if (cfg.showRemarksBox) {
     const rx = px(2.6);
-    const ry = cfg.showGauge ? py(84.22) : py(81.50);
+    const ry = cfg.showGauge ? py(83.00) : py(80.60);
     const rw = px(94.8);
-    const rh = py(1.85);
+    const rh = py(1.68);
     const remarks =
       cfg.remarksText?.trim() || 'Keep up the good effort and maintain consistent daily practice.';
 
     ctx.save();
-    drawRoundedRect(ctx, rx, ry, rw, rh, 16);
+    drawRoundedRect(ctx, rx, ry, rw, rh, 14);
     ctx.fillStyle = '#FFFBEB';
     ctx.fill();
     ctx.strokeStyle = '#FCD34D';
@@ -589,27 +598,63 @@ export const renderJeeResultCardCanvas = async ({
     ctx.stroke();
     ctx.restore();
 
-    drawTextFit(ctx, 'REMARKS :', rx + 36, ry + rh / 2 + 1, px(15), {
-      size: 40,
+    drawTextFit(ctx, 'REMARKS :', rx + 34, ry + rh / 2 + 1, px(14.5), {
+      size: 36,
       weight: '800',
       color: '#92400E',
     });
-    drawTextFit(ctx, remarks, rx + px(13.2), ry + rh / 2 + 1, rw - px(15.2), {
-      size: 38,
-      minSize: 26,
+    drawTextFit(ctx, remarks, rx + px(12.6), ry + rh / 2 + 1, rw - px(14.6), {
+      size: 34,
+      minSize: 24,
       weight: '700',
       color: '#334155',
       uppercase: false,
     });
   }
 
-  // 10. Bottom Signatures (Parent blank; Teacher & Principal with multiply blend)
-  const sigBottomY = py(90.02);
+  // 10. Clean Bottom Signatures Area (remove old small template signature graphics, enlarge & move lower)
+  ctx.save();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(px(1.8), py(87.6), px(96.4), py(5.45));
+  ctx.restore();
+
+  const sigLineY = py(90.85);
+  const sigLabelY = py(92.15);
+  const sigBottomY = py(90.62);
+  const sigLineHalfW = px(10.0);
+
+  const drawSigSlot = (centerXPct: number, label: string, show: boolean) => {
+    if (!show) return;
+    const cx = px(centerXPct);
+    ctx.save();
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 3.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.moveTo(cx - sigLineHalfW, sigLineY);
+    ctx.lineTo(cx + sigLineHalfW, sigLineY);
+    ctx.stroke();
+    ctx.restore();
+
+    drawTextFit(ctx, label, cx, sigLabelY, px(24.0), {
+      size: 40,
+      minSize: 26,
+      weight: '800',
+      color: '#1E1B4B',
+      align: 'center',
+    });
+  };
+
+  drawSigSlot(17.5, 'PARENT SIGNATURE', cfg.showParentSignature);
+  drawSigSlot(49.0, 'CLASS TEACHER', cfg.showTeacherSignature);
+  drawSigSlot(80.8, 'PRINCIPAL / HEAD MASTER', cfg.showPrincipalSignature);
+
+  // Larger, clear signature images cleanly above dashed lines (no white box background)
   if (teacherSigImg) {
-    drawSignatureMultiply(ctx, teacherSigImg, px(49.0), sigBottomY, px(19.0), py(4.0));
+    drawSignatureMultiply(ctx, teacherSigImg, px(49.0), sigBottomY, px(25.0), py(5.2));
   }
   if (principalSigImg) {
-    drawSignatureMultiply(ctx, principalSigImg, px(80.8), sigBottomY, px(20.5), py(4.4));
+    drawSignatureMultiply(ctx, principalSigImg, px(80.8), sigBottomY, px(26.5), py(5.5));
   }
 
   return canvas;
