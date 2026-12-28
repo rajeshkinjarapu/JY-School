@@ -544,11 +544,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             /\[DIAGRAM_NOTE:\s*([^\]]+)\]/gi,
             '<div class="border border-dashed border-slate-400 bg-slate-50 rounded px-2.5 py-1.5 my-1.5 text-[9pt] italic text-slate-600 print:hidden">📌 Diagram Placeholder: $1 (Paste or insert image)</div>'
           );
-          // Support [POEM]...[/POEM] centered verse blocks for Telugu / poetry questions
+          // Support [POEM]...[/POEM] left-aligned verse blocks for Telugu / poetry questions
           textPart = textPart.replace(
             /\[POEM\]([\s\S]*?)\[\/POEM\]/gi,
             (_, inner) =>
-              `<div class="text-center font-medium my-1.5 px-4 leading-[1.7] tracking-normal" style="break-inside:avoid;">${String(inner).trim()}</div>`
+              `<div class="text-left font-medium my-1.5 pl-6 pr-2 leading-[1.7] tracking-normal" style="break-inside:avoid;">${String(inner).trim()}</div>`
           );
           // Support [OR] / --- OR --- (automatically renders (లేదా) for Telugu blocks)
           textPart = textPart.replace(
