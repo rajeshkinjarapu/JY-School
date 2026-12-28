@@ -2622,61 +2622,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           </div>
         )}
 
-        {/* Header Section */}
-        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle === 'academic' && academicThemeVariant === 'ap-board' && (
-          <div data-mcq-block="true" className="paper-header mb-2.5 break-inside-avoid">
-            <div className="flex items-center justify-between gap-2 pb-1.5 border-b-[2px] border-[#0B4619]">
-              <div className="flex items-center gap-2">
-                <img src={logoBase64 || '/logo.png'} alt="Logo" className="object-contain" style={{ width: `${Math.min(48, academicLogoPx)}px`, height: `${Math.min(48, academicLogoPx)}px` }} />
-                {examClass && (
-                  <span className="px-2 py-0.5 border border-[#0B4619] bg-white text-[#0B4619] font-extrabold text-[9pt] uppercase">
-                    {examClass}
-                  </span>
-                )}
-              </div>
-              <div className="text-center flex-1 min-w-0">
-                <div className="font-extrabold text-[#B91C1C] text-[9.5pt] tracking-normal">
-                  {schoolName}
-                </div>
-                {schoolAddress && (
-                  <div className="text-[7.5pt] text-[#0B4619] font-semibold">{schoolAddress}</div>
-                )}
-              </div>
-              <div className="bg-[#0B4619] text-white px-2.5 py-1 rounded text-center shrink-0">
-                <div className="text-[7.5pt] font-extrabold uppercase leading-tight tracking-wide">
-                  {paperCode || 'MODEL PAPER'}
-                </div>
-                {academicYear && (
-                  <div className="text-[7pt] font-semibold text-amber-200 leading-tight">{academicYear}</div>
-                )}
-              </div>
-            </div>
-
-            <div className="text-center py-2">
-              <div className="font-extrabold text-[#0B4619]" style={{ fontSize: `${(headerSizeSpec.schoolPt * hScale).toFixed(1)}pt` }}>
-                {realSubject || examSubject || 'TELUGU (First Language)'}
-              </div>
-              {schoolSubtitle && (
-                <div className="font-bold text-slate-900 mt-0.5" style={{ fontSize: `${(headerSizeSpec.subPt * hScale).toFixed(1)}pt` }}>
-                  {schoolSubtitle}
-                </div>
-              )}
-              <div className="font-extrabold text-[#A51C30] mt-1" style={{ fontSize: `${(headerSizeSpec.examPt * hScale).toFixed(1)}pt` }}>
-                {examName || 'EXAMINATION'}
-              </div>
-            </div>
-
-            <div
-              className="flex items-center justify-between border-y-[1.5px] border-black py-1 px-1 font-extrabold text-slate-900"
-              style={{ fontSize: `${headerSizeSpec.metaPt}pt` }}
-            >
-              <span>{hasIndicScript(examName) ? `సమయం : ${time || '3 గం. 15 ని॥'}` : `Time : ${time || '3 Hours'}`}</span>
-              <span>{hasIndicScript(examName) ? `గరిష్ఠ మార్కులు : ${maxMarks || '100'}` : `Max. Marks : ${maxMarks || '100'}`}</span>
-            </div>
-          </div>
-        )}
-
-        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle === 'academic' && academicThemeVariant !== 'ap-board' && (
+        {/* Header Section — unified standard header for ALL paper themes (including AP Board) */}
+        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle === 'academic' && (
           <div
             data-mcq-block="true"
             className={`paper-header mb-2.5 overflow-hidden break-inside-avoid ${academicThemeVariant === 'classic-rule'
@@ -2723,7 +2670,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             </div>
 
             <div
-              className={`py-1 text-center ${academicThemeVariant === 'boxed'
+              className={`py-1 text-center ${academicThemeVariant === 'boxed' || academicThemeVariant === 'ap-board'
                 ? 'bg-slate-100 border-y border-black'
                 : 'border-t border-black/40'
                 }`}

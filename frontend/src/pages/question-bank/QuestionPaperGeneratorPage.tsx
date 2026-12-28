@@ -167,6 +167,9 @@ interface PaperDesignTemplate {
   watermarkText: string;
   watermarkOpacity: number;
   showPageGuides: boolean;
+  headerMode?: 'standard' | 'banner';
+  headerBannerBase64?: string;
+  bannerShowMetaRow?: boolean;
   sectionBlueprint?: PaperSection[];
 }
 
@@ -181,15 +184,15 @@ const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
       id: 'builtin-ap-ssc-telugu-100m',
       name: 'AP SSC Telugu 100M (Board Model)',
       createdAt: 'Permanent',
-      examClass: 'X-CLASS',
-      examSubject: 'TELUGU (First Language)',
+      examClass: '10th Class',
+      examSubject: 'Telugu (First Language)',
       maxMarks: apTelugu.maxMarks,
       examName: apTelugu.examName,
       time: apTelugu.time,
       paperCode: 'MODEL PAPER',
       academicYear: '2026-27',
       schoolName: b.schoolName,
-      schoolSubtitle: 'తెలుగు (ప్రథమ భాష)',
+      schoolSubtitle: b.tagline,
       schoolAddress: b.address,
       instructions: apTelugu.instructions,
       footerText: '',
@@ -381,6 +384,16 @@ export const QuestionPaperGeneratorPage = () => {
   const [showHeader, setShowHeader] = useState<boolean>(
     () => localStorage.getItem('qpg_show_header') !== 'false',
   );
+  const [headerMode, setHeaderMode] = useState<'standard' | 'banner'>(
+    () => (localStorage.getItem('qpg_header_mode') as 'standard' | 'banner') || 'standard',
+  );
+  const [headerBannerBase64, setHeaderBannerBase64] = useState<string>(
+    () => localStorage.getItem('qpg_header_banner_b64') || '',
+  );
+  const [bannerShowMetaRow, setBannerShowMetaRow] = useState<boolean>(
+    () => localStorage.getItem('qpg_banner_show_meta') !== 'false',
+  );
+  const headerBannerInputRef = useRef<HTMLInputElement>(null);
   const [sectionHeadingStyle, setSectionHeadingStyle] = useState<'roman' | 'alpha' | 'custom'>(
     () =>
       (localStorage.getItem('qpg_section_heading_style_v2') as 'roman' | 'alpha' | 'custom') ||
@@ -769,6 +782,14 @@ export const QuestionPaperGeneratorPage = () => {
     localStorage.setItem('qpg_hindi_font', hindiFont);
     localStorage.setItem('qpg_content_padding', contentPaddingMm);
     localStorage.setItem('qpg_show_header', String(showHeader));
+    localStorage.setItem('qpg_header_mode', headerMode);
+    localStorage.setItem('qpg_banner_show_meta', String(bannerShowMetaRow));
+    try {
+      if (headerBannerBase64) localStorage.setItem('qpg_header_banner_b64', headerBannerBase64);
+      else localStorage.removeItem('qpg_header_banner_b64');
+    } catch {
+      // Ignore quota errors on large custom banner images
+    }
     localStorage.setItem('qpg_show_instructions', String(showInstructionsBox));
     localStorage.setItem('qpg_show_footer', String(showFooterMessage));
     localStorage.setItem('qpg_footer_text', footerText);
@@ -806,6 +827,8 @@ export const QuestionPaperGeneratorPage = () => {
     setQuestionSpacing('normal');
     setContentPaddingMm('standard');
     setShowHeader(true);
+    setHeaderMode('standard');
+    setBannerShowMetaRow(true);
     setSectionHeadingStyle('alpha');
     setShowSectionHeadings(true);
     localStorage.setItem('qpg_show_section_headings', 'true');
@@ -885,6 +908,15 @@ export const QuestionPaperGeneratorPage = () => {
             if (parsed.hindiFont) setHindiFont(parsed.hindiFont);
             if (parsed.contentPaddingMm) setContentPaddingMm(parsed.contentPaddingMm);
             if (typeof parsed.showHeader === 'boolean') setShowHeader(parsed.showHeader);
+            if (parsed.headerMode === 'standard' || parsed.headerMode === 'banner') {
+              setHeaderMode(parsed.headerMode);
+            }
+            if (typeof parsed.headerBannerBase64 === 'string') {
+              setHeaderBannerBase64(parsed.headerBannerBase64);
+            }
+            if (typeof parsed.bannerShowMetaRow === 'boolean') {
+              setBannerShowMetaRow(parsed.bannerShowMetaRow);
+            }
             if (typeof parsed.showInstructionsBox === 'boolean') setShowInstructionsBox(parsed.showInstructionsBox);
             if (typeof parsed.showFooterMessage === 'boolean') setShowFooterMessage(parsed.showFooterMessage);
             if (parsed.footerText !== undefined) setFooterText(parsed.footerText);
@@ -1005,6 +1037,9 @@ export const QuestionPaperGeneratorPage = () => {
       showSectionMarks,
       sectionInstructionRoman,
       showHeader,
+      headerMode,
+      headerBannerBase64,
+      bannerShowMetaRow,
       showInstructionsBox,
       showFooterMessage,
       hideQuestionMarksBadge,
@@ -1141,6 +1176,13 @@ export const QuestionPaperGeneratorPage = () => {
     setShowSectionMarks(Boolean(tpl.showSectionMarks));
     setSectionInstructionRoman(tpl.sectionInstructionRoman !== false);
     setShowHeader(tpl.showHeader !== false);
+    setHeaderMode(tpl.headerMode === 'banner' ? 'banner' : 'standard');
+    if (typeof tpl.headerBannerBase64 === 'string' && tpl.headerBannerBase64) {
+      setHeaderBannerBase64(tpl.headerBannerBase64);
+    }
+    if (typeof tpl.bannerShowMetaRow === 'boolean') {
+      setBannerShowMetaRow(tpl.bannerShowMetaRow);
+    }
     setShowInstructionsBox(tpl.showInstructionsBox !== false);
     setShowFooterMessage(tpl.showFooterMessage !== false);
     setHideQuestionMarksBadge(Boolean(tpl.hideQuestionMarksBadge));
@@ -3163,6 +3205,9 @@ export const QuestionPaperGeneratorPage = () => {
       hindiFont,
       contentPaddingMm,
       showHeader,
+      headerMode,
+      headerBannerBase64,
+      bannerShowMetaRow,
       showInstructionsBox,
       showFooterMessage,
       footerText,
@@ -4133,6 +4178,134 @@ export const QuestionPaperGeneratorPage = () => {
                         </div>
                       </button>
                     ))}
+                  </div>
+
+                  {/* Custom Header Banner Image Upload */}
+                  <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
+                        Custom Header Mode
+                      </span>
+                      <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setHeaderMode('standard')}
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-extrabold cursor-pointer transition-all ${
+                            headerMode === 'standard'
+                              ? 'bg-white text-indigo-700 shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Standard
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHeaderMode('banner')}
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-extrabold cursor-pointer transition-all ${
+                            headerMode === 'banner'
+                              ? 'bg-indigo-600 text-white shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Banner Image
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        ref={headerBannerInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          const readAsDataUrl = (target: File) =>
+                            new Promise<string>((resolve, reject) => {
+                              const reader = new FileReader();
+                              reader.onload = () =>
+                                typeof reader.result === 'string'
+                                  ? resolve(reader.result)
+                                  : reject(new Error('Failed to read image'));
+                              reader.onerror = () => reject(new Error('Failed to read image'));
+                              reader.readAsDataURL(target);
+                            });
+                          try {
+                            const compressedFile = await compressImageToWebp(
+                              file,
+                              1800,
+                              420,
+                              0.92,
+                              'paper-header-banner',
+                            );
+                            const dataUrl = await readAsDataUrl(compressedFile);
+                            setHeaderBannerBase64(dataUrl);
+                            setHeaderMode('banner');
+                            toast.success('Custom header banner uploaded');
+                          } catch {
+                            try {
+                              const dataUrl = await readAsDataUrl(file);
+                              setHeaderBannerBase64(dataUrl);
+                              setHeaderMode('banner');
+                              toast.success('Custom header banner uploaded');
+                            } catch {
+                              toast.error('Failed to read header banner image');
+                            }
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => headerBannerInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-extrabold cursor-pointer transition-all"
+                      >
+                        <ImagePlus className="w-3.5 h-3.5" />
+                        <span>{headerBannerBase64 ? 'Change Banner Image' : 'Upload Header Image'}</span>
+                      </button>
+                      {headerBannerBase64 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHeaderBannerBase64('');
+                            setHeaderMode('standard');
+                            try {
+                              localStorage.removeItem('qpg_header_banner_b64');
+                            } catch {}
+                            toast.success('Custom header banner removed');
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-[11px] font-bold cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {headerBannerBase64 && (
+                      <div className="space-y-2">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-1.5 overflow-hidden">
+                          <img
+                            src={headerBannerBase64}
+                            alt="Custom Header Banner Preview"
+                            className="w-full h-auto max-h-24 object-contain rounded-lg bg-white"
+                          />
+                        </div>
+                        <label className="inline-flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={bannerShowMetaRow}
+                            onChange={(e) => setBannerShowMetaRow(e.target.checked)}
+                            className="rounded border-slate-300 text-indigo-600"
+                          />
+                          <span>Show Class / Subject / Marks / Date / Time bar below banner</span>
+                        </label>
+                      </div>
+                    )}
+                    <p className="text-[10px] font-medium text-slate-400">
+                      Recommended: full-width horizontal banner (e.g., 1600×260 px PNG/JPG/WebP).
+                    </p>
                   </div>
                 </div>
               </div>
@@ -5998,6 +6171,9 @@ export const QuestionPaperGeneratorPage = () => {
                   fontSize={fontSize}
                   questionSpacing={questionSpacing}
                   showHeader={showHeader}
+                  headerMode={headerMode}
+                  headerBannerBase64={headerBannerBase64}
+                  bannerShowMetaRow={bannerShowMetaRow}
                   schoolName={schoolName}
                   schoolSubtitle={schoolSubtitle}
                   schoolAddress={schoolAddress}
