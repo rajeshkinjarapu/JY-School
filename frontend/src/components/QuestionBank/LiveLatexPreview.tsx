@@ -327,16 +327,16 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   const getSpacingClasses = () => {
     if (paperContainsIndic) {
       switch (questionSpacing) {
-        case 'none': return 'leading-[1.06]';
-        case 'tight': return 'leading-[1.14]';
-        case 'compact': return 'leading-[1.28]';
-        case 'relaxed': return 'leading-[1.64]';
-        default: return academicThemeVariant === 'ap-board' ? 'leading-[1.12]' : 'leading-[1.48]';
+        case 'none': return 'leading-[1.24]';
+        case 'tight': return 'leading-[1.3]';
+        case 'compact': return 'leading-[1.38]';
+        case 'relaxed': return 'leading-[1.66]';
+        default: return academicThemeVariant === 'ap-board' ? 'leading-[1.32]' : 'leading-[1.48]';
       }
     }
     switch (questionSpacing) {
-      case 'none': return 'leading-[1.08]';
-      case 'tight': return 'leading-[1.14]';
+      case 'none': return 'leading-[1.15]';
+      case 'tight': return 'leading-[1.2]';
       case 'compact': return 'leading-tight';
       case 'relaxed': return 'leading-normal';
       default: return 'leading-snug';
@@ -344,10 +344,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   };
 
   const getBlockGap = () => {
-    if (questionSpacing === 'none') return -0.04;
-    if (questionSpacing === 'tight') return 0;
-    if (academicThemeVariant === 'ap-board' && questionSpacing !== 'relaxed') return 0;
-    return questionSpacing === 'compact' ? 0.1 : questionSpacing === 'relaxed' ? 0.42 : 0.2; // rem
+    if (questionSpacing === 'none') return 0.16;
+    if (questionSpacing === 'tight') return 0.24;
+    if (academicThemeVariant === 'ap-board' && questionSpacing !== 'relaxed') return 0.28;
+    return questionSpacing === 'compact' ? 0.3 : questionSpacing === 'relaxed' ? 0.55 : 0.32; // rem
   };
 
   const renderLatex = (text: string) => {
