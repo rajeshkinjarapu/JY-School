@@ -269,7 +269,7 @@ export const printGatePass = async (req: AuthRequest, res: Response, next: NextF
     const isOwner = gatePass.requesterId === user.id || gatePass.student?.user?.id === user.id;
     if (!isAdmin && !isOwner) return next(createError('Forbidden', 403));
 
-    const schoolSettings = await prisma.settings.findFirst().catch(() => null);
+    const schoolSettings = await prisma.schoolSettings.findFirst().catch(() => null);
     const schoolTitle = schoolSettings?.schoolName || 'School Gate Pass';
     const data = {
       schoolTitle,
@@ -369,7 +369,7 @@ export const printGatePassPdf = async (req: AuthRequest, res: Response, next: Ne
     const isOwner = gatePass.requesterId === user.id || gatePass.student?.user?.id === user.id;
     if (!isAdmin && !isOwner) return next(createError('Forbidden', 403));
 
-    const schoolSettings = await prisma.settings.findFirst().catch(() => null);
+    const schoolSettings = await prisma.schoolSettings.findFirst().catch(() => null);
     const schoolTitle = schoolSettings?.schoolName || 'School Gate Pass';
     const data = {
       schoolTitle,

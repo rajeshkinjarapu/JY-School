@@ -154,6 +154,7 @@
 > - **CRITICAL DB SAFETY RULE:** ఈ ప్రొడక్షన్ DB (`jy_school_db`) లో **`npx prisma db push` ఎప్పుడూ రన్ చేయకూడదు!** (`Salary`, `TeacherAttendance`, `TalentTest`, `WebsiteSettings`, `RolePermission`, `SaasSchool`, `ExamHubCardConfig`, `Mess` లాంటి టేబుళ్లు/కాలమ్స్ `ensure*Tables()` ద్వారా క్రియేట్ చేసినవి — `prisma db push` వాటిని drop చేయమని అడుగుతుంది!). కేవలం **`npx prisma generate`** మాత్రమే రన్ చేయాలి; `ensureExamHallTables()` కొత్త 3 టేబుళ్లను ఆటోమేటిక్‌గా సురక్షితంగా క్రియేట్ చేస్తుంది!
 > - **Flutter Decision:** యూజర్ నిర్ణయం (`"flutter app lo voddu"`) — Exam Hall Allocation కేవలం Web ERP లో మాత్రమే ఉంటుంది; Flutter యాప్‌లో యాడ్ చేయము (Phase 3 Cancelled).
 > - **Deploy అవసరం:** Local `backend` & `frontend` build + `git push` → VPS **`npx prisma generate` + `backend` build + `frontend` build + `pm2 restart all`** *(NO `prisma db push`!)*.
+> - **Backend `tsc` Clean-Build Fix (`gatePass.controller.ts` lines 272 & 372):** VPS బిల్డ్ లాగ్‌లో కనిపించిన `prisma.settings.findFirst()` → **`prisma.schoolSettings.findFirst()`** గా ఫిక్స్ చేశాము (0 TypeScript errors!).
 
 > ✅ **DONE (User Request — December 28, 2026): Admit Card Full Student Name & Header Visibility Fix (`AdmitCardTab.tsx`, `AdmitCardTemplate.tsx`)**
 > - **సమస్య (`media_1798473612349_c9c99755.jpg`):** Admit Cards లిస్ట్ టేబుల్‌లో `max-w-[250px]` + `truncate` కారణంగా విద్యార్థి పేర్లు కట్ అవుతున్నాయి (`ANDHAVARAPU ...`), మరియు టేబుల్ హెడర్ (`S.No | Student Name | Roll Number | Action`) తెలుపుపై కనిపించడం లేదు.
