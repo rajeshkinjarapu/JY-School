@@ -136,6 +136,11 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
+> ✅ **DONE (User Request — December 28, 2026): Admit Card Crash Fix — `ReferenceError: examCenter is not defined` (`AdmitCardTemplate.tsx`)**
+> - **సమస్య (`media_1798470641388_3eeea2e6.jpg`):** `/exams?tab=admit-card` ఓపెన్ చేయగానే `ReferenceError: examCenter is not defined` క్రాష్ వస్తోంది.
+> - **ఫిక్స్ ([AdmitCardTemplate.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/AdmitCardTemplate.tsx)):** `AdmitCardTemplate` కాంపోనెంట్‌లో `brandingDefaults` & `examCenter` (`settings.examCenterOverride` / `brandingDefaults.examCenter`) డిఫైన్ చేశాము (`AdmitCardFrontHalf` తో exact parity!).
+> - **Deploy అవసరం:** Local `npm run build` + `git push` → VPS `frontend` rebuild + `pm2 restart all`.
+
 > ✅ **DONE (User Request — December 28, 2026): Question Paper Generator — AP SSC Telugu / Board Model Pro Upgrade (`Option B`)**
 > - **యూజర్ అభ్యర్థన:** `"ఆప్షన్ B (Recommended ⭐ — AP SSC Telugu / Board Model Pro Upgrade)"` (AP SSC 100M Telugu Model Paper PDF ఆధారంగా!).
 > - **మార్చిన 3 ఫైళ్లు (Zero Regression — `printPaper`, KaTeX, `/api/generated-papers/${paperId}` & default `board-80m` 100% యథాతథం!):**
@@ -154,6 +159,7 @@
 >   11. **Default Studio Tab → `Manual & Sections` (`QuestionPaperGeneratorPage.tsx`):** `commandMode` డిఫాల్ట్ `'new'` → **`'manual'`**!
 >   12. **Smart Split Between Poem/Passage & `प्रश्न : / ప్రశ్నలు : / Questions:` (`LiveLatexPreview.tsx`):** Outer container కు `hasSplitQuestionsHeading` ద్వారా `allow-print-break` — Q2 లాగా **పద్యం / గద్యం 1వ పేజీలోనే**, **`प्रश्न :` + sub-questions 2వ పేజీకి** విడిపోకుండా వెళ్తాయి! (అన్ని భాషల పేపర్లకూ + మాన్యువల్ **`[PAGEBREAK]`** ట్యాగ్ సపోర్ట్!).
 >   13. **Glued Sub-Question + Option Table (`LiveLatexPreview.tsx`):** `pushTableSegment()` తో `ई)` / `इ)` / Q17–Q31 prompt + its bordered option `<table>` ఒకే unbreakable `<div>` లో లాక్ (`break-inside: avoid` + `breakAfter/breakBefore: avoid`) — ఇక ఏ ఆప్షన్ బాక్సూ తన ప్రశ్న నుండి విడిపోయి వేరే పేజీకి వెళ్లదు!
+>   14. **English 100M Parity Alignment (`LiveLatexPreview.tsx`, `academicPaperPresets.ts`, `QuestionPaperGeneratorPage.tsx`):** Telugu & Hindi లాగే అన్ని `academic` పేపర్లకూ (`boxed`, `classic-rule`, `minimal`, `ap-board`) unified **`qNumRailClass` (`28px`)**, `28px` indented passage/poem/sub-questions (`normalizedHasSubheaders`), clean `SECTION - A/B/C` (`sectionHeaderBoxed: false`), bold **`Now, answer the following questions.`**, & removed duplicate `33./34./35.` in `SECTION - C`!
 > - **Deploy అవసరం:** Local `npm run build` + `git push` తర్వాత VPS లో `frontend` `npm run build` + `pm2 restart all` (backend / DB మార్పులు లేవు).
 
 > ✅ **DONE (User Request — December 28, 2026): JY OMR Studio — 100% Standalone Offline Windows Desktop Software (`offline-omr-studio/`)**

@@ -531,6 +531,12 @@ export const AdmitCardTemplate: React.FC<AdmitCardTemplateProps> = ({
   teacherSignatureUrl: propTeacherSignatureUrl,
 }) => {
   const settings = exam?.admitCardSettings || {};
+  const brandingDefaults = getSchoolBranding();
+  const examCenter =
+    settings.examCenterOverride &&
+    !(!brandingDefaults.isPrimary && /JY School SVL Paradise/i.test(settings.examCenterOverride))
+      ? settings.examCenterOverride
+      : brandingDefaults.examCenter;
   const instructions = settings.instructions || 'Candidate must carry this Admit Card to the examination hall.\nElectronic devices including calculators and mobile phones are strictly prohibited.\nCandidate should report to the examination center 30 minutes before commencement.';
 
   const signatureUrl = resolveUrl(propSignatureUrl || settings.signatureUrl || '');

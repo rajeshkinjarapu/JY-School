@@ -568,7 +568,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         content:
           '[SUBHEADER:(Q.No. 1 - 5) Read the following passage carefully. | 5 × 2 = 10 M]\n\n' +
           'The house—the only one in the entire valley—sat on the crest of a low hill. From this height one could see the river and the field of ripe corn dotted with the flowers that always promised a good harvest. The only thing the earth needed was a downpour or at least a shower.\n' +
-          'Now, answer the following questions.\n' +
+          '**Now, answer the following questions.**\n' +
           '1. Where was Lencho’s house situated?\n' +
           '2. What could one see from the crest of the low hill?\n' +
           '3. What was the only thing the earth needed? [1x1]\n(A) Strong wind\n(B) A downpour or a shower\n(C) Bright sunlight\n' +
@@ -576,7 +576,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
           '5. Find the synonym of the word “top / peak” from the passage.\n(A) valley\n(B) crest\n(C) shower\n\n' +
           '[SUBHEADER:(Q.No. 6 - 10) Read the following stanza carefully. | 5 × 1 = 5 M]\n\n' +
           '[POEM]The way a crow\nShook down on me\nThe dust of snow\nFrom a hemlock tree\nHas given my heart\nA change of mood.[/POEM]\n' +
-          'Now, answer the following questions.\n' +
+          '**Now, answer the following questions.**\n' +
           '6. Who shook down the dust of snow?\n' +
           '7. Which tree is mentioned in the stanza?\n' +
           '8. What change did the snow bring to the poet?\n(A) Change of dress\n(B) Change of mood\n(C) Change of home\n' +
@@ -667,14 +667,14 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         numberingMode: 'continue',
         marksMode: 'none',
         content:
-          '[SUBHEADER:33. (A) Conversation / (B) Diary Entry | 10 M]\n\n' +
-          '33. (A) Imagine you are Lencho. After receiving the money from the post office, you feel angry thinking the staff stole the rest. Write a possible conversation between you and your wife.\n[OR]\n' +
+          '[SUBHEADER:33. Conversation / Diary Entry | 10 M]\n\n' +
+          '(A) Imagine you are Lencho. After receiving the money from the post office, you feel angry thinking the staff stole the rest. Write a possible conversation between you and your wife.\n[OR]\n' +
           '(B) Imagine you are Anne Frank. Write a diary entry describing your feelings after being punished by Mr. Keesing for talking in class.\n\n' +
-          '[SUBHEADER:34. (A) Letter Writing / (B) Biographical Sketch | 10 M]\n\n' +
-          '34. (A) Write a letter to your friend inviting him/her to spend the summer vacation in your village.\n[OR]\n' +
+          '[SUBHEADER:34. Letter Writing / Biographical Sketch | 10 M]\n\n' +
+          '(A) Write a letter to your friend inviting him/her to spend the summer vacation in your village.\n[OR]\n' +
           '(B) Write a biographical sketch of Dr. A. P. J. Abdul Kalam using the hints: Born 15 Oct 1931, Rameswaram – Aerospace Scientist – Missile Man of India – 11th President of India (2002–2007) – Bharat Ratna (1997) – Wings of Fire.\n\n' +
-          '[SUBHEADER:35. (A) Story Framing / (B) Poster Making | 10 M]\n\n' +
-          '35. (A) Write a meaningful story using the hints: A thirsty crow – hot summer day – little water in pot – picks pebbles – drops into pot – water rises – drinks and flies away happily.\n[OR]\n' +
+          '[SUBHEADER:35. Story Framing / Poster Making | 10 M]\n\n' +
+          '(A) Write a meaningful story using the hints: A thirsty crow – hot summer day – little water in pot – picks pebbles – drops into pot – water rises – drinks and flies away happily.\n[OR]\n' +
           '(B) Prepare a neat poster on “SAVE WATER – SAVE LIFE” highlighting at least five practical ways students can conserve water at school and home.',
       },
     ],

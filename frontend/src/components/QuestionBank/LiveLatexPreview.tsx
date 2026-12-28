@@ -562,11 +562,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:14px;row-gap:2px;margin:2px 0 4px 36px;align-items:baseline;">${cells}</div>`;
             }
           );
-          // Support [POEM]...[/POEM] left-aligned verse blocks (parent block already provides 28px Rail 2 in ap-board!)
+          // Support [POEM]...[/POEM] left-aligned verse blocks (locked to 28px Rail 2 across ALL academic themes!)
           textPart = textPart.replace(
             /\[POEM\]([\s\S]*?)\[\/POEM\]/gi,
             (_, inner) =>
-              `<div class="text-left font-medium my-1.5 pr-2 leading-[1.65] tracking-normal" style="break-inside:avoid;padding-left:${academicThemeVariant === 'ap-board' ? '0px' : '24px'};">${String(inner).trim()}</div>`
+              `<div class="text-left font-medium my-1.5 pr-2 leading-[1.6] tracking-normal" style="break-inside:avoid;padding-left:${paperStyle === 'academic' ? '0px' : '24px'};">${String(inner).trim()}</div>`
           );
           // Support [OR] / (OR) / --- OR --- / (లేదా) / (या) — respects leading Tab / Spaces so user can position it ANYWHERE across ALL papers & templates!
           // With NO leading spaces/tabs, keeps clean centered default.
@@ -1620,6 +1620,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         block = block.replace(marksTagRegex, '').trimEnd();
       }
 
+      const normalizedHasSubheaders = /\[SUBHEADER:/i.test(text);
+      const qNumRailClass = paperStyle === 'academic' ? 'w-[28px] min-w-[28px]' : 'min-w-8 md:min-w-9';
+
       const blockContent = (
         <React.Fragment key={`${subject}-${i}`}>
           {hasTeluguMcqOptions ? (
@@ -1707,13 +1710,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 <div className={`question-item break-inside-avoid ${getFontSizeClass()} ${getSpacingClasses()}`}>
                   <div className="question-text-wrapper mb-1 flex items-baseline whitespace-pre-wrap">
                     {tqNum ? (
-                      <strong className="flex-shrink-0 min-w-8 md:min-w-9 pr-1.5 whitespace-nowrap text-left font-bold">{tqNum}.</strong>
+                      <strong className={`flex-shrink-0 ${qNumRailClass} pr-1.5 whitespace-nowrap text-left font-bold`}>{tqNum}.</strong>
                     ) : (
-                      <div className="flex-shrink-0 w-8 md:w-9" />
+                      <div className={`flex-shrink-0 ${qNumRailClass}`} />
                     )}
                     <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(tqBody)}</div>
                   </div>
-                  <div className={`question-options-container ml-8 md:ml-9 pr-2 ${tGridCls}`}>
+                  <div className={`question-options-container ${paperStyle === 'academic' ? 'ml-[28px]' : 'ml-8 md:ml-9'} pr-2 ${tGridCls}`}>
                     <div className="question-option-item flex items-start min-w-0"><span className="mr-1.5 font-semibold shrink-0">అ)</span><span className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: renderLatex(tA) }} /></div>
                     <div className="question-option-item flex items-start min-w-0"><span className="mr-1.5 font-semibold shrink-0">ఆ)</span><span className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: renderLatex(tB) }} /></div>
                     <div className="question-option-item flex items-start min-w-0"><span className="mr-1.5 font-semibold shrink-0">ఇ)</span><span className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: renderLatex(tC) }} /></div>
@@ -1922,10 +1925,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 if (allowBreakBetweenSubParts) {
                   return (
                     <div
-                      className={`question-item allow-print-break relative block whitespace-pre-wrap ${academicThemeVariant === 'ap-board' ? 'pl-[28px]' : 'pl-8 md:pl-9'} ${getFontSizeClass()} ${getSpacingClasses()}`}
+                      className={`question-item allow-print-break relative block whitespace-pre-wrap ${paperStyle === 'academic' ? 'pl-[28px]' : 'pl-8 md:pl-9'} ${getFontSizeClass()} ${getSpacingClasses()}`}
                       style={{ breakInside: 'auto', pageBreakInside: 'auto' }}
                     >
-                      <strong className={`absolute left-0 top-0 ${academicThemeVariant === 'ap-board' ? 'w-[28px]' : 'w-8 md:w-9'} pr-1.5 whitespace-nowrap text-left font-bold`}>
+                      <strong className={`absolute left-0 top-0 ${qNumRailClass} pr-1.5 whitespace-nowrap text-left font-bold`}>
                         {numStr}.
                       </strong>
                       {effectiveMarks && (
@@ -1939,7 +1942,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 }
                 return (
                   <div className={`question-item break-inside-avoid flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
-                    <strong className={`flex-shrink-0 ${academicThemeVariant === 'ap-board' ? 'w-[28px] min-w-[28px]' : 'min-w-8 md:min-w-9'} pr-1.5 whitespace-nowrap text-left font-bold`}>{numStr}.</strong>
+                    <strong className={`flex-shrink-0 ${qNumRailClass} pr-1.5 whitespace-nowrap text-left font-bold`}>{numStr}.</strong>
                     <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
                     {effectiveMarks && (
                       <span className="flex-shrink-0 font-bold text-[9.5pt] ml-3 whitespace-nowrap">{effectiveMarks}</span>
@@ -2014,9 +2017,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 /(?:^|\n)[ \t]*(?:\\textbf\{)?(?:ప్రశ్నలు|Questions?|प्रश्न)\s*:?\s*\}?[ \t]*\n/i.test(cleanBlockNoOpt);
               const allowPlainBreak =
                 hasSplitQuestionsHeading || (cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 1100);
-              // Align ALL AP Board passage/poem/sub-question body blocks cleanly to Rail 2 (28px)!
+              // Align passage/poem/sub-question body blocks cleanly to Rail 2 (28px) across AP Board & ALL [SUBHEADER] papers (incl. English!)
               const isApBoardIndentedBody =
-                academicThemeVariant === 'ap-board' && !qNumMatch2;
+                (academicThemeVariant === 'ap-board' || (paperStyle === 'academic' && normalizedHasSubheaders)) &&
+                !qNumMatch2;
               return (
                 <div
                   className={`question-item ${allowPlainBreak ? 'allow-print-break block' : 'break-inside-avoid flex items-baseline'} min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
@@ -2251,9 +2255,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   ) : (
                     <div className="question-text-wrapper mb-0.5 flex items-baseline whitespace-pre-wrap">
                       {qNumStr ? (
-                        <strong className="flex-shrink-0 min-w-8 md:min-w-9 pr-1.5 whitespace-nowrap text-left font-bold">{qNumStr}.</strong>
+                        <strong className={`flex-shrink-0 ${qNumRailClass} pr-1.5 whitespace-nowrap text-left font-bold`}>{qNumStr}.</strong>
                       ) : (
-                        <div className="flex-shrink-0 w-8 md:w-9"></div>
+                        <div className={`flex-shrink-0 ${qNumRailClass}`}></div>
                       )}
                       <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(qRest, true)}</div>
                       {marksBadge && (
@@ -2261,7 +2265,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       )}
                     </div>
                   )}
-                  <div className={`question-options-container ml-8 md:ml-9 pr-2 ${optionsLayout}`}>
+                  <div className={`question-options-container ${paperStyle === 'academic' ? 'ml-[28px]' : 'ml-8 md:ml-9'} pr-2 ${optionsLayout}`}>
                     <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(A)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optA) }} /></div>
                     <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(B)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optB) }} /></div>
                     <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(C)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optC) }} /></div>
