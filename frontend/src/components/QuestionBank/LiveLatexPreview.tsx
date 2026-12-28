@@ -550,7 +550,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             /\[DIAGRAM_NOTE:\s*([^\]]+)\]/gi,
             '<div class="border border-dashed border-slate-400 bg-slate-50 rounded px-2.5 py-1.5 my-1.5 text-[9pt] italic text-slate-600 print:hidden">📌 Diagram Placeholder: $1 (Paste or insert image)</div>'
           );
-          // Support [OPTS4: a | b | c | d] and [OPTS2: a | b | c | d] clean borderless aligned option grids (aligned at 26px rail!)
+          // Support [OPTS4: a | b | c | d] and [OPTS2: a | b | c | d] clean borderless aligned option grids (aligned to Rail 3: 36px!)
           textPart = textPart.replace(
             /\[OPTS([24]):\s*([^\]]+)\]/gi,
             (_, colsStr, inner) => {
@@ -559,14 +559,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               const cells = items
                 .map((it) => `<span style="display:block;min-width:0;padding-right:10px;line-height:1.3;">${it}</span>`)
                 .join('');
-              return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:14px;row-gap:2px;margin:2px 0 4px 26px;align-items:baseline;">${cells}</div>`;
+              return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:14px;row-gap:2px;margin:2px 0 4px 36px;align-items:baseline;">${cells}</div>`;
             }
           );
-          // Support [POEM]...[/POEM] left-aligned verse blocks for Telugu / poetry questions
+          // Support [POEM]...[/POEM] left-aligned verse blocks (parent block already provides 28px Rail 2 in ap-board!)
           textPart = textPart.replace(
             /\[POEM\]([\s\S]*?)\[\/POEM\]/gi,
             (_, inner) =>
-              `<div class="text-left font-medium my-1.5 pl-6 pr-2 leading-[1.7] tracking-normal" style="break-inside:avoid;">${String(inner).trim()}</div>`
+              `<div class="text-left font-medium my-1.5 pr-2 leading-[1.65] tracking-normal" style="break-inside:avoid;padding-left:${academicThemeVariant === 'ap-board' ? '0px' : '24px'};">${String(inner).trim()}</div>`
           );
           // Support [OR] / --- OR --- / (లేదా) / (या) — respects leading Tab / Spaces so user can position it anywhere!
           // With NO leading spaces/tabs, keeps clean centered default.
@@ -642,6 +642,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           }
 
           // MS Word-style hanging indent for Devanagari / Telugu sub-questions: अ) आ) इ) ई) उ) / అ) ఆ) ఇ) ఈ)
+          // Uses generous 36px label column (+6px padding-right) so wider glyphs like आ)/डॉ. NEVER touch question text!
           // Automatically aligns trailing marks like [2 M] / [1 M] flush-right on ONE straight vertical edge!
           const indicSubMatch = body.match(/^([\u0905-\u0914\u0C05-\u0C14]\))(?:&nbsp;|&#9;|\s)+([\s\S]+)$/);
           if (indicSubMatch && !/<\/?(?:div|hr|table|tr|td)\b/i.test(body)) {
@@ -657,7 +658,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               : '';
             return {
               isBlock: true,
-              html: `<div style="display:table;width:100%;line-height:1.35;margin-top:2px;"><span style="display:table-cell;width:26px;font-weight:700;vertical-align:baseline;white-space:nowrap;">${indicSubMatch[1]}</span><span style="display:table-cell;vertical-align:baseline;">${subText}</span>${rightCell}</div>`,
+              html: `<div style="display:table;width:100%;line-height:1.35;margin-top:2px;"><span style="display:table-cell;width:36px;padding-right:6px;font-weight:700;vertical-align:baseline;white-space:nowrap;">${indicSubMatch[1]}</span><span style="display:table-cell;vertical-align:baseline;">${subText}</span>${rightCell}</div>`,
             };
           }
 
@@ -1149,7 +1150,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         <table
           key={`tbl-${keyIdx}`}
           className={`${isEmptyRightWriteTable ? 'w-[82%] max-w-[480px]' : 'w-full'} border-collapse my-1.5 break-inside-avoid`}
-          style={{ fontSize: `${Math.max(8.5, bodyBasePt - 0.5)}pt` }}
+          style={{
+            fontSize: `${Math.max(8.5, bodyBasePt - 0.5)}pt`,
+            ...(academicThemeVariant === 'ap-board' && !isEmptyRightWriteTable
+              ? { borderColor: '#BE185D', width: '100%' }
+              : {}),
+          }}
         >
           <tbody>
             {normalizedRows.map((cells, rIdx) => {
@@ -1352,8 +1358,19 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       '$1$2\n',
     );
     // Ensure every question start (e.g. "\n2. ", "\n10. ", "\n18. ") has at least \n\n before it,
-    // while PRESERVING extra Enter presses (\n\n\n+) the author intentionally typed for MS Word-style spacing.
-    normalizedText = normalizedText.replace(/([^\n])\n(\s*(?:\d+|[IVXLCDM]+)\.\s+(?![^\n]*\|))/gi, '$1\n\n$2');
+    // while keeping numbered hint lines ("1. पूरा नाम" .. "5. रहीम सतसई") nested inside their poet/author block!
+    normalizedText = normalizedText.replace(
+      /([^\n])\n(\s*(?:\d+|[IVXLCDM]+)\.\s+(?![^\n]*\|))/gi,
+      (full, prevChar, nextStart, offset, whole) => {
+        const lineStart = whole.lastIndexOf('\n', offset) + 1;
+        const prevLine = whole.slice(lineStart, offset + 1).trim();
+        // Keep short sub-hints (after ":" or inside a numbered 1..5 hint sequence right after ":"!) attached
+        const isAfterHeadingColon = /:\s*$/.test(prevLine) && /^\s*1\.\s+/.test(nextStart);
+        const isHintContinuation = /^\s*[1-9]\.\s+/.test(prevLine) && /^\s*[2-9]\.\s+/.test(nextStart);
+        if (isAfterHeadingColon || isHintContinuation) return full;
+        return `${prevChar}\n\n${nextStart}`;
+      }
+    );
     const rawBlocks = normalizedText.split(/(\n\n+)/);
 
     for (let i = 0; i < rawBlocks.length; i += 2) {
@@ -1820,10 +1837,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 if (allowBreakBetweenSubParts) {
                   return (
                     <div
-                      className={`question-item allow-print-break relative block whitespace-pre-wrap pl-8 md:pl-9 ${getFontSizeClass()} ${getSpacingClasses()}`}
+                      className={`question-item allow-print-break relative block whitespace-pre-wrap ${academicThemeVariant === 'ap-board' ? 'pl-[28px]' : 'pl-8 md:pl-9'} ${getFontSizeClass()} ${getSpacingClasses()}`}
                       style={{ breakInside: 'auto', pageBreakInside: 'auto' }}
                     >
-                      <strong className="absolute left-0 top-0 w-8 md:w-9 pr-1.5 whitespace-nowrap text-left font-bold">
+                      <strong className={`absolute left-0 top-0 ${academicThemeVariant === 'ap-board' ? 'w-[28px]' : 'w-8 md:w-9'} pr-1.5 whitespace-nowrap text-left font-bold`}>
                         {numStr}.
                       </strong>
                       {effectiveMarks && (
@@ -1837,7 +1854,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 }
                 return (
                   <div className={`question-item break-inside-avoid flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
-                    <strong className="flex-shrink-0 min-w-8 md:min-w-9 pr-1.5 whitespace-nowrap text-left font-bold">{numStr}.</strong>
+                    <strong className={`flex-shrink-0 ${academicThemeVariant === 'ap-board' ? 'w-[28px] min-w-[28px]' : 'min-w-8 md:min-w-9'} pr-1.5 whitespace-nowrap text-left font-bold`}>{numStr}.</strong>
                     <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
                     {effectiveMarks && (
                       <span className="flex-shrink-0 font-bold text-[9.5pt] ml-3 whitespace-nowrap">{effectiveMarks}</span>
@@ -1907,11 +1924,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }
 
               const allowPlainBreak = cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 1100;
-              // Align AP Board passage/sub-question body blocks cleanly to the 28px text rail (under the subheader text!)
+              // Align ALL AP Board passage/poem/sub-question body blocks cleanly to Rail 2 (28px)!
               const isApBoardIndentedBody =
-                academicThemeVariant === 'ap-board' &&
-                !qNumMatch2 &&
-                /^[^\[]/.test(cleanBlockNoOpt.trim());
+                academicThemeVariant === 'ap-board' && !qNumMatch2;
               return (
                 <div
                   className={`question-item ${allowPlainBreak ? 'allow-print-break block' : 'break-inside-avoid flex items-baseline'} min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
