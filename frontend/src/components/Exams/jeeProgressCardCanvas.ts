@@ -520,70 +520,10 @@ export const renderJeeResultCardCanvas = async ({
     });
   }
 
-  // 8. Overall Performance Gauge (compact purple-gold strip right below GRAND TOTAL)
-  if (cfg.showGauge) {
-    const gx = px(2.6);
-    const gy = py(80.35);
-    const gw = px(94.8);
-    const gh = py(2.30);
-
-    ctx.save();
-    drawRoundedRect(ctx, gx, gy, gw, gh, 18);
-    ctx.fillStyle = '#FAF8FF';
-    ctx.fill();
-    ctx.strokeStyle = '#DDD6FE';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.restore();
-
-    drawTextFit(ctx, 'OVERALL PERFORMANCE GAUGE', gx + 36, gy + py(0.68), px(45), {
-      size: 36,
-      weight: '800',
-      color: '#475569',
-    });
-    drawTextFit(ctx, `${totalPctStr}% OVERALL SCORE`, gx + gw - 36, gy + py(0.68), px(38), {
-      size: 38,
-      weight: '800',
-      color: PURPLE_DARK,
-      align: 'right',
-    });
-
-    const barX = gx + 36;
-    const barY = gy + py(1.30);
-    const barW = gw - 72;
-    const barH = py(0.68);
-
-    ctx.save();
-    drawRoundedRect(ctx, barX, barY, barW, barH, barH / 2);
-    ctx.fillStyle = '#E2E8F0';
-    ctx.fill();
-
-    const fillW = Math.max(barH, (Math.min(Math.max(totalPctNum, 0), 100) / 100) * barW);
-    if (totalPctNum > 0) {
-      drawRoundedRect(ctx, barX, barY, fillW, barH, barH / 2);
-      const barGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-      barGrad.addColorStop(0, '#581C87');
-      barGrad.addColorStop(0.5, INDIGO);
-      barGrad.addColorStop(1, '#10B981');
-      ctx.fillStyle = barGrad;
-      ctx.fill();
-    }
-
-    // Pass threshold tick marker
-    const passX = barX + (Math.min(Math.max(passThreshold, 0), 100) / 100) * barW;
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(passX, barY - 5);
-    ctx.lineTo(passX, barY + barH + 5);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 9. Teacher Remarks / Note Strip
+  // 8. Teacher Remarks / Note Strip (Performance Gauge removed permanently)
   if (cfg.showRemarksBox) {
     const rx = px(2.6);
-    const ry = cfg.showGauge ? py(83.00) : py(80.60);
+    const ry = py(80.80);
     const rw = px(94.8);
     const rh = py(1.68);
     const remarks =

@@ -1,6 +1,15 @@
 # JY School Project State
 
-<<<<<<< Updated upstream
+> ✅ **DONE (User Request — December 28, 2026): Progress Card Live A4 Preview 100% Fit & Performance Gauge Complete Removal**
+> - **యూజర్ అభ్యర్థన:** `/exams/progress-card-settings` లో **Live A4 Progress Card Preview** కుడివైపు కట్ కాకుండా 100% ఫుల్‌గా ఫిట్ అవ్వాలి, అలాగే **Performance Gauge** ఆప్షన్ & కార్డ్ మీది బార్ పూర్తిగా తొలగించాలి.
+> - **ఫిక్స్ చేసిన 4 ఫైళ్లు:**
+>   1. [ProgressCardSettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ProgressCardSettingsPage.tsx): పాత `transform: scale(0.68)` + `-95mm` హ్యాక్ తొలగించి **`ResizeObserver`** ఆధారిత ఖచ్చితమైన **100%-విడ్త్ స్కేలింగ్** (`origin-top-left`, exact height `1122.5 * scale`) అమర్చాము; `Performance Gauge` టోగుల్ తొలగించాము.
+>   2. [ProgressCardSettingsModal.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/ProgressCardSettingsModal.tsx): అదే `ResizeObserver` 100% ప్రివ్యూ ఫిట్ + `showGauge` ప్రాపర్టీ, డిఫాల్ట్ & టోగుల్ తొలగించాము.
+>   3. [ProgressCardTemplate.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/ProgressCardTemplate.tsx): `Overall Performance Gauge` HTML సెక్షన్ & unused `barWidth` / `PASS_THRESHOLD` తొలగించాము.
+>   4. [jeeProgressCardCanvas.ts](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/jeeProgressCardCanvas.ts): 300 DPI JEE Mains Canvas పై `OVERALL PERFORMANCE GAUGE` స్ట్రిప్ పూర్తిగా తొలగించి `REMARKS` స్ట్రిప్‌ను పైకి (`py(80.80)`) సెట్ చేశాము.
+> - **Verification:** 4 ఫైళ్లలోనూ `showGauge` రిఫరెన్స్‌లు లేకుండా క్లీన్ తనిఖీ, TypeScript imports (`useRef`) & JSX ట్యాగ్ బ్యాలెన్స్ ధృవీకరణ పూర్తయింది.
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో `frontend` `npm run build` + `pm2 restart all` చేయాలి.
+
 > ✅ **DONE (User Request — December 26, 2026): OMR Scanner Pro — Full-Class Batch Upload (Multi-Page PDF, ZIP, Folder, Drag & Drop, 3× Parallel Scan & Manual Student Match Dropdown)**
 > - **యూజర్ అభ్యర్థన:** ఒక్కొక్క ఇమేజ్ అప్‌లోడ్ చేయకుండా ఒకేసారి ఒక క్లాస్ మొత్తం (40–60 షీట్లు) వేగంగా అప్‌లోడ్ చేసి స్కాన్ చేసే ఆప్షన్ కావాలి (`Multi-Page PDF + ZIP + Folder + Parallel + Unknown Student Fix`).
 > - **ఫైల్ ([OMRScannerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/omr/OMRScannerPage.tsx)):**
@@ -40,7 +49,7 @@
 >   - **`TeX Gyre Schola`** ఫాంట్ స్టాక్ + **100% `UPPERCASE`** రెండు పేజీల అంతటా.
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
-=======
+
 > ✅ **DONE (User Request — December 26, 2026): JEE Mains Result Card — New 300 DPI WebP Template Engine (`jeeProgressCardCanvas.ts`, `ProgressCardTemplate.tsx`, `JEEProgressCardTab.tsx`)**
 > - **యూజర్ అభ్యర్థన:** JEE Mains Progress Card ను కొత్త రాయల్ నేవీ-పర్పుల్-గోల్డ్ `.webp` టెంప్లేట్ ఇమేజ్ మీద క్వాలిటీ తగ్గకుండా డిజైన్ చేయాలి.
 > - **మార్పులు:**
@@ -77,7 +86,6 @@
 >     - `Residential Address` (`56–58px`, అండర్‌లైన్ తాకకుండా పైకి).
 >     - `Page 2`: `Siblings` (`52–56px`), `Admission Fee Details` (`52–56px`, `x: 41.50%`, `y: 26.95% / 29.75% / 32.55% / 35.38%` exact line center!), `Admission Approved` (`88.95%, 27.0%`), `Consent` (`10.0%, 82.95%`).
 > - **Deploy అవసరం:** Local `npm run build`, `git push`, తర్వాత VPS లో `frontend` rebuild + `pm2 restart all`.
->>>>>>> Stashed changes
 
 > ✅ **DONE (User Request — December 25, 2026): Student Profile Light Pastel Theme Across All 6 Tabs (`StudentProfilePage.tsx`)**
 > - **యూజర్ అభ్యర్థన:** Student Profile లోని అన్ని ట్యాబ్ పేజీలకు అందమైన లైట్ కలర్ థీమ్ బ్యాక్‌గ్రౌండ్ పెట్టాలి.

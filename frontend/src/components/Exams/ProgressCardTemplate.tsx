@@ -238,8 +238,6 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
   const isDense = safeData.marks.length >= 5;
   const TOTAL_MAX_MARKS = safeData.marks.reduce((sum: number, m: any) => sum + (Number(m.maxMarks ?? m.max) || 100), 0);
   const totalPct = TOTAL_MAX_MARKS > 0 ? ((safeData.total / TOTAL_MAX_MARKS) * 100).toFixed(1) : '0.0';
-  const barWidth = Math.min(Number(totalPct), 100);
-  const PASS_THRESHOLD = 35;
 
   const cfg: ProgressCardConfig = {
     ...DEFAULT_PROGRESS_CARD_CONFIG,
@@ -545,27 +543,6 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
               </table>
             </div>
           </div>
-
-          {/* 4. Visual Score & Progress Gauge */}
-          {cfg.showGauge && (
-            <div className="shrink-0 bg-slate-50 border border-slate-200 rounded-xl" style={{ padding: '10px 14px', margin: '8px 0' }}>
-              <div className="flex justify-between items-center font-bold text-slate-600" style={{ fontSize: '11.5px', marginBottom: '5px' }}>
-                <span>Overall Performance Gauge</span>
-                <span className="text-indigo-700 font-black">{totalPct}% Overall Score</span>
-              </div>
-              <div className="w-full bg-slate-200 rounded-full overflow-hidden shadow-inner" style={{ height: '11px' }}>
-                <div
-                  className="h-full bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-500 rounded-full transition-all"
-                  style={{ width: `${barWidth}%` }}
-                />
-              </div>
-              <div className="flex justify-between text-slate-400 font-semibold" style={{ fontSize: '10px', marginTop: '4px' }}>
-                <span>0%</span>
-                <span className="text-slate-600 font-bold">Pass Threshold: {effectivePassThreshold}%</span>
-                <span>100%</span>
-              </div>
-            </div>
-          )}
 
           {cfg.showRemarksBox && (
             <div className="shrink-0 bg-slate-50 border border-slate-200 rounded-xl" style={{ padding: '8px 12px', margin: '4px 0', fontSize: '11.5px' }}>

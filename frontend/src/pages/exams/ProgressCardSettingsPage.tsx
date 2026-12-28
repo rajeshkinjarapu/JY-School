@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -78,6 +78,25 @@ export const ProgressCardSettingsPage: React.FC = () => {
     ...(initSet.progressCardConfig || {}),
   });
   const [saving, setSaving] = useState(false);
+  const previewFrameRef = useRef<HTMLDivElement>(null);
+  const A4_WIDTH_PX = 793.7;
+  const A4_HEIGHT_PX = 1122.5;
+  const [previewScale, setPreviewScale] = useState(0.75);
+
+  useEffect(() => {
+    const el = previewFrameRef.current;
+    if (!el) return;
+    const updateScale = () => {
+      const w = el.clientWidth;
+      if (w > 0) {
+        setPreviewScale(Math.min(1, Math.max(0.25, w / A4_WIDTH_PX)));
+      }
+    };
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -396,8 +415,9 @@ export const ProgressCardSettingsPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <ToggleSwitch label="Status Column" checked={config.showStatusCol} onChange={(v) => updateCfg('showStatusCol', v)} />
               <ToggleSwitch label="Division / Class" checked={config.showDivision} onChange={(v) => updateCfg('showDivision', v)} />
-              <ToggleSwitch label="Performance Gauge" checked={config.showGauge} onChange={(v) => updateCfg('showGauge', v)} />
-              <ToggleSwitch label="Remarks Note Box" checked={config.showRemarksBox} onChange={(v) => updateCfg('showRemarksBox', v)} />
+              <div className="sm:col-span-2">
+                <ToggleSwitch label="Remarks Note Box" checked={config.showRemarksBox} onChange={(v) => updateCfg('showRemarksBox', v)} />
+              </div>
             </div>
             {config.showRemarksBox && (
               <div>
@@ -437,32 +457,40 @@ export const ProgressCardSettingsPage: React.FC = () => {
         </div>
 
         {/* Right Column: Sticky Full Live A4 Preview */}
-        <div className="lg:col-span-7 lg:sticky lg:top-6 bg-white rounded-[24px] border border-[#DDD7F3] shadow-sm p-5 flex flex-col items-center">
-          <div className="w-full flex items-center justify-between mb-4 pb-3 border-b border-indigo-50">
+        <div className="lg:col-span-7 lg:sticky lg:top-6 bg-white rounded-[24px] border border-[#DDD7F3] shadow-sm p-3 sm:p-4 flex flex-col">
+          <div className="w-full flex items-center justify-between mb-3 pb-2.5 border-b border-indigo-50">
             <span className="text-xs font-black text-[#5B21B6] uppercase tracking-wider flex items-center gap-1.5">
               <Eye className="w-4 h-4" /> Live A4 Progress Card Preview
             </span>
             <span className="px-3 py-1 rounded-full bg-[#F2EDFF] text-[#5B21B6] text-[10px] font-black">
-              Instant Live Sync
+              100% Fit • Live Sync
             </span>
           </div>
 
-          <div className="w-full flex justify-center overflow-hidden bg-slate-50 rounded-2xl border border-slate-200 py-5">
+          <div className="w-full rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-md">
             <div
-              className="origin-top shadow-xl rounded-lg overflow-hidden bg-white border border-slate-200"
-              style={{
-                transform: 'scale(0.68)',
-                width: '210mm',
-                height: '297mm',
-                marginBottom: '-95mm',
-              }}
+              ref={previewFrameRef}
+              className="w-full relative overflow-hidden bg-white"
+              style={{ height: `${Math.round(A4_HEIGHT_PX * previewScale)}px` }}
             >
-              <ProgressCardTemplate
-                data={sampleStudent || {}}
-                exam={exam || { name: 'Model Examination' }}
-                settings={previewSettings}
-                streamCategory={streamCategory}
-              />
+              <div
+                className="origin-top-left bg-white"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '210mm',
+                  height: '297mm',
+                  transform: `scale(${previewScale})`,
+                }}
+              >
+                <ProgressCardTemplate
+                  data={sampleStudent || {}}
+                  exam={exam || { name: 'Model Examination' }}
+                  settings={previewSettings}
+                  streamCategory={streamCategory}
+                />
+              </div>
             </div>
           </div>
         </div>
