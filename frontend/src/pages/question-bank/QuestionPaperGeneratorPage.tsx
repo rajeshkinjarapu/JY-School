@@ -142,7 +142,7 @@ interface PaperDesignTemplate {
   selectedQuestionTypes: string[];
   difficultyLevel: string;
   paperLanguage: string;
-  academicThemeVariant: 'boxed' | 'classic-rule' | 'minimal';
+  academicThemeVariant: 'boxed' | 'classic-rule' | 'minimal' | 'ap-board';
   fontFamilyPreset: PaperFontFamilyPreset;
   teluguFont?: TeluguFontFamily;
   hindiFont?: HindiFontFamily;
@@ -297,11 +297,14 @@ export const QuestionPaperGeneratorPage = () => {
     () => localStorage.getItem('qpg_spacing') || 'normal',
   );
   const [academicThemeVariant, setAcademicThemeVariant] = useState<
-    'boxed' | 'classic-rule' | 'minimal'
+    'boxed' | 'classic-rule' | 'minimal' | 'ap-board'
   >(
     () =>
-      (localStorage.getItem('qpg_theme_variant') as 'boxed' | 'classic-rule' | 'minimal') ||
-      'boxed',
+      (localStorage.getItem('qpg_theme_variant') as
+        | 'boxed'
+        | 'classic-rule'
+        | 'minimal'
+        | 'ap-board') || 'boxed',
   );
   const [fontFamilyPreset, setFontFamilyPreset] = useState<PaperFontFamilyPreset>(
     () => (localStorage.getItem('qpg_font_family') as PaperFontFamilyPreset) || 'schola',
@@ -4032,11 +4035,12 @@ export const QuestionPaperGeneratorPage = () => {
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">
                     School Header Theme
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {[
                       { id: 'boxed' as const, label: 'Boxed', sub: 'Board' },
                       { id: 'classic-rule' as const, label: 'Classic', sub: 'Open Rule' },
                       { id: 'minimal' as const, label: 'Minimal', sub: 'Light' },
+                      { id: 'ap-board' as const, label: 'AP Board', sub: 'Cream Print' },
                     ].map((opt) => (
                       <button
                         key={opt.id}
@@ -4059,6 +4063,34 @@ export const QuestionPaperGeneratorPage = () => {
                       </button>
                     ))}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const preset = BLUEPRINT_STARTERS.find((b) => b.id === 'ap-ssc-telugu-100m');
+                      if (!preset) return;
+                      setAcademicThemeVariant('ap-board');
+                      setFontFamilyPreset('suranna');
+                      setTeluguFont('Suranna');
+                      setPaperLanguage('Telugu');
+                      setSectionHeadingStyle('custom');
+                      setSectionInstructionRoman(false);
+                      setShowSectionHeadings(true);
+                      setShowInstructionsBox(true);
+                      setExamClass('X-CLASS');
+                      setExamSubject('TELUGU (First Language)');
+                      setExamName(preset.examName);
+                      setMaxMarks(preset.maxMarks);
+                      setTime(preset.time);
+                      setInstructions(preset.instructions);
+                      setSections(preset.sections.map((s) => ({ ...s })));
+                      setPreviewSource('ai-sections');
+                      toast.success('Loaded AP SSC Telugu 100M model paper');
+                    }}
+                    className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>Load AP SSC Telugu 100M Blueprint (33 Qs)</span>
+                  </button>
                 </div>
               </div>
 

@@ -82,7 +82,7 @@ export interface LiveLatexPreviewProps {
   schoolName?: string;
   schoolSubtitle?: string;
   schoolAddress?: string;
-  academicThemeVariant?: 'boxed' | 'classic-rule' | 'minimal';
+  academicThemeVariant?: 'boxed' | 'classic-rule' | 'minimal' | 'ap-board';
   fontFamilyPreset?: PaperFontFamilyPreset;
   teluguFont?: TeluguFontFamily;
   hindiFont?: HindiFontFamily;
@@ -544,9 +544,19 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             /\[DIAGRAM_NOTE:\s*([^\]]+)\]/gi,
             '<div class="border border-dashed border-slate-400 bg-slate-50 rounded px-2.5 py-1.5 my-1.5 text-[9pt] italic text-slate-600 print:hidden">📌 Diagram Placeholder: $1 (Paste or insert image)</div>'
           );
+          // Support [POEM]...[/POEM] centered verse blocks for Telugu / poetry questions
           textPart = textPart.replace(
-            /(?:^|\n)\s*(?:\[OR\]|---\s*OR\s*---)\s*(?:\n|$)/gi,
-            '<div class="text-center font-bold uppercase text-[0.88em] my-0.5 tracking-widest">(OR)</div>'
+            /\[POEM\]([\s\S]*?)\[\/POEM\]/gi,
+            (_, inner) =>
+              `<div class="text-center font-medium my-1.5 px-4 leading-[1.7] tracking-normal" style="break-inside:avoid;">${String(inner).trim()}</div>`
+          );
+          // Support [OR] / --- OR --- (automatically renders (లేదా) for Telugu blocks)
+          textPart = textPart.replace(
+            /(?:^|\n)\s*(?:\[OR\]|---\s*OR\s*---|\(లేదా\))\s*(?:\n|$)/gi,
+            (match) => {
+              const label = /[\u0C00-\u0C7F]/.test(inlinePart) || /లేదా/.test(match) ? '(లేదా)' : '(OR)';
+              return `<div class="text-center font-bold text-[0.94em] my-1 ${label === '(OR)' ? 'uppercase tracking-widest' : 'tracking-normal'}">${label}</div>`;
+            }
           );
           textPart = textPart.replace(/(^|\n)\s*(Assertion\s*(?:\(A\))?:)/gi, '$1<strong>$2</strong>');
           textPart = textPart.replace(/(^|\n)\s*(Reason\s*(?:\(R\))?:)/gi, '$1<strong>$2</strong>');
@@ -1319,6 +1329,35 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         continue;
       }
 
+      // Render AP Board / Academic inline sub-headers: [SUBHEADER:Instruction text | 3 × 8 = 24]
+      const subHeaderMatch = block.trim().match(/^\[SUBHEADER:\s*([\s\S]+?)\]$/i);
+      if (subHeaderMatch) {
+        const parts = subHeaderMatch[1].split('|').map((p) => p.trim());
+        const subTitle = parts[0] || '';
+        const subMarks = parts.slice(1).join(' | ').trim();
+        elements.push(
+          <div
+            key={`${subject}-subhdr-${i}`}
+            data-mcq-block="true"
+            className="w-full mt-3 mb-1.5 flex items-baseline justify-between gap-3 break-inside-avoid"
+            style={{
+              fontSize: `${bodyBasePt}pt`,
+              fontWeight: 700,
+              color: academicThemeVariant === 'ap-board' ? '#B91C1C' : '#0F172A',
+              lineHeight: 1.35,
+            }}
+          >
+            <span className="min-w-0 flex-1">{subTitle}</span>
+            {subMarks && (
+              <span className="whitespace-nowrap shrink-0 font-extrabold" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {subMarks}
+              </span>
+            )}
+          </div>
+        );
+        continue;
+      }
+
       const separator = i + 1 < rawBlocks.length ? rawBlocks[i + 1] : '';
       // Blocks are split on "\n\n+" so every separator contains at least one blank line
       // ("\n\n" == Enter pressed twice). Count blank lines beyond the mandatory one so the
@@ -1392,6 +1431,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           .join('\n');
       }
 
+      // Support native Telugu MCQ option grid: అ) ఆ) ఇ) ఈ) (preserving exact Telugu labels!)
+      const hasTeluguMcqOptions =
+        !isEditingPassage &&
+        !hasUpperOptions &&
+        !hasLowerOptions &&
+        /(?:^|\n)\s*అ\)\s+/.test(nonPipeBlock) &&
+        /(?:^|\n)\s*ఆ\)\s+/.test(nonPipeBlock) &&
+        /(?:^|\n)\s*ఇ\)\s+/.test(nonPipeBlock) &&
+        /(?:^|\n)\s*ఈ\)\s+/.test(nonPipeBlock) &&
+        // Guard: skip narrative sub-question blocks like Q2 (has "ప్రశ్నలు :") and Q3 ("ఏయే కాండములకు")
+        !/ప్రశ్నలు\s*:|వాక్య\s*రూపంలో/.test(nonPipeBlock);
+
       const finalNonPipeBlock = block
         .split('\n')
         .filter((ln) => splitPipeCellsOutsideMath(ln) === null)
@@ -1413,7 +1464,70 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
       const blockContent = (
         <React.Fragment key={`${subject}-${i}`}>
-          {!hasOptions ? (
+          {hasTeluguMcqOptions ? (
+            (() => {
+              const tSplitA = block.search(/(?:^|\n)\s*అ\)\s+/);
+              const tSplitMatch = block.match(/(?:^|\n)\s*అ\)\s+/);
+              const idxA = tSplitMatch && tSplitMatch.index !== undefined
+                ? tSplitMatch.index + tSplitMatch[0].indexOf('అ)')
+                : tSplitA;
+              // Use the LAST occurrence of అ)..ఆ)..ఇ)..ఈ) so sub-question "అ) ... <u>word</u>" stays in the stem!
+              const telOptMatches = Array.from(block.matchAll(/(?:^|\n)\s*అ\)\s+/g));
+              let splitIdx = idxA;
+              for (let mi = telOptMatches.length - 1; mi >= 0; mi--) {
+                const cand = telOptMatches[mi];
+                const pos = cand.index! + cand[0].indexOf('అ)');
+                const tail = block.slice(pos);
+                if (/\n\s*ఆ\)\s+/.test(tail) && /\n\s*ఇ\)\s+/.test(tail) && /\n\s*ఈ\)\s+/.test(tail)) {
+                  splitIdx = pos;
+                  break;
+                }
+              }
+              const rawStem = block.slice(0, splitIdx).replace(layoutTagRegex, '').trimEnd();
+              const optTail = block.slice(splitIdx);
+              const m1 = optTail.match(/^\s*అ\)\s*([\s\S]*?)(?=\n\s*ఆ\)\s*|$)/);
+              const m2 = optTail.match(/\n\s*ఆ\)\s*([\s\S]*?)(?=\n\s*ఇ\)\s*|$)/);
+              const m3 = optTail.match(/\n\s*ఇ\)\s*([\s\S]*?)(?=\n\s*ఈ\)\s*|$)/);
+              const m4 = optTail.match(/\n\s*ఈ\)\s*([\s\S]*)$/);
+              const tA = (m1 ? m1[1] : '').trim();
+              const tB = (m2 ? m2[1] : '').trim();
+              const tC = (m3 ? m3[1] : '').trim();
+              const tD = (m4 ? m4[1] : '').trim();
+              const maxTelLen = Math.max(tA.length, tB.length, tC.length, tD.length);
+              const tGridCls = maxTelLen <= 14
+                ? 'grid grid-cols-4 gap-x-3 gap-y-1'
+                : maxTelLen <= 32
+                  ? 'grid grid-cols-2 gap-x-6 gap-y-1'
+                  : 'flex flex-col gap-1';
+
+              const tqMatch = rawStem.match(/^(\d+)\.\s+/);
+              const tqNum = tqMatch ? tqMatch[1] : '';
+              if (tqMatch && continueCounter) {
+                const parsedNum = parseInt(tqNum, 10);
+                if (!isNaN(parsedNum) && parsedNum > continueCounter.current) continueCounter.current = parsedNum;
+              }
+              const tqBody = tqMatch ? rawStem.slice(tqMatch[0].length) : rawStem;
+
+              return (
+                <div className={`question-item break-inside-avoid ${getFontSizeClass()} ${getSpacingClasses()}`}>
+                  <div className="question-text-wrapper mb-1 flex items-baseline whitespace-pre-wrap">
+                    {tqNum ? (
+                      <strong className="flex-shrink-0 min-w-8 md:min-w-9 pr-1.5 whitespace-nowrap text-left font-bold">{tqNum}.</strong>
+                    ) : (
+                      <div className="flex-shrink-0 w-8 md:w-9" />
+                    )}
+                    <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(tqBody)}</div>
+                  </div>
+                  <div className={`question-options-container ml-8 md:ml-9 pr-2 ${tGridCls}`}>
+                    <div className="question-option-item flex items-start min-w-0"><span className="mr-1.5 font-semibold shrink-0">అ)</span><span className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: renderLatex(tA) }} /></div>
+                    <div className="question-option-item flex items-start min-w-0"><span className="mr-1.5 font-semibold shrink-0">ఆ)</span><span className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: renderLatex(tB) }} /></div>
+                    <div className="question-option-item flex items-start min-w-0"><span className="mr-1.5 font-semibold shrink-0">ఇ)</span><span className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: renderLatex(tC) }} /></div>
+                    <div className="question-option-item flex items-start min-w-0"><span className="mr-1.5 font-semibold shrink-0">ఈ)</span><span className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: renderLatex(tD) }} /></div>
+                  </div>
+                </div>
+              );
+            })()
+          ) : !hasOptions ? (
             (() => {
               const cleanBlockNoOpt = block.replace(layoutTagRegex, '');
               // Handle internal-choice questions like "35(A). ... [OR] B) ..." with exact MS Word hanging alignment
@@ -2036,7 +2150,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           .trim();
 
         const displaySectionTitle =
-          paperStyle !== 'academic'
+          paperStyle !== 'academic' || (academicThemeVariant === 'ap-board' && hasIndicScript(section.name))
             ? section.name
             : sectionHeadingStyle === 'roman'
               ? `SECTION - ${toRoman(secIdx + 1)}`
@@ -2081,7 +2195,16 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   </button>
                 )}
                 {showSectionHeadings && (
-                  sectionHeaderBoxed ? (
+                  academicThemeVariant === 'ap-board' ? (
+                    <div className="text-center my-2">
+                      <h3
+                        className="inline-block font-extrabold text-[#A51C30]"
+                        style={{ fontSize: `${sectionHeadingPt + 2}pt` }}
+                      >
+                        {displaySectionTitle}
+                      </h3>
+                    </div>
+                  ) : sectionHeaderBoxed ? (
                     <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
                       <div className="w-20 hidden sm:block" />
                       <h3
@@ -2331,7 +2454,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   return (
     <div
       ref={paperRootRef}
-      className="bg-white text-black shadow-2xl print:shadow-none mx-auto relative w-[210mm] min-h-[297mm] print:min-h-0 print:m-0 overflow-hidden"
+      className={`text-black shadow-2xl print:shadow-none mx-auto relative w-[210mm] min-h-[297mm] print:min-h-0 print:m-0 overflow-hidden ${academicThemeVariant === 'ap-board' ? 'bg-[#FEFCED]' : 'bg-white'}`}
       style={{ boxSizing: 'border-box', fontFamily: resolvedFontFamily }}
       id="a4-preview-paper"
     >
@@ -2397,6 +2520,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           color: inherit !important;
           border-bottom: 1px dotted #999;
           font-family: inherit !important;
+        }
+        #a4-preview-paper u {
+          text-decoration: underline;
+          text-underline-offset: 3px;
+          text-decoration-thickness: 1.2px;
         }
         #a4-preview-paper,
         #a4-preview-paper * {
@@ -2495,7 +2623,60 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         )}
 
         {/* Header Section */}
-        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle === 'academic' && (
+        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle === 'academic' && academicThemeVariant === 'ap-board' && (
+          <div data-mcq-block="true" className="paper-header mb-2.5 break-inside-avoid">
+            <div className="flex items-center justify-between gap-2 pb-1.5 border-b-[2px] border-[#0B4619]">
+              <div className="flex items-center gap-2">
+                <img src={logoBase64 || '/logo.png'} alt="Logo" className="object-contain" style={{ width: `${Math.min(48, academicLogoPx)}px`, height: `${Math.min(48, academicLogoPx)}px` }} />
+                {examClass && (
+                  <span className="px-2 py-0.5 border border-[#0B4619] bg-white text-[#0B4619] font-extrabold text-[9pt] uppercase">
+                    {examClass}
+                  </span>
+                )}
+              </div>
+              <div className="text-center flex-1 min-w-0">
+                <div className="font-extrabold text-[#B91C1C] text-[9.5pt] tracking-normal">
+                  {schoolName}
+                </div>
+                {schoolAddress && (
+                  <div className="text-[7.5pt] text-[#0B4619] font-semibold">{schoolAddress}</div>
+                )}
+              </div>
+              <div className="bg-[#0B4619] text-white px-2.5 py-1 rounded text-center shrink-0">
+                <div className="text-[7.5pt] font-extrabold uppercase leading-tight tracking-wide">
+                  {paperCode || 'MODEL PAPER'}
+                </div>
+                {academicYear && (
+                  <div className="text-[7pt] font-semibold text-amber-200 leading-tight">{academicYear}</div>
+                )}
+              </div>
+            </div>
+
+            <div className="text-center py-2">
+              <div className="font-extrabold text-[#0B4619]" style={{ fontSize: `${(headerSizeSpec.schoolPt * hScale).toFixed(1)}pt` }}>
+                {realSubject || examSubject || 'TELUGU (First Language)'}
+              </div>
+              {schoolSubtitle && (
+                <div className="font-bold text-slate-900 mt-0.5" style={{ fontSize: `${(headerSizeSpec.subPt * hScale).toFixed(1)}pt` }}>
+                  {schoolSubtitle}
+                </div>
+              )}
+              <div className="font-extrabold text-[#A51C30] mt-1" style={{ fontSize: `${(headerSizeSpec.examPt * hScale).toFixed(1)}pt` }}>
+                {examName || 'EXAMINATION'}
+              </div>
+            </div>
+
+            <div
+              className="flex items-center justify-between border-y-[1.5px] border-black py-1 px-1 font-extrabold text-slate-900"
+              style={{ fontSize: `${headerSizeSpec.metaPt}pt` }}
+            >
+              <span>{hasIndicScript(examName) ? `సమయం : ${time || '3 గం. 15 ని॥'}` : `Time : ${time || '3 Hours'}`}</span>
+              <span>{hasIndicScript(examName) ? `గరిష్ఠ మార్కులు : ${maxMarks || '100'}` : `Max. Marks : ${maxMarks || '100'}`}</span>
+            </div>
+          </div>
+        )}
+
+        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle === 'academic' && academicThemeVariant !== 'ap-board' && (
           <div
             data-mcq-block="true"
             className={`paper-header mb-2.5 overflow-hidden break-inside-avoid ${academicThemeVariant === 'classic-rule'
@@ -2640,23 +2821,35 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         {showHeader && showInstructionsBox && instructions.length > 0 && (
           <div
             data-mcq-block="true"
-            className={`paper-instructions mb-3 leading-snug break-inside-avoid ${paperStyle === 'academic'
-              ? 'bg-slate-50/70 border border-slate-400 rounded px-3 py-2'
-              : 'text-[10pt] border-b border-black pb-2'
+            className={`paper-instructions mb-3 leading-snug break-inside-avoid ${academicThemeVariant === 'ap-board'
+              ? 'border-b-[1.5px] border-black pb-2 px-1'
+              : paperStyle === 'academic'
+                ? 'bg-slate-50/70 border border-slate-400 rounded px-3 py-2'
+                : 'text-[10pt] border-b border-black pb-2'
               }`}
             style={paperStyle === 'academic' ? { fontSize: `${instructionsPt}pt` } : undefined}
           >
             <h3
-              className={`font-bold mb-1 uppercase underline underline-offset-2 ${paperStyle !== 'academic' ? 'text-[9.5pt]' : ''
+              className={`font-bold mb-1 ${academicThemeVariant === 'ap-board' ? '' : 'uppercase underline underline-offset-2'} ${paperStyle !== 'academic' ? 'text-[9.5pt]' : ''
                 }`}
             >
-              General Instructions:
+              {academicThemeVariant === 'ap-board' && hasIndicScript(instructions.join(' '))
+                ? 'విద్యార్థులకు సూచనలు :'
+                : 'General Instructions:'}
             </h3>
-            <ul className="list-disc pl-5 m-0 space-y-0.5">
-              {instructions.map((inst, i) => (
-                <li key={i}>{inst}</li>
-              ))}
-            </ul>
+            {academicThemeVariant === 'ap-board' ? (
+              <ol className="list-decimal pl-5 m-0 space-y-0.5 font-medium">
+                {instructions.map((inst, i) => (
+                  <li key={i}>{inst}</li>
+                ))}
+              </ol>
+            ) : (
+              <ul className="list-disc pl-5 m-0 space-y-0.5">
+                {instructions.map((inst, i) => (
+                  <li key={i}>{inst}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 

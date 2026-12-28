@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JY OMR Studio — Offline Edition</title>
+<style>
+  :root {
+    --navy: #0E2666;
+    --navy-dark: #081742;
+    --navy-soft: #173580;
+    --bg: #F3F6FB;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --muted: #64748B;
+    --emerald: #059669;
+    --emerald-bg: #ECFDF5;
+    --amber: #D97706;
+    --amber-bg: #FFFBEB;
+    --rose: #DC2626;
+    --rose-bg: #FEF2F2;
+    --indigo: #4F46E5;
+    --indigo-bg: #EEF2FF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* Header */
+  .topbar {
+    background: linear-gradient(135deg, var(--navy) 0%, #0B1F54 60%, var(--navy-dark) 100%);
+    color: #fff;
+    padding: 0 20px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 15px; letter-spacing: 0.5px; color: #FDE68A;
+  }
+  .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.2px; }
+  .brand p { font-size: 11px; color: #BFDBFE; font-weight: 600; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(16,185,129,0.18); border: 1px solid rgba(110,231,183,0.4);
+    font-size: 11px; font-weight: 800; color: #A7F3D0;
+  }
+  .status-pill.err { background: rgba(220,38,38,0.25); border-color: rgba(252,165,165,0.5); color: #FECACA; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #34D399; }
+  .status-pill.err .dot { background: #F87171; }
+
+  /* Tabs Bar */
+  .navtabs {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .tabs-left { display: flex; gap: 4px; }
+  .tab-btn {
+    border: none; background: transparent; cursor: pointer;
+    padding: 13px 16px; font-size: 13px; font-weight: 700; color: var(--muted);
+    border-bottom: 3px solid transparent; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .tab-btn:hover { color: var(--navy); background: #F8FAFC; }
+  .tab-btn.active { color: var(--navy); border-bottom-color: var(--navy); }
+  .tab-count {
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    background: #EEF2FF; color: var(--navy);
+  }
+  .active-exam-chip {
+    display: flex; align-items: center; gap: 8px; font-size: 12px;
+    color: var(--muted); font-weight: 700;
+  }
+  .active-exam-chip select {
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700; color: var(--navy); background: #F8FAFC; max-width: 260px;
+  }
+
+  /* Main scroll area */
+  .main { flex: 1; overflow: auto; padding: 18px 20px 28px; }
+  .container { max-width: 1520px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-bottom: 16px; overflow: hidden;
+  }
+  .card-head {
+    padding: 13px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: #F8FAFC;
+  }
+  .card-title { font-size: 13px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .card-body { padding: 16px 18px; }
+
+  .grid-2 { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi {
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 15px; position: relative; overflow: hidden;
+  }
+  .kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--navy); }
+  .kpi.emerald::before { background: var(--emerald); }
+  .kpi.amber::before { background: var(--amber); }
+  .kpi.rose::before { background: var(--rose); }
+  .kpi.indigo::before { background: var(--indigo); }
+  .kpi-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+  .kpi-val { font-size: 24px; font-weight: 900; color: var(--text); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+  /* Buttons & Inputs */
+  .btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    padding: 7px 13px; border-radius: 9px; font-size: 12px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+    text-decoration: none;
+  }
+  .btn:hover:not(:disabled) { background: #F1F5F9; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--navy-soft); }
+  .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+  .btn-emerald:hover:not(:disabled) { background: #047857; }
+  .btn-rose { background: var(--rose-bg); border-color: #FECACA; color: var(--rose); }
+  .btn-rose:hover:not(:disabled) { background: #FEE2E2; }
+  .btn-amber { background: var(--amber-bg); border-color: #FDE68A; color: #B45309; }
+  .btn-sm { padding: 5px 10px; font-size: 11px; border-radius: 7px; }
+
+  label.field-lbl { display: block; font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px; }
+  input[type="text"], input[type="date"], input[type="number"], select {
+    width: 100%; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px;
+    font-size: 13px; font-weight: 600; color: var(--text); background: #F8FAFC; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--navy); background: #fff; box-shadow: 0 0 0 3px rgba(14,38,102,0.1); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-grp { margin-bottom: 10px; }
+
+  /* Exam List */
+  .exam-item {
+    padding: 12px 14px; border: 1px solid var(--border); border-radius: 11px;
+    margin-bottom: 9px; cursor: pointer; transition: all 0.15s; background: #fff;
+  }
+  .exam-item:hover { border-color: #94A3B8; }
+  .exam-item.selected { border-color: var(--navy); background: #EFF6FF; box-shadow: 0 0 0 2px rgba(14,38,102,0.12); }
+  .exam-item-title { font-size: 13px; font-weight: 800; color: var(--text); }
+  .exam-item-meta { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 8px; font-weight: 600; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .badge-navy { background: #E0E7FF; color: var(--navy); }
+  .badge-emerald { background: var(--emerald-bg); color: var(--emerald); }
+  .badge-amber { background: var(--amber-bg); color: #B45309; }
+  .badge-rose { background: var(--rose-bg); color: var(--rose); }
+  .badge-slate { background: #F1F5F9; color: #475569; }
+
+  /* Answer Key Matrix */
+  .subj-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .subj-tab {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: #fff; font-size: 12px; font-weight: 800; color: #475569; cursor: pointer;
+  }
+  .subj-tab.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .key-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; }
+  .key-cell {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px; background: #F8FAFC;
+  }
+  .key-qnum { font-size: 12px; font-weight: 900; color: var(--navy); min-width: 34px; }
+  .opt-group { display: flex; gap: 4px; }
+  .opt-btn {
+    width: 27px; height: 27px; border-radius: 6px; border: 1px solid #CBD5E1;
+    background: #fff; font-size: 11px; font-weight: 800; color: #475569; cursor: pointer;
+  }
+  .opt-btn:hover { background: #EFF6FF; }
+  .opt-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  thead tr { background: #0F234B; color: #fff; }
+  th { padding: 10px 12px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+  td { padding: 9px 12px; border-bottom: 1px solid #F1F5F9; font-size: 12.5px; vertical-align: middle; }
+  tbody tr:hover { background: #F8FAFC; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 800; }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed #94A3B8; border-radius: 14px; padding: 28px 20px; text-align: center;
+    background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%);
+    transition: all 0.15s; cursor: pointer;
+  }
+  .dropzone.drag { border-color: var(--navy); background: #DBEAFE; transform: scale(1.005); }
+  .dropzone h3 { font-size: 15px; font-weight: 900; color: var(--navy); margin-bottom: 6px; }
+  .dropzone p { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 14px; }
+  .drop-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+
+  /* Progress */
+  .progress-wrap {
+    margin-top: 14px; background: #fff; border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 15px; display: none;
+  }
+  .progress-wrap.show { display: block; }
+  .progress-bar-bg { height: 10px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--navy), #2563EB); width: 0%; transition: width 0.2s; }
+
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    border: 1px solid var(--border); background: #fff; color: #475569; cursor: pointer;
+  }
+  .pill.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+  .thumb {
+    width: 48px; height: 66px; object-fit: cover; border-radius: 6px;
+    border: 1px solid var(--border); cursor: pointer; background: #E2E8F0;
+  }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 1000;
+    display: none; align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px; width: 100%; max-width: 1280px;
+    max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.35);
+  }
+  .modal-head {
+    background: var(--navy); color: #fff; padding: 13px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-body { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0; flex: 1; overflow: hidden; }
+  .modal-img-pane { background: #0F172A; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 12px; }
+  .modal-img-pane img { max-width: 100%; border-radius: 6px; }
+  .modal-img-pane.zoomed img { max-width: none; width: 1100px; }
+  .modal-data-pane { overflow: auto; padding: 16px; background: #F8FAFC; }
+  .ans-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 10px; }
+  .ans-row {
+    background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800;
+  }
+  .ans-row.ok { border-color: #A7F3D0; background: #ECFDF5; }
+  .ans-row.bad { border-color: #FECACA; background: #FEF2F2; }
+  .ans-row.multi { border-color: #FDE68A; background: #FFFBEB; }
+  .ans-row select { width: auto; padding: 2px 5px; font-size: 11px; border-radius: 5px; }
+
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 2000;
+    background: #0F172A; color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: 12px; font-weight: 700; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    display: none;
+  }
+  .toast.show { display: block; }
+  .toast.err { background: var(--rose); }
+  .toast.ok { background: var(--emerald); }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty h3 { font-size: 15px; color: var(--text); margin-bottom: 6px; }
+
+  .rank-1 { background: #FEF3C7; color: #92400E; }
+  .rank-2 { background: #E2E8F0; color: #334155; }
+  .rank-3 { background: #FFEDD5; color: #9A3412; }
+
+  .acc-bar { height: 7px; background: #E2E8F0; border-radius: 999px; overflow: hidden; width: 90px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .acc-fill { height: 100%; background: var(--emerald); }
+  .acc-fill.mid { background: var(--amber); }
+  .acc-fill.low { background: var(--rose); }
+
+  @media print {
+    .topbar, .navtabs, .no-print, .card-head .btn { display: none !important; }
+    .app, .main { height: auto !important; overflow: visible !important; padding: 0 !important; }
+    .card { box-shadow: none !important; border: 1px solid #999 !important; }
+    thead tr { background: #0E2666 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @media (max-width: 980px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .modal-body { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">OMR</div>
+      <div>
+        <h1>JY OMR Studio</h1>
+        <p>Standalone Offline Evaluation Engine • 75Q JEE &amp; 125Q Board</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div id="engineStatus" class="status-pill">
+        <span class="dot"></span>
+        <span>100% OFFLINE • Loading...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION -->
+  <nav class="navtabs">
+    <div class="tabs-left">
+      <button class="tab-btn active" data-tab="exams">Exams &amp; Keys <span id="cntExams" class="tab-count">0</span></button>
+      <button class="tab-btn" data-tab="students">Student Roster <span id="cntStudents" class="tab-count">0</span></button>
+      <button class="tab-btn" data-tab="scan">Scan Sheets <span id="cntScanned" class="tab-count">0</span></button>
+      <button class="tab-btn" data-tab="reports">Results &amp; Reports</button>
+    </div>
+    <div class="active-exam-chip">
+      <span>Active Exam:</span>
+      <select id="globalExamSelect"></select>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="container">
+
+      <!-- TAB 1: EXAMS & ANSWER KEYS -->
+      <section id="tab-exams" class="panel active">
+        <div class="grid-2">
+          <div>
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">Create New Offline Exam</div>
+              </div>
+              <div class="card-body">
+                <div class="form-grp">
+                  <label class="field-lbl">Exam Name *</label>
+                  <input type="text" id="newExamName" placeholder="e.g., JEE Mains Model Test - 14" />
+                </div>
+                <div class="form-row">
+                  <div>
+                    <label class="field-lbl">Exam Date</label>
+                    <input type="date" id="newExamDate" />
+                  </div>
+                  <div>
+                    <label class="field-lbl">Sheet Template</label>
+                    <select id="newExamTemplate">
+                      <option value="JEE_75">JEE Mains (75Q)</option>
+                      <option value="BOARD_OBJECTIVE_125">Board Objective (125Q)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div>
+                    <label class="field-lbl">Marks / Correct</label>
+                    <input type="number" step="0.25" id="newExamPos" value="4" />
+                  </div>
+                  <div>
+                    <label class="field-lbl">Negative / Wrong</label>
+                    <input type="number" step="0.25" id="newExamNeg" value="1" />
+                  </div>
+                </div>
+                <button class="btn btn-primary" style="width:100%;justify-content:center;" id="btnCreateExam">+ Create Exam</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">Saved Exams</div>
+              </div>
+              <div class="card-body" id="examListWrap" style="max-height:420px;overflow:auto;"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card" id="keyEditorCard">
+              <div class="card-head">
+                <div>
+                  <div class="card-title" id="keyEditorTitle">Answer Key Editor</div>
+                  <div id="keyEditorSub" style="font-size:11px;color:#64748B;font-weight:600;margin-top:2px;">Select or create an exam to configure its key</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-sm" id="btnDownloadSampleKey">Sample CSV</button>
+                  <label class="btn btn-sm" style="cursor:pointer;">
+                    Import CSV / XLSX
+                    <input type="file" id="importKeyInput" accept=".csv,.xlsx,.xlsm,.txt" style="display:none;" />
+                  </label>
+                  <button class="btn btn-sm btn-rose" id="btnClearKey">Clear Key</button>
+                  <button class="btn btn-sm btn-emerald" id="btnSaveKey">Save &amp; Recalculate</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="keyEditorBody" class="empty">
+                  <h3>No Exam Selected</h3>
+                  <p>Create an exam on the left or pick an existing one to edit its answer key.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: STUDENT ROSTER -->
+      <section id="tab-students" class="panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Add / Update Student</div>
+            </div>
+            <div class="card-body">
+              <div class="form-grp">
+                <label class="field-lbl">Student ID / Roll No *</label>
+                <input type="text" id="stuId" placeholder="e.g., JY26-9023" />
+              </div>
+              <div class="form-grp">
+                <label class="field-lbl">Student Name *</label>
+                <input type="text" id="stuName" placeholder="Full Name" />
+              </div>
+              <div class="form-row">
+                <div>
+                  <label class="field-lbl">Class</label>
+                  <input type="text" id="stuClass" placeholder="e.g., 10TH" />
+                </div>
+                <div>
+                  <label class="field-lbl">Section</label>
+                  <input type="text" id="stuSec" placeholder="e.g., A" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label class="field-lbl">Father Name</label>
+                  <input type="text" id="stuFather" placeholder="Optional" />
+                </div>
+                <div>
+                  <label class="field-lbl">Mobile</label>
+                  <input type="text" id="stuMobile" placeholder="Optional" />
+                </div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;justify-content:center;" id="btnSaveStudent">Save Student</button>
+              <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <label class="field-lbl" style="margin:0;">Bulk Import Offline Roster (Excel / CSV)</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <label class="btn btn-emerald" style="flex:1;justify-content:center;cursor:pointer;">
+                    Import CSV / XLSX
+                    <input type="file" id="importStudentsInput" accept=".csv,.xlsx,.xlsm" style="display:none;" />
+                  </label>
+                  <button class="btn" id="btnDownloadSampleStudents">Sample CSV</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Offline Student Directory (<span id="stuTotalLabel">0</span>)</div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="text" id="stuSearch" placeholder="Search ID, name, mobile..." style="width:220px;" />
+                <button class="btn btn-sm btn-rose" id="btnClearStudents">Clear All</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="max-height:560px;overflow:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student ID</th>
+                    <th>Student Name</th>
+                    <th>Class</th>
+                    <th>Father Name</th>
+                    <th>Mobile</th>
+                    <th style="text-align:right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="stuTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SCAN SHEETS -->
+      <section id="tab-scan" class="panel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="scanExamTitle">Batch OMR Scanner</div>
+              <div id="scanExamMeta" style="font-size:11px;color:#64748B;font-weight:600;margin-top:2px;">Select an active exam above to begin scanning</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label style="font-size:11px;font-weight:800;color:#475569;">Parallel Threads:</label>
+              <select id="scanThreads" style="width:76px;padding:5px 8px;">
+                <option value="1">1×</option>
+                <option value="2">2×</option>
+                <option value="3" selected>3×</option>
+                <option value="4">4×</option>
+                <option value="6">6×</option>
+              </select>
+              <button class="btn btn-sm btn-rose" id="btnClearExamResults">Clear Results</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="dropzone" class="dropzone">
+              <h3>Drop OMR Sheets, Multi-Page PDF, ZIP Archive, or Folder Here</h3>
+              <p>100% Local Multi-Core OpenCV Processing • Zero Internet Required</p>
+              <div class="drop-actions">
+                <label class="btn btn-primary" style="cursor:pointer;">
+                  Select Images / PDF / ZIP
+                  <input type="file" id="scanFilesInput" multiple accept=".jpg,.jpeg,.png,.webp,.bmp,.pdf,.zip" style="display:none;" />
+                </label>
+                <label class="btn" style="cursor:pointer;">
+                  Select Entire Folder
+                  <input type="file" id="scanFolderInput" webkitdirectory directory multiple style="display:none;" />
+                </label>
+              </div>
+            </div>
+
+            <div id="progressWrap" class="progress-wrap">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div style="font-size:12px;font-weight:800;color:var(--navy);" id="progressText">Preparing sheets...</div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span id="progressSpeed" style="font-size:11px;font-weight:700;color:var(--muted);"></span>
+                  <button class="btn btn-sm btn-rose" id="btnStopScan">Stop Scan</button>
+                </div>
+              </div>
+              <div class="progress-bar-bg">
+                <div id="progressFill" class="progress-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="filter-pills">
+              <button class="pill active" data-sfilter="ALL">All (<span id="sfAll">0</span>)</button>
+              <button class="pill" data-sfilter="MATCHED">Matched (<span id="sfMatched">0</span>)</button>
+              <button class="pill" data-sfilter="FIX">Fix Needed (<span id="sfFix">0</span>)</button>
+            </div>
+            <input type="text" id="scanSearch" placeholder="Filter by ID, name, or filename..." style="width:240px;padding:6px 10px;" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="scanTableHead"></thead>
+              <tbody id="scanTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: RESULTS & REPORTS -->
+      <section id="tab-reports" class="panel">
+        <div class="grid-kpi" id="reportKpis"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="filter-pills">
+              <button class="pill active" data-rview="ranks">Rank List</button>
+              <button class="pill" data-rview="analysis">Question Item Analysis</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
+              <button class="btn btn-sm btn-emerald" id="btnExportExcel">Export Excel (.xlsx)</button>
+              <button class="btn btn-sm" id="btnExportCsv">Export CSV</button>
+              <button class="btn btn-sm btn-primary" onclick="window.print()">Print Report (A4)</button>
+            </div>
+          </div>
+          <div id="reportSubjBar" style="padding:10px 18px;border-bottom:1px solid var(--border);background:#F8FAFC;display:flex;flex-wrap:wrap;gap:14px;font-size:12px;font-weight:700;"></div>
+          <div class="table-wrap" id="reportTableWrap"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- INSPECTOR MODAL -->
+<div id="inspectorModal" class="modal-bg">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:14px;font-weight:900;" id="inspTitle">OMR Sheet Inspector</div>
+        <div style="font-size:11px;color:#BFDBFE;font-weight:600;" id="inspSub"></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm" id="btnToggleZoom">Zoom 100%</button>
+        <button class="btn btn-sm btn-emerald" id="btnSaveInspector">Save Overrides</button>
+        <button class="btn btn-sm" id="btnCloseInspector">Close</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-img-pane" id="inspImgPane">
+        <img id="inspImg" src="" alt="Annotated OMR Preview" />
+      </div>
+      <div class="modal-data-pane">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+          <label style="font-size:11px;font-weight:800;color:#475569;">Match Student:</label>
+          <select id="inspStudentSelect" style="flex:1;min-width:180px;"></select>
+        </div>
+        <div id="inspScoreSummary" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"></div>
+        <div style="font-size:11px;color:#64748B;font-weight:700;">Override any detected answer below (Green = Correct, Red = Wrong, Amber = Multiple):</div>
+        <div id="inspAnsGrid" class="ans-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  const SUBJECTS = {
+    JEE_75: [
+      { key: "maths", label: "MATHEMATICS", start: 1, end: 25 },
+      { key: "physics", label: "PHYSICS", start: 26, end: 50 },
+      { key: "chemistry", label: "CHEMISTRY", start: 51, end: 75 }
+    ],
+    BOARD_OBJECTIVE_125: [
+      { key: "telugu", label: "TELUGU", start: 1, end: 25 },
+      { key: "hindi", label: "HINDI", start: 26, end: 50 },
+      { key: "english", label: "ENGLISH", start: 51, end: 75 },
+      { key: "biology", label: "BIOLOGY", start: 76, end: 100 },
+      { key: "social", label: "SOCIAL", start: 101, end: 125 }
+    ]
+  };
+
+  let state = {
+    exams: [],
+    activeExamId: null,
+    draftKey: {},
+    activeKeySubjIdx: 0,
+    students: [],
+    results: [],
+    scanFilter: "ALL",
+    reportView: "ranks",
+    stopRequested: false,
+    scanning: false,
+    inspResult: null,
+    inspDraftAnswers: {}
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function toast(msg, kind) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "toast show " + (kind || "");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+
+  async function api(url, opts) {
+    const res = await fetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, opts || {}));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
+    return data;
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || "");
+        const idx = res.indexOf(",");
+        resolve(idx >= 0 ? res.slice(idx + 1) : res);
+      };
+      reader.onerror = () => reject(new Error("Failed to read file: " + file.name));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function getActiveExam() {
+    return state.exams.find(e => e.id === state.activeExamId) || null;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  /* ---------------- TABS ---------------- */
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      $("tab-" + btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "reports") loadReports();
+    });
+  });
+
+  $("newExamDate").value = new Date().toISOString().slice(0, 10);
+  $("newExamTemplate").addEventListener("change", (e) => {
+    if (e.target.value === "BOARD_OBJECTIVE_125") {
+      $("newExamPos").value = "2";
+      $("newExamNeg").value = "0";
+    } else {
+      $("newExamPos").value = "4";
+      $("newExamNeg").value = "1";
+    }
+  });
+
+  /* ---------------- HEALTH ---------------- */
+  async function checkHealth() {
+    try {
+      const h = await api("/api/health");
+      const pill = $("engineStatus");
+      if (h.scanner_ready) {
+        pill.className = "status-pill";
+        pill.innerHTML = `<span class="dot"></span><span>100% OFFLINE • OpenCV Ready (${h.cpu_count} CPU)</span>`;
+      } else {
+        pill.className = "status-pill err";
+        pill.innerHTML = `<span class="dot"></span><span>Scanner Error: ${esc(h.scanner_error)}</span>`;
+      }
+    } catch (e) {
+      $("engineStatus").className = "status-pill err";
+      $("engineStatus").innerHTML = `<span class="dot"></span><span>Local Engine Offline</span>`;
+    }
+  }
+
+  /* ---------------- EXAMS ---------------- */
+  async function loadExams(preferId) {
+    const data = await api("/api/exams");
+    state.exams = data.exams || [];
+    $("cntExams").textContent = state.exams.length;
+
+    if (preferId && state.exams.some(e => e.id === preferId)) {
+      state.activeExamId = preferId;
+    } else if (!state.exams.some(e => e.id === state.activeExamId)) {
+      state.activeExamId = state.exams[0] ? state.exams[0].id : null;
+    }
+
+    renderExamSelector();
+    renderExamList();
+    syncDraftKey();
+    renderKeyEditor();
+    await loadResults();
+  }
+
+  function renderExamSelector() {
+    const sel = $("globalExamSelect");
+    if (!state.exams.length) {
+      sel.innerHTML = `<option value="">-- Create an exam --</option>`;
+      return;
+    }
+    sel.innerHTML = state.exams.map(e =>
+      `<option value="${esc(e.id)}" ${e.id === state.activeExamId ? "selected" : ""}>${esc(e.name)} (${e.template_type === "BOARD_OBJECTIVE_125" ? "125Q" : "75Q"})</option>`
+    ).join("");
+  }
+
+  $("globalExamSelect").addEventListener("change", async (e) => {
+    state.activeExamId = e.target.value || null;
+    state.activeKeySubjIdx = 0;
+    renderExamList();
+    syncDraftKey();
+    renderKeyEditor();
+    await loadResults();
+    if ($("tab-reports").classList.contains("active")) loadReports();
+  });
+
+  function renderExamList() {
+    const wrap = $("examListWrap");
+    if (!state.exams.length) {
+      wrap.innerHTML = `<div class="empty"><p>No offline exams yet. Create your first exam above.</p></div>`;
+      return;
+    }
+    wrap.innerHTML = state.exams.map(e => `
+      <div class="exam-item ${e.id === state.activeExamId ? "selected" : ""}" data-eid="${esc(e.id)}">
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+          <div class="exam-item-title">${esc(e.name)}</div>
+          <button class="btn btn-sm btn-rose" data-del-exam="${esc(e.id)}" title="Delete Exam">Del</button>
+        </div>
+        <div class="exam-item-meta">
+          <span class="badge badge-navy">${e.template_type === "BOARD_OBJECTIVE_125" ? "125Q Board" : "75Q JEE"}</span>
+          <span class="badge ${e.keys_filled === e.total_questions ? "badge-emerald" : "badge-amber"}">Key ${e.keys_filled}/${e.total_questions}</span>
+          <span>+${e.positive_marks} / -${e.negative_marks}</span>
+          <span>${e.result_count || 0} scanned</span>
+          <span>${esc(e.exam_date)}</span>
+        </div>
+      </div>
+    `).join("");
+
+    wrap.querySelectorAll(".exam-item").forEach(el => {
+      el.addEventListener("click", async (ev) => {
+        if (ev.target.dataset.delExam) return;
+        state.activeExamId = el.dataset.eid;
+        state.activeKeySubjIdx = 0;
+        renderExamSelector();
+        renderExamList();
+        syncDraftKey();
+        renderKeyEditor();
+        await loadResults();
+      });
+    });
+
+    wrap.querySelectorAll("[data-del-exam]").forEach(btn => {
+      btn.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        if (!confirm("Delete this exam and all its scanned sheets?")) return;
+        await api("/api/exams/" + btn.dataset.delExam, { method: "DELETE" });
+        toast("Exam deleted", "ok");
+        await loadExams();
+      });
+    });
+  }
+
+  $("btnCreateExam").addEventListener("click", async () => {
+    const name = $("newExamName").value.trim();
+    if (!name) return toast("Please enter an exam name", "err");
+    try {
+      const res = await api("/api/exams", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          exam_date: $("newExamDate").value,
+          template_type: $("newExamTemplate").value,
+          positive_marks: Number($("newExamPos").value),
+          negative_marks: Number($("newExamNeg").value)
+        })
+      });
+      $("newExamName").value = "";
+      toast("Exam created", "ok");
+      await loadExams(res.exam.id);
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  function syncDraftKey() {
+    const ex = getActiveExam();
+    state.draftKey = ex ? Object.assign({}, ex.answer_key || {}) : {};
+  }
+
+  function renderKeyEditor() {
+    const ex = getActiveExam();
+    if (!ex) {
+      $("keyEditorTitle").textContent = "Answer Key Editor";
+      $("keyEditorSub").textContent = "Select or create an exam to configure its key";
+      $("keyEditorBody").innerHTML = `<div class="empty"><h3>No Exam Selected</h3><p>Create an exam on the left to start entering the master answer key.</p></div>`;
+      return;
+    }
+    const subjs = SUBJECTS[ex.template_type] || SUBJECTS.JEE_75;
+    if (state.activeKeySubjIdx >= subjs.length) state.activeKeySubjIdx = 0;
+    const filled = Object.keys(state.draftKey).filter(k => ["A","B","C","D"].includes(String(state.draftKey[k]).toUpperCase())).length;
+
+    $("keyEditorTitle").textContent = "Answer Key — " + ex.name;
+    $("keyEditorSub").textContent = `${ex.template_type === "BOARD_OBJECTIVE_125" ? "Board Objective 125Q" : "JEE Mains 75Q"} • +${ex.positive_marks} / -${ex.negative_marks} • Max ${ex.max_marks} • ${filled}/${ex.total_questions} Filled`;
+
+    const subj = subjs[state.activeKeySubjIdx];
+    const tabsHtml = subjs.map((s, idx) => {
+      let sc = 0;
+      for (let q = s.start; q <= s.end; q++) if (["A","B","C","D"].includes(state.draftKey[String(q)])) sc++;
+      return `<button class="subj-tab ${idx === state.activeKeySubjIdx ? "active" : ""}" data-sidx="${idx}">${esc(s.label)} (${sc}/25)</button>`;
+    }).join("");
+
+    let gridHtml = "";
+    for (let q = subj.start; q <= subj.end; q++) {
+      const qs = String(q);
+      const cur = String(state.draftKey[qs] || "").toUpperCase();
+      gridHtml += `
+        <div class="key-cell">
+          <span class="key-qnum">Q${String(q).padStart(2,"0")}</span>
+          <div class="opt-group">
+            ${["A","B","C","D"].map(o => `<button class="opt-btn ${cur === o ? "active" : ""}" data-q="${qs}" data-opt="${o}">${o}</button>`).join("")}
+          </div>
+        </div>`;
+    }
+
+    $("keyEditorBody").innerHTML = `<div class="subj-tabs">${tabsHtml}</div><div class="key-grid">${gridHtml}</div>`;
+    $("keyEditorBody").querySelectorAll(".subj-tab").forEach(b => {
+      b.addEventListener("click", () => { state.activeKeySubjIdx = Number(b.dataset.sidx); renderKeyEditor(); });
+    });
+    $("keyEditorBody").querySelectorAll(".opt-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        const q = b.dataset.q, opt = b.dataset.opt;
+        if (state.draftKey[q] === opt) delete state.draftKey[q];
+        else state.draftKey[q] = opt;
+        renderKeyEditor();
+      });
+    });
+  }
+
+  $("btnSaveKey").addEventListener("click", async () => {
+    const ex = getActiveExam();
+    if (!ex) return toast("Select an exam first", "err");
+    try {
+      await api("/api/exams/" + ex.id, { method: "PUT", body: JSON.stringify({ answer_key: state.draftKey }) });
+      toast("Answer key saved & all results recalculated!", "ok");
+      await loadExams(ex.id);
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  $("btnClearKey").addEventListener("click", () => {
+    if (!confirm("Clear unsaved answer key selections?")) return;
+    state.draftKey = {};
+    renderKeyEditor();
+  });
+
+  $("btnDownloadSampleKey").addEventListener("click", () => {
+    const ex = getActiveExam();
+    if (!ex) return toast("Select an exam first", "err");
+    window.location.href = "/api/exams/" + ex.id + "/sample-key.csv";
+  });
+
+  $("importKeyInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    const ex = getActiveExam();
+    if (!file || !ex) return toast("Select an exam first", "err");
+    try {
+      const b64 = await fileToBase64(file);
+      const res = await api("/api/exams/" + ex.id + "/import-key", {
+        method: "POST", body: JSON.stringify({ filename: file.name, data_b64: b64 })
+      });
+      toast(`Imported ${res.imported} answers & recalculated results!`, "ok");
+      await loadExams(ex.id);
+    } catch (err) { toast(err.message, "err"); }
+  });
+
+  /* ---------------- STUDENTS ---------------- */
+  async function loadStudents() {
+    const q = $("stuSearch").value.trim();
+    const data = await api("/api/students?search=" + encodeURIComponent(q));
+    state.students = data.students || [];
+    $("cntStudents").textContent = state.students.length;
+    $("stuTotalLabel").textContent = state.students.length;
+    const tb = $("stuTableBody");
+    if (!state.students.length) {
+      tb.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748B;padding:28px;">No students imported yet. Add one on the left or import CSV / Excel.</td></tr>`;
+      return;
+    }
+    tb.innerHTML = state.students.map(s => `
+      <tr>
+        <td class="mono" style="color:var(--navy);">${esc(s.student_id)}</td>
+        <td style="font-weight:700;">${esc(s.name)}</td>
+        <td>${esc([s.class_name, s.section].filter(Boolean).join(" - ") || "—")}</td>
+        <td>${esc(s.father_name || "—")}</td>
+        <td>${esc(s.mobile || "—")}</td>
+        <td style="text-align:right;">
+          <button class="btn btn-sm btn-rose" data-del-stu="${esc(s.id)}">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+    tb.querySelectorAll("[data-del-stu]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        await api("/api/students/" + btn.dataset.delStu, { method: "DELETE" });
+        toast("Student removed", "ok");
+        await loadStudents();
+      });
+    });
+  }
+
+  $("stuSearch").addEventListener("input", () => {
+    clearTimeout($("stuSearch")._t);
+    $("stuSearch")._t = setTimeout(loadStudents, 220);
+  });
+
+  $("btnSaveStudent").addEventListener("click", async () => {
+    const sid = $("stuId").value.trim(), name = $("stuName").value.trim();
+    if (!sid || !name) return toast("Student ID and Name are required", "err");
+    try {
+      await api("/api/students", {
+        method: "POST",
+        body: JSON.stringify({
+          student_id: sid, name,
+          class_name: $("stuClass").value.trim(),
+          section: $("stuSec").value.trim(),
+          father_name: $("stuFather").value.trim(),
+          mobile: $("stuMobile").value.trim()
+        })
+      });
+      $("stuId").value = $("stuName").value = $("stuFather").value = $("stuMobile").value = "";
+      toast("Student saved", "ok");
+      await loadStudents();
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  $("btnDownloadSampleStudents").addEventListener("click", () => { window.location.href = "/api/students/sample.csv"; });
+
+  $("importStudentsInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const b64 = await fileToBase64(file);
+      const res = await api("/api/students/import", {
+        method: "POST", body: JSON.stringify({ filename: file.name, data_b64: b64 })
+      });
+      toast(`Roster imported: +${res.stats.added} added, ${res.stats.updated} updated`, "ok");
+      await loadStudents();
+    } catch (err) { toast(err.message, "err"); }
+  });
+
+  $("btnClearStudents").addEventListener("click", async () => {
+    if (!confirm("Delete ALL students from the offline roster?")) return;
+    await api("/api/students", { method: "DELETE" });
+    toast("Roster cleared", "ok");
+    await loadStudents();
+  });
+
+  /* ---------------- SCANNER ---------------- */
+  async function loadResults() {
+    const ex = getActiveExam();
+    if (!ex) {
+      state.results = [];
+      $("cntScanned").textContent = "0";
+      $("scanExamTitle").textContent = "Batch OMR Scanner";
+      $("scanExamMeta").textContent = "Create or select an active exam above to begin scanning";
+      renderScanTable();
+      return;
+    }
+    $("scanExamTitle").textContent = "Batch OMR Scanner — " + ex.name;
+    $("scanExamMeta").textContent = `${ex.template_type === "BOARD_OBJECTIVE_125" ? "Board Objective 125Q" : "JEE Mains 75Q"} • Key ${ex.keys_filled}/${ex.total_questions} • +${ex.positive_marks} / -${ex.negative_marks}`;
+    const data = await api("/api/exams/" + ex.id + "/results");
+    state.results = data.results || [];
+    $("cntScanned").textContent = state.results.length;
+    renderScanTable();
+  }
+
+  function renderScanTable() {
+    const ex = getActiveExam();
+    const subjs = ex ? (SUBJECTS[ex.template_type] || SUBJECTS.JEE_75) : SUBJECTS.JEE_75;
+    $("scanTableHead").innerHTML = `<tr>
+      <th>Sheet</th><th>Student ID</th><th>Student Name</th>
+      ${subjs.map(s => `<th>${s.label.slice(0,5)}</th>`).join("")}
+      <th>Total</th><th>C / W / B</th><th>Status</th><th style="text-align:right;">Actions</th>
+    </tr>`;
+
+    const allN = state.results.length;
+    const matchedN = state.results.filter(r => r.matched_student_id).length;
+    const fixN = state.results.filter(r => !r.matched_student_id || (r.multiple_count || 0) > 0 || !r.corner_aligned).length;
+    $("sfAll").textContent = allN;
+    $("sfMatched").textContent = matchedN;
+    $("sfFix").textContent = fixN;
+
+    const q = $("scanSearch").value.trim().toLowerCase();
+    const filtered = state.results.filter(r => {
+      if (state.scanFilter === "MATCHED" && !r.matched_student_id) return false;
+      if (state.scanFilter === "FIX" && r.matched_student_id && !(r.multiple_count > 0) && r.corner_aligned) return false;
+      if (q) {
+        const hay = [r.detected_id, r.matched_student_id, r.student_name, r.source_file].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const tb = $("scanTableBody");
+    if (!filtered.length) {
+      tb.innerHTML = `<tr><td colspan="${7 + subjs.length}" style="text-align:center;color:#64748B;padding:30px;">No scanned sheets in this view. Drop OMR sheets above to start.</td></tr>`;
+      return;
+    }
+
+    const stuOpts = state.students.map(s => `<option value="${esc(s.student_id)}">${esc(s.student_id)} — ${esc(s.name)}</option>`).join("");
+
+    tb.innerHTML = filtered.map(r => {
+      const ok = !!r.matched_student_id;
+      const flags = [];
+      if (!ok) flags.push(`<span class="badge badge-rose">Unknown ID</span>`);
+      if (!r.corner_aligned) flags.push(`<span class="badge badge-amber">No Corners</span>`);
+      if (r.multiple_count > 0) flags.push(`<span class="badge badge-amber">${r.multiple_count} Multi</span>`);
+      if (!flags.length) flags.push(`<span class="badge badge-emerald">Matched</span>`);
+
+      return `<tr>
+        <td>
+          ${r.preview_url ? `<img class="thumb" src="${esc(r.preview_url)}" data-inspect="${esc(r.id)}" title="Click to inspect" />` : "—"}
+          <div style="font-size:10px;color:#64748B;max-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.source_file)}</div>
+        </td>
+        <td class="mono" style="color:${ok ? "var(--navy)" : "var(--rose)"};">${esc(r.matched_student_id || r.detected_id || "UNKNOWN")}</td>
+        <td>
+          ${ok ? `<strong>${esc(r.student_name)}</strong><div style="font-size:10px;color:#64748B;">${esc([r.class_name, r.section].filter(Boolean).join(" - "))}</div>` :
+            `<select data-fix-stu="${esc(r.id)}" style="max-width:210px;padding:4px 7px;font-size:11px;">
+              <option value="">-- Match Student --</option>${stuOpts}
+            </select>`}
+        </td>
+        ${subjs.map(s => `<td class="mono">${r.subject_marks[s.key] ?? 0}</td>`).join("")}
+        <td class="mono" style="font-size:14px;color:var(--navy);">${r.total_marks}</td>
+        <td style="white-space:nowrap;font-weight:700;font-size:11px;">
+          <span style="color:var(--emerald);">${r.correct_count}</span> /
+          <span style="color:var(--rose);">${r.wrong_count}</span> /
+          <span style="color:#64748B;">${r.unattempted_count}</span>
+        </td>
+        <td>${flags.join(" ")}</td>
+        <td style="text-align:right;white-space:nowrap;">
+          <button class="btn btn-sm" data-inspect="${esc(r.id)}">Inspect</button>
+          <button class="btn btn-sm btn-rose" data-del-res="${esc(r.id)}">Del</button>
+        </td>
+      </tr>`;
+    }).join("");
+
+    tb.querySelectorAll("[data-inspect]").forEach(el => {
+      el.addEventListener("click", () => openInspector(el.dataset.inspect));
+    });
+    tb.querySelectorAll("[data-del-res]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        await api("/api/results/" + btn.dataset.delRes, { method: "DELETE" });
+        await loadResults();
+      });
+    });
+    tb.querySelectorAll("[data-fix-stu]").forEach(sel => {
+      sel.addEventListener("change", async () => {
+        if (!sel.value) return;
+        await api("/api/results/" + sel.dataset.fixStu, {
+          method: "PUT", body: JSON.stringify({ matched_student_id: sel.value })
+        });
+        toast("Student matched", "ok");
+        await loadResults();
+      });
+    });
+  }
+
+  document.querySelectorAll("[data-sfilter]").forEach(p => {
+    p.addEventListener("click", () => {
+      document.querySelectorAll("[data-sfilter]").forEach(x => x.classList.remove("active"));
+      p.classList.add("active");
+      state.scanFilter = p.dataset.sfilter;
+      renderScanTable();
+    });
+  });
+  $("scanSearch").addEventListener("input", renderScanTable);
+
+  $("btnClearExamResults").addEventListener("click", async () => {
+    const ex = getActiveExam();
+    if (!ex || !confirm("Delete ALL scanned results for this exam?")) return;
+    await api("/api/exams/" + ex.id + "/results", { method: "DELETE" });
+    toast("Results cleared", "ok");
+    await loadResults();
+  });
+
+  $("btnStopScan").addEventListener("click", () => {
+    state.stopRequested = true;
+    $("progressText").textContent = "Stopping after current sheets finish...";
+  });
+
+  async function processUploadedFiles(fileList) {
+    const ex = getActiveExam();
+    if (!ex) return toast("Please create or select an active exam first!", "err");
+    if (state.scanning) return toast("A scan batch is already running.", "err");
+
+    const files = Array.from(fileList || []).filter(f => /\.(jpe?g|png|webp|bmp|pdf|zip)$/i.test(f.name));
+    if (!files.length) return toast("No supported images, PDF, or ZIP files found.", "err");
+
+    state.scanning = true;
+    state.stopRequested = false;
+    $("progressWrap").classList.add("show");
+    $("progressFill").style.width = "0%";
+    $("progressText").textContent = `Extracting ${files.length} file(s)...`;
+    $("progressSpeed").textContent = "";
+
+    const queue = [];
+    try {
+      for (let i = 0; i < files.length; i++) {
+        if (state.stopRequested) break;
+        const f = files[i];
+        $("progressText").textContent = `Preparing ${i + 1}/${files.length}: ${f.name}`;
+        const b64 = await fileToBase64(f);
+        const prep = await api("/api/batch/prepare", {
+          method: "POST", body: JSON.stringify({ filename: f.name, data_b64: b64 })
+        });
+        (prep.items || []).forEach(it => queue.push(it));
+      }
+
+      if (!queue.length) {
+        toast("No scannable pages found inside uploaded file(s).", "err");
+        return;
+      }
+
+      const total = queue.length;
+      let done = 0, errors = 0;
+      const t0 = performance.now();
+      const workers = Math.max(1, Math.min(6, Number($("scanThreads").value) || 3));
+      let cursor = 0;
+
+      async function worker() {
+        while (cursor < queue.length && !state.stopRequested) {
+          const idx = cursor++;
+          const item = queue[idx];
+          try {
+            const res = await api("/api/exams/" + ex.id + "/scan-token", {
+              method: "POST", body: JSON.stringify({ token: item.token })
+            });
+            if (!res.success) errors++;
+          } catch {
+            errors++;
+          }
+          done++;
+          const elapsed = Math.max(0.1, (performance.now() - t0) / 1000);
+          $("progressFill").style.width = Math.round((done / total) * 100) + "%";
+          $("progressText").textContent = `Scanned ${done} / ${total} sheet(s)` + (errors ? ` • ${errors} failed` : "");
+          $("progressSpeed").textContent = (done / elapsed).toFixed(2) + " sheets/sec";
+          if (done % 3 === 0 || done === total) await loadResults();
+        }
+      }
+
+      await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, () => worker()));
+
+      if (state.stopRequested && cursor < queue.length) {
+        const leftover = queue.slice(cursor).map(x => x.token);
+        await api("/api/batch/cancel", { method: "POST", body: JSON.stringify({ tokens: leftover }) }).catch(() => {});
+        toast(`Scan stopped at ${done}/${total} sheets.`, "ok");
+      } else {
+        toast(`Batch complete! ${done - errors}/${total} sheets saved.`, errors ? "" : "ok");
+      }
+      await loadExams(ex.id);
+    } catch (err) {
+      toast(err.message, "err");
+    } finally {
+      state.scanning = false;
+      state.stopRequested = false;
+    }
+  }
+
+  $("scanFilesInput").addEventListener("change", (e) => { processUploadedFiles(e.target.files); e.target.value = ""; });
+  $("scanFolderInput").addEventListener("change", (e) => { processUploadedFiles(e.target.files); e.target.value = ""; });
+  const dz = $("dropzone");
+  ["dragenter","dragover"].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave","drop"].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
+  dz.addEventListener("drop", (e) => processUploadedFiles(e.dataTransfer.files));
+
+  /* ---------------- INSPECTOR MODAL ---------------- */
+  function openInspector(resultId) {
+    const r = state.results.find(x => x.id === resultId);
+    const ex = getActiveExam();
+    if (!r || !ex) return;
+    state.inspResult = r;
+    state.inspDraftAnswers = Object.assign({}, r.answers || {});
+
+    $("inspTitle").textContent = `Inspector — ${r.matched_student_id || r.detected_id || "UNKNOWN"} ${r.student_name ? "(" + r.student_name + ")" : ""}`;
+    $("inspSub").textContent = `Source: ${r.source_file} • Total: ${r.total_marks}/${r.max_marks} • C:${r.correct_count} W:${r.wrong_count} B:${r.unattempted_count}`;
+    $("inspImg").src = r.preview_url || "";
+    $("inspImgPane").classList.remove("zoomed");
+    $("btnToggleZoom").textContent = "Zoom 100%";
+
+    $("inspStudentSelect").innerHTML = `<option value="">-- Unmatched / Keep Detected (${esc(r.detected_id || "UNKNOWN")}) --</option>` +
+      state.students.map(s => `<option value="${esc(s.student_id)}" ${s.student_id === r.matched_student_id ? "selected" : ""}>${esc(s.student_id)} — ${esc(s.name)}</option>`).join("");
+
+    renderInspectorAnswers();
+    $("inspectorModal").classList.add("open");
+  }
+
+  function renderInspectorAnswers() {
+    const ex = getActiveExam();
+    const key = ex.answer_key || {};
+    let html = "";
+    for (let q = 1; q <= ex.total_questions; q++) {
+      const qs = String(q);
+      const det = String(state.inspDraftAnswers[qs] || "").toUpperCase();
+      const k = String(key[qs] || "").toUpperCase();
+      let cls = "";
+      if (det === "MULTIPLE") cls = "multi";
+      else if (k && det === k) cls = "ok";
+      else if (k && det && det !== k) cls = "bad";
+      html += `<div class="ans-row ${cls}">
+        <span>Q${String(q).padStart(2,"0")} <span style="color:#64748B;">(K:${k || "-"})</span></span>
+        <select data-insp-q="${qs}">
+          <option value="" ${!det ? "selected" : ""}>—</option>
+          <option value="A" ${det === "A" ? "selected" : ""}>A</option>
+          <option value="B" ${det === "B" ? "selected" : ""}>B</option>
+          <option value="C" ${det === "C" ? "selected" : ""}>C</option>
+          <option value="D" ${det === "D" ? "selected" : ""}>D</option>
+          <option value="MULTIPLE" ${det === "MULTIPLE" ? "selected" : ""}>MULTI</option>
+        </select>
+      </div>`;
+    }
+    $("inspAnsGrid").innerHTML = html;
+    $("inspAnsGrid").querySelectorAll("[data-insp-q]").forEach(sel => {
+      sel.addEventListener("change", () => {
+        state.inspDraftAnswers[sel.dataset.inspQ] = sel.value;
+        renderInspectorAnswers();
+      });
+    });
+  }
+
+  $("btnToggleZoom").addEventListener("click", () => {
+    const pane = $("inspImgPane");
+    const zoomed = pane.classList.toggle("zoomed");
+    $("btnToggleZoom").textContent = zoomed ? "Fit Screen" : "Zoom 100%";
+  });
+  $("btnCloseInspector").addEventListener("click", () => $("inspectorModal").classList.remove("open"));
+  $("btnSaveInspector").addEventListener("click", async () => {
+    if (!state.inspResult) return;
+    try {
+      const payload = { answers: state.inspDraftAnswers };
+      if ($("inspStudentSelect").value) payload.matched_student_id = $("inspStudentSelect").value;
+      await api("/api/results/" + state.inspResult.id, { method: "PUT", body: JSON.stringify(payload) });
+      $("inspectorModal").classList.remove("open");
+      toast("Overrides saved & score recalculated!", "ok");
+      await loadResults();
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  /* ---------------- REPORTS ---------------- */
+  async function loadReports() {
+    const ex = getActiveExam();
+    if (!ex) {
+      $("reportKpis").innerHTML = "";
+      $("reportSubjBar").innerHTML = "";
+      $("reportTableWrap").innerHTML = `<div class="empty"><h3>No Exam Selected</h3></div>`;
+      return;
+    }
+    const analysis = await api("/api/exams/" + ex.id + "/analysis");
+    const s = analysis.summary || {};
+    $("reportKpis").innerHTML = `
+      <div class="kpi"><div class="kpi-label">Total Scanned</div><div class="kpi-val">${s.total_students || 0}</div><div class="kpi-sub">${s.matched_count || 0} matched • ${s.unmatched_count || 0} unmatched</div></div>
+      <div class="kpi indigo"><div class="kpi-label">Average Score</div><div class="kpi-val">${s.average_score ?? 0}</div><div class="kpi-sub">Out of ${s.max_marks ?? 0}</div></div>
+      <div class="kpi emerald"><div class="kpi-label">Highest Score</div><div class="kpi-val">${s.highest_score ?? 0}</div><div class="kpi-sub">Top performer</div></div>
+      <div class="kpi amber"><div class="kpi-label">Lowest Score</div><div class="kpi-val">${s.lowest_score ?? 0}</div><div class="kpi-sub">Needs support</div></div>
+    `;
+    const avgEntries = Object.entries(s.subject_averages || {});
+    $("reportSubjBar").innerHTML = avgEntries.length
+      ? `<span>Subject Averages:</span>` + avgEntries.map(([k, v]) => `<span class="badge badge-navy">${esc(k)}: ${v}</span>`).join("")
+      : "";
+
+    if (state.reportView === "ranks") {
+      const subjs = SUBJECTS[ex.template_type] || SUBJECTS.JEE_75;
+      if (!state.results.length) {
+        $("reportTableWrap").innerHTML = `<div class="empty"><h3>No Results Yet</h3><p>Scan OMR sheets in the Scan Sheets tab first.</p></div>`;
+        return;
+      }
+      $("reportTableWrap").innerHTML = `<table>
+        <thead><tr>
+          <th>Rank</th><th>Student ID</th><th>Student Name</th><th>Class</th>
+          ${subjs.map(x => `<th>${esc(x.label)}</th>`).join("")}
+          <th>Total</th><th>% Score</th><th>C / W / B</th>
+        </tr></thead>
+        <tbody>
+          ${state.results.map(r => {
+            const pct = r.max_marks ? ((r.total_marks / r.max_marks) * 100).toFixed(1) : "0.0";
+            const rCls = r.rank <= 3 ? `rank-${r.rank}` : "";
+            return `<tr>
+              <td><span class="badge ${rCls}" style="min-width:34px;justify-content:center;">#${r.rank}</span></td>
+              <td class="mono" style="color:var(--navy);">${esc(r.matched_student_id || r.detected_id || "UNKNOWN")}</td>
+              <td style="font-weight:700;">${esc(r.student_name || "Unmatched")}</td>
+              <td>${esc([r.class_name, r.section].filter(Boolean).join(" - ") || "—")}</td>
+              ${subjs.map(x => `<td class="mono">${r.subject_marks[x.key] ?? 0}</td>`).join("")}
+              <td class="mono" style="font-size:14px;color:var(--navy);">${r.total_marks} / ${r.max_marks}</td>
+              <td style="font-weight:800;">${pct}%</td>
+              <td style="font-weight:700;font-size:11px;">
+                <span style="color:var(--emerald);">${r.correct_count}</span> /
+                <span style="color:var(--rose);">${r.wrong_count}</span> /
+                <span style="color:#64748B;">${r.unattempted_count}</span>
+              </td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`;
+    } else {
+      const qs = (analysis.questions || []).slice().sort((a, b) => a.accuracy - b.accuracy);
+      $("reportTableWrap").innerHTML = `<table>
+        <thead><tr>
+          <th>Q#</th><th>Subject</th><th>Key</th><th>Accuracy</th>
+          <th>Correct</th><th>Wrong</th><th>Blank</th><th>A</th><th>B</th><th>C</th><th>D</th><th>Multi</th>
+        </tr></thead>
+        <tbody>
+          ${qs.map(q => {
+            const cls = q.accuracy >= 70 ? "" : q.accuracy >= 40 ? "mid" : "low";
+            const d = q.distribution;
+            return `<tr>
+              <td class="mono">Q${String(q.q).padStart(2,"0")}</td>
+              <td><span class="badge badge-slate">${esc(q.subject)}</span></td>
+              <td><span class="badge badge-navy">${esc(q.correct_option)}</span></td>
+              <td style="white-space:nowrap;">
+                <span class="acc-bar"><span class="acc-fill ${cls}" style="width:${q.accuracy}%;"></span></span>
+                <strong>${q.accuracy}%</strong>
+              </td>
+              <td style="color:var(--emerald);font-weight:800;">${q.correct_count}</td>
+              <td style="color:var(--rose);font-weight:800;">${q.wrong_count}</td>
+              <td>${q.blank_count}</td>
+              <td>${d.A}</td><td>${d.B}</td><td>${d.C}</td><td>${d.D}</td><td>${d.MULTIPLE}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`;
+    }
+  }
+
+  document.querySelectorAll("[data-rview]").forEach(p => {
+    p.addEventListener("click", () => {
+      document.querySelectorAll("[data-rview]").forEach(x => x.classList.remove("active"));
+      p.classList.add("active");
+      state.reportView = p.dataset.rview;
+      loadReports();
+    });
+  });
+
+  $("btnExportExcel").addEventListener("click", () => {
+    const ex = getActiveExam();
+    if (!ex) return toast("Select an exam first", "err");
+    window.location.href = "/api/exams/" + ex.id + "/export.xlsx";
+  });
+  $("btnExportCsv").addEventListener("click", () => {
+    const ex = getActiveExam();
+    if (!ex) return toast("Select an exam first", "err");
+    window.location.href = "/api/exams/" + ex.id + "/export.csv";
+  });
+
+  /* ---------------- BOOT ---------------- */
+  (async function boot() {
+    await checkHealth();
+    await Promise.all([loadStudents(), loadExams()]);
+  })();
+})();
+</script>
+</body>
+</html>
