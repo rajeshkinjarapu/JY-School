@@ -236,7 +236,7 @@ export const resolveModuleFromBaseUrl = (baseUrl: string): RbacModuleKey | null 
     return 'students';
   }
   if (path.startsWith('/api/fees')) return 'finance';
-  if (path.startsWith('/api/exams') || path.startsWith('/api/marks') || path.startsWith('/api/slip-tests') || path.startsWith('/api/timetable') || path.startsWith('/api/answer-keys') || path.startsWith('/api/online-exams') || path.startsWith('/api/competitive-exams') || path.startsWith('/api/reports')) {
+  if (path.startsWith('/api/exams') || path.startsWith('/api/exam-halls') || path.startsWith('/api/marks') || path.startsWith('/api/slip-tests') || path.startsWith('/api/timetable') || path.startsWith('/api/answer-keys') || path.startsWith('/api/online-exams') || path.startsWith('/api/competitive-exams') || path.startsWith('/api/reports')) {
     return 'exams';
   }
   if (path.startsWith('/api/question-papers') || path.startsWith('/api/generated-papers') || path.startsWith('/api/master-questions') || path.startsWith('/api/latex')) {

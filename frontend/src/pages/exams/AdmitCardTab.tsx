@@ -178,8 +178,16 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
           api.get(`/api/exams-extended/plans?examId=${selectedExamId}`),
           api.get(`/api/exam-halls/exam/${selectedExamId}/seats-map`).catch(() => ({ data: { data: {} } })),
         ]);
-        const rawList = studentsRes.data?.data || studentsRes.data || [];
-        const seatsMap: Record<string, any> = seatsRes?.data?.data || {};
+        const rawList = Array.isArray(studentsRes?.data)
+          ? studentsRes.data
+          : (Array.isArray(studentsRes?.data?.data) ? studentsRes.data.data : []);
+        const rawSeats = seatsRes?.data;
+        const seatsMap: Record<string, any> =
+          rawSeats && typeof rawSeats === 'object' && !Array.isArray(rawSeats)
+            ? (rawSeats.success !== undefined && rawSeats.data && typeof rawSeats.data === 'object' && !Array.isArray(rawSeats.data)
+              ? rawSeats.data
+              : rawSeats)
+            : {};
         const enrichedList = rawList.map((s: any) => {
           const seat = seatsMap[s.id];
           if (!seat) return s;

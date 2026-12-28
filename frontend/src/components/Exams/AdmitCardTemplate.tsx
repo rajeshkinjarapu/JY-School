@@ -109,6 +109,8 @@ export const AdmitCardFrontHalf: React.FC<{
   );
   const schoolName = getEffectiveSchoolName(settings.schoolName);
   const schoolSubtitle = settings.schoolSubtitle || brandingDefaults.tagline;
+  const hasHallSeat = Boolean(student?.hallName || student?.seatLabel);
+  const cellPadY = hasHallSeat ? 'py-1.5' : 'py-2';
 
   return (
     <div
@@ -183,59 +185,59 @@ export const AdmitCardFrontHalf: React.FC<{
             <table className="w-full h-full text-left border-collapse text-[10px] flex-1">
               <tbody className="divide-y divide-slate-200">
                 <tr>
-                  <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider w-[34%] bg-slate-50 border-r border-slate-200">
+                  <td className={`${cellPadY} px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider w-[34%] bg-slate-50 border-r border-slate-200`}>
                     Candidate Name
                   </td>
-                  <td className="py-2 px-3.5 font-black text-slate-900 uppercase text-[12px] break-words leading-tight">
+                  <td className={`${cellPadY} px-3.5 font-black text-slate-900 uppercase text-[12px] break-words leading-tight`}>
                     {student?.user?.name || student?.name}
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200">
+                  <td className={`${cellPadY} px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200`}>
                     Father Name
                   </td>
-                  <td className="py-2 px-3.5 font-black text-slate-900 uppercase text-[11.5px] break-words leading-tight">
+                  <td className={`${cellPadY} px-3.5 font-black text-slate-900 uppercase text-[11.5px] break-words leading-tight`}>
                     {student?.parent?.fatherName || student?.fatherName || '-'}
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200">
+                  <td className={`${cellPadY} px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200`}>
                     Roll Number
                   </td>
-                  <td className="py-2 px-3.5 font-black text-slate-900 text-[12px]">
+                  <td className={`${cellPadY} px-3.5 font-black text-slate-900 text-[12px]`}>
                     {student?.rollNo || 'N/A'}
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200">
+                  <td className={`${cellPadY} px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200`}>
                     Class & Section
                   </td>
-                  <td className="py-2 px-3.5 font-black text-slate-900 text-[11.5px]">
+                  <td className={`${cellPadY} px-3.5 font-black text-slate-900 text-[11.5px]`}>
                     {resolvedClass} - {resolvedSection}
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200">
+                  <td className={`${cellPadY} px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200`}>
                     Gender / DOB
                   </td>
-                  <td className="py-2 px-3.5 font-black text-slate-900 text-[11px]">
+                  <td className={`${cellPadY} px-3.5 font-black text-slate-900 text-[11px]`}>
                     {student?.gender || 'Male'} &nbsp;|&nbsp; {student?.dob ? new Date(student.dob).toLocaleDateString('en-GB') : '-'}
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200">
+                  <td className={`${cellPadY} px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200`}>
                     Exam Center
                   </td>
-                  <td className="py-2 px-3.5 font-black text-slate-900 text-[11px] break-words leading-tight">
+                  <td className={`${cellPadY} px-3.5 font-black text-slate-900 text-[11px] break-words leading-tight`}>
                     {examCenter}
                   </td>
                 </tr>
-                {(student?.hallName || student?.seatLabel) && (
+                {hasHallSeat && (
                   <tr>
-                    <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200">
+                    <td className={`${cellPadY} px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200`}>
                       Hall / Seat No.
                     </td>
-                    <td className="py-2 px-3.5 font-black text-indigo-900 uppercase text-[11px] break-words leading-tight">
+                    <td className={`${cellPadY} px-3.5 font-black text-indigo-900 uppercase text-[11px] break-words leading-tight`}>
                       {[student?.hallName, student?.seatLabel ? `Seat: ${student.seatLabel}` : ''].filter(Boolean).join('  •  ')}
                     </td>
                   </tr>

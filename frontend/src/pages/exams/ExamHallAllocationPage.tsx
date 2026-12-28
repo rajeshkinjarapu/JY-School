@@ -143,6 +143,30 @@ const getSeatPositions = (spb: number): Array<'LEFT' | 'CENTER' | 'RIGHT'> => {
   return ['LEFT', 'CENTER', 'RIGHT'];
 };
 
+const SEAT_POS_ORDER: Record<string, number> = { LEFT: 0, CENTER: 1, RIGHT: 2 };
+
+const naturalSort = (a: string, b: string): number =>
+  String(a || '').localeCompare(String(b || ''), undefined, {
+    numeric: true,
+    sensitivity: 'base',
+  });
+
+const extractArray = (res: any): any[] => {
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.data?.data)) return res.data.data;
+  if (Array.isArray(res)) return res;
+  return [];
+};
+
+const extractObject = (res: any, probeKey: string): Record<string, any> => {
+  const d = res?.data;
+  if (d && typeof d === 'object' && !Array.isArray(d)) {
+    if (probeKey in d) return d;
+    if (d.data && typeof d.data === 'object' && !Array.isArray(d.data)) return d.data;
+  }
+  return {};
+};
+
 export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
@@ -179,6 +203,7 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
     rows: 5,
     benchesPerRow: 3,
     studentsPerBench: 2,
+    isActive: true,
     notes: '',
   });
   const [savingHall, setSavingHall] = useState(false);
@@ -223,18 +248,25 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
     setLoadingMaster(true);
     try {
       const [hallsRes, classesRes, teachersRes]: any = await Promise.all([
-        api.get('/api/exam-halls?includeInactive=true'),
+        api.get(`/api/exam-halls?includeInactive=${isAdmin ? 'true' : 'false'}`),
         api.get('/api/classes').catch(() => ({ data: [] })),
         isAdmin ? api.get('/api/teachers?limit=500').catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
       ]);
-      const hList: ExamHall[] = hallsRes.data?.data || hallsRes.data || [];
+      const hList: ExamHall[] = extractArray(hallsRes).sort((a, b) => naturalSort(a.name, b.name));
       setHalls(hList);
-      setSelectedHallIds((prev) => (prev.length > 0 ? prev : hList.filter((h) => h.isActive).map((h) => h.id)));
-      const cList = classesRes.data?.data || classesRes.data || [];
-      setClasses(sortClasses(Array.isArray(cList) ? cList : []));
-      const tList = teachersRes.data?.data || teachersRes.data || [];
-      setTeachers(Array.isArray(tList) ? tList : []);
-      if (!dutyHallId && hList.length > 0) setDutyHallId(hList[0].id);
+      const activeIds = new Set(hList.filter((h) => h.isActive).map((h) => h.id));
+      setSelectedHallIds((prev) => {
+        const kept = prev.filter((id) => activeIds.has(id));
+        return kept.length > 0 ? kept : Array.from(activeIds);
+      });
+      const cList = extractArray(classesRes);
+      setClasses(sortClasses(cList));
+      const tList = extractArray(teachersRes);
+      setTeachers(tList);
+      setDutyHallId((prev) => {
+        if (prev && hList.some((h) => h.id === prev)) return prev;
+        return hList[0]?.id || '';
+      });
     } catch (e: any) {
       toast.error(e?.response?.data?.message || 'Failed to load hall allocation data');
     } finally {
@@ -252,13 +284,14 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
     setLoadingExamData(true);
     try {
       const res: any = await api.get(`/api/exam-halls/exam/${examId}/allocations`);
-      const payload = res.data?.data || {};
-      const nextAllocs: AllocationRow[] = payload.allocations || [];
+      const payload = extractObject(res, 'allocations');
+      const nextAllocs: AllocationRow[] = Array.isArray(payload.allocations) ? payload.allocations : [];
       setAllocations(nextAllocs);
-      setDuties(payload.duties || []);
+      setDuties(Array.isArray(payload.duties) ? payload.duties : []);
       setSummary(payload.summary || { totalAllocated: 0, usedCapacity: 0, byHall: [], byClass: [] });
+      // Do NOT overwrite full hall list (which may contain inactive halls for admins)
       if (Array.isArray(payload.halls) && payload.halls.length > 0) {
-        setHalls(payload.halls);
+        setHalls((prev) => (prev.length > 0 ? prev : payload.halls));
       }
       const firstUsedHall = nextAllocs[0]?.hallId || payload.halls?.[0]?.id || '';
       setActiveHallId((prev) => {
@@ -275,7 +308,7 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
   const fetchMyDuties = async () => {
     try {
       const res: any = await api.get('/api/exam-halls/my-duties');
-      setMyDuties(res.data?.data || []);
+      setMyDuties(extractArray(res));
     } catch {
       setMyDuties([]);
     }
@@ -302,6 +335,8 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
       }
       if (ex?.classes?.length > 0) {
         setSelectedClassIds(ex.classes.map((c: any) => c.id));
+      } else {
+        setSelectedClassIds([]);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -345,7 +380,7 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
   // Halls that have allocations for the current exam
   const allocatedHallList = useMemo(() => {
     const ids = new Set(allocations.map((a) => a.hallId));
-    return halls.filter((h) => ids.has(h.id));
+    return halls.filter((h) => ids.has(h.id)).sort((a, b) => naturalSort(a.name, b.name));
   }, [halls, allocations]);
 
   const currentHallObj = useMemo(
@@ -385,6 +420,7 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
       rows: 5,
       benchesPerRow: 3,
       studentsPerBench: 2,
+      isActive: true,
       notes: '',
     });
     setShowHallForm(true);
@@ -400,6 +436,7 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
       rows: hall.rows,
       benchesPerRow: hall.benchesPerRow,
       studentsPerBench: hall.studentsPerBench,
+      isActive: hall.isActive !== false,
       notes: hall.notes || '',
     });
     setShowHallForm(true);
@@ -443,7 +480,14 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
     const tid = toast.loading('Importing rooms from classes...');
     try {
       const res: any = await api.post('/api/exam-halls/import-from-classes');
-      toast.success(res.data?.message || 'Imported halls successfully!', { id: tid });
+      const d = extractObject(res, 'createdCount');
+      const msg =
+        typeof d.createdCount === 'number'
+          ? d.createdCount > 0
+            ? `Imported ${d.createdCount} exam hall(s) (${d.skippedCount || 0} already existed).`
+            : `All ${d.skippedCount || 0} class room(s) already exist in Hall Master.`
+          : 'Imported halls successfully!';
+      toast.success(msg, { id: tid });
       await fetchMasterData();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Import failed', { id: tid });
@@ -455,6 +499,15 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
     if (!selectedExamId) return toast.error('Please select an exam');
     if (selectedClassIds.length === 0) return toast.error('Select at least one class');
     if (selectedHallIds.length === 0) return toast.error('Select at least one exam hall');
+    if (
+      !dryRun &&
+      allocations.length > 0 &&
+      !window.confirm(
+        `This exam already has ${allocations.length} seated student(s). Generating a new plan will replace the entire current seating for this exam. Continue?`
+      )
+    ) {
+      return;
+    }
     setAllocating(true);
     const tid = toast.loading(dryRun ? 'Calculating seating preview...' : 'Allocating seats...');
     try {
@@ -465,12 +518,17 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
         strategy,
         dryRun,
       });
+      const d = extractObject(res, 'assignedCount');
       if (dryRun) {
-        setDryRunResult(res.data?.data);
+        setDryRunResult(Object.keys(d).length > 0 ? d : null);
         toast.success('Preview ready! Review below before saving.', { id: tid });
       } else {
         setDryRunResult(null);
-        toast.success(res.data?.message || 'Seats allocated successfully!', { id: tid });
+        const msg =
+          typeof d.assignedCount === 'number'
+            ? `Allocated ${d.assignedCount} student(s) across ${selectedHallIds.length} hall(s)!`
+            : 'Seats allocated successfully!';
+        toast.success(msg, { id: tid });
         await fetchExamAllocations(selectedExamId);
       }
     } catch (err: any) {
@@ -566,7 +624,14 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
         avoidOwnClassTeacher: avoidOwnCT,
         hallIds: allocatedHallList.length > 0 ? allocatedHallList.map((h) => h.id) : selectedHallIds,
       });
-      toast.success(res.data?.message || 'Auto-assigned invigilators!', { id: tid });
+      const d = extractObject(res, 'assignedCount');
+      const msg =
+        typeof d.assignedCount === 'number'
+          ? d.assignedCount > 0
+            ? `Auto-assigned ${d.assignedCount} invigilator(s)${d.skippedCount ? ` (${d.skippedCount} skipped)` : ''}.`
+            : 'All selected halls are already covered or no free teachers are available.'
+          : 'Auto-assigned invigilators!';
+      toast.success(msg, { id: tid });
       await fetchExamAllocations(selectedExamId);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Auto-assign failed', { id: tid });
@@ -619,6 +684,7 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
     .hall-banner .title { font-size: 26px; font-weight: 900; letter-spacing: 0.6px; }
     .hall-banner .meta { font-size: 12px; color: #FDE68A; font-weight: 700; text-align: right; }
     table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
     th { background: #EEF2FF; color: #0E2666; border: 1px solid #94A3B8; padding: 6px 8px; text-align: left; font-weight: 800; text-transform: uppercase; font-size: 10px; }
     td { border: 1px solid #CBD5E1; padding: 5px 8px; vertical-align: middle; }
     .center { text-align: center; }
@@ -660,9 +726,15 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
     const pages = summary.byHall
       .map((h) => {
         const hallMeta = halls.find((x) => x.id === h.hallId);
-        const duty = duties.find((d) => d.hallId === h.hallId);
+        const hallDuties = duties.filter((d) => d.hallId === h.hallId);
+        const dutyHtml =
+          hallDuties.length > 0
+            ? `<div class="big-stat">Invigilator${hallDuties.length > 1 ? 's' : ''}: ${hallDuties
+                .map((d) => `${escapeHtml(d.teacher?.user?.name || '-')} (${escapeHtml(d.session)} • ${escapeHtml(formatDateShort(d.examDate))})`)
+                .join(' &nbsp;|&nbsp; ')}</div>`
+            : '';
         const rows = Object.entries(h.classes)
-          .sort(([a], [b]) => a.localeCompare(b))
+          .sort(([a], [b]) => naturalSort(a, b))
           .map(
             ([cls, info], i) => `
           <tr>
@@ -707,7 +779,7 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
                 </tr>
               </tbody>
             </table>
-            ${duty ? `<div class="big-stat">Invigilator: ${escapeHtml(duty.teacher?.user?.name || '-')} (${escapeHtml(duty.session)} • ${escapeHtml(formatDateShort(duty.examDate))})</div>` : ''}
+            ${dutyHtml}
             <p style="margin-top:16px;font-size:11px;color:#475569"><strong>Note:</strong> Please occupy your allotted seat 15 minutes before the commencement of the examination. Carry your Admit Card and School ID.</p>
             <div class="sig-row">
               <div class="sig-box">Exam In-Charge</div>
@@ -777,7 +849,11 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
       .map((hall) => {
         const list = allocations
           .filter((a) => a.hallId === hall.id)
-          .sort((a, b) => a.benchNumber - b.benchNumber || a.seatPosition.localeCompare(b.seatPosition));
+          .sort(
+            (a, b) =>
+              a.benchNumber - b.benchNumber ||
+              (SEAT_POS_ORDER[a.seatPosition] ?? 9) - (SEAT_POS_ORDER[b.seatPosition] ?? 9)
+          );
         const duty = duties.find((d) => d.hallId === hall.id);
         const rows = list
           .map(
@@ -1524,7 +1600,20 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
                     <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">Session</label>
                     <select
                       value={dutySession}
-                      onChange={(e) => setDutySession(e.target.value as any)}
+                      onChange={(e) => {
+                        const next = e.target.value as 'FN' | 'AN' | 'FULL';
+                        setDutySession(next);
+                        if (next === 'FN') {
+                          setDutyStartTime('09:30 AM');
+                          setDutyEndTime('12:30 PM');
+                        } else if (next === 'AN') {
+                          setDutyStartTime('02:00 PM');
+                          setDutyEndTime('05:00 PM');
+                        } else {
+                          setDutyStartTime('09:30 AM');
+                          setDutyEndTime('04:30 PM');
+                        }
+                      }}
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"
                     >
                       <option value="FN">Forenoon (FN)</option>
@@ -1581,15 +1670,35 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
                   </button>
                 </form>
 
-                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={avoidOwnCT}
-                    onChange={(e) => setAvoidOwnCT(e.target.checked)}
-                    className="accent-[#0E2666]"
-                  />
-                  Avoid assigning a class teacher to their own class hall during Auto-Assign
-                </label>
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={avoidOwnCT}
+                      onChange={(e) => setAvoidOwnCT(e.target.checked)}
+                      className="accent-[#0E2666]"
+                    />
+                    Avoid assigning a class teacher to their own class hall during Auto-Assign
+                  </label>
+                  <div className="flex items-center gap-2 text-[11px] font-bold text-slate-600">
+                    <span>Timing:</span>
+                    <input
+                      type="text"
+                      value={dutyStartTime}
+                      onChange={(e) => setDutyStartTime(e.target.value)}
+                      placeholder="09:30 AM"
+                      className="w-24 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold"
+                    />
+                    <span>–</span>
+                    <input
+                      type="text"
+                      value={dutyEndTime}
+                      onChange={(e) => setDutyEndTime(e.target.value)}
+                      placeholder="12:30 PM"
+                      className="w-24 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-sm overflow-hidden">
@@ -1837,6 +1946,27 @@ export const ExamHallAllocationPage: React.FC<{ exams: any[] }> = ({ exams }) =>
                     <option value={3}>3 Students</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                <div className="sm:col-span-2">
+                  <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">Notes (Optional)</label>
+                  <input
+                    value={hallForm.notes}
+                    onChange={(e) => setHallForm({ ...hallForm, notes: e.target.value })}
+                    placeholder="e.g. Near science lab, AC hall"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"
+                  />
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs font-black text-[#0E2666] pt-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hallForm.isActive}
+                    onChange={(e) => setHallForm({ ...hallForm, isActive: e.target.checked })}
+                    className="w-4 h-4 accent-[#0E2666]"
+                  />
+                  Active Hall
+                </label>
               </div>
 
               <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between text-xs font-black text-[#0E2666]">

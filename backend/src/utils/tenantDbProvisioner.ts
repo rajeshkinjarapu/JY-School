@@ -17,6 +17,7 @@ import { ensureAcademicQuestionBankTables } from './ensureAcademicQuestionBankTa
 import { ensureHostelTables } from './ensureHostelTables';
 import { ensureHRTables } from './ensureHRTables';
 import { ensureRbacTableExists } from './rbac';
+import { ensureExamHallTables } from './ensureExamHallTables';
 
 const execFileAsync = promisify(execFile);
 
@@ -159,6 +160,9 @@ export async function ensureTenantRuntimeSchema(dbName: string): Promise<void> {
     );
     await ensureRbacTableExists().catch((err) =>
       console.warn(`[Tenant ${dbName}] RBAC notice:`, err?.message)
+    );
+    await ensureExamHallTables().catch((err) =>
+      console.warn(`[Tenant ${dbName}] ExamHall notice:`, err?.message)
     );
   });
 }

@@ -57,11 +57,15 @@ const buildHallSlots = (hall: any, alternateSkip: boolean): SeatSlot[] => {
   return slots;
 };
 
-const sortRollNo = (a: string, b: string) =>
+const naturalSort = (a: string, b: string) =>
   String(a || '').localeCompare(String(b || ''), undefined, {
     numeric: true,
     sensitivity: 'base',
   });
+
+const sortRollNo = naturalSort;
+
+const SEAT_POS_ORDER: Record<string, number> = { LEFT: 0, CENTER: 1, RIGHT: 2 };
 
 const normalizeDateOnly = (raw: string): Date => {
   const d = new Date(raw);
@@ -96,8 +100,8 @@ export const listExamHalls = async (req: Request, res: Response) => {
   const includeInactive = req.query.includeInactive === 'true';
   const halls = await prisma.examHall.findMany({
     where: includeInactive ? undefined : { isActive: true },
-    orderBy: [{ name: 'asc' }],
   });
+  halls.sort((a, b) => naturalSort(a.name, b.name));
   return res.json({ success: true, data: halls });
 };
 
@@ -155,6 +159,25 @@ export const updateExamHall = async (req: Request, res: Response) => {
   const benchesPerRow = req.body?.benchesPerRow !== undefined ? Math.max(1, Math.min(20, parseInt(req.body.benchesPerRow, 10) || existing.benchesPerRow)) : existing.benchesPerRow;
   const studentsPerBench = req.body?.studentsPerBench !== undefined ? Math.max(1, Math.min(3, parseInt(req.body.studentsPerBench, 10) || existing.studentsPerBench)) : existing.studentsPerBench;
   const capacity = rows * benchesPerRow * studentsPerBench;
+
+  // Prevent shrinking a hall below coordinates that already hold seated students
+  const affectedAllocs = await prisma.examSeatingAllocation.findMany({
+    where: { hallId: id },
+    select: { id: true, rowNumber: true, columnNumber: true, seatPosition: true },
+  });
+  const validPositions = new Set(getSeatPositionsForBench(studentsPerBench, false));
+  const outOfBounds = affectedAllocs.filter(
+    (a) =>
+      a.rowNumber > rows ||
+      a.columnNumber > benchesPerRow ||
+      !validPositions.has(a.seatPosition as SeatPosition)
+  );
+  if (outOfBounds.length > 0) {
+    return res.status(409).json({
+      success: false,
+      message: `Cannot shrink this hall: ${outOfBounds.length} seated student(s) would fall outside the new layout (${rows}×${benchesPerRow}×${studentsPerBench}). Clear or re-allocate those exams first.`,
+    });
+  }
 
   try {
     const updated = await prisma.examHall.update({
@@ -225,7 +248,7 @@ export const importHallsFromClasses = async (_req: Request, res: Response) => {
         name: hallName,
         code: `${cls.name}-${cls.section}`.replace(/\s+/g, '').slice(0, 10).toUpperCase(),
         building: 'Main Block',
-        floor: 'Ground',
+        floor: 'Ground Floor',
         rows,
         benchesPerRow,
         studentsPerBench,
@@ -284,10 +307,10 @@ const summarizeAllocations = (allocations: any[]) => {
 
   return {
     totalAllocated: allocations.length,
-    byHall: Array.from(byHallMap.values()).sort((a, b) => a.hallName.localeCompare(b.hallName)),
+    byHall: Array.from(byHallMap.values()).sort((a, b) => naturalSort(a.hallName, b.hallName)),
     byClass: Array.from(byClassMap.entries())
       .map(([classLabel, count]) => ({ classLabel, count }))
-      .sort((a, b) => a.classLabel.localeCompare(b.classLabel)),
+      .sort((a, b) => naturalSort(a.classLabel, b.classLabel)),
   };
 };
 
@@ -323,6 +346,15 @@ export const getExamAllocations = async (req: Request, res: Response) => {
       orderBy: [{ examDate: 'asc' }, { session: 'asc' }, { hall: { name: 'asc' } }],
     }),
   ]);
+
+  allocations.sort((a, b) => {
+    const hCmp = naturalSort(a.hall?.name || '', b.hall?.name || '');
+    if (hCmp !== 0) return hCmp;
+    if (a.rowNumber !== b.rowNumber) return a.rowNumber - b.rowNumber;
+    if (a.columnNumber !== b.columnNumber) return a.columnNumber - b.columnNumber;
+    return (SEAT_POS_ORDER[a.seatPosition] ?? 9) - (SEAT_POS_ORDER[b.seatPosition] ?? 9);
+  });
+  halls.sort((a, b) => naturalSort(a.name, b.name));
 
   const usedHallIds = new Set(allocations.map((a) => a.hallId));
   const usedCapacity = halls
@@ -392,31 +424,40 @@ export const autoAllocateSeats = async (req: Request, res: Response) => {
     return res.status(400).json({ success: false, message: 'Select at least one class.' });
   }
 
+  const uniqueHallIds = Array.from(new Set(hallIds.map(String).filter(Boolean)));
+  const uniqueClassIds = Array.from(new Set(classIds.map(String).filter(Boolean)));
+
   const exam = await prisma.exam.findUnique({ where: { id: examId }, select: { id: true, name: true } });
   if (!exam) {
     return res.status(404).json({ success: false, message: 'Exam not found.' });
   }
 
   const halls = await prisma.examHall.findMany({
-    where: { id: { in: hallIds } },
-    orderBy: [{ name: 'asc' }],
+    where: { id: { in: uniqueHallIds }, isActive: true },
   });
   if (halls.length === 0) {
-    return res.status(400).json({ success: false, message: 'No valid halls found.' });
+    return res.status(400).json({ success: false, message: 'No active halls found.' });
   }
 
   // Keep user-selected hall ordering if provided
   const hallOrder = new Map<string, number>();
-  hallIds.forEach((id: string, idx: number) => hallOrder.set(id, idx));
+  uniqueHallIds.forEach((id: string, idx: number) => hallOrder.set(id, idx));
   halls.sort((a, b) => (hallOrder.get(a.id) ?? 999) - (hallOrder.get(b.id) ?? 999));
 
   const students = await prisma.student.findMany({
-    where: { classId: { in: classIds } },
+    where: { classId: { in: uniqueClassIds } },
     include: {
       user: { select: { id: true, name: true, photoUrl: true } },
       class: { select: { id: true, name: true, section: true } },
     },
   });
+
+  if (students.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'No students found in the selected classes. Please check class selection.',
+    });
+  }
 
   // Sort deterministically by class name/section then numeric rollNo
   students.sort((a, b) => {
@@ -447,31 +488,37 @@ export const autoAllocateSeats = async (req: Request, res: Response) => {
       buckets.get(key)!.push(s);
     }
 
-    // Track last class placed on same bench to minimize same-class neighbors
+    // Track ALL classes already placed on each bench so 2- and 3-seater benches maximize mixing
     const bucketKeys = Array.from(buckets.keys());
-    const lastBenchClass = new Map<string, string>();
+    const keyOrder = new Map<string, number>();
+    bucketKeys.forEach((k, idx) => keyOrder.set(k, idx));
+    const benchClasses = new Map<string, Set<string>>();
     let roundIdx = 0;
 
     for (let i = 0; i < Math.min(totalStudents, totalSeats); i++) {
       const slot = allSlots[i];
       const benchKey = `${slot.hallId}:${slot.benchNumber}`;
-      const avoidClass = lastBenchClass.get(benchKey);
+      const usedOnBench = benchClasses.get(benchKey) || new Set<string>();
 
       const nonEmpty = bucketKeys.filter((k) => (buckets.get(k)?.length || 0) > 0);
       if (nonEmpty.length === 0) break;
 
-      // Pick largest remaining bucket that differs from benchmate's class when possible
-      const candidates = nonEmpty.filter((k) => k !== avoidClass);
+      // Pick largest remaining bucket not yet present on this bench when possible
+      const candidates = nonEmpty.filter((k) => !usedOnBench.has(k));
       const pool = candidates.length > 0 ? candidates : nonEmpty;
+      const totalKeys = Math.max(1, bucketKeys.length);
       pool.sort((a, b) => {
         const diff = (buckets.get(b)?.length || 0) - (buckets.get(a)?.length || 0);
         if (diff !== 0) return diff;
-        return (roundIdx + pool.indexOf(a)) - (roundIdx + pool.indexOf(b));
+        const rotA = ((keyOrder.get(a) ?? 0) - roundIdx % totalKeys + totalKeys) % totalKeys;
+        const rotB = ((keyOrder.get(b) ?? 0) - roundIdx % totalKeys + totalKeys) % totalKeys;
+        return rotA - rotB;
       });
       const chosenKey = pool[0];
       const st = buckets.get(chosenKey)!.shift()!;
       orderedStudents.push(st);
-      lastBenchClass.set(benchKey, chosenKey);
+      usedOnBench.add(chosenKey);
+      benchClasses.set(benchKey, usedOnBench);
       roundIdx += 1;
     }
   } else if (strategy === 'MIXED_RANDOM') {
@@ -576,7 +623,8 @@ export const swapSeats = async (req: Request, res: Response) => {
     return res.status(404).json({ success: false, message: 'One or both seat allocations not found.' });
   }
 
-  // Use a temporary sentinel seat position on row -1 to avoid unique-index collision during swap
+  // Use a unique temporary sentinel on row -1 to avoid unique-index collision even under concurrent swaps
+  const tmpPos = `TMP_${a.id.slice(0, 8)}`;
   await prisma.$transaction([
     prisma.examSeatingAllocation.update({
       where: { id: a.id },
@@ -585,7 +633,7 @@ export const swapSeats = async (req: Request, res: Response) => {
         rowNumber: -1,
         columnNumber: -1,
         benchNumber: -1,
-        seatPosition: 'TMP',
+        seatPosition: tmpPos,
         seatLabel: 'TMP',
       },
     }),
@@ -714,6 +762,16 @@ export const assignExamDuty = async (req: Request, res: Response) => {
   }
 
   const normalizedSession = String(session || 'FN').toUpperCase();
+
+  // Verify foreign keys exist so errors return clean 404 instead of 500
+  const [examExists, hallExists, teacherExists] = await Promise.all([
+    prisma.exam.findUnique({ where: { id: examId }, select: { id: true } }),
+    prisma.examHall.findUnique({ where: { id: hallId }, select: { id: true } }),
+    prisma.teacher.findUnique({ where: { id: teacherId }, select: { id: true } }),
+  ]);
+  if (!examExists) return res.status(404).json({ success: false, message: 'Selected exam not found.' });
+  if (!hallExists) return res.status(404).json({ success: false, message: 'Selected exam hall not found.' });
+  if (!teacherExists) return res.status(404).json({ success: false, message: 'Selected teacher not found.' });
 
   // Check teacher double-booking across all halls on the same date & overlapping session
   const sameDayDuties = await prisma.examInvigilatorDuty.findMany({
@@ -893,6 +951,10 @@ export const autoAssignDuties = async (req: Request, res: Response) => {
 export const deleteExamDuty = async (req: Request, res: Response) => {
   await ensureExamHallTables();
   const { id } = req.params;
+  const existing = await prisma.examInvigilatorDuty.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) {
+    return res.status(404).json({ success: false, message: 'Invigilator duty not found.' });
+  }
   await prisma.examInvigilatorDuty.delete({ where: { id } });
   return res.json({ success: true, message: 'Invigilator duty removed.' });
 };
