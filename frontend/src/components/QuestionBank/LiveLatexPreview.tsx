@@ -307,12 +307,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
   const instructionsPt =
     instructionsFontSize === 'small'
-      ? 8.5
+      ? 9
       : instructionsFontSize === 'large'
-        ? 11
+        ? 12
         : instructionsFontSize === 'xlarge'
-          ? 12.5
-          : 9.5;
+          ? 14
+          : 10.5;
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -1314,10 +1314,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     let normalizedText = preparedText.replace(/\r\n/g, '\n');
     // Pair stacked Column-I / Column-II or List-I / List-II blocks first so numbered match items aren't split into new questions
     normalizedText = normalizeStackedMatchLines(normalizedText.split('\n')).join('\n');
-    // Always isolate [SUBHEADER:...] and [OPTS2/4:...] on their own blocks so they NEVER collide with pipe-table parsing
-    normalizedText = normalizedText.replace(/(\[SUBHEADER:[^\]]+\])/gi, '\n\n$1\n\n');
     // Keep pipe-table rows attached so Match the Following tables never split into separate questions
     normalizedText = normalizedText.replace(/(\|[^\n]*\n)\n+([^\n]*\|)/g, '$1$2');
+    // Always isolate [SUBHEADER:...] onto its own block AFTER pipe-table joining so [OPTS4:...] can NEVER glue onto it!
+    normalizedText = normalizedText.replace(/(\[SUBHEADER:[^\]]+\])/gi, '\n\n$1\n\n');
     // Keep stacked List-I / List-II headers attached even if separated by a blank line
     normalizedText = normalizedText.replace(/(\n\s*)\n+(\s*(?:\*\*|__)?(?:Column|Col\.?|List|Group|Part|Set)\s*[-–:]?\s*(?:II|2|B)\b)/gi, '$1$2');
     // Ensure all options (A), (B), (C), (D) or (a), (b), (c), (d) are NEVER detached by double newlines
@@ -2849,9 +2849,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               className={`font-bold mb-1 ${academicThemeVariant === 'ap-board' ? '' : 'uppercase underline underline-offset-2'} ${paperStyle !== 'academic' ? 'text-[9.5pt]' : ''
                 }`}
             >
-              {academicThemeVariant === 'ap-board' && hasIndicScript(instructions.join(' '))
-                ? 'విద్యార్థులకు సూచనలు :'
-                : 'General Instructions:'}
+              {academicThemeVariant === 'ap-board' && /[\u0C00-\u0C7F]/.test(instructions.join(' '))
+                ? '\u0C35\u0C3F\u0C26\u0C4D\u0C2F\u0C3E\u0C30\u0C4D\u0C25\u0C41\u0C32\u0C15\u0C41 \u0C38\u0C42\u0C1A\u0C28\u0C32\u0C41 :'
+                : academicThemeVariant === 'ap-board' && /[\u0900-\u097F]/.test(instructions.join(' '))
+                  ? '\u0938\u0942\u091A\u0928\u093E\u090F\u0901 :'
+                  : 'General Instructions:'}
             </h3>
             {academicThemeVariant === 'ap-board' ? (
               <ol className="list-decimal pl-5 m-0 space-y-0.5 font-medium">

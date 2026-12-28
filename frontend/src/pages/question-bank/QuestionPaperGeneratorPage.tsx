@@ -208,9 +208,9 @@ const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
       fontFamilyPreset: 'suranna',
       teluguFont: 'Suranna',
       hindiFont: 'Tiro Devanagari Hindi',
-      fontSize: 'medium',
-      headerFontSize: 'medium',
-      instructionsFontSize: 'medium',
+      fontSize: 'xlarge',
+      headerFontSize: 'xlarge',
+      instructionsFontSize: 'xlarge',
       questionSpacing: 'none',
       contentPaddingMm: 'standard',
       sectionHeadingStyle: 'custom',
@@ -263,9 +263,9 @@ const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
       fontFamilyPreset: 'tiro-hindi',
       teluguFont: 'Suranna',
       hindiFont: 'Tiro Devanagari Hindi',
-      fontSize: 'medium',
-      headerFontSize: 'medium',
-      instructionsFontSize: 'medium',
+      fontSize: 'xlarge',
+      headerFontSize: 'xlarge',
+      instructionsFontSize: 'xlarge',
       questionSpacing: 'tight',
       contentPaddingMm: 'standard',
       sectionHeadingStyle: 'custom',
@@ -320,9 +320,9 @@ const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
       fontFamilyPreset: 'schola',
       teluguFont: 'Mandali',
       hindiFont: 'Tiro Devanagari Hindi',
-      fontSize: 'small',
-      headerFontSize: 'medium',
-      instructionsFontSize: 'small',
+      fontSize: 'xlarge',
+      headerFontSize: 'xlarge',
+      instructionsFontSize: 'xlarge',
       questionSpacing: 'compact',
       contentPaddingMm: 'standard',
       sectionHeadingStyle: 'custom',
@@ -449,7 +449,7 @@ export const QuestionPaperGeneratorPage = () => {
     () => localStorage.getItem('jy_school_logo') || '',
   );
   const [fontSize, setFontSize] = useState<string>(
-    () => localStorage.getItem('qpg_font_size') || 'medium',
+    () => localStorage.getItem('qpg_font_size') || 'xlarge',
   );
   const [headerFontSize, setHeaderFontSize] = useState<'small' | 'medium' | 'large' | 'xlarge'>(
     () =>
@@ -457,7 +457,7 @@ export const QuestionPaperGeneratorPage = () => {
         | 'small'
         | 'medium'
         | 'large'
-        | 'xlarge') || 'medium',
+        | 'xlarge') || 'xlarge',
   );
   const [instructionsFontSize, setInstructionsFontSize] = useState<
     'small' | 'medium' | 'large' | 'xlarge'
@@ -467,7 +467,7 @@ export const QuestionPaperGeneratorPage = () => {
         | 'small'
         | 'medium'
         | 'large'
-        | 'xlarge') || 'medium',
+        | 'xlarge') || 'xlarge',
   );
   const [questionSpacing, setQuestionSpacing] = useState<string>(
     () => localStorage.getItem('qpg_spacing') || 'normal',
@@ -937,9 +937,9 @@ export const QuestionPaperGeneratorPage = () => {
     setFontFamilyPreset('schola');
     setTeluguFont('Mandali');
     setHindiFont('Tiro Devanagari Hindi');
-    setFontSize('medium');
-    setHeaderFontSize('medium');
-    setInstructionsFontSize('medium');
+    setFontSize('xlarge');
+    setHeaderFontSize('xlarge');
+    setInstructionsFontSize('xlarge');
     setQuestionSpacing('normal');
     setContentPaddingMm('standard');
     setShowHeader(true);
