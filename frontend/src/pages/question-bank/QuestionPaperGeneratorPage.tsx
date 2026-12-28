@@ -5554,12 +5554,12 @@ export const QuestionPaperGeneratorPage = () => {
                             const lineStart = curr.lastIndexOf('\n', start - 1) + 1;
                             if (curr[lineStart] === '\t') {
                               const updated = curr.slice(0, lineStart) + curr.slice(lineStart + 1);
+                              setPreviewSource('ai-sections');
                               setSections((prev) =>
                                 prev.map((sec) =>
                                   sec.id === resolvedManualSection.id ? { ...sec, content: updated } : sec
                                 )
                               );
-                              const caret = lineStart;
                               requestAnimationFrame(() => {
                                 ta.focus();
                                 ta.setSelectionRange(lineStart, lineStart);
@@ -5569,6 +5569,7 @@ export const QuestionPaperGeneratorPage = () => {
                           }
                           const tabChar = '\t';
                           const updated = curr.slice(0, start) + tabChar + curr.slice(end);
+                          setPreviewSource('ai-sections');
                           setSections((prev) =>
                             prev.map((sec) =>
                               sec.id === resolvedManualSection.id ? { ...sec, content: updated } : sec

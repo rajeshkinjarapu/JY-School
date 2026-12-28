@@ -568,10 +568,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             (_, inner) =>
               `<div class="text-left font-medium my-1.5 pr-2 leading-[1.65] tracking-normal" style="break-inside:avoid;padding-left:${academicThemeVariant === 'ap-board' ? '0px' : '24px'};">${String(inner).trim()}</div>`
           );
-          // Support [OR] / --- OR --- / (లేదా) / (या) — respects leading Tab / Spaces so user can position it anywhere!
+          // Support [OR] / (OR) / --- OR --- / (లేదా) / (या) — respects leading Tab / Spaces so user can position it ANYWHERE across ALL papers & templates!
           // With NO leading spaces/tabs, keeps clean centered default.
           textPart = textPart.replace(
-            /(^|\n)([ \t]*)(?:\[OR\]|---\s*OR\s*---|\(\u0C32\u0C47\u0C26\u0C3E\)|\(\u092F\u093E\))[ \t]*(?=\n|$)/gi,
+            /(^|\n)([ \t]*)(?:\[OR\]|\(OR\)|---\s*OR\s*---|\(\u0C32\u0C47\u0C26\u0C3E\)|\(\u092F\u093E\))[ \t]*(?=\n|$)/gi,
             (match, _prefix, lead) => {
               const isTelugu = /[\u0C00-\u0C7F]/.test(inlinePart) || /\u0C32\u0C47\u0C26\u0C3E/.test(match);
               const isHindi = !isTelugu && (/[\u0900-\u097F]/.test(inlinePart) || /\u092F\u093E/.test(match));
@@ -1682,7 +1682,23 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 const qNumLabel = qChoiceMatch[1];
                 const firstChoiceLetter = qChoiceMatch[2].toUpperCase();
                 const fullChoiceBody = qChoiceMatch[3].trim();
-                const orParts = fullChoiceBody.split(/\n\s*(?:\[OR\]|---\s*OR\s*---|\(OR\))\s*\n/i);
+                const orSplitMatches = Array.from(
+                  fullChoiceBody.matchAll(/\n([ \t]*)(?:\[OR\]|\(OR\)|---\s*OR\s*---|\(\u0C32\u0C47\u0C26\u0C3E\)|\(\u092F\u093E\))[ \t]*\n/gi),
+                );
+                const orParts: string[] = [];
+                const orIndents: string[] = [];
+                const orLabels: string[] = [];
+                let lastEnd = 0;
+                for (const m of orSplitMatches) {
+                  orParts.push(fullChoiceBody.slice(lastEnd, m.index!));
+                  orIndents.push(m[1] || '');
+                  const rawTok = m[0];
+                  const isTel = /[\u0C00-\u0C7F]/.test(fullChoiceBody) || /\u0C32\u0C47\u0C26\u0C3E/.test(rawTok);
+                  const isHin = !isTel && (/[\u0900-\u097F]/.test(fullChoiceBody) || /\u092F\u093E/.test(rawTok));
+                  orLabels.push(isTel ? '(\u0C32\u0C47\u0C26\u0C3E)' : isHin ? '(\u092F\u093E)' : '(OR)');
+                  lastEnd = m.index! + m[0].length;
+                }
+                orParts.push(fullChoiceBody.slice(lastEnd));
 
                 const parseChoiceMarks = (txt: string) => {
                   let cleaned = txt.trim();
@@ -1745,19 +1761,39 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       const effectiveRowMarks = found || (pIdx === 0 ? marksBadge : null);
                       return (
                         <React.Fragment key={pIdx}>
-                          {pIdx > 0 && (
-                            <div
-                              style={{
-                                textAlign: 'center',
-                                fontWeight: 700,
-                                letterSpacing: '0.12em',
-                                margin: '5px 0',
-                                fontSize: '0.9em',
-                              }}
-                            >
-                              (OR)
-                            </div>
-                          )}
+                          {pIdx > 0 && (() => {
+                            const indent = orIndents[pIdx - 1] || '';
+                            const label = orLabels[pIdx - 1] || '(OR)';
+                            if (indent.length > 0) {
+                              return (
+                                <div
+                                  style={{
+                                    textAlign: 'left',
+                                    fontWeight: 700,
+                                    whiteSpace: 'pre',
+                                    letterSpacing: label === '(OR)' ? '0.12em' : 'normal',
+                                    margin: '4px 0',
+                                    fontSize: '0.92em',
+                                  }}
+                                >
+                                  {`${indent}${label}`}
+                                </div>
+                              );
+                            }
+                            return (
+                              <div
+                                style={{
+                                  textAlign: 'center',
+                                  fontWeight: 700,
+                                  letterSpacing: label === '(OR)' ? '0.12em' : 'normal',
+                                  margin: '5px 0',
+                                  fontSize: '0.92em',
+                                }}
+                              >
+                                {label}
+                              </div>
+                            );
+                          })()}
                           {renderChoiceRow(
                             pIdx === 0 ? qNumLabel : null,
                             letter,
