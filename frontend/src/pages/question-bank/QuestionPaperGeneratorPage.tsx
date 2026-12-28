@@ -3167,7 +3167,8 @@ export const QuestionPaperGeneratorPage = () => {
       box-shadow: none !important;
     }
     .print\\:hidden { display: none !important; }
-    .question-block { break-inside: avoid !important; page-break-inside: avoid !important; }
+    .question-block:not(.allow-print-break) { break-inside: avoid !important; page-break-inside: avoid !important; }
+    .question-block.allow-print-break { break-inside: auto !important; page-break-inside: auto !important; }
   </style>
 </head>
 <body>${cloneEl.outerHTML}</body>

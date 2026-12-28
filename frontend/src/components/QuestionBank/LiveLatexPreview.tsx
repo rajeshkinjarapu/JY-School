@@ -1399,6 +1399,21 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         continue;
       }
 
+      // Optional manual page break tag: [PAGEBREAK]
+      if (/^\[(?:PAGEBREAK|PAGE_BREAK|NEWPAGE)\]$/i.test(block.trim())) {
+        elements.push(
+          <div
+            key={`${subject}-pgbrk-${i}`}
+            data-mcq-block="true"
+            className="w-full print:border-0 border-b border-dashed border-slate-300 my-2 text-center text-[9px] font-sans font-bold uppercase tracking-widest text-slate-400 print:text-transparent print:my-0 print:h-0"
+            style={{ breakAfter: 'page', pageBreakAfter: 'always' }}
+          >
+            <span className="print:hidden">— Page Break —</span>
+          </div>
+        );
+        continue;
+      }
+
       // Render AP Board / Academic inline sub-headers: [SUBHEADER:3) Instruction text | 5 M]
       // Uses strict 3-column inline table (optional fixed 28px number column + text + right-aligned marks)
       // so ALL question numbers, question stems, and right marks snap to laser-straight vertical rails in Live + Print!
@@ -1960,7 +1975,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 }
               }
 
-              const allowPlainBreak = cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 1100;
+              // Allow breaking cleanly BETWEEN a passage/poem and its "प्रश्न : / ప్రశ్నలు : / Questions:" sub-questions block
+              // (while keeping the poem itself AND the sub-questions block each 100% intact via inner break-inside:avoid!)
+              const hasSplitQuestionsHeading =
+                /(?:^|\n)[ \t]*(?:\\textbf\{)?(?:ప్రశ్నలు|Questions?|प्रश्न)\s*:?\s*\}?[ \t]*\n/i.test(cleanBlockNoOpt);
+              const allowPlainBreak =
+                hasSplitQuestionsHeading || (cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 1100);
               // Align ALL AP Board passage/poem/sub-question body blocks cleanly to Rail 2 (28px)!
               const isApBoardIndentedBody =
                 academicThemeVariant === 'ap-board' && !qNumMatch2;
@@ -2231,7 +2251,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       );
 
       const capturedBlockText = originalRawBlock;
-      const allowOuterBlockBreak = !hasOptions && originalRawBlock.includes('\n') && originalRawBlock.length > 1100;
+      const blockHasSplitQHeading =
+        !hasOptions &&
+        /(?:^|\n)[ \t]*(?:\\textbf\{)?(?:ప్రశ్నలు|Questions?|प्रश्न)\s*:?\s*\}?[ \t]*\n/i.test(originalRawBlock);
+      const allowOuterBlockBreak =
+        blockHasSplitQHeading ||
+        (!hasOptions && originalRawBlock.includes('\n') && originalRawBlock.length > 1100);
       elements.push(
         <div
           key={`${subject}-block-${i}`}
