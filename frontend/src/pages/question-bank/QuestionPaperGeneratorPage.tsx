@@ -210,7 +210,7 @@ const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
       fontSize: 'medium',
       headerFontSize: 'medium',
       instructionsFontSize: 'medium',
-      questionSpacing: 'normal',
+      questionSpacing: 'none',
       contentPaddingMm: 'standard',
       sectionHeadingStyle: 'custom',
       showSectionHeadings: true,
@@ -4466,6 +4466,7 @@ export const QuestionPaperGeneratorPage = () => {
                       onChange={(e) => setQuestionSpacing(e.target.value)}
                       className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
                     >
+                      <option value="none">None (Zero Gap)</option>
                       <option value="tight">Tight (Save Paper)</option>
                       <option value="compact">Compact</option>
                       <option value="normal">Normal (Balanced)</option>

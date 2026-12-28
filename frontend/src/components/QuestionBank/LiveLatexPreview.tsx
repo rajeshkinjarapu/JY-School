@@ -327,13 +327,15 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   const getSpacingClasses = () => {
     if (paperContainsIndic) {
       switch (questionSpacing) {
-        case 'tight': return 'leading-[1.3]';
-        case 'compact': return 'leading-[1.4]';
+        case 'none': return 'leading-[1.2]';
+        case 'tight': return 'leading-[1.24]';
+        case 'compact': return 'leading-[1.34]';
         case 'relaxed': return 'leading-[1.68]';
-        default: return 'leading-[1.52]';
+        default: return academicThemeVariant === 'ap-board' ? 'leading-[1.26]' : 'leading-[1.52]';
       }
     }
     switch (questionSpacing) {
+      case 'none': return 'leading-[1.12]';
       case 'tight': return 'leading-[1.15]';
       case 'compact': return 'leading-tight';
       case 'relaxed': return 'leading-normal';
@@ -341,8 +343,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     }
   };
 
-  const getBlockGap = () =>
-    questionSpacing === 'tight' ? 0.05 : questionSpacing === 'compact' ? 0.12 : questionSpacing === 'relaxed' ? 0.45 : 0.22; // rem
+  const getBlockGap = () => {
+    if (questionSpacing === 'none') return 0;
+    if (questionSpacing === 'tight') return 0;
+    if (academicThemeVariant === 'ap-board' && questionSpacing !== 'relaxed') return 0.02;
+    return questionSpacing === 'compact' ? 0.12 : questionSpacing === 'relaxed' ? 0.45 : 0.22; // rem
+  };
 
   const renderLatex = (text: string) => {
     try {
@@ -1339,12 +1345,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           <div
             key={`${subject}-subhdr-${i}`}
             data-mcq-block="true"
-            className="w-full mt-3 mb-1.5 flex items-baseline justify-between gap-3 break-inside-avoid"
+            className="w-full mt-2 mb-1 flex items-baseline justify-between gap-3 break-inside-avoid"
             style={{
               fontSize: `${bodyBasePt}pt`,
               fontWeight: 700,
               color: academicThemeVariant === 'ap-board' ? '#B91C1C' : '#0F172A',
-              lineHeight: 1.35,
+              lineHeight: 1.25,
             }}
           >
             <span className="min-w-0 flex-1">{subTitle}</span>
@@ -1368,10 +1374,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       const nextIsQuestion = /^(?:\d+|[IVXLCDM]+)\.\s/i.test(nextBlockText.replace(layoutTagRegex, ''));
       const baseGap = getBlockGap();
       const extraEnters = Math.max(0, blankLines - 1);
-      const stepEm = questionSpacing === 'tight' ? 0.75 : questionSpacing === 'compact' ? 0.9 : questionSpacing === 'relaxed' ? 1.25 : 1.05;
+      const stepEm = questionSpacing === 'none' ? 0.45 : questionSpacing === 'tight' ? 0.6 : questionSpacing === 'compact' ? 0.85 : questionSpacing === 'relaxed' ? 1.25 : 1.05;
       const marginBottom = nextIsQuestion
         ? (extraEnters > 0 ? `calc(${baseGap}rem + ${Math.min(extraEnters, 15) * stepEm}em)` : `${baseGap}rem`)
-        : (blankLines > 0 ? `calc(${baseGap}rem + ${Math.min(blankLines, 15) * stepEm}em)` : `${baseGap}rem`);
+        : (questionSpacing === 'none' || (academicThemeVariant === 'ap-board' && questionSpacing !== 'relaxed')) && blankLines === 0
+          ? `${baseGap}rem`
+          : (blankLines > 0 ? `calc(${baseGap}rem + ${Math.min(blankLines, 15) * stepEm}em)` : `${baseGap}rem`);
 
       // Detect "Edit the following passage" questions so inline (a)/(b)/(c)/(d) markers
       // are NEVER split or misparsed as MCQ options.
