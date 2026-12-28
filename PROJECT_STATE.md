@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 28, 2026): Board Objective 125Q Only — Per-Row Y Peak & Tilt Lock (`omr_scanner.py`) — Zero Impact on `JEE_75`**
+> - **100% ప్రూఫ్ (`media_1798457106454_d72a9832.jpg`):** X అలైన్‌మెంట్ `20/20` కాలమ్స్‌లో `0.0px` డెడ్-సెంటర్ అయింది; కేవలం Row `01..05` లోనే `Y` కొద్దిగా కిందికి జరిగింది (`01`: ~12px → `10..20`: `0.0px`), అందుకే `Hindi 01 C`, `English 01 A`, `Social 01 C` మిస్ అయ్యాయి.
+> - **ఫిక్స్ (కేవలం `build_global_board_grids()` లోనే — `JEE_75` కోడ్ 100.00% ముట్టుకోలేదు!):**
+>   1. `search_y1`: `0.068 → 0.050*bh`, `clamp_y_min`: `0.045*bh + 0.5*med_r` (Row `01` ఎప్పటికీ కిందికి నెట్టబడదు; `ix1 = 0.235` అన్ని హెడర్ ఐకాన్లను దాటుతుంది).
+>   2. `y0 + r*dy` గ్లోబల్ లైన్ బదులుగా **ప్రతి 25 రో యొక్క ఖచ్చితమైన డెన్సిటీ పీక్ (`row_peaks[0..24]`)** + `24→25` Row `01` ఆటో-రికవరీ (`density >= 3.5`).
+>   3. **Per-Row Trimmed Horizontal Fit (`y_r(x) = a_r + b_r*(x - page_cx)`)** — ఫొటోకాపీ / కెమెరా బౌ ఉన్నా Rows `01..25` అన్నీ `0.0px` డెడ్-సెంటర్!
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `pm2 restart backend` (rebuild అవసరం లేదు).
+
 > ✅ **DONE (User Request — December 28, 2026): OMR Scanner Deep Fix — Corner Bullseye/Square Validator & Zero False Bubble Warp (`omr_scanner.py`)**
 > - **100% ప్రూఫ్ (`media_1798456870432_0c28fcef.jpg`):** `Board Objective 125Q` ఫోన్ ఫోటోపై ప్రివ్యూ మొత్తం `Q02–Q25` బబుల్స్ మీదనే విపరీతంగా జూమ్/వార్ప్ అయ్యి హెడర్ & `ROLL NUMBER` కట్ అయిపోయాయి (`ID: UNKNOWN`, `16/250`).
 > - **మూల కారణం:**

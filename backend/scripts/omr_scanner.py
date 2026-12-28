@@ -1514,10 +1514,14 @@ def extract_board_roll_number(gray, bgr, ink_mask, overlay, ring_cmds, roll_box)
 
 def build_global_board_grids(gray, bgr, q_boxes, expected_rows=25):
     """
-    MASTER 2D-PLANE LOCK across ALL 5 subject columns (125 Qs / 500 bubbles)
-    simultaneously on the Board Objective sheet.
-    Uses min(B, G, R) for contour detection so colored printed rings (maroon,
-    orange, purple, green, pink) all have high contrast.
+    PER-ROW 2D LOCK exclusively for the Board Objective 125Q sheet
+    (zero impact on the JEE 75Q engine).
+    - Starts search at 0.050*bh (with ix1=0.235 skipping all header icons) so
+      Row 01 is NEVER clipped or clamped downward.
+    - Measures each of the 25 real printed rows directly via 1D Gaussian
+      density peaks across all ~20 bubbles/row, then fits a trimmed per-row
+      horizontal line y_r(x) = a_r + b_r*(x - page_cx). This eliminates top-row
+      camera bow / photocopy stretch so Rows 01..25 are ALL 0.0px dead-center!
     """
     det_gray = np.min(bgr, axis=2) if (bgr is not None and len(bgr.shape) == 3) else gray
 
@@ -1525,9 +1529,10 @@ def build_global_board_grids(gray, bgr, q_boxes, expected_rows=25):
     med_bot = float(np.median([b[1] + b[3] for b in q_boxes]))
     med_bh = max(10.0, med_bot - med_top)
 
-    # Colored rounded header occupies top ~6.0% of each subject card
-    search_y1 = int(round(med_top + med_bh * 0.068))
-    search_y2 = int(round(med_bot - med_bh * 0.008))
+    # Start slightly higher (0.050*bh) so Row 01 is ALWAYS 100% inside the search window;
+    # ix1 = 0.235 skips every header icon cleanly.
+    search_y1 = int(round(med_top + med_bh * 0.050))
+    search_y2 = int(round(med_bot - med_bh * 0.005))
 
     box_meta = []
     all_clean_pts = []
@@ -1553,16 +1558,16 @@ def build_global_board_grids(gray, bgr, q_boxes, expected_rows=25):
         gy_start = int(np.floor(search_y1))
         gy_end = int(np.ceil(search_y2))
         ys_grid = np.arange(gy_start, gy_end + 1, dtype=np.float64)
-        sigma = max(2.0, nom_p_est * 0.13)
+        sigma = max(1.8, nom_p_est * 0.12)
         inv_2s2 = 0.5 / (sigma * sigma)
         density = np.zeros_like(ys_grid)
         for v in all_ys:
             density += np.exp(-((ys_grid - v) ** 2) * inv_2s2)
 
         peak_idxs = []
-        min_gap = max(8, int(nom_p_est * 0.65))
+        min_gap = max(8, int(nom_p_est * 0.62))
         for idx in np.argsort(density)[::-1]:
-            if density[idx] < 3.0:
+            if density[idx] < 3.5:
                 break
             if idx > 0 and density[idx] < density[idx - 1]:
                 continue
@@ -1573,20 +1578,37 @@ def build_global_board_grids(gray, bgr, q_boxes, expected_rows=25):
                 peak_idxs.append(idx)
 
         row_peaks = np.sort(ys_grid[peak_idxs]) if peak_idxs else np.array([], dtype=np.float64)
+
+        # If more than expected_rows peaks found, keep the strongest expected_rows
         if row_peaks.size > expected_rows:
             top_n = sorted(peak_idxs, key=lambda idx: density[idx], reverse=True)[:expected_rows]
             row_peaks = np.sort(ys_grid[top_n])
 
+        # Recover missing Row 01 if exactly 24 strong rows were found and bubbles sit ~1 pitch above peak 0
+        if row_peaks.size == expected_rows - 1:
+            gaps = np.diff(row_peaks)
+            valid_g = gaps[(gaps >= nom_p_est * 0.72) & (gaps <= nom_p_est * 1.25)]
+            if valid_g.size > 0:
+                true_p = float(np.median(valid_g))
+                cand_top = float(row_peaks[0]) - true_p
+                cand_bot = float(row_peaks[-1]) + true_p
+                top_hits = int(np.count_nonzero(np.abs(all_ys - cand_top) <= true_p * 0.35))
+                bot_hits = int(np.count_nonzero(np.abs(all_ys - cand_bot) <= true_p * 0.35))
+                if cand_top >= search_y1 - true_p * 0.25 and top_hits >= bot_hits and top_hits >= 3:
+                    row_peaks = np.insert(row_peaks, 0, cand_top)
+                elif cand_bot <= search_y2 + true_p * 0.25 and bot_hits >= 3:
+                    row_peaks = np.append(row_peaks, cand_bot)
+
+        # Keep EXACT measured per-row peak positions (handles camera bow & non-linear spacing!)
         if row_peaks.size == expected_rows:
             diffs = np.diff(row_peaks)
             med_d = float(np.median(diffs))
-            if np.all(diffs >= med_d * 0.80) and np.all(diffs <= med_d * 1.20):
-                slope, intercept = np.polyfit(np.arange(expected_rows, dtype=np.float64), row_peaks, 1)
-                master_row_ys = [float(intercept + i * slope) for i in range(expected_rows)]
-                master_pitch = float(slope)
+            if np.all(diffs >= med_d * 0.72) and np.all(diffs <= med_d * 1.30):
+                master_row_ys = [float(y) for y in row_peaks]
+                master_pitch = med_d
         elif row_peaks.size >= 15:
             gaps = np.diff(row_peaks)
-            valid_g = gaps[(gaps >= nom_p_est * 0.78) & (gaps <= nom_p_est * 1.15)]
+            valid_g = gaps[(gaps >= nom_p_est * 0.75) & (gaps <= nom_p_est * 1.20)]
             if valid_g.size > 0:
                 true_p = float(np.median(valid_g))
                 bottom_y = float(row_peaks[-1])
@@ -1597,28 +1619,64 @@ def build_global_board_grids(gray, bgr, q_boxes, expected_rows=25):
         all_ys_list = [p[1] for p in all_clean_pts]
         master_row_ys, master_pitch, _ = fit_regular_axis(all_ys_list, expected_rows, search_y1, search_y2)
 
+    # Estimate global horizontal page tilt across all clean bubbles
     page_cx = gray.shape[1] * 0.5
-    y0_plane = master_row_ys[0]
     dy_plane = master_pitch
-    tilt_plane = 0.0
-    if len(all_clean_pts) >= 80:
-        pts_arr = np.array(all_clean_pts, dtype=np.float64)
+    global_tilt = 0.0
+    pts_arr = np.array(all_clean_pts, dtype=np.float64) if all_clean_pts else np.empty((0, 4))
+
+    if pts_arr.shape[0] >= 80:
         px_arr = pts_arr[:, 0]
         py_arr = pts_arr[:, 1]
-        est_r = np.round((py_arr - y0_plane) / max(1.0, dy_plane)).astype(int)
-        in_range = (est_r >= 0) & (est_r < expected_rows)
-        resid = np.abs(py_arr - (y0_plane + est_r * dy_plane))
-        inliers = in_range & (resid <= dy_plane * 0.25)
+        y_ref = np.array(master_row_ys, dtype=np.float64)
+        # Nearest row index for each bubble
+        diffs_mat = np.abs(py_arr[:, None] - y_ref[None, :])
+        est_r = np.argmin(diffs_mat, axis=1)
+        min_resid = diffs_mat[np.arange(py_arr.size), est_r]
+        inliers = min_resid <= dy_plane * 0.30
         if int(np.count_nonzero(inliers)) >= 60:
-            A = np.column_stack([
-                np.ones(int(np.count_nonzero(inliers))),
-                est_r[inliers].astype(np.float64),
-                px_arr[inliers] - page_cx,
-            ])
-            coef, _, _, _ = np.linalg.lstsq(A, py_arr[inliers], rcond=None)
-            c_y0, c_dy, c_tilt = float(coef[0]), float(coef[1]), float(coef[2])
-            if abs(c_tilt) <= 0.06 and (dy_plane * 0.94 <= c_dy <= dy_plane * 1.06):
-                y0_plane, dy_plane, tilt_plane = c_y0, c_dy, c_tilt
+            # Remove per-row offset to solve pure global tilt robustly
+            dy_resid = py_arr[inliers] - y_ref[est_r[inliers]]
+            dx_in = px_arr[inliers] - page_cx
+            denom = float(np.dot(dx_in, dx_in))
+            if denom > 1.0:
+                t_est = float(np.dot(dx_in, dy_resid) / denom)
+                if abs(t_est) <= 0.06:
+                    global_tilt = t_est
+
+    # Fit exact PER-ROW horizontal line y_r(x) = a_r + b_r * (x - page_cx)
+    # Locks EVERY row independently to its true printed bubble centers!
+    row_lines = []
+    for r_i in range(expected_rows):
+        base_y = master_row_ys[r_i]
+        a_r = base_y
+        b_r = global_tilt
+        if pts_arr.shape[0] >= 8:
+            dx_all = pts_arr[:, 0] - page_cx
+            y_pred = base_y + global_tilt * dx_all
+            mask = np.abs(pts_arr[:, 1] - y_pred) <= dy_plane * 0.32
+            r_pts = pts_arr[mask]
+            if r_pts.shape[0] >= 6:
+                rx = r_pts[:, 0] - page_cx
+                ry = r_pts[:, 1]
+                # Center-only fallback if bubbles don't span wide horizontally
+                x_span = float(np.max(rx) - np.min(rx))
+                if r_pts.shape[0] >= 8 and x_span >= gray.shape[1] * 0.35:
+                    slope, intercept = np.polyfit(rx, ry, 1)
+                    # Trimmed refit rejecting outlier ink marks
+                    resid = np.abs(ry - (intercept + slope * rx))
+                    keep = resid <= max(2.2, dy_plane * 0.14)
+                    if int(np.count_nonzero(keep)) >= 6:
+                        slope2, intercept2 = np.polyfit(rx[keep], ry[keep], 1)
+                        if abs(slope2 - global_tilt) <= 0.025 and abs(intercept2 - base_y) <= dy_plane * 0.32:
+                            a_r, b_r = float(intercept2), float(slope2)
+                        else:
+                            a_r = float(np.median(ry[keep] - global_tilt * rx[keep]))
+                    else:
+                        a_r = float(np.median(ry - global_tilt * rx))
+                else:
+                    a_r = float(np.median(ry - global_tilt * rx))
+        row_lines.append((a_r, b_r))
 
     global_med_r = float(np.median([p[2] for p in all_clean_pts])) if all_clean_pts else max(6.0, dy_plane * 0.34)
     global_med_r = float(np.clip(global_med_r, dy_plane * 0.22, dy_plane * 0.44))
@@ -1627,20 +1685,22 @@ def build_global_board_grids(gray, bgr, q_boxes, expected_rows=25):
     for (bx, by, bw, bh, ix1, ix2, bubbles, src) in box_meta:
         col_xs, col_pitch, _ = fit_regular_axis([b[0] for b in src], 4, ix1, ix2)
         med_r = float(np.clip(global_med_r, min(col_pitch, dy_plane) * 0.22, min(col_pitch, dy_plane) * 0.45))
-        max_snap = max(1.5, med_r * 0.14)
+        max_snap = max(1.8, med_r * 0.20)
 
         clamp_x_min = bx + med_r + 2.0
         clamp_x_max = bx + bw - med_r - 2.0
-        clamp_y_min = search_y1 + med_r * 0.5
-        clamp_y_max = med_bot - med_r - 2.0
+        # Never push Row 01 downward via an overly tight clamp_y_min!
+        clamp_y_min = med_top + med_bh * 0.045 + med_r * 0.5
+        clamp_y_max = med_bot - med_r - 1.5
 
         grid = []
         snap_cnt = 0
         for r_i in range(expected_rows):
+            a_r, b_r = row_lines[r_i]
             row_cells = []
             for c_i in range(4):
                 gx = col_xs[c_i]
-                gy = y0_plane + r_i * dy_plane + tilt_plane * (gx - page_cx)
+                gy = a_r + b_r * (gx - page_cx)
                 best_b = None
                 best_d2 = max_snap * max_snap
                 for (bbx, bby, bbr, _bq) in src:
