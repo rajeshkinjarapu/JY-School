@@ -141,15 +141,15 @@ const drawSignatureMultiply = (
   ctx.restore();
 };
 
-// Map real DB subject names onto the 7 printed Pre Final template rows
+// Map real DB subject names onto the 7 printed Pre Final template rows (calibrated vertical centers)
 const NATIVE_ROWS = [
-  { key: 'TELUGU', label: 'TELUGU', yPct: 58.55 },
-  { key: 'HINDI', label: 'HINDI', yPct: 62.05 },
-  { key: 'ENGLISH', label: 'ENGLISH', yPct: 65.55 },
-  { key: 'MATHEMATICS', label: 'MATHEMATICS', yPct: 69.05 },
-  { key: 'PHY SCI', label: 'PHY SCI', yPct: 72.55 },
-  { key: 'BIOLOGY', label: 'BIOLOGY', yPct: 76.05 },
-  { key: 'SOCIAL', label: 'SOCIAL', yPct: 79.55 },
+  { key: 'TELUGU', label: 'TELUGU', yPct: 58.40 },
+  { key: 'HINDI', label: 'HINDI', yPct: 61.80 },
+  { key: 'ENGLISH', label: 'ENGLISH', yPct: 65.20 },
+  { key: 'MATHEMATICS', label: 'MATHEMATICS', yPct: 68.62 },
+  { key: 'PHY SCI', label: 'PHY SCI', yPct: 72.02 },
+  { key: 'BIOLOGY', label: 'BIOLOGY', yPct: 75.45 },
+  { key: 'SOCIAL', label: 'SOCIAL', yPct: 78.88 },
 ] as const;
 
 const matchNativeRowKey = (subjectName?: string): string | null => {
@@ -317,31 +317,31 @@ export const renderPreFinalResultCardCanvas = async ({
     align: 'center',
   });
 
-  // 2. Batch Rank Pill Box (Top right of Candidate Details)
+  // 2. Batch Rank Pill Box (dead-center vertically & horizontally inside white pill)
   if (cfg.showRank && rankText) {
-    drawTextFit(ctx, rankText, px(90.15), py(26.25), px(10.8), {
-      size: 62,
-      minSize: 34,
+    drawTextFit(ctx, rankText, px(90.10), py(25.92), px(10.8), {
+      size: 56,
+      minSize: 32,
       weight: '800',
       color: PURPLE_DARK,
       align: 'center',
     });
   }
 
-  // 3. Candidate Details (5 dotted-underline rows, dead-level with printed headings)
+  // 3. Candidate Details (5 dotted-underline rows, dead-level with printed headings & colons)
   const valX = px(32.2);
   const valMaxW = px(43.0);
 
-  drawTextFit(ctx, studentName, valX, py(29.85) + 4, valMaxW, { size: 66, minSize: 34, weight: '800', color: NAVY });
+  drawTextFit(ctx, studentName, valX, py(29.60), valMaxW, { size: 66, minSize: 34, weight: '800', color: NAVY });
   if (cfg.showRollNo) {
-    drawTextFit(ctx, rollNo, valX, py(33.55) + 4, valMaxW, { size: 64, minSize: 34, weight: '800', color: NAVY });
+    drawTextFit(ctx, rollNo, valX, py(33.25), valMaxW, { size: 64, minSize: 34, weight: '800', color: NAVY });
   }
-  drawTextFit(ctx, classSec, valX, py(37.15) + 4, valMaxW, { size: 64, minSize: 34, weight: '800', color: NAVY });
+  drawTextFit(ctx, classSec, valX, py(36.90), valMaxW, { size: 64, minSize: 34, weight: '800', color: NAVY });
   if (cfg.showAcademicYear) {
-    drawTextFit(ctx, academicYear, valX, py(40.75) + 4, valMaxW, { size: 64, minSize: 34, weight: '800', color: NAVY });
+    drawTextFit(ctx, academicYear, valX, py(40.50), valMaxW, { size: 64, minSize: 34, weight: '800', color: NAVY });
   }
   if (cfg.showMobile) {
-    drawTextFit(ctx, mobile, valX, py(44.35) + 4, valMaxW, { size: 64, minSize: 34, weight: '800', color: NAVY });
+    drawTextFit(ctx, mobile, valX, py(44.15), valMaxW, { size: 64, minSize: 34, weight: '800', color: NAVY });
   }
 
   // 4. Student Photo (exact flush fit inside the rounded gold frame)
@@ -413,7 +413,7 @@ export const renderPreFinalResultCardCanvas = async ({
     const subPctStr = isAB ? 'AB' : `${subPctNum.toFixed(1)}%`;
     const isPass = !isAB && subPctNum >= passThreshold;
 
-    drawTextFit(ctx, obtLabel, colMarksCenter, cy + 2, px(17.0), {
+    drawTextFit(ctx, obtLabel, colMarksCenter, cy, px(17.0), {
       size: Math.round(70 * fontScale),
       minSize: 36,
       weight: '800',
@@ -421,7 +421,7 @@ export const renderPreFinalResultCardCanvas = async ({
       align: 'center',
     });
 
-    drawTextFit(ctx, String(max), colMaxCenter, cy + 2, px(13.2), {
+    drawTextFit(ctx, String(max), colMaxCenter, cy, px(13.2), {
       size: Math.round(62 * fontScale),
       minSize: 34,
       weight: '800',
@@ -429,7 +429,7 @@ export const renderPreFinalResultCardCanvas = async ({
       align: 'center',
     });
 
-    drawTextFit(ctx, subPctStr, colPctCenter, cy + 2, px(12.6), {
+    drawTextFit(ctx, subPctStr, colPctCenter, cy, px(12.6), {
       size: Math.round(62 * fontScale),
       minSize: 34,
       weight: '800',
@@ -443,7 +443,7 @@ export const renderPreFinalResultCardCanvas = async ({
       const badgeBorder = isAB ? '#FCA5A5' : isPass ? '#86EFAC' : '#FDA4AF';
       const badgeText = isAB ? RED : isPass ? GREEN : '#BE123C';
       const bw = px(badgeLabel.length > 6 ? 12.0 : 9.4);
-      const bh = py(2.40) * fontScale;
+      const bh = py(2.25) * fontScale;
 
       ctx.save();
       drawRoundedRect(ctx, colStatusCenter - bw / 2, cy - bh / 2, bw, bh, 20);
@@ -454,7 +454,7 @@ export const renderPreFinalResultCardCanvas = async ({
       ctx.stroke();
       ctx.restore();
 
-      drawTextFit(ctx, badgeLabel, colStatusCenter, cy + 2, bw - 16, {
+      drawTextFit(ctx, badgeLabel, colStatusCenter, cy, bw - 16, {
         size: Math.round((badgeLabel.length > 6 ? 33 : 44) * fontScale),
         minSize: 22,
         weight: '800',
@@ -528,23 +528,23 @@ export const renderPreFinalResultCardCanvas = async ({
     });
   }
 
-  // 7. GRAND TOTAL Row (cream-gold bottom row)
-  const totalY = py(83.55);
-  drawTextFit(ctx, String(totalObtained), colMarksCenter, totalY + 2, px(17.0), {
+  // 7. GRAND TOTAL Row (cream-gold bottom row, dead-center vertically)
+  const totalY = py(83.02);
+  drawTextFit(ctx, String(totalObtained), colMarksCenter, totalY, px(17.0), {
     size: 78,
     minSize: 40,
     weight: '800',
     color: RED,
     align: 'center',
   });
-  drawTextFit(ctx, String(totalMaxMarks), colMaxCenter, totalY + 2, px(13.2), {
+  drawTextFit(ctx, String(totalMaxMarks), colMaxCenter, totalY, px(13.2), {
     size: 68,
     minSize: 36,
     weight: '800',
     color: '#1E1B4B',
     align: 'center',
   });
-  drawTextFit(ctx, `${totalPctStr}%`, colPctCenter, totalY + 2, px(12.6), {
+  drawTextFit(ctx, `${totalPctStr}%`, colPctCenter, totalY, px(12.6), {
     size: 68,
     minSize: 36,
     weight: '800',
@@ -566,7 +566,7 @@ export const renderPreFinalResultCardCanvas = async ({
         : 'FAILED';
     const overallColor = totalPctNum >= passThreshold ? GREEN : RED;
 
-    drawTextFit(ctx, overallStatus, colStatusCenter, totalY + 2, px(12.6), {
+    drawTextFit(ctx, overallStatus, colStatusCenter, totalY, px(12.6), {
       size: 48,
       minSize: 26,
       weight: '800',
