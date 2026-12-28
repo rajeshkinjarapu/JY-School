@@ -2161,8 +2161,6 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           const authoredCount = maxAuthoredNum > 0 ? maxAuthoredNum : numberedMatches.length;
           runningCounter.current = Math.max(runningCounter.current, authoredCount);
         }
-        const nextQuestionNumInSection =
-          (maxAuthoredNum > 0 ? maxAuthoredNum : (useContinue ? runningCounter.current : numberedMatches.length)) + 1;
 
         const effectiveCount = Number(section.attemptCount || section.totalQuestions || 0);
         const mpq = Number(section.marksPerQuestion || 0);
@@ -2228,11 +2226,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         );
 
         elements.push(
-          <div key={`section-wrap-${section.id}`} className="w-full mb-3.5">
+          <div key={`section-wrap-${section.id}`} className={`w-full ${academicThemeVariant === 'ap-board' ? 'mb-1.5' : 'mb-3.5'}`}>
             {paperStyle === 'academic' ? (
               <div
                 data-mcq-block="true"
-                className={`section-header w-full mt-3 mb-1.5 break-inside-avoid relative ${interactiveMode && onEditSectionHeader ? 'group rounded-md transition-colors hover:bg-indigo-50/35' : ''
+                className={`section-header w-full break-inside-avoid relative ${academicThemeVariant === 'ap-board' ? 'mt-1 mb-0.5' : 'mt-3 mb-1.5'} ${interactiveMode && onEditSectionHeader ? 'group rounded-md transition-colors hover:bg-indigo-50/35' : ''
                   }`}
               >
                 {interactiveMode && onEditSectionHeader && (
@@ -2247,9 +2245,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 )}
                 {showSectionHeadings && (
                   academicThemeVariant === 'ap-board' ? (
-                    <div className="text-center my-2">
+                    <div className="text-center my-0 leading-tight">
                       <h3
-                        className="inline-block font-extrabold text-[#A51C30]"
+                        className="inline-block font-extrabold text-[#A51C30] leading-tight"
                         style={{ fontSize: `${sectionHeadingPt + 2}pt` }}
                       >
                         {displaySectionTitle}
@@ -2301,7 +2299,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                           ? '1.9rem minmax(0, 1fr) auto'
                           : '1.9rem minmax(0, 1fr)',
                         alignItems: 'start',
-                        marginTop: showSectionHeadings ? '4px' : '1px',
+                        marginTop: showSectionHeadings ? (academicThemeVariant === 'ap-board' ? '1px' : '4px') : '1px',
                         fontSize: `${sectionInstrPt}pt`,
                         fontWeight: 700,
                         lineHeight: 1.28,
@@ -2337,7 +2335,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                           ? 'minmax(0, 1fr) auto'
                           : 'minmax(0, 1fr)',
                         alignItems: 'end',
-                        marginTop: showSectionHeadings ? '4px' : '1px',
+                        marginTop: showSectionHeadings ? (academicThemeVariant === 'ap-board' ? '1px' : '4px') : '1px',
                         fontSize: `${sectionInstrPt}pt`,
                         fontWeight: 700,
                         lineHeight: 1.28,
@@ -2393,30 +2391,6 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }
             >
               {sectionBlocks}
-              {interactiveMode && (onAddQuestionToSection || onAiAddQuestionToSection) && !generatingSectionIds.includes(section.id) && (
-                <div className="print:hidden mt-2 mb-1 flex flex-wrap items-center gap-2">
-                  {onAddQuestionToSection && (
-                    <button
-                      type="button"
-                      onClick={() => onAddQuestionToSection(section.id, nextQuestionNumInSection)}
-                      className="px-3 py-1 rounded-full border border-dashed border-indigo-300 bg-indigo-50/75 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-sans font-extrabold cursor-pointer transition-all"
-                      title={`Type or paste question #${nextQuestionNumInSection} manually into ${section.name} (Zero AI)`}
-                    >
-                      + Type / Paste Question #{nextQuestionNumInSection}
-                    </button>
-                  )}
-                  {onAiAddQuestionToSection && (
-                    <button
-                      type="button"
-                      onClick={() => onAiAddQuestionToSection(section.id, nextQuestionNumInSection)}
-                      className="px-3 py-1 rounded-full border border-dashed border-violet-300 bg-violet-50/80 hover:bg-violet-100 text-violet-700 text-[10.5px] font-sans font-extrabold cursor-pointer transition-all"
-                      title={`Ask AI to generate ONLY question #${nextQuestionNumInSection} in ${section.name} (leaves rest of paper untouched)`}
-                    >
-                      ✨ AI Generate Q#{nextQuestionNumInSection}
-                    </button>
-                  )}
-                </div>
-              )}
               {generatingSectionIds.includes(section.id) && sectionBlocks.length === 0 && (
                 <div className="print:hidden my-2 space-y-2 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 animate-pulse">
                   <div className="text-[10px] font-sans font-bold text-indigo-600 uppercase tracking-wider">
@@ -2819,11 +2793,11 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         {showHeader && showInstructionsBox && instructions.length > 0 && (
           <div
             data-mcq-block="true"
-            className={`paper-instructions mb-3 leading-snug break-inside-avoid ${academicThemeVariant === 'ap-board'
-              ? 'border-b-[1.5px] border-black pb-2 px-1'
+            className={`paper-instructions leading-snug break-inside-avoid ${academicThemeVariant === 'ap-board'
+              ? 'mb-1.5 border-b-[1.5px] border-black pb-1.5 px-1'
               : paperStyle === 'academic'
-                ? 'bg-slate-50/70 border border-slate-400 rounded px-3 py-2'
-                : 'text-[10pt] border-b border-black pb-2'
+                ? 'mb-3 bg-slate-50/70 border border-slate-400 rounded px-3 py-2'
+                : 'mb-3 text-[10pt] border-b border-black pb-2'
               }`}
             style={paperStyle === 'academic' ? { fontSize: `${instructionsPt}pt` } : undefined}
           >
