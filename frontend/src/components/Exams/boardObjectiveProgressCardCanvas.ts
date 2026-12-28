@@ -142,13 +142,13 @@ const drawSignatureMultiply = (
   ctx.restore();
 };
 
-// Map real DB subject names onto the 5 printed Board Objective template rows (exact visual centers)
+// Map real DB subject names onto the 5 printed Board Objective template rows (pixel-calibrated from real render)
 const NATIVE_ROWS = [
-  { key: 'TELUGU', label: 'TELUGU', yPct: 66.20 },
-  { key: 'HINDI', label: 'HINDI', yPct: 69.85 },
-  { key: 'ENGLISH', label: 'ENGLISH', yPct: 73.50 },
-  { key: 'BIOLOGY', label: 'BIOLOGY', yPct: 77.15 },
-  { key: 'SOCIAL', label: 'SOCIAL', yPct: 80.80 },
+  { key: 'TELUGU', label: 'TELUGU', yPct: 65.55 },
+  { key: 'HINDI', label: 'HINDI', yPct: 68.60 },
+  { key: 'ENGLISH', label: 'ENGLISH', yPct: 71.65 },
+  { key: 'BIOLOGY', label: 'BIOLOGY', yPct: 74.70 },
+  { key: 'SOCIAL', label: 'SOCIAL', yPct: 77.75 },
 ] as const;
 
 const matchNativeRowKey = (subjectName?: string): string | null => {
@@ -318,8 +318,8 @@ export const renderBoardObjectiveResultCardCanvas = async ({
   }
 
   // 3. Candidate Details (6 dotted-underline rows, dead-level with printed headings & colons)
-  const valX = px(32.0);
-  const valMaxW = px(39.8);
+  const valX = px(32.2);
+  const valMaxW = px(39.6);
 
   drawTextFit(ctx, studentName, valX, py(33.45), valMaxW, { size: 64, minSize: 32, weight: '800', color: NAVY });
   if (cfg.showRollNo) {
@@ -382,11 +382,11 @@ export const renderBoardObjectiveResultCardCanvas = async ({
     });
   }
 
-  // 6. Performance Summary Table
-  const colMarksCenter = px(43.0);
-  const colMaxCenter = px(62.5);
-  const colPctCenter = px(77.7);
-  const colStatusCenter = px(91.5);
+  // 6. Performance Summary Table (pixel-calibrated horizontal centers matching printed dividers)
+  const colMarksCenter = px(43.2);
+  const colMaxCenter = px(61.8);
+  const colPctCenter = px(77.2);
+  const colStatusCenter = px(90.8);
 
   const matchedBuckets = new Map<string, any>();
   let allMatchNative = marksList.length > 0 && marksList.length <= NATIVE_ROWS.length;
@@ -408,25 +408,25 @@ export const renderBoardObjectiveResultCardCanvas = async ({
     const subPctStr = isAB ? 'AB' : `${subPctNum.toFixed(1)}%`;
     const isPass = !isAB && subPctNum >= passThreshold;
 
-    drawTextFit(ctx, obtLabel, colMarksCenter, cy + 3, px(17.5), {
-      size: Math.round(70 * fontScale),
-      minSize: 36,
+    drawTextFit(ctx, obtLabel, colMarksCenter, cy + 2, px(17.5), {
+      size: Math.round(64 * fontScale),
+      minSize: 34,
       weight: '800',
       color: isAB ? RED : NAVY,
       align: 'center',
     });
 
-    drawTextFit(ctx, String(max), colMaxCenter, cy + 3, px(14.0), {
-      size: Math.round(62 * fontScale),
-      minSize: 34,
+    drawTextFit(ctx, String(max), colMaxCenter, cy + 2, px(14.0), {
+      size: Math.round(58 * fontScale),
+      minSize: 32,
       weight: '800',
       color: '#334155',
       align: 'center',
     });
 
-    drawTextFit(ctx, subPctStr, colPctCenter, cy + 3, px(13.0), {
-      size: Math.round(62 * fontScale),
-      minSize: 34,
+    drawTextFit(ctx, subPctStr, colPctCenter, cy + 2, px(12.2), {
+      size: Math.round(58 * fontScale),
+      minSize: 32,
       weight: '800',
       color: isAB ? RED : INDIGO,
       align: 'center',
@@ -437,11 +437,11 @@ export const renderBoardObjectiveResultCardCanvas = async ({
       const badgeBg = isAB ? '#FEE2E2' : isPass ? '#DCFCE7' : '#FFE4E6';
       const badgeBorder = isAB ? '#FCA5A5' : isPass ? '#86EFAC' : '#FDA4AF';
       const badgeText = isAB ? RED : isPass ? GREEN : '#BE123C';
-      const bw = px(badgeLabel.length > 6 ? 12.2 : 9.4);
-      const bh = py(2.35) * fontScale;
+      const bw = px(badgeLabel.length > 6 ? 11.8 : 9.2);
+      const bh = py(2.05) * fontScale;
 
       ctx.save();
-      drawRoundedRect(ctx, colStatusCenter - bw / 2, cy - bh / 2, bw, bh, 20);
+      drawRoundedRect(ctx, colStatusCenter - bw / 2, cy - bh / 2, bw, bh, 18);
       ctx.fillStyle = badgeBg;
       ctx.fill();
       ctx.strokeStyle = badgeBorder;
@@ -449,8 +449,8 @@ export const renderBoardObjectiveResultCardCanvas = async ({
       ctx.stroke();
       ctx.restore();
 
-      drawTextFit(ctx, badgeLabel, colStatusCenter, cy + 2, bw - 16, {
-        size: Math.round((badgeLabel.length > 6 ? 33 : 44) * fontScale),
+      drawTextFit(ctx, badgeLabel, colStatusCenter, cy + 1, bw - 16, {
+        size: Math.round((badgeLabel.length > 6 ? 31 : 40) * fontScale),
         minSize: 22,
         weight: '800',
         color: badgeText,
@@ -476,8 +476,8 @@ export const renderBoardObjectiveResultCardCanvas = async ({
     // Dynamic repaint for custom subject names or >5 subjects
     const tableLeft = px(2.0);
     const tableRight = px(98.0);
-    const tableTopY = py(64.20);
-    const tableBottomY = py(82.45);
+    const tableTopY = py(64.05);
+    const tableBottomY = py(79.30);
     const rowCount = Math.max(1, marksList.length);
     const rowH = (tableBottomY - tableTopY) / rowCount;
     const fontScale = rowCount > 5 ? Math.max(0.76, 5 / rowCount) : 1;
@@ -494,7 +494,7 @@ export const renderBoardObjectiveResultCardCanvas = async ({
       ctx.lineTo(tableRight, ry + rowH);
       ctx.stroke();
     }
-    const dividers = [33.5, 52.8, 70.6, 84.7];
+    const dividers = [33.5, 52.9, 70.4, 83.8];
     ctx.strokeStyle = '#94A3B8';
     ctx.lineWidth = 2.5;
     dividers.forEach((dxPct) => {
@@ -529,24 +529,24 @@ export const renderBoardObjectiveResultCardCanvas = async ({
     });
   }
 
-  // 7. GRAND TOTAL Gold Row
-  const totalY = py(84.70);
-  drawTextFit(ctx, String(totalObtained), colMarksCenter, totalY + 3, px(17.5), {
-    size: 78,
+  // 7. GRAND TOTAL Gold Row (dead-center inside gold bar: 79.30% -> 83.40%)
+  const totalY = py(81.35);
+  drawTextFit(ctx, String(totalObtained), colMarksCenter, totalY + 2, px(17.5), {
+    size: 76,
     minSize: 40,
     weight: '800',
     color: RED,
     align: 'center',
   });
-  drawTextFit(ctx, String(totalMaxMarks), colMaxCenter, totalY + 3, px(14.0), {
-    size: 68,
+  drawTextFit(ctx, String(totalMaxMarks), colMaxCenter, totalY + 2, px(14.0), {
+    size: 66,
     minSize: 36,
     weight: '800',
     color: '#1E1B4B',
     align: 'center',
   });
-  drawTextFit(ctx, `${totalPctStr}%`, colPctCenter, totalY + 3, px(13.0), {
-    size: 68,
+  drawTextFit(ctx, `${totalPctStr}%`, colPctCenter, totalY + 2, px(12.4), {
+    size: 66,
     minSize: 36,
     weight: '800',
     color: '#1E1B4B',
@@ -567,8 +567,8 @@ export const renderBoardObjectiveResultCardCanvas = async ({
         : 'FAILED';
     const overallColor = totalPctNum >= passThreshold ? GREEN : RED;
 
-    drawTextFit(ctx, overallStatus, colStatusCenter, totalY + 3, px(12.8), {
-      size: 48,
+    drawTextFit(ctx, overallStatus, colStatusCenter, totalY + 2, px(12.4), {
+      size: 46,
       minSize: 26,
       weight: '800',
       color: overallColor,
@@ -579,9 +579,9 @@ export const renderBoardObjectiveResultCardCanvas = async ({
   // 8. Optional Teacher Remarks / Note Strip (NO Performance Gauge!)
   if (cfg.showRemarksBox) {
     const rx = px(2.0);
-    const ry = py(87.95);
+    const ry = py(85.10);
     const rw = px(96.0);
-    const rh = py(2.55);
+    const rh = py(2.35);
     const remarks =
       cfg.remarksText?.trim() || 'Keep up the good effort and maintain consistent daily practice.';
 
@@ -608,9 +608,9 @@ export const renderBoardObjectiveResultCardCanvas = async ({
     });
   }
 
-  // 9. Clean Signatures Area (multiply blend above the dashed signature lines)
-  const sigBottomY = py(95.15);
-  const sigMaxH = cfg.showRemarksBox ? py(5.8) : py(8.2);
+  // 9. Clean Signatures Area (positioned cleanly above signature icons — zero overlap!)
+  const sigBottomY = py(93.20);
+  const sigMaxH = cfg.showRemarksBox ? py(5.30) : py(6.80);
   if (!cfg.showParentSignature) {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(px(2.0), py(91.8), px(28.0), py(7.0));
@@ -628,7 +628,7 @@ export const renderBoardObjectiveResultCardCanvas = async ({
     drawSignatureMultiply(ctx, teacherSigImg, px(50.0), sigBottomY, px(28.0), sigMaxH);
   }
   if (cfg.showPrincipalSignature && principalSigImg) {
-    drawSignatureMultiply(ctx, principalSigImg, px(84.5), sigBottomY, px(29.0), sigMaxH);
+    drawSignatureMultiply(ctx, principalSigImg, px(85.0), sigBottomY, px(29.0), sigMaxH);
   }
 
   return canvas;
