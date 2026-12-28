@@ -172,6 +172,64 @@ interface PaperDesignTemplate {
 
 const TEMPLATES_STORAGE_KEY = 'qpg_saved_templates_v1';
 
+const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
+  const apTelugu = BLUEPRINT_STARTERS.find((b) => b.id === 'ap-ssc-telugu-100m');
+  if (!apTelugu) return [];
+  const b = getSchoolBranding();
+  return [
+    {
+      id: 'builtin-ap-ssc-telugu-100m',
+      name: 'AP SSC Telugu 100M (Board Model)',
+      createdAt: 'Permanent',
+      examClass: 'X-CLASS',
+      examSubject: 'TELUGU (First Language)',
+      maxMarks: apTelugu.maxMarks,
+      examName: apTelugu.examName,
+      time: apTelugu.time,
+      paperCode: 'MODEL PAPER',
+      academicYear: '2026-27',
+      schoolName: b.schoolName,
+      schoolSubtitle: 'తెలుగు (ప్రథమ భాష)',
+      schoolAddress: b.address,
+      instructions: apTelugu.instructions,
+      footerText: '',
+      selectedQuestionTypes: [
+        'MCQs (1M)',
+        'Short Answer (4M)',
+        'Long Answer with [OR] choices (8M)',
+      ],
+      difficultyLevel: 'AP SSC Board Standard',
+      paperLanguage: 'Telugu',
+      academicThemeVariant: 'ap-board',
+      fontFamilyPreset: 'suranna',
+      teluguFont: 'Suranna',
+      hindiFont: 'Tiro Devanagari Hindi',
+      fontSize: 'medium',
+      headerFontSize: 'medium',
+      instructionsFontSize: 'medium',
+      questionSpacing: 'normal',
+      contentPaddingMm: 'standard',
+      sectionHeadingStyle: 'custom',
+      showSectionHeadings: true,
+      sectionHeaderBoxed: false,
+      showSectionMarks: false,
+      sectionInstructionRoman: false,
+      showHeader: true,
+      showInstructionsBox: true,
+      showFooterMessage: false,
+      hideQuestionMarksBadge: true,
+      showPageBorder: false,
+      pageBorderPadding: 'medium',
+      pageBorderThickness: 'medium',
+      pageBorderStyle: 'solid',
+      watermarkText: '',
+      watermarkOpacity: 0.06,
+      showPageGuides: true,
+      sectionBlueprint: apTelugu.sections.map((s) => ({ ...s })),
+    },
+  ];
+};
+
 const sectionsToReadableLatex = (secs: PaperSection[]): string => {
   return secs
     .map((sec) => {
@@ -438,14 +496,19 @@ export const QuestionPaperGeneratorPage = () => {
   const [singleQAiPrompt, setSingleQAiPrompt] = useState<string>('');
   const [isSingleQAiLoading, setIsSingleQAiLoading] = useState<boolean>(false);
 
-  // Saved Reusable Paper Design Templates
+  // Saved Reusable Paper Design Templates (always includes permanent built-in templates)
   const [savedTemplates, setSavedTemplates] = useState<PaperDesignTemplate[]>(() => {
+    const builtIns = buildBuiltInTemplates();
+    const builtInIds = new Set(builtIns.map((t) => t.id));
     try {
       const raw = localStorage.getItem(TEMPLATES_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      const userTemplates = Array.isArray(parsed)
+        ? parsed.filter((t: PaperDesignTemplate) => t && !builtInIds.has(t.id))
+        : [];
+      return [...builtIns, ...userTemplates];
     } catch {
-      return [];
+      return builtIns;
     }
   });
   const [templateNameDraft, setTemplateNameDraft] = useState('');
@@ -883,9 +946,13 @@ export const QuestionPaperGeneratorPage = () => {
   }, [isTemplatesOpen]);
 
   const persistTemplatesList = (next: PaperDesignTemplate[]) => {
-    setSavedTemplates(next);
+    const builtIns = buildBuiltInTemplates();
+    const builtInIds = new Set(builtIns.map((t) => t.id));
+    const userOnly = next.filter((t) => t && !builtInIds.has(t.id));
+    const merged = [...builtIns, ...userOnly];
+    setSavedTemplates(merged);
     try {
-      localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(userOnly));
     } catch {
       toast.error('Browser storage full — could not persist template.');
     }
@@ -1103,6 +1170,10 @@ export const QuestionPaperGeneratorPage = () => {
   };
 
   const handleDeleteTemplate = (tplId: string) => {
+    if (tplId.startsWith('builtin-')) {
+      toast.error('Built-in permanent template cannot be deleted.');
+      return;
+    }
     const next = savedTemplates.filter((t) => t.id !== tplId);
     persistTemplatesList(next);
     toast.success('Template deleted');
@@ -4063,34 +4134,6 @@ export const QuestionPaperGeneratorPage = () => {
                       </button>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const preset = BLUEPRINT_STARTERS.find((b) => b.id === 'ap-ssc-telugu-100m');
-                      if (!preset) return;
-                      setAcademicThemeVariant('ap-board');
-                      setFontFamilyPreset('suranna');
-                      setTeluguFont('Suranna');
-                      setPaperLanguage('Telugu');
-                      setSectionHeadingStyle('custom');
-                      setSectionInstructionRoman(false);
-                      setShowSectionHeadings(true);
-                      setShowInstructionsBox(true);
-                      setExamClass('X-CLASS');
-                      setExamSubject('TELUGU (First Language)');
-                      setExamName(preset.examName);
-                      setMaxMarks(preset.maxMarks);
-                      setTime(preset.time);
-                      setInstructions(preset.instructions);
-                      setSections(preset.sections.map((s) => ({ ...s })));
-                      setPreviewSource('ai-sections');
-                      toast.success('Loaded AP SSC Telugu 100M model paper');
-                    }}
-                    className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>Load AP SSC Telugu 100M Blueprint (33 Qs)</span>
-                  </button>
                 </div>
               </div>
 
