@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 28, 2026): Progress Report Cards Page — 0% Lag Lazy Print Optimization (`JEEProgressCardTab.tsx`)**
+> - **సమస్య:** 31 మంది విద్యార్థుల కోసం hidden `progress-cards-print-container` లో 31 `300 DPI` `<ProgressCardTemplate />` కాంపోనెంట్లు పేజీ ఓపెన్ చేసిన వెంటనే మౌంట్ అవ్వడంతో **~1.08 GB RAM** + 31 parallel JPEG ఎన్‌కోడింగ్‌లు జరిగి బ్రౌజర్ పూర్తిగా హాంగ్ అయింది.
+> - **ఫిక్స్ ([JEEProgressCardTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/JEEProgressCardTab.tsx)):**
+>   1. `printTargets` స్టేట్‌ను డిఫాల్ట్‌గా `[]` గా ఉంచాము — పేజీ ఓపెన్ చేసినప్పుడు **0 hidden canvases, 0 MB RAM** (తక్షణమే ఓపెన్!).
+>   2. `Pre Final` & `JEE` **`Print` / `Print All Cards`** కోసం కొత్త `printCanvasPagesInIframe()`: ఒక్కో విద్యార్థిని సీక్వెన్షియల్‌గా రెండర్ చేసి, `canvas.toBlob` వెంటనే `canvas.width = canvas.height = 0` తో మెమరీ ఫ్రీ చేసి, క్లీన్ A4 iframe లో ప్రింట్ చేసి `URL.revokeObjectURL` చేస్తుంది.
+>   3. `FA / SA / NAVODAYA / BOARD_OBJECTIVE` కోసం `mountHtmlPrintTargets()` ద్వారా అవసరం ఉన్నప్పుడు మాత్రమే ఆ కార్డ్(లు) మౌంట్ అవుతాయి.
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో `frontend` `npm run build` + `pm2 restart all` చేయాలి (`preFinalProgressCardCanvas.ts` ఫోటో/మార్క్స్/సిగ్నేచర్ ఫిక్స్‌లతో కలిపి).
+
 > ✅ **DONE (User Request — December 28, 2026): Pre Final Examination — New 300 DPI Result Card Template Engine (`preFinalProgressCardCanvas.ts`)**
 > - **యూజర్ అభ్యర్థన:** Pre Final Exam కి కొత్త Royal Navy-Purple-Gold 7-subject టెంప్లేట్ ఇమేజ్ మీద క్వాలిటీ తగ్గకుండా 300 DPI Result Card బిల్డ్ చేయాలి.
 > - **మార్పులు:**

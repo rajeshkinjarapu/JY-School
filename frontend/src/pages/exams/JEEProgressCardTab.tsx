@@ -13,8 +13,8 @@ import { triggerDownloadNotification } from "../../utils/downloadNotification";
 import { shareFileNatively } from '../../utils/nativeShare';
 import toast from 'react-hot-toast';
 import { ProgressCardTemplate } from '../../components/Exams/ProgressCardTemplate';
-import { generateJeeResultCardPdf } from '../../components/Exams/jeeProgressCardCanvas';
-import { generatePreFinalResultCardPdf } from '../../components/Exams/preFinalProgressCardCanvas';
+import { generateJeeResultCardPdf, renderJeeResultCardCanvas } from '../../components/Exams/jeeProgressCardCanvas';
+import { generatePreFinalResultCardPdf, renderPreFinalResultCardCanvas } from '../../components/Exams/preFinalProgressCardCanvas';
 import { ProgressCardSettingsModal } from '../../components/Exams/ProgressCardSettingsModal';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
@@ -41,6 +41,9 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
   const [examNameOverride, setExamNameOverride] = useState('');
   const [published, setPublished] = useState(false);
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
+  // Lazy-mounted print queue: empty on page load so ZERO hidden 300 DPI canvases freeze the browser!
+  const [printTargets, setPrintTargets] = useState<Array<{ data: any; idx: number }>>([]);
+  const [isPreparingPrint, setIsPreparingPrint] = useState(false);
 
 
 
@@ -295,6 +298,132 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     examNameOverride,
   });
 
+  // Helper: wait for lazy-mounted HTML card(s) to render only when needed
+  const mountHtmlPrintTargets = async (targets: Array<{ data: any; idx: number }>, waitMs = 300) => {
+    setPrintTargets(targets);
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  };
+
+  // Helper: print one or more 300 DPI canvas pages inside an isolated A4 iframe (low peak RAM!)
+  const printCanvasPagesInIframe = async (indices: number[]) => {
+    const isPreFinal = isPreFinalTemplateActive();
+    const isJee = isJeeTemplateActive();
+    if (!isPreFinal && !isJee) return false;
+
+    const cardSettings = getCurrentCardSettings();
+    const label = isPreFinal ? 'Pre Final' : 'JEE';
+    const toastId = toast.loading(
+      indices.length === 1
+        ? `Preparing ${label} card for print...`
+        : `Preparing ${indices.length} ${label} cards for print...`
+    );
+    setIsPreparingPrint(true);
+
+    const blobUrls: string[] = [];
+    try {
+      for (let i = 0; i < indices.length; i++) {
+        const idx = indices[i];
+        const student = studentsData[idx];
+        if (!student) continue;
+        if (indices.length > 1 && i % 2 === 0) {
+          toast.loading(`Rendering card ${i + 1} of ${indices.length}...`, { id: toastId });
+        }
+        const canvas = isPreFinal
+          ? await renderPreFinalResultCardCanvas({ data: student, exam: selectedExam, settings: cardSettings })
+          : await renderJeeResultCardCanvas({ data: student, exam: selectedExam, settings: cardSettings });
+
+        if (!canvas) continue;
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.96)
+        );
+        // Free raw 35MB RGBA canvas memory immediately before rendering the next student!
+        canvas.width = 0;
+        canvas.height = 0;
+        if (blob) {
+          blobUrls.push(URL.createObjectURL(blob));
+        }
+      }
+
+      if (blobUrls.length === 0) {
+        toast.dismiss(toastId);
+        return false;
+      }
+
+      const oldIframe = document.getElementById('jy-progress-print-iframe');
+      if (oldIframe) oldIframe.remove();
+
+      const iframe = document.createElement('iframe');
+      iframe.id = 'jy-progress-print-iframe';
+      iframe.style.cssText =
+        'position:fixed;top:0;left:0;width:210mm;height:297mm;border:0;opacity:0;pointer-events:none;z-index:-9999;';
+      document.body.appendChild(iframe);
+
+      const printDoc = iframe.contentDocument;
+      const printWin = iframe.contentWindow;
+      if (!printDoc || !printWin) {
+        iframe.remove();
+        toast.dismiss(toastId);
+        return false;
+      }
+
+      const pagesHtml = blobUrls
+        .map((url) => `<div class="page"><img src="${url}" alt="Result Card" /></div>`)
+        .join('\n');
+
+      printDoc.open();
+      printDoc.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Progress Cards</title>
+  <style>
+    @page { size: A4 portrait; margin: 0; }
+    html, body { margin: 0; padding: 0; background: #fff; }
+    .page { width: 210mm; height: 297mm; page-break-after: always; break-after: page; overflow: hidden; }
+    .page:last-child { page-break-after: auto; break-after: auto; }
+    img { width: 210mm; height: 297mm; display: block; object-fit: fill; }
+  </style>
+</head>
+<body>${pagesHtml}</body>
+</html>`);
+      printDoc.close();
+
+      const imgs = Array.from(printDoc.querySelectorAll('img'));
+      await Promise.all(
+        imgs.map((img) =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise<void>((res) => {
+                const timer = setTimeout(res, 4000);
+                img.addEventListener('load', () => { clearTimeout(timer); res(); }, { once: true });
+                img.addEventListener('error', () => { clearTimeout(timer); res(); }, { once: true });
+              })
+        )
+      );
+
+      toast.dismiss(toastId);
+
+      const cleanup = () => {
+        setTimeout(() => {
+          if (iframe.parentNode) iframe.remove();
+          blobUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch {} });
+        }, 500);
+      };
+      printWin.addEventListener('afterprint', cleanup, { once: true });
+      setTimeout(cleanup, 60000);
+
+      printWin.focus();
+      printWin.print();
+      return true;
+    } catch (e: any) {
+      toast.error(`Failed to prepare print: ${e?.message || 'Unknown error'}`, { id: toastId });
+      blobUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch {} });
+      return false;
+    } finally {
+      setIsPreparingPrint(false);
+    }
+  };
+
   const handleDownloadSingle = async (studentId: string, studentName: string, index: number) => {
     const toastId = toast.loading(`Generating PDF for ${studentName}...`);
     try {
@@ -314,14 +443,17 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
         });
       }
       if (!pdf) {
+        await mountHtmlPrintTargets([{ data: studentsData[index], idx: index }], 350);
         const el = document.getElementById(`progress-card-${index}`);
         if (!el) return toast.error('Could not find card element', { id: toastId });
         pdf = await generatePDFForElement(el, studentName);
+        setPrintTargets([]);
       }
       pdf.save(`${studentName}_${isPreFinal ? 'PreFinal' : 'JEE'}_ProgressCard.pdf`);
       toast.success("Downloaded successfully!", { id: toastId });
       triggerDownloadNotification("⬇️ Download Complete", `Progress Card for ${studentName} has been saved.`);
     } catch (e: any) {
+      setPrintTargets([]);
       console.error(e);
       toast.error('Failed to generate PDF.', { id: toastId });
     }
@@ -355,12 +487,15 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
         });
       }
       if (!pdf) {
+        await mountHtmlPrintTargets([{ data: studentsData[index], idx: index }], 350);
         const el = document.getElementById(`progress-card-${index}`);
         if (!el) {
+          setPrintTargets([]);
           toast.error('Could not find card element', { id: toastId });
           return;
         }
         pdf = await generatePDFForElement(el, studentName);
+        setPrintTargets([]);
       }
       blob = pdf.output('blob');
     } catch (e) {
@@ -477,6 +612,12 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
         }
       }
       
+      // HTML fallback path: mount cards lazily only while building the ZIP
+      await mountHtmlPrintTargets(
+        studentsData.map((data, idx) => ({ data, idx })),
+        500
+      );
+
       const dlContainer = document.getElementById('progress-cards-print-container');
       const origDlPosition = dlContainer?.style.position;
       const origDlLeft = dlContainer?.style.left;
@@ -565,11 +706,22 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
       console.error('Zip generation error:', e);
       toast.error(`Failed to generate zip: ${e.message}`, { id: loadingToastId });
     } finally {
+      setPrintTargets([]);
       setIsDownloading(false);
     }
   };
 
-  const handlePrintAll = () => {
+  const handlePrintAll = async () => {
+    if (studentsData.length === 0 || isPreparingPrint) return;
+    // Fast low-RAM 300 DPI iframe print path for Pre Final & JEE
+    const printedViaCanvas = await printCanvasPagesInIframe(studentsData.map((_, i) => i));
+    if (printedViaCanvas) return;
+
+    // Lazy HTML print fallback for FA / SA / NAVODAYA / BOARD_OBJECTIVE
+    await mountHtmlPrintTargets(
+      studentsData.map((data, idx) => ({ data, idx })),
+      600
+    );
     const parentContainer = document.getElementById('progress-cards-print-container');
     if (parentContainer) {
       parentContainer.classList.remove('hidden');
@@ -586,14 +738,22 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     cards.forEach((el) => {
       (el as HTMLElement).style.display = '';
     });
-    
+
     if (parentContainer) {
       parentContainer.classList.add('hidden');
       parentContainer.style.display = '';
     }
+    setPrintTargets([]);
   };
 
-  const handlePrintSingle = (idx: number) => {
+  const handlePrintSingle = async (idx: number) => {
+    if (!studentsData[idx] || isPreparingPrint) return;
+    // Fast single-card 300 DPI iframe print path for Pre Final & JEE
+    const printedViaCanvas = await printCanvasPagesInIframe([idx]);
+    if (printedViaCanvas) return;
+
+    // Lazy HTML print fallback for FA / SA / NAVODAYA / BOARD_OBJECTIVE
+    await mountHtmlPrintTargets([{ data: studentsData[idx], idx }], 400);
     const parentContainer = document.getElementById('progress-cards-print-container');
     if (parentContainer) {
       parentContainer.classList.remove('hidden');
@@ -601,12 +761,8 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     }
 
     const cards = document.querySelectorAll('.progress-card-wrapper');
-    cards.forEach((el, index) => {
-      if (index === idx) {
-        (el as HTMLElement).style.display = 'flex';
-      } else {
-        (el as HTMLElement).style.display = 'none';
-      }
+    cards.forEach((el) => {
+      (el as HTMLElement).style.display = 'flex';
     });
 
     window.print();
@@ -614,11 +770,12 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     cards.forEach((el) => {
       (el as HTMLElement).style.display = '';
     });
-    
+
     if (parentContainer) {
       parentContainer.classList.add('hidden');
       parentContainer.style.display = '';
     }
+    setPrintTargets([]);
   };
 
   // ----- REPORTS GENERATION LOGIC -----
@@ -1093,7 +1250,7 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
             }
           `}} />
           
-            {studentsData.map((data, idx) => (
+            {printTargets.map(({ data, idx }) => (
               <div key={data.studentId} id={`progress-card-${idx}`} className="progress-card-wrapper bg-white hidden" style={{ width: '210mm', minHeight: '297mm', height: '297mm', boxSizing: 'border-box' }}>
                 <ProgressCardTemplate data={data} exam={selectedExam} settings={{ ...(selectedExam?.admitCardSettings || {}), logoUrl, signatureUrl, teacherSignatureUrl, examNameOverride }} streamCategory={streamCategory} />
               </div>
