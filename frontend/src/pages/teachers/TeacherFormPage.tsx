@@ -21,6 +21,8 @@ import {
   MapPin,
   CreditCard,
   Calendar,
+  Landmark,
+  IndianRupee,
 } from 'lucide-react';
 import { Avatar } from '../../components/UI/Avatar';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -37,6 +39,7 @@ export const TeacherFormPage: React.FC = () => {
   const { register, handleSubmit, reset, watch } = useForm();
   const [photoUrl, setPhotoUrl] = useState<string>('');
   const [uploading, setUploading] = useState(false);
+  const [existingPayroll, setExistingPayroll] = useState<any>(null);
 
   const watchedName = watch('name') || '';
   const watchedDesignation = watch('designation') || '';
@@ -69,20 +72,38 @@ export const TeacherFormPage: React.FC = () => {
     if (!id) return;
     setLoading(true);
     try {
-      const res: any = await api.get(`/api/teachers/${id}`);
-      const teacher = res.data;
+      const [teacherRes, profilesRes]: any = await Promise.all([
+        api.get(`/api/teachers/${id}`),
+        api.get('/api/salary/profiles').catch(() => null),
+      ]);
+      const teacher = teacherRes?.data?.data || teacherRes?.data;
+      const profilesList = profilesRes?.data?.data || profilesRes?.data || [];
+      const foundProfile = Array.isArray(profilesList)
+        ? profilesList.find((p: any) => p.teacherId === (teacher?.id || id))
+        : null;
+      setExistingPayroll(foundProfile || null);
+
       reset({
         name: teacher.user.name,
         email: teacher.user.email,
+        password: '',
         phone: teacher.user.phone || '',
+        isActive: teacher.user.isActive !== false ? 'true' : 'false',
         qualification: teacher.qualification || '',
         specialization: teacher.specialization || '',
         designation: teacher.designation || '',
+        department: foundProfile?.department || '',
         gender: teacher.gender || '',
         dob: teacher.dob ? new Date(teacher.dob).toISOString().split('T')[0] : '',
         aadhaarNo: teacher.aadhaarNo || '',
         address: teacher.address || '',
         joiningDate: teacher.joiningDate ? new Date(teacher.joiningDate).toISOString().split('T')[0] : '',
+        basicSalary: foundProfile?.basicSalary ? String(foundProfile.basicSalary) : '',
+        panNumber: foundProfile?.panNumber || '',
+        bankName: foundProfile?.bankName || '',
+        accountNumber: foundProfile?.accountNumber || '',
+        ifscCode: foundProfile?.ifscCode || '',
+        upiId: foundProfile?.upiId || '',
         canEditStudents: teacher.canEditStudents || false,
         canViewAllStudents: teacher.canViewAllStudents || false,
       });
@@ -99,17 +120,69 @@ export const TeacherFormPage: React.FC = () => {
   }, [id]);
 
   const onSubmit = async (data: any) => {
-    const payload = { ...data, photoUrl };
+    const {
+      department,
+      basicSalary,
+      panNumber,
+      bankName,
+      accountNumber,
+      ifscCode,
+      upiId,
+      isActive,
+      password,
+      ...teacherFields
+    } = data;
+
+    const payload: any = {
+      ...teacherFields,
+      photoUrl,
+      ...(id ? { isActive: isActive !== 'false' } : {}),
+      ...(password && String(password).trim() ? { password: String(password).trim() } : {}),
+    };
+
+    const hasPayrollInput = Boolean(
+      existingPayroll?.isConfigured ||
+      String(department || '').trim() ||
+      (basicSalary !== undefined && String(basicSalary).trim() !== '') ||
+      String(panNumber || '').trim() ||
+      String(bankName || '').trim() ||
+      String(accountNumber || '').trim() ||
+      String(ifscCode || '').trim() ||
+      String(upiId || '').trim()
+    );
+
     setSaving(true);
     try {
+      let targetTeacherId = id;
       if (id) {
         await api.put(`/api/teachers/${id}`, payload);
-        toast.success('Teacher details updated successfully!');
       } else {
-        await api.post('/api/teachers', payload);
-        toast.success('New teacher added successfully!');
+        const createdRes: any = await api.post('/api/teachers', payload);
+        targetTeacherId = createdRes?.data?.data?.id || createdRes?.data?.id;
       }
-      navigate('/teachers');
+
+      if (targetTeacherId && hasPayrollInput) {
+        await api.put(`/api/salary/profiles/${targetTeacherId}`, {
+          designation: teacherFields.designation || existingPayroll?.designation || 'Teacher',
+          department: String(department || existingPayroll?.department || teacherFields.specialization || 'Teaching Staff').trim(),
+          basicSalary: basicSalary !== '' && basicSalary !== undefined ? Number(basicSalary) || 0 : existingPayroll?.basicSalary || 0,
+          hra: existingPayroll?.hra || 0,
+          da: existingPayroll?.da || 0,
+          ta: existingPayroll?.ta || 0,
+          specialAllowance: existingPayroll?.specialAllowance || 0,
+          pfDeduction: existingPayroll?.pfDeduction || 0,
+          ptDeduction: existingPayroll?.ptDeduction || 0,
+          paidLeavesPerMonth: existingPayroll?.paidLeavesPerMonth ?? 1,
+          bankName: String(bankName || '').trim(),
+          accountNumber: String(accountNumber || '').trim(),
+          ifscCode: String(ifscCode || '').trim().toUpperCase(),
+          upiId: String(upiId || '').trim(),
+          panNumber: String(panNumber || '').trim().toUpperCase(),
+        });
+      }
+
+      toast.success(id ? 'Teacher profile updated successfully!' : 'New teacher added successfully!');
+      navigate(id ? `/teachers/${id}` : '/teachers');
     } catch (error: any) {
       toast.error(error.response?.data?.message || error.message || 'Error saving teacher details');
     } finally {
@@ -140,11 +213,11 @@ export const TeacherFormPage: React.FC = () => {
         action={
           <div className="flex items-center gap-2">
             <Link
-              to="/teachers"
+              to={id ? `/teachers/${id}` : '/teachers'}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold transition-all"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Teachers</span>
+              <span>{id ? 'Back to Profile' : 'Back to Teachers'}</span>
             </Link>
             <button
               type="submit"
@@ -236,29 +309,42 @@ export const TeacherFormPage: React.FC = () => {
                   </div>
                 </div>
 
-                {!id && (
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    {id ? 'New Password (Optional Reset)' : 'Temporary Password'} {!id && <span className="text-rose-500">*</span>}
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-3.5 h-3.5 text-indigo-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required={!id}
+                      placeholder={id ? 'Leave blank to keep current password' : 'Create temporary password'}
+                      className="w-full pl-9 pr-9 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                      {...register('password')}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(p => !p)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 cursor-pointer"
+                      title={showPassword ? 'Hide Password' : 'Show Password'}
+                    >
+                      {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {id && (
                   <div>
                     <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                      Temporary Password <span className="text-rose-500">*</span>
+                      Account Status
                     </label>
-                    <div className="relative">
-                      <Lock className="w-3.5 h-3.5 text-indigo-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        placeholder="Create temporary password"
-                        className="w-full pl-9 pr-9 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
-                        {...register('password')}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(p => !p)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 cursor-pointer"
-                        title={showPassword ? 'Hide Password' : 'Show Password'}
-                      >
-                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
+                    <select
+                      className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                      {...register('isActive')}
+                    >
+                      <option value="true">Active</option>
+                      <option value="false">Inactive / Suspended</option>
+                    </select>
                   </div>
                 )}
 
@@ -406,6 +492,18 @@ export const TeacherFormPage: React.FC = () => {
 
                 <div>
                   <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    Department
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Hindi, Science, Mathematics"
+                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                    {...register('department')}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
                     Joining Date
                   </label>
                   <div className="relative">
@@ -463,7 +561,7 @@ export const TeacherFormPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-2 xl:col-span-3">
                   <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
                     Residential Address
                   </label>
@@ -478,18 +576,114 @@ export const TeacherFormPage: React.FC = () => {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Card 3: Payroll, Bank & Tax Details (matches Teacher Profile fields) */}
+            <div className="bg-white rounded-[22px] border border-amber-100/90 shadow-sm overflow-hidden">
+              <div className="px-5 py-3 bg-gradient-to-r from-[#FFFBEB] via-[#FEF3C7]/60 to-[#ECFDF5] border-b border-amber-100/80 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Landmark className="w-4 h-4 text-amber-600" />
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
+                    Salary, Bank Account &amp; PAN Details
+                  </h3>
+                </div>
+                <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-white/80 text-amber-800 border border-amber-200 text-[10px] font-extrabold">
+                  Payroll Synced
+                </span>
+              </div>
+
+              <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    Basic Monthly Salary (Rs.)
+                  </label>
+                  <div className="relative">
+                    <IndianRupee className="w-3.5 h-3.5 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="e.g. 25000"
+                      className="w-full pl-9 pr-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                      {...register('basicSalary')}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    PAN Number
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    placeholder="e.g. ABCDE1234F"
+                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold uppercase font-mono text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                    {...register('panNumber')}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    Bank Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. State Bank of India"
+                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                    {...register('bankName')}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    Bank Account Number
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Account number"
+                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold font-mono text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                    {...register('accountNumber')}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    IFSC Code
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={11}
+                    placeholder="e.g. SBIN0001234"
+                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold uppercase font-mono text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                    {...register('ifscCode')}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    UPI ID (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. name@upi"
+                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                    {...register('upiId')}
+                  />
+                </div>
+              </div>
 
               {/* Clean Bottom Submit Bar */}
               <div className="px-5 py-3.5 bg-[#FAFBFD] border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <p className="text-[11px] font-bold text-slate-500">
                   {id
-                    ? 'Changes apply immediately across Teacher Web & Mobile App portals.'
+                    ? 'Changes apply immediately across Teacher Profile, Payroll & Mobile App.'
                     : 'Login credentials will be ready immediately after saving.'}
                 </p>
 
                 <div className="flex items-center gap-2.5 justify-end">
                   <Link
-                    to="/teachers"
+                    to={id ? `/teachers/${id}` : '/teachers'}
                     className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-extrabold transition-colors"
                   >
                     Cancel

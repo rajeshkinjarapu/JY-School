@@ -136,6 +136,19 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
+> ✅ **DONE (User Request — December 28, 2026): Teacher Edit Profile — Complete Missing Fields & Backend Save Bugs Fixed (`TeacherFormPage.tsx`, `teachers.controller.ts`)**
+> - **సమస్య:** Teacher Profile లో కనిపించే `Department`, `Monthly Salary`, `PAN`, `Bank Account`, `IFSC`, `Account Status` ఫీల్డ్స్ Edit పేజీలో లేవు; మరియు బ్యాకెండ్ `update()` లో `joiningDate`, `email`, `password`, `isActive` సేవ్ అవ్వడం లేదు.
+> - **ఫిక్స్:**
+>   1. [teachers.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/teachers.controller.ts): `create` & `update` లో `joiningDate`, `email` (409 unique check), optional `password` reset, మరియు `isActive` జతచేశాము.
+>   2. [TeacherFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherFormPage.tsx): **`Department`**, **`Account Status`**, **`Optional Password Reset`**, మరియు కొత్త **`Salary, Bank Account & PAN Details`** కార్డు (`Basic Monthly Salary`, `PAN Number`, `Bank Name`, `Bank Account Number`, `IFSC Code`, `UPI ID`) జతచేసి `/api/salary/profiles/:teacherId` తో సేఫ్‌గా సింక్ చేశాము (existing allowances/deductions preserves!) + Save తర్వాత నేరుగా `/teachers/:id` ప్రొఫైల్‌కు redirect.
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో **`backend` మరియు `frontend`** రెండూ rebuild + `pm2 restart all` చేయాలి (Prisma migration అవసరం లేదు).
+
+> ✅ **DONE (User Request — December 28, 2026): Academic Progress Card Studio — Full 100% A4 Live Preview Fix (`AcademicProgressCardPage.tsx`)**
+> - **సమస్య:** `/office-tools/academic-progress-card` లో A4 లైవ్ ప్రివ్యూ కుడివైపు (`PHOTO`, `SA-2`, `GRADE`, `GP`) & కిందివైపు కట్ అవుతోంది.
+> - **రూట్ కాజ్:** `transform: scale(...)` ఉన్న ఇన్నర్ `<div>` కు `width: '210mm', height: '297mm'` లేకపోవడం వల్ల `overflow-hidden` పేజీని `72%` వద్దే కత్తిరించి మళ్ళీ స్కేల్ చేసింది + `Fit A4` hardcoded `0.72` ఎత్తు స్క్రీన్‌కంటే ఎక్కువగా ఉంది.
+> - **ఫిక్స్ ([AcademicProgressCardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/office-tools/AcademicProgressCardPage.tsx)):** ఇన్నర్ wrapper కు `width: '210mm', height: '297mm'` లాక్ చేశాము + `previewPaneRef` ఆధారిత డైనమిక్ **`computeFitScale()`** (పేజీ లోడ్, resize, మరియు `Fit A4` బటన్) జోడించాము.
+> - **Deploy అవసరం:** Local `npm run build`, `git push`, VPS లో `frontend` rebuild + `pm2 restart all`.
+
 > ✅ **DONE (User Request — December 28, 2026): Staff Roles & Access Center — KPI Move + Role Overview Cleanup & 3 Bug Fixes (`StaffManagement.tsx`)**
 > - **మార్పులు ([StaffManagement.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/StaffManagement.tsx)):**
 >   1. 4 KPI కార్డులను `Role Overview` ట్యాబ్ లోపలికి మార్చాము (`Staff Directory` & `RBAC Matrix` లో పూర్తి టేబుల్ స్పేస్).

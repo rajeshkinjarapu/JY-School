@@ -78,7 +78,7 @@ export const getById = async (req: AuthRequest, res: Response, next: NextFunctio
 };
 
 export const create = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  const { name, email, password, phone, photoUrl, qualification, specialization, designation, gender, dob, aadhaarNo, address, canEditStudents, canViewAllStudents } = req.body;
+  const { name, email, password, phone, photoUrl, qualification, specialization, designation, gender, dob, joiningDate, aadhaarNo, address, canEditStudents, canViewAllStudents } = req.body;
 
   if (!email) {
     return next(createError('Email address is required', 400));
@@ -111,8 +111,22 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
     data: { name, email, password: hashedPassword, role: 'TEACHER', phone, photoUrl },
   });
 
+  const parsedJoinDate = joiningDate && !isNaN(new Date(joiningDate).getTime()) ? new Date(joiningDate) : undefined;
   const teacher = await prisma.teacher.create({
-    data: { userId: user.id, employeeId, qualification, specialization, designation, gender, dob: dob ? new Date(dob) : null, aadhaarNo, address, canEditStudents: canEditStudents || false, canViewAllStudents: canViewAllStudents || false },
+    data: {
+      userId: user.id,
+      employeeId,
+      qualification,
+      specialization,
+      designation,
+      gender,
+      dob: dob ? new Date(dob) : null,
+      ...(parsedJoinDate ? { joiningDate: parsedJoinDate } : {}),
+      aadhaarNo,
+      address,
+      canEditStudents: canEditStudents || false,
+      canViewAllStudents: canViewAllStudents || false,
+    },
     include: { user: { select: { id: true, name: true, email: true } } },
   });
 
@@ -137,12 +151,54 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
 
 export const update = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const id = req.params.id as string;
-  const { name, phone, photoUrl, qualification, specialization, designation, gender, dob, aadhaarNo, address, canEditStudents, canViewAllStudents } = req.body;
+  const {
+    name,
+    email,
+    password,
+    phone,
+    photoUrl,
+    isActive,
+    qualification,
+    specialization,
+    designation,
+    gender,
+    dob,
+    joiningDate,
+    aadhaarNo,
+    address,
+    canEditStudents,
+    canViewAllStudents,
+  } = req.body;
 
   const teacher = await prisma.teacher.findUnique({ where: { id } });
   if (!teacher) return next(createError('Teacher not found', 404));
 
-  await prisma.user.update({ where: { id: teacher.userId }, data: { name, phone, photoUrl } });
+  const userUpdateData: any = {};
+  if (name !== undefined) userUpdateData.name = name;
+  if (phone !== undefined) userUpdateData.phone = phone;
+  if (photoUrl !== undefined) userUpdateData.photoUrl = photoUrl;
+  if (isActive !== undefined) userUpdateData.isActive = Boolean(isActive);
+
+  if (email !== undefined && String(email).trim()) {
+    const cleanEmail = String(email).trim();
+    const existingEmailUser = await prisma.user.findUnique({ where: { email: cleanEmail } });
+    if (existingEmailUser && existingEmailUser.id !== teacher.userId) {
+      return next(createError(`Email '${cleanEmail}' is already used by another account.`, 409));
+    }
+    userUpdateData.email = cleanEmail;
+  }
+
+  if (password && String(password).trim().length > 0) {
+    userUpdateData.password = await bcrypt.hash(String(password).trim(), 12);
+  }
+
+  if (Object.keys(userUpdateData).length > 0) {
+    await prisma.user.update({ where: { id: teacher.userId }, data: userUpdateData });
+  }
+
+  const parsedJoinDate =
+    joiningDate && !isNaN(new Date(joiningDate).getTime()) ? new Date(joiningDate) : undefined;
+
   const updated = await prisma.teacher.update({
     where: { id },
     data: { 
@@ -151,12 +207,13 @@ export const update = async (req: AuthRequest, res: Response, next: NextFunction
       designation,
       gender,
       dob: dob !== undefined ? (dob ? new Date(dob) : null) : undefined,
+      ...(parsedJoinDate ? { joiningDate: parsedJoinDate } : {}),
       aadhaarNo,
       address,
       canEditStudents: canEditStudents !== undefined ? canEditStudents : undefined,
       canViewAllStudents: canViewAllStudents !== undefined ? canViewAllStudents : undefined,
     },
-    include: { user: { select: { id: true, name: true, email: true, phone: true, photoUrl: true } } },
+    include: { user: { select: { id: true, name: true, email: true, phone: true, photoUrl: true, isActive: true } } },
   });
 
   const updaterName = req.user?.name || 'System';
