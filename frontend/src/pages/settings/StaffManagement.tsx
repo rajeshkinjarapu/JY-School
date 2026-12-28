@@ -933,44 +933,6 @@ export const StaffManagement: React.FC = () => {
       />
 
       <div className="p-3 sm:p-4 lg:p-6 w-full space-y-4 sm:space-y-5">
-        {/* ── KPI STRIP ── */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          {kpiCards.map((card, i) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.label}
-                style={{ animationDelay: `${i * 60}ms` }}
-                className="sm-fade-up relative overflow-hidden bg-white rounded-2xl sm:rounded-[22px] border border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,.04)] p-3.5 sm:p-5 hover:shadow-lg hover:shadow-slate-200/60 hover:-translate-y-0.5 transition-all duration-300"
-              >
-                <div className={`absolute -top-10 -right-10 w-32 h-32 rounded-full blur-2xl ${card.glow}`} />
-                <div className="relative flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{card.label}</p>
-                    <p className="mt-1 text-2xl sm:text-[28px] leading-none font-black text-slate-900 tabular-nums">
-                      {loading ? <span className="inline-block w-12 h-7 rounded-lg sm-skeleton" /> : card.value}
-                    </p>
-                  </div>
-                  <div className={`shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br ${card.iconBg} text-white flex items-center justify-center shadow-md`}>
-                    <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                </div>
-                {typeof card.progress === 'number' && (
-                  <div className="relative mt-3 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-700"
-                      style={{ width: `${card.progress}%` }}
-                    />
-                  </div>
-                )}
-                <p className={`relative mt-2.5 text-[11px] font-semibold truncate ${card.warn ? 'text-rose-600' : 'text-slate-500'}`}>
-                  {card.sub}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-
         {/* ── TAB BAR & QUICK LINKS ── */}
         <div className="sticky top-0 z-20 -mx-3 sm:mx-0 px-3 sm:px-0 py-1 bg-[#F4F6FB]/85 backdrop-blur-md">
           <div className="bg-white rounded-2xl p-1.5 shadow-[0_1px_2px_rgba(16,24,40,.04)] border border-slate-200/70 flex items-center justify-between gap-2">
@@ -1026,10 +988,49 @@ export const StaffManagement: React.FC = () => {
         </div>
 
         {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* TAB: ROLE OVERVIEW                                              */}
+        {/* TAB: ROLE OVERVIEW (KPI Summary Cards live cleanly here)        */}
         {/* ═══════════════════════════════════════════════════════════════ */}
         {activeTab === 'dashboard' && (
-          <div key="dashboard" className="sm-fade-up grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+          <div key="dashboard" className="sm-fade-up space-y-4 sm:space-y-5">
+            {/* ── KPI STRIP ── */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+              {kpiCards.map((card, i) => {
+                const Icon = card.icon;
+                return (
+                  <div
+                    key={card.label}
+                    style={{ animationDelay: `${i * 60}ms` }}
+                    className="sm-fade-up relative overflow-hidden bg-white rounded-2xl sm:rounded-[22px] border border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,.04)] p-3.5 sm:p-5 hover:shadow-lg hover:shadow-slate-200/60 hover:-translate-y-0.5 transition-all duration-300"
+                  >
+                    <div className={`absolute -top-10 -right-10 w-32 h-32 rounded-full blur-2xl ${card.glow}`} />
+                    <div className="relative flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{card.label}</p>
+                        <p className="mt-1 text-2xl sm:text-[28px] leading-none font-black text-slate-900 tabular-nums">
+                          {loading ? <span className="inline-block w-12 h-7 rounded-lg sm-skeleton" /> : card.value}
+                        </p>
+                      </div>
+                      <div className={`shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br ${card.iconBg} text-white flex items-center justify-center shadow-md`}>
+                        <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </div>
+                    </div>
+                    {typeof card.progress === 'number' && (
+                      <div className="relative mt-3 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-700"
+                          style={{ width: `${card.progress}%` }}
+                        />
+                      </div>
+                    )}
+                    <p className={`relative mt-2.5 text-[11px] font-semibold truncate ${card.warn ? 'text-rose-600' : 'text-slate-500'}`}>
+                      {card.sub}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
             {/* Left: Role-Wise Distribution */}
             <div className="lg:col-span-8 bg-white rounded-[24px] border border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,.04)] p-4 sm:p-6">
               <div className="flex items-start sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
@@ -1166,6 +1167,7 @@ export const StaffManagement: React.FC = () => {
                 </div>
               </div>
             </div>
+          </div>
           </div>
         )}
 

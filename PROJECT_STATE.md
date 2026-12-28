@@ -136,6 +136,11 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
+> ✅ **DONE (User Request — December 28, 2026): Staff Roles & Access Center — KPI Cards Moved to `Role Overview` Tab (`StaffManagement.tsx`)**
+> - **యూజర్ అభ్యర్థన:** `Staff Directory` లో రిపీట్ అవుతున్న 4 పెద్ద KPI కార్డులు తొలగించి, వాటిని కేవలం `Role Overview` ట్యాబ్ లోపల మాత్రమే చూపించాలి (Option 1).
+> - **మార్పు ([StaffManagement.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/StaffManagement.tsx)):** `KPI STRIP` ను టాప్ బార్ పై నుండి **`activeTab === 'dashboard'` (`Role Overview`)** లోపలికి మార్చాము — ఇక `Staff Directory` మరియు `RBAC Matrix & Perms` ఓపెన్ చేసిన వెంటనే పెద్ద క్లీన్ టేబుల్ స్పేస్ కనిపిస్తుంది!
+> - **Deploy అవసరం:** Local `npm run build`, `git push`, VPS లో `frontend` rebuild + `pm2 restart all`.
+
 > ✅ **DONE (User Request — December 26, 2026): JEE Mains Result Card — New 300 DPI WebP Template Engine (`jeeProgressCardCanvas.ts`, `ProgressCardTemplate.tsx`, `JEEProgressCardTab.tsx`)**
 > - **యూజర్ అభ్యర్థన:** JEE Mains Progress Card ను కొత్త రాయల్ నేవీ-పర్పుల్-గోల్డ్ `.webp` టెంప్లేట్ ఇమేజ్ మీద క్వాలిటీ తగ్గకుండా డిజైన్ చేయాలి.
 > - **మార్పులు:**
