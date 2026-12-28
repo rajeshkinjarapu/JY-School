@@ -344,13 +344,13 @@ export const renderPreFinalResultCardCanvas = async ({
     drawTextFit(ctx, mobile, valX, py(44.15), valMaxW, { size: 64, minSize: 34, weight: '800', color: NAVY });
   }
 
-  // 4. Student Photo (exact flush fit inside the rounded gold frame)
+  // 4. Student Photo (exact flush fit inside the printed rounded gold frame)
   if (cfg.showPhoto && photoImg) {
-    const bx = px(78.40);
-    const by = py(30.10);
-    const bw = px(16.60);
-    const bh = py(14.60);
-    const frameR = 34;
+    const bx = px(79.15);
+    const by = py(29.98);
+    const bw = px(16.75);
+    const bh = py(14.85);
+    const frameR = 36;
     ctx.save();
     drawRoundedRect(ctx, bx, by, bw, bh, frameR);
     ctx.clip();
