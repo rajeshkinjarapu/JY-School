@@ -579,8 +579,8 @@ export const QuestionPaperGeneratorPage = () => {
     () => localStorage.getItem('qpg_show_page_guides') !== 'false',
   );
 
-  // AI Studio Panel State
-  const [commandMode, setCommandMode] = useState<CommandBarMode>('new');
+  // AI Studio Panel State (default to Manual & Sections on open)
+  const [commandMode, setCommandMode] = useState<CommandBarMode>('manual');
   const [selectedQuestionTypes, setSelectedQuestionTypes] = useState<string[]>([
     'MCQs (1M)',
     'Assertion & Reason (1M)',
