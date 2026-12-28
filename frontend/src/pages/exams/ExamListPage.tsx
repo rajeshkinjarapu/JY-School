@@ -25,6 +25,7 @@ import { ResultsTab, formatSubjectShortCode } from './ResultsTab';
 import { JEEProgressCardTab } from './JEEProgressCardTab';
 import { ExamStatusTab } from './ExamStatusTab';
 import { ExamSettingsTab } from './ExamSettingsTab';
+import { ExamHallAllocationPage } from './ExamHallAllocationPage';
 import {
   ExamTemplatesModal,
   EXAM_CATEGORIES,
@@ -207,7 +208,7 @@ export const ExamListPage: React.FC = () => {
   const { setDynamicTitle } = (useOutletContext() as { setDynamicTitle?: (title: string) => void }) || {};
 
   // Tabs
-  const [activeTab, setActiveTab] = useState<'examination' | 'exam-plan' | 'question-group' | 'question-bank' | 'question-papers' | 'add-online-exam' | 'online-exams' | 'written-exam' | 'admit-card' | 'results' | 'progress-card' | 'jee-progress-card' | 'settings' | 'slip-tests' | 'status-overview' | ''>('');
+  const [activeTab, setActiveTab] = useState<'examination' | 'exam-plan' | 'question-group' | 'question-bank' | 'question-papers' | 'add-online-exam' | 'online-exams' | 'written-exam' | 'admit-card' | 'hall-allocation' | 'results' | 'progress-card' | 'jee-progress-card' | 'settings' | 'slip-tests' | 'status-overview' | ''>('');
 
   useEffect(() => {
     setActiveTab((tabParam as any) || '');
@@ -227,6 +228,7 @@ export const ExamListPage: React.FC = () => {
           'online-exams': 'Online Exams',
           'written-exam': 'Written Exam',
           'admit-card': 'Admit Cards',
+          'hall-allocation': 'Exam Hall Allocation',
           'results': 'Results Entry',
           'progress-card': 'Progress Cards',
           'jee-progress-card': 'Progress Cards',
@@ -1478,7 +1480,8 @@ export const ExamListPage: React.FC = () => {
         activeTab === 'progress-card' || activeTab === 'jee-progress-card' ? 'Progress Report Cards' :
           activeTab === 'results' ? 'Exam Results & Ranks' :
             activeTab === 'admit-card' ? 'Admit Cards & Hall Tickets' :
-              activeTab === 'examination' ? 'Exam Streams' :
+              activeTab === 'hall-allocation' ? 'Exam Hall Allocation' :
+                activeTab === 'examination' ? 'Exam Streams' :
                 activeTab === 'question-papers' ? 'Question Papers & Answer Keys' :
                   activeTab === 'settings' ? 'Examination Master Settings' :
                     'Examination Hub';
@@ -1598,6 +1601,20 @@ export const ExamListPage: React.FC = () => {
                     badgeText="Hall Tickets"
                     badgeClass="bg-white/90 text-amber-700 border-amber-200"
                     onClick={() => selectTab('admit-card')}
+                  />
+
+                  <ExamCard
+                    label="Exam Hall Allocation"
+                    sub="Rooms, seating & invigilator duties"
+                    icon={LayoutGrid}
+                    customImageUrl={getCustomExamCard('hall-allocation').url}
+                    showBadgeOnCustom={getCustomExamCard('hall-allocation').showBadge}
+                    bgGradient="bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF] to-[#C7D2FE]/70"
+                    iconGradient="bg-gradient-to-br from-[#0E2666] to-[#1D3E91]"
+                    borderClass="border-indigo-200/80"
+                    badgeText="Seating Plan"
+                    badgeClass="bg-white/90 text-[#0E2666] border-indigo-200"
+                    onClick={() => selectTab('hall-allocation')}
                   />
 
                   <ExamCard
@@ -2034,6 +2051,11 @@ export const ExamListPage: React.FC = () => {
               </div>
             );
           })()
+        )}
+
+        {/* ══ TAB 4B: EXAM HALL ALLOCATION ══ */}
+        {activeTab === 'hall-allocation' && isAdminOrTeacher && (
+          <ExamHallAllocationPage exams={exams} />
         )}
 
         {/* ══ TAB 5 & 5B: PROGRESS CARDS (Routes FA/SA -> CCE Progress Card, JEE/Objective/Navodaya -> Competitive Card) ══ */}

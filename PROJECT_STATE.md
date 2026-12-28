@@ -136,6 +136,19 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
+> ✅ **DONE (User Request — December 28, 2026): Exam Hall Allocation — Phase 1 & Phase 2 Complete (`schema.prisma`, `examHall.*`, `ExamHallAllocationPage.tsx`, `AdmitCardTemplate.tsx`)**
+> - **యూజర్ అభ్యర్థన:** `"start phase 1 and 2"` (Examination section లో కొత్త **Exam Hall Allocation** మాడ్యూల్ + Admit Card sync!).
+> - **Database & Backend:**
+>   1. [schema.prisma](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/prisma/schema.prisma) + [ensureExamHallTables.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/ensureExamHallTables.ts): 3 కొత్త మోడల్స్ (`ExamHall`, `ExamSeatingAllocation`, `ExamInvigilatorDuty`) + unique double-booking guards + auto-sync bootstrap.
+>   2. [examHall.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/examHall.controller.ts) & [examHall.routes.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/examHall.routes.ts) (mounted at `/api/exam-halls` in [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts)): Halls CRUD, `Import from Classes`, Smart Auto-Allocate (`INTERLEAVE_CLASSES`, `ROLL_NO_SEQUENTIAL`, `ALTERNATE_SEAT_SKIP`, `MIXED_RANDOM`) + Dry-Run preview, atomic `Swap Seats`, `Move Seat`, `seats-map`, Invigilator Duties CRUD, Round-Robin `Auto-Assign` (clash check + avoid own class teacher), `my-duties`.
+>   3. [website.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/website.controller.ts): `lookupPublicHallTicket` ఆటోమేటిక్‌గా allotted `hallName` & `seatLabel` తిరిగి ఇస్తుంది.
+> - **Frontend Web UI & Admit Card Sync:**
+>   1. [ExamHallAllocationPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamHallAllocationPage.tsx): 4 Royal Navy ట్యాబ్‌లు (`Hall Master`, `Seating Allocation` interactive bench grid + 1-click Swap Seats + Search highlight, `Invigilator Duties`, `Print & Reports` — A4 Door Notice, Visual Layout Landscape, Attendance & Signature Sheet, Master 2-sheet Excel!).
+>   2. [examHubCardsCatalog.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/config/examHubCardsCatalog.ts) & [ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx): Examination Hub లో కొత్త **`Exam Hall Allocation`** కార్డ్ (`?tab=hall-allocation`).
+>   3. [AdmitCardTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/AdmitCardTab.tsx) & [AdmitCardTemplate.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/AdmitCardTemplate.tsx): `seats-map` ద్వారా `Hall / Seat No.` రో ఆటోమేటిక్‌గా చూపిస్తుంది (పాత అలోకేట్ చేయని ఎగ్జామ్స్‌కు 0 మార్పు!).
+> - **Flutter Decision:** యూజర్ నిర్ణయం (`"flutter app lo voddu"`) — Exam Hall Allocation కేవలం Web ERP లో మాత్రమే ఉంటుంది; Flutter యాప్‌లో యాడ్ చేయము (Phase 3 Cancelled).
+> - **Deploy అవసరం:** Local `backend` & `frontend` build + `git push` → VPS **`npx prisma generate && npx prisma db push` + `backend` build + `frontend` build + `pm2 restart all`**.
+
 > ✅ **DONE (User Request — December 28, 2026): Admit Card Full Student Name & Header Visibility Fix (`AdmitCardTab.tsx`, `AdmitCardTemplate.tsx`)**
 > - **సమస్య (`media_1798473612349_c9c99755.jpg`):** Admit Cards లిస్ట్ టేబుల్‌లో `max-w-[250px]` + `truncate` కారణంగా విద్యార్థి పేర్లు కట్ అవుతున్నాయి (`ANDHAVARAPU ...`), మరియు టేబుల్ హెడర్ (`S.No | Student Name | Roll Number | Action`) తెలుపుపై కనిపించడం లేదు.
 > - **ఫిక్స్:**

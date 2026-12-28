@@ -115,6 +115,7 @@ model Student {
   gatePasses            GatePass[]
   transport             StudentTransport?
   studentFeedbacks      StudentFeedback[]
+  examSeatingAllocations ExamSeatingAllocation[]
 
   @@index([classId])
   @@index([rollNo])
@@ -156,6 +157,7 @@ model Teacher {
   competitiveExams      CompetitiveExam[]
   addressCollections    StudentAddressCollection[]
   studentFeedbacks      StudentFeedback[]
+  examInvigilatorDuties ExamInvigilatorDuty[]
 
   @@index([employeeId])
 }
@@ -293,6 +295,8 @@ model Exam {
   examPlans          ExamPlan[]
   classes            Class[]
   questionPapers     QuestionPaper[]
+  seatingAllocations ExamSeatingAllocation[]
+  invigilatorDuties  ExamInvigilatorDuty[]
 }
 
 
@@ -1862,5 +1866,76 @@ model InventoryIssue {
   @@index([roomId])
   @@index([studentId])
   @@index([status])
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// EXAM HALL ALLOCATION, SEATING & INVIGILATOR DUTIES
+// ══════════════════════════════════════════════════════════════════════════════
+
+model ExamHall {
+  id               String                  @id @default(uuid())
+  name             String                  @unique
+  code             String?
+  building         String?
+  floor            String?
+  rows             Int                     @default(5)
+  benchesPerRow    Int                     @default(3)
+  studentsPerBench Int                     @default(2)
+  capacity         Int                     @default(30)
+  isActive         Boolean                 @default(true)
+  notes            String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  allocations      ExamSeatingAllocation[]
+  invigilators     ExamInvigilatorDuty[]
+
+  @@index([isActive])
+}
+
+model ExamSeatingAllocation {
+  id           String   @id @default(uuid())
+  examId       String
+  exam         Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  hallId       String
+  hall         ExamHall @relation(fields: [hallId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  rowNumber    Int
+  columnNumber Int
+  benchNumber  Int
+  seatPosition String   @default("LEFT") // LEFT | CENTER | RIGHT
+  seatLabel    String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([examId, studentId])
+  @@unique([examId, hallId, rowNumber, columnNumber, seatPosition])
+  @@index([examId])
+  @@index([examId, hallId])
+  @@index([studentId])
+}
+
+model ExamInvigilatorDuty {
+  id         String   @id @default(uuid())
+  examId     String
+  exam       Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  hallId     String
+  hall       ExamHall @relation(fields: [hallId], references: [id], onDelete: Cascade)
+  teacherId  String
+  teacher    Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  examDate   DateTime
+  session    String   @default("FN") // FN | AN | FULL
+  startTime  String?
+  endTime    String?
+  role       String   @default("INVIGILATOR") // CHIEF | INVIGILATOR | RELIEVER
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([examId])
+  @@index([examId, examDate, session])
+  @@index([teacherId, examDate, session])
+  @@index([hallId])
 }
 

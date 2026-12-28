@@ -173,14 +173,29 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
       }
       setLoading(true);
       try {
-        const [studentsRes, plansRes]: any = await Promise.all([
+        const [studentsRes, plansRes, seatsRes]: any = await Promise.all([
           api.get(`/api/classes/${selectedClassId}/students?includePhoto=true`),
           api.get(`/api/exams-extended/plans?examId=${selectedExamId}`),
+          api.get(`/api/exam-halls/exam/${selectedExamId}/seats-map`).catch(() => ({ data: { data: {} } })),
         ]);
         const rawList = studentsRes.data?.data || studentsRes.data || [];
+        const seatsMap: Record<string, any> = seatsRes?.data?.data || {};
+        const enrichedList = rawList.map((s: any) => {
+          const seat = seatsMap[s.id];
+          if (!seat) return s;
+          return {
+            ...s,
+            hallName: seat.hallName,
+            hallCode: seat.hallCode,
+            hallFloor: seat.floor,
+            hallBuilding: seat.building,
+            benchNumber: seat.benchNumber,
+            seatLabel: seat.seatLabel,
+          };
+        });
         const scopedStudents = isStudent
-          ? rawList.filter((s: any) => s.userId === user?.id || s.user?.id === user?.id)
-          : rawList;
+          ? enrichedList.filter((s: any) => s.userId === user?.id || s.user?.id === user?.id)
+          : enrichedList;
         setStudents(scopedStudents);
         const fetchedPlans = plansRes.data?.data || plansRes.data || [];
         

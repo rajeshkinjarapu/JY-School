@@ -34,6 +34,15 @@ export const EXAM_HUB_CARDS_META: ExamHubCardMeta[] = [
     accentColor: '#EA580C',
   },
   {
+    key: 'hall-allocation',
+    label: 'Exam Hall Allocation',
+    sub: 'Rooms, seating & invigilator duties',
+    badgeText: 'SEATING PLAN',
+    bgGradient: 'bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF] to-[#C7D2FE]/70',
+    borderClass: 'border-indigo-200/80',
+    accentColor: '#0E2666',
+  },
+  {
     key: 'question-papers',
     label: 'Question Papers',
     sub: 'Manage papers & answer keys',

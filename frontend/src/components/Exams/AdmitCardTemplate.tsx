@@ -230,6 +230,16 @@ export const AdmitCardFrontHalf: React.FC<{
                     {examCenter}
                   </td>
                 </tr>
+                {(student?.hallName || student?.seatLabel) && (
+                  <tr>
+                    <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200">
+                      Hall / Seat No.
+                    </td>
+                    <td className="py-2 px-3.5 font-black text-indigo-900 uppercase text-[11px] break-words leading-tight">
+                      {[student?.hallName, student?.seatLabel ? `Seat: ${student.seatLabel}` : ''].filter(Boolean).join('  •  ')}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
 
@@ -684,6 +694,14 @@ export const AdmitCardTemplate: React.FC<AdmitCardTemplateProps> = ({
               <td className="py-2.5 px-4 font-bold text-slate-600 uppercase text-[11px] tracking-wider bg-slate-50 border-r border-slate-200">Exam Center</td>
               <td className="py-2.5 px-4 font-black text-slate-900 text-[13px]">{examCenter}</td>
             </tr>
+            {(student?.hallName || student?.seatLabel) && (
+              <tr>
+                <td className="py-2.5 px-4 font-bold text-slate-600 uppercase text-[11px] tracking-wider bg-slate-50 border-r border-slate-200">Hall / Seat No.</td>
+                <td className="py-2.5 px-4 font-black text-indigo-900 uppercase text-[13px]">
+                  {[student?.hallName, student?.seatLabel ? `Seat: ${student.seatLabel}` : ''].filter(Boolean).join('  •  ')}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

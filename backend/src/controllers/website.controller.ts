@@ -680,6 +680,14 @@ export const lookupPublicHallTicket = async (req: Request, res: Response) => {
     }
 
     const schoolMeta = await prisma.schoolSettings.findFirst().catch(() => null);
+    const seating = await prisma.examSeatingAllocation
+      .findFirst({
+        where: { examId: exam.id, studentId: student.id },
+        include: { hall: { select: { name: true, code: true, floor: true, building: true } } },
+      })
+      .catch(() => null);
+
+    const allottedRoom = seating?.hall?.name || null;
 
     res.json({
       success: true,
@@ -691,6 +699,9 @@ export const lookupPublicHallTicket = async (req: Request, res: Response) => {
           className: `${student.class?.name || ''} ${student.class?.section || ''}`.trim(),
           dob: storedDob,
           photoUrl: student.user?.photoUrl || null,
+          hallName: allottedRoom,
+          seatLabel: seating?.seatLabel || null,
+          benchNumber: seating?.benchNumber || null,
         },
         exam: {
           id: exam.id,
@@ -703,7 +714,7 @@ export const lookupPublicHallTicket = async (req: Request, res: Response) => {
           code: p.subject?.code || '',
           date: p.examDate,
           time: `${p.startTime} - ${p.endTime}`,
-          room: p.room || 'Exam Hall',
+          room: allottedRoom || p.room || 'Exam Hall',
         })),
         school: {
           schoolName: schoolMeta?.schoolName || 'School Portal',
