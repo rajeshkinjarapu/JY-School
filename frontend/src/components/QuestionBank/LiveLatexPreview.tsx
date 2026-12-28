@@ -344,10 +344,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   };
 
   const getBlockGap = () => {
-    if (questionSpacing === 'none') return 0.16;
-    if (questionSpacing === 'tight') return 0.24;
-    if (academicThemeVariant === 'ap-board' && questionSpacing !== 'relaxed') return 0.28;
-    return questionSpacing === 'compact' ? 0.3 : questionSpacing === 'relaxed' ? 0.55 : 0.32; // rem
+    if (questionSpacing === 'none') return 0.1;
+    if (questionSpacing === 'tight') return 0.16;
+    if (academicThemeVariant === 'ap-board' && questionSpacing !== 'relaxed') return 0.18;
+    return questionSpacing === 'compact' ? 0.22 : questionSpacing === 'relaxed' ? 0.48 : 0.26; // rem
   };
 
   const renderLatex = (text: string) => {
@@ -1414,7 +1414,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           <div
             key={`${subject}-subhdr-${i}`}
             data-mcq-block="true"
-            className="section-subheader w-full mt-2.5 mb-1 break-inside-avoid"
+            className="section-subheader w-full mt-1.5 mb-0.5 break-inside-avoid"
             style={{
               display: 'table',
               width: '100%',
@@ -1472,7 +1472,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       const newlineCount = (separator.match(/\n/g) || []).length;
       const blankLines = Math.max(0, newlineCount - 1);
       const nextBlockText = i + 2 < rawBlocks.length ? (rawBlocks[i + 2] || '').trim() : '';
-      const nextIsQuestion = /^(?:\d+|[IVXLCDM]+)\.\s/i.test(nextBlockText.replace(layoutTagRegex, ''));
+      // Treat [SUBHEADER:...] / [SECTION_HEADER:...] just like next questions so we NEVER add an extra +1em blank line before them!
+      const nextIsQuestion = /^(?:\d+|[IVXLCDM]+)\.\s|^\[(?:SUBHEADER|SECTION_HEADER):/i.test(nextBlockText.replace(layoutTagRegex, ''));
       const baseGap = getBlockGap();
       const extraEnters = Math.max(0, blankLines - 1);
       const stepEm = questionSpacing === 'none' ? 0.45 : questionSpacing === 'tight' ? 0.6 : questionSpacing === 'compact' ? 0.85 : questionSpacing === 'relaxed' ? 1.25 : 1.05;
