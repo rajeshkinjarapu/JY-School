@@ -148,6 +148,7 @@
 >      - **`builtin-ap-ssc-hindi-100m`**: 7-పేజీల `HINDI_MODEL_PAPER.pdf` ఆధారంగా `भाग - I..VI`, Q1–Q31 (100M), `Tiro Devanagari Hindi`, **`(या)`** ఆటో-డిటెక్షన్, `[POEM]`, `<u>underlined</u>`, `[OPTS4:]` / `[OPTS2:]` borderless grids, Q17–Q31 3-కాలమ్ బాక్స్ ఆప్షన్లు, **`सूचनाएँ :`** language-aware heading, & `[SUBHEADER:]` isolate-after-pipe-glue ఫిక్స్!
 >      - **`builtin-ap-ssc-english-100m`**: అధికారిక AP SSC 100M (`Section A: 30M`, `Section B: 40M`, `Section C: 30M`, Q1–Q35, `TeX Gyre Schola`, `boxed` థీమ్!). *(అప్‌లోడ్ చేసిన `ENGLISH_MODEL_PAPER.pdf` ఫైల్ read కాలేదు — రీ-అప్‌లోడ్ చేస్తే word-for-word మ్యాచ్ చేస్తాము.)*
 >   7. **Default `14pt` (`xlarge`) Everywhere:** `fontSize`, `headerFontSize`, `instructionsFontSize` (`instructionsPt = 14pt`) అన్నీ డిఫాల్ట్ + 3 built-in templates + Reset Defaults లో **`xlarge` (`14pt`)** సెట్ చేశాము!
+>   8. **Publishing-Grade 4-Rail Vertical Alignment (`LiveLatexPreview.tsx`):** `0px` (Question Numbers `1)/2)/3)`) → `28px` (Passage / `प्रश्न :` / `अ) आ) इ) ई)`) → `54px` (Sub-question text & `[OPTS4]/[OPTS2]` MCQ options) → `100%` right edge (`5 M`, `2 M`, `1 M` dead-flush right!); Hindi Q2 `इ)` → `[OPTS2]` (no 2-line wrap!).
 > - **Deploy అవసరం:** Local `npm run build` + `git push` తర్వాత VPS లో `frontend` `npm run build` + `pm2 restart all` (backend / DB మార్పులు లేవు).
 
 > ✅ **DONE (User Request — December 28, 2026): JY OMR Studio — 100% Standalone Offline Windows Desktop Software (`offline-omr-studio/`)**

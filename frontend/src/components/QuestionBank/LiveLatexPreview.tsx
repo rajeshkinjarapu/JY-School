@@ -550,16 +550,16 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             /\[DIAGRAM_NOTE:\s*([^\]]+)\]/gi,
             '<div class="border border-dashed border-slate-400 bg-slate-50 rounded px-2.5 py-1.5 my-1.5 text-[9pt] italic text-slate-600 print:hidden">📌 Diagram Placeholder: $1 (Paste or insert image)</div>'
           );
-          // Support [OPTS4: a | b | c | d] and [OPTS2: a | b | c | d] clean borderless aligned option grids (works in Live + Print!)
+          // Support [OPTS4: a | b | c | d] and [OPTS2: a | b | c | d] clean borderless aligned option grids (aligned at 26px rail!)
           textPart = textPart.replace(
             /\[OPTS([24]):\s*([^\]]+)\]/gi,
             (_, colsStr, inner) => {
               const cols = colsStr === '2' ? 2 : 4;
               const items = String(inner).split('|').map((s) => s.trim()).filter(Boolean);
               const cells = items
-                .map((it) => `<span style="display:block;min-width:0;padding-right:8px;">${it}</span>`)
+                .map((it) => `<span style="display:block;min-width:0;padding-right:10px;line-height:1.3;">${it}</span>`)
                 .join('');
-              return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:12px;row-gap:2px;margin:2px 0 3px 22px;align-items:baseline;">${cells}</div>`;
+              return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:14px;row-gap:2px;margin:2px 0 4px 26px;align-items:baseline;">${cells}</div>`;
             }
           );
           // Support [POEM]...[/POEM] left-aligned verse blocks for Telugu / poetry questions
@@ -639,6 +639,26 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 html: `<div class="grid gap-x-4 items-baseline" style="grid-template-columns: repeat(${cols.length}, minmax(0, 1fr));">${firstCol}${restCols}</div>`,
               };
             }
+          }
+
+          // MS Word-style hanging indent for Devanagari / Telugu sub-questions: अ) आ) इ) ई) उ) / అ) ఆ) ఇ) ఈ)
+          // Automatically aligns trailing marks like [2 M] / [1 M] flush-right on ONE straight vertical edge!
+          const indicSubMatch = body.match(/^([\u0905-\u0914\u0C05-\u0C14]\))(?:&nbsp;|&#9;|\s)+([\s\S]+)$/);
+          if (indicSubMatch && !/<\/?(?:div|hr|table|tr|td)\b/i.test(body)) {
+            let subText = indicSubMatch[2].trim();
+            let subMark = '';
+            const mTail = subText.match(/(?:&nbsp;|\s)*\[(\d+(?:\s*[×xX*]\s*\d+\s*=\s*\d+)?\s*M(?:arks?)?)\]\s*$/i);
+            if (mTail) {
+              subMark = mTail[1].replace(/\s+/g, ' ').trim();
+              subText = subText.slice(0, mTail.index).trimEnd();
+            }
+            const rightCell = subMark
+              ? `<span style="display:table-cell;width:1%;white-space:nowrap;text-align:right;padding-left:10px;font-weight:700;vertical-align:baseline;font-variant-numeric:tabular-nums;">${subMark}</span>`
+              : '';
+            return {
+              isBlock: true,
+              html: `<div style="display:table;width:100%;line-height:1.35;margin-top:2px;"><span style="display:table-cell;width:26px;font-weight:700;vertical-align:baseline;white-space:nowrap;">${indicSubMatch[1]}</span><span style="display:table-cell;vertical-align:baseline;">${subText}</span>${rightCell}</div>`,
+            };
           }
 
           // MS Word-style hanging indent for Roman sub-questions: i), ii), iii), iv), v)...
@@ -1362,31 +1382,49 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         continue;
       }
 
-      // Render AP Board / Academic inline sub-headers: [SUBHEADER:Instruction text | 3 × 8 = 24]
-      // Uses inline table layout + break-after:avoid so it NEVER collapses or orphans across pages in Print/PDF!
+      // Render AP Board / Academic inline sub-headers: [SUBHEADER:3) Instruction text | 5 M]
+      // Uses strict 3-column inline table (optional fixed 28px number column + text + right-aligned marks)
+      // so ALL question numbers, question stems, and right marks snap to laser-straight vertical rails in Live + Print!
       const subHeaderMatch = block.trim().match(/^\[SUBHEADER:\s*([\s\S]+?)\]$/i);
       if (subHeaderMatch) {
         const parts = subHeaderMatch[1].split('|').map((p) => p.trim());
-        const subTitle = parts[0] || '';
+        const rawSubTitle = parts[0] || '';
         const subMarks = parts.slice(1).join(' | ').trim();
+        const leadNumMatch = rawSubTitle.match(/^(\d+[\.\)])\s+([\s\S]+)$/);
+        const subNum = leadNumMatch ? leadNumMatch[1] : '';
+        const subTitle = leadNumMatch ? leadNumMatch[2] : rawSubTitle;
         elements.push(
           <div
             key={`${subject}-subhdr-${i}`}
             data-mcq-block="true"
-            className="section-subheader w-full mt-2 mb-1 break-inside-avoid"
+            className="section-subheader w-full mt-2.5 mb-1 break-inside-avoid"
             style={{
               display: 'table',
               width: '100%',
               fontSize: `${bodyBasePt}pt`,
               fontWeight: 700,
               color: academicThemeVariant === 'ap-board' ? '#B91C1C' : '#0F172A',
-              lineHeight: 1.28,
+              lineHeight: 1.3,
               breakInside: 'avoid',
               pageBreakInside: 'avoid',
               breakAfter: 'avoid',
               pageBreakAfter: 'avoid',
             }}
           >
+            {subNum && (
+              <div
+                style={{
+                  display: 'table-cell',
+                  verticalAlign: 'baseline',
+                  textAlign: 'left',
+                  width: '28px',
+                  whiteSpace: 'nowrap',
+                  fontWeight: 800,
+                }}
+              >
+                {subNum}
+              </div>
+            )}
             <div style={{ display: 'table-cell', verticalAlign: 'baseline', textAlign: 'left', paddingRight: '12px' }}>
               {subTitle}
             </div>
@@ -1869,10 +1907,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }
 
               const allowPlainBreak = cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 1100;
+              // Align AP Board passage/sub-question body blocks cleanly to the 28px text rail (under the subheader text!)
+              const isApBoardIndentedBody =
+                academicThemeVariant === 'ap-board' &&
+                !qNumMatch2 &&
+                /^[^\[]/.test(cleanBlockNoOpt.trim());
               return (
                 <div
                   className={`question-item ${allowPlainBreak ? 'allow-print-break block' : 'break-inside-avoid flex items-baseline'} min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
-                  style={allowPlainBreak ? { breakInside: 'auto', pageBreakInside: 'auto' } : undefined}
+                  style={{
+                    ...(allowPlainBreak ? { breakInside: 'auto', pageBreakInside: 'auto' } : {}),
+                    ...(isApBoardIndentedBody ? { paddingLeft: '28px' } : {}),
+                  }}
                 >
                   <div className={allowPlainBreak ? 'min-w-0 whitespace-pre-wrap' : 'flex-1 min-w-0 whitespace-pre-wrap'}>{renderRichQuestionBody(cleanBlockNoOpt)}</div>
                   {marksBadge && (
