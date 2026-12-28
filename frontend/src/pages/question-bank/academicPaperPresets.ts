@@ -385,39 +385,39 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         numberingMode: 'restart',
         marksMode: 'none',
         content:
-          '[SUBHEADER:1) निम्नलिखित गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          '[SUBHEADER:1) निम्नलिखित गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n\n' +
           'भारतीय स्वतंत्रता संग्राम में देश को एकता के सूत्र में बांधने के लिए एक भाषा की आवश्यकता हुई। यह काम हिंदी से ही साध्य हो सका। आज हमारे लिए एक से अधिक भाषाएं सीखना जरूरी है। जिनमें हिंदी और अंग्रेजी का स्थान महत्वपूर्ण है। हिंदी से हम सारे भारत की पहचान अच्छी तरह से कर सकते हैं। भारत के अलग-अलग प्रांतों में अलग-अलग भाषाएँ बोली जाती है।\n' +
           'प्रश्न :\n' +
           'अ) हिंदी से हम किसकी पहचान कर सकते हैं ? [2 M]\n' +
           'आ) देश को एकता के सूत्र में बांधने की आवश्यकता कब हुई? [1 M]\n' +
-          'A) हर्ष के समय\nB) उल्लास के\nC) भाषण के समय\nD) स्वतंत्रता संग्राम के समय\n' +
+          '[OPTS2:A) हर्ष के समय | B) उल्लास के | C) भाषण के समय | D) स्वतंत्रता संग्राम के समय]\n' +
           'इ) भारत में किस भाषाओं का महत्वपूर्ण स्थान है? [1 M]\n' +
-          'A) अंग्रेजी और तेलुगु\nB) तेलुगु और तमिल\nC) हिंदी और तेलुगु\nD) हिंदी और अंग्रेजी\n' +
+          '[OPTS4:A) अंग्रेजी और तेलुगु | B) तेलुगु और तमिल | C) हिंदी और तेलुगु | D) हिंदी और अंग्रेजी]\n' +
           'ई) सारे भारत की पहचान किस भाषा से होती है ? [1 M]\n' +
-          'A) तेलुगु\nB) कन्नड़\nC) हिंदी\nD) बिहार\n\n' +
-          '[SUBHEADER:2) निम्न लिखित पद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          '[OPTS4:A) तेलुगु | B) कन्नड़ | C) हिंदी | D) बिहार]\n\n' +
+          '[SUBHEADER:2) निम्न लिखित पद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n\n' +
           '[POEM]जो कुछ न्यस्थ प्रकृति में है,\nवह मनुज मात्र का धन है,\nधर्मराज उसके कण-कण का\nअधिकारी जन-जन है।।[/POEM]\n' +
           'प्रश्न :\n' +
           'अ) प्रकृति में जो कुछ निहित है, उस पर किसका अधिकार है? [2 M]\n' +
           'आ) कवि के अनुसार प्रकृति की संपदा के कण-कण के अधिकारी कौन हैं? [1 M]\n' +
-          'A) केवल राजा\nB) केवल धनवान लोग\nC) जन-जन (प्रत्येक मनुष्य)\nD) केवल भाग्यशाली लोग\n' +
+          '[OPTS2:A) केवल राजा | B) केवल धनवान लोग | C) जन-जन (प्रत्येक मनुष्य) | D) केवल भाग्यशाली लोग]\n' +
           'इ) प्रकृति की संपत्ती किसके लिए है? [1 M]\n' +
-          'A) मनुज मात्र के लिए\nB) देवता के लिए\nC) सरकार के लिए\nD) शक्तिशाली लोगों के लिए\n' +
+          '[OPTS4:A) मनुज मात्र के लिए | B) देवता के लिए | C) सरकार के लिए | D) शक्तिशाली लोगों के लिए]\n' +
           'ई) उपर्युक्त पद्यांश में कवि कौन है ? [1 M]\n' +
-          'A) पंत\nB) दिनकर\nC) निशंक\nD) रैदास\n\n' +
-          '[SUBHEADER:3) निम्नलिखित गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          '[OPTS4:A) पंत | B) दिनकर | C) निशंक | D) रैदास]\n\n' +
+          '[SUBHEADER:3) निम्नलिखित गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n\n' +
           'देखते-देखते वह दिन आ ही गया। राजा कुमारवर्मा का पड़ोसी राज्य में भव्य स्वागत हुआ। राज्य देखकर राजा आश्चर्यचकित होने लगे। चारों तरफ जलाशय भरे हुए थे, नदियाँ लबालब थीं, नहरें वह रही थीं, ठंडी बहाएं सनसनाती हुई वह रही थीं, खेत भरी हरियाली से लह-लहा रहे थे, फूलों के चमन खुशबू से महक रहे थे, बाग-बगीचे फल-फूलों से लदे थे, ये सारी चीज़ें देखकर राजा कुमारवर्मा को बेहद खुशी हुई।\n' +
           'प्रश्न :\n' +
           'अ) पड़ोसी राज्य में किसका भव्य स्वागत हुआ? [2 M]\n' +
           'आ) खुशबू से क्या महक रहे थे? [1 M]\n' +
-          'A) खेत\nB) फूल\nC) नदियाँ\nD) फल\n' +
+          '[OPTS4:A) खेत | B) फूल | C) नदियाँ | D) फल]\n' +
           'इ) राज्य को देखकर कौन आश्चर्यचकित हुए ? [1 M]\n' +
-          'A) राजा सत्यसिंह\nB) राजा जयसिंह\nC) राजा कुमारवर्मा\nD) राजा धर्मवीर\n' +
+          '[OPTS4:A) राजा सत्यसिंह | B) राजा जयसिंह | C) राजा कुमारवर्मा | D) राजा धर्मवीर]\n' +
           'ई) राजा कुमारवर्मा को बेहद खुशी किससे हुई? [1 M]\n' +
-          'A) हरियाली\nB) जेवर\nC) अनुशासन\nD) सूखे फसल\n\n' +
-          '[SUBHEADER:4) संकेतों के आधार पर किसी एक कवि के बारे में पाँच वाक्य लिखिए। | 5 M]\n' +
+          '[OPTS4:A) हरियाली | B) जेवर | C) अनुशासन | D) सूखे फसल]\n\n' +
+          '[SUBHEADER:4) संकेतों के आधार पर किसी एक कवि के बारे में पाँच वाक्य लिखिए। | 5 M]\n\n' +
           'अ) रहीम :\n1. पूरा नाम\n2. जीवन काल 1556-1626\n3. अकबर के मित्र\n4. संस्कृत, अरबी, फारसी\n5. रहीम सतसई, वरवै नायिका भेद\n[OR]\nआ) डॉ. रामधारी सिंह ‘दिनकर’ :\n1. जीवन काल 1908-1974\n2. सिमरिया गाँव\n3. राष्ट्र कवि\n4. ज्ञानपीठ पुरस्कार\n5. रेणुका, कुरुक्षेत्र, रश्मिरथी\n\n' +
-          '[SUBHEADER:5) निम्नलिखित लेखक परिचय पढ़कर रिक्त स्थानों की पूर्ति कीजिए। | 5 M]\n' +
+          '[SUBHEADER:5) निम्नलिखित लेखक परिचय पढ़कर रिक्त स्थानों की पूर्ति कीजिए। | 5 M]\n\n' +
           'काका कालेलकर का पूरा नाम दत्तात्रेय बालकृष्ण कालेलकर है। उनका जन्म सन् 1885 में हुआ और सन् 1991 में उनका निधन हुआ। इन्होंने आजीवन गांधीवादी विचारधारा का पालन किया। इन्होंने हिंदुस्तानी प्रचार सभा, वर्धा के माध्यम से हिंदी की खूब सेवा की, वे राज्यसभा के सदस्य भी रह चुके हैं।\n' +
           'प्रश्न :\n' +
           'अ) काका कालेलकर का पूरा नाम _____ है।\n' +
@@ -438,17 +438,17 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         numberingMode: 'continue',
         marksMode: 'none',
         content:
-          '[SUBHEADER:6) निम्नलिखित अपठित पद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          '[SUBHEADER:6) निम्नलिखित अपठित पद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n\n' +
           '[POEM]एक दिन ही रहता है\nघास के झूले में झूलता है।\nचाँदी जैसा चमकता है\nचाँदनी को भी लाजाता है।\nघास का फूल धरती का लाडला रे गत्ता।[/POEM]\n' +
           'प्रश्न :\n' +
           'अ) घास का फूल कितने दिन रहता है? [2 M]\n' +
           'आ) घास का फूल कैसा चमकता है? [1 M]\n' +
-          'A) चाँदी सा\nB) सोने सा\nC) लोहे सा\nD) ताँबे सा\n' +
+          '[OPTS4:A) चाँदी सा | B) सोने सा | C) लोहे सा | D) ताँबे सा]\n' +
           'इ) फूल किसके झूले में झूलता है? [1 M]\n' +
-          'A) लड़की के\nB) डाली के\nC) घास के\nD) बंस के\n' +
+          '[OPTS4:A) लड़की के | B) डाली के | C) घास के | D) बंस के]\n' +
           'ई) धरती का लाडला कौन है? [1 M]\n' +
-          'A) गुलाब\nB) घास का फूल\nC) चमेली\nD) जूही\n\n' +
-          '[SUBHEADER:7) निम्नलिखित अपठित गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          '[OPTS4:A) गुलाब | B) घास का फूल | C) चमेली | D) जूही]\n\n' +
+          '[SUBHEADER:7) निम्नलिखित अपठित गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n\n' +
           'भारत गाँवों का देश है। आजादी के पहले लगभग सात लाख गाँव थे। आज करीब बारह लाख गाँव हैं। भारत की पचहत्तर प्रतिशत आबादी इन गाँवों में रहती है। भारत तो गाँवों में ही रहता है। इस कारण “गाँवों की उन्नति देश की उन्नति है”।\n' +
           'प्रश्न :\n' +
           'अ) भारत की कितनी प्रतिशत आबादी गाँवों में रहती है? [2 M]\n' +
@@ -489,9 +489,9 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         numberingMode: 'continue',
         marksMode: 'none',
         content:
-          '[SUBHEADER:12. किसी एक प्रश्न का उत्तर आठ वाक्यों में लिखिए। | 1 × 8 = 8 M]\n' +
+          '[SUBHEADER:12. किसी एक प्रश्न का उत्तर आठ वाक्यों में लिखिए। | 1 × 8 = 8 M]\n\n' +
           '1) “वर्षा ऋतु हमेशा सबकी प्रिय ऋतु हैं”, कविता के आधार पर अपने विचार प्रकट कीजिए। ऐसा क्यों?\n[OR]\n2) श्रीकृष्ण के प्रति मीरा की भक्ति भावना कैसी है ? अपने शब्दों में लिखिए।\n\n' +
-          '[SUBHEADER:13. किसी एक प्रश्न का उत्तर आठ वाक्यों में लिखिए। | 1 × 8 = 8 M]\n' +
+          '[SUBHEADER:13. किसी एक प्रश्न का उत्तर आठ वाक्यों में लिखिए। | 1 × 8 = 8 M]\n\n' +
           '1) चिमटा खरीदते समय हामिद में कौन-सा भाव व्यक्त हुए है? कहानी के आधार पर स्पष्ट कीजिए।\n[OR]\n2) साहस, वीरता, आत्मविश्वास और आत्मनिर्भरता जैसे महान गुण वीरांगना लक्ष्मीबाई में दिखते हैं। एकांकी के आधार पर लक्ष्मीबाई की देशभक्ति स्पष्ट कीजिए।',
       },
       {
@@ -506,11 +506,11 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         numberingMode: 'continue',
         marksMode: 'none',
         content:
-          '[SUBHEADER:14. किसी एक प्रश्न का उत्तर लिखिए। | 1 × 6 = 6 M]\n' +
+          '[SUBHEADER:14. किसी एक प्रश्न का उत्तर लिखिए। | 1 × 6 = 6 M]\n\n' +
           'अ) सरिता हैदराबाद में रहती है। उसे हिंदी की पुस्तकों की आवश्यकता है। तथ्य को आधार बनाकर पुस्तक विक्रेता के नाम पत्र लिखिए।\n[OR]\nआ) विहार यात्रा जाने की अनुमति और पैसे माँगते हुए अपने पिताजी को पत्र लिखिए।\n\n' +
-          '[SUBHEADER:15. किसी एक विषय पर 6 वाक्यों में निबंध लिखिए। | 1 × 6 = 6 M]\n' +
+          '[SUBHEADER:15. किसी एक विषय पर 6 वाक्यों में निबंध लिखिए। | 1 × 6 = 6 M]\n\n' +
           'अ) पर्यावरण - प्रदूषण\nआ) दूरदर्शन\n\n' +
-          '[SUBHEADER:16. मेरे प्रिय हिंदी लेखक | 1 × 6 = 6 M]\n' +
+          '[SUBHEADER:16. मेरे प्रिय हिंदी लेखक | 1 × 6 = 6 M]\n\n' +
           'लेखक का नाम\nलेखक का जन्म\nसाहित्य का रूप (विधा)\nप्रसिद्ध रचना / रचनाएँ\nविशेषताएँ / पुरस्कार (सम्मान)\nप्रिय होने के कारण',
       },
       {
@@ -566,7 +566,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         numberingMode: 'restart',
         marksMode: 'none',
         content:
-          '[SUBHEADER:(Q.No. 1 - 5) Read the following passage carefully. | 5 × 2 = 10 M]\n' +
+          '[SUBHEADER:(Q.No. 1 - 5) Read the following passage carefully. | 5 × 2 = 10 M]\n\n' +
           'The house—the only one in the entire valley—sat on the crest of a low hill. From this height one could see the river and the field of ripe corn dotted with the flowers that always promised a good harvest. The only thing the earth needed was a downpour or at least a shower.\n' +
           'Now, answer the following questions.\n' +
           '1. Where was Lencho’s house situated?\n' +
@@ -574,7 +574,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
           '3. What was the only thing the earth needed? [1x1]\n(A) Strong wind\n(B) A downpour or a shower\n(C) Bright sunlight\n' +
           '4. The flowers on the corn field always promised _____ .\n(A) a storm\n(B) a good harvest\n(C) a drought\n' +
           '5. Find the synonym of the word “top / peak” from the passage.\n(A) valley\n(B) crest\n(C) shower\n\n' +
-          '[SUBHEADER:(Q.No. 6 - 10) Read the following stanza carefully. | 5 × 1 = 5 M]\n' +
+          '[SUBHEADER:(Q.No. 6 - 10) Read the following stanza carefully. | 5 × 1 = 5 M]\n\n' +
           '[POEM]The way a crow\nShook down on me\nThe dust of snow\nFrom a hemlock tree\nHas given my heart\nA change of mood.[/POEM]\n' +
           'Now, answer the following questions.\n' +
           '6. Who shook down the dust of snow?\n' +
@@ -582,14 +582,14 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
           '8. What change did the snow bring to the poet?\n(A) Change of dress\n(B) Change of mood\n(C) Change of home\n' +
           '9. Name the poet of the above lines.\n(A) Robert Frost\n(B) Walt Whitman\n(C) Robin Klein\n' +
           '10. The tone of the stanza shifts from:\n(A) anger to fear\n(B) gloom to hope\n(C) pride to shame\n\n' +
-          '[SUBHEADER:(Q.No. 11 - 15) Read the following passage carefully and choose the correct answers. | 5 × 1 = 5 M]\n' +
+          '[SUBHEADER:(Q.No. 11 - 15) Read the following passage carefully and choose the correct answers. | 5 × 1 = 5 M]\n\n' +
           'Mrs. Pumphrey was worried about Tricki because he refused to eat even his favourite dishes and spent all his time lying on a rug, panting.\n' +
           '11. Who was Tricki?\n(A) A cat\n(B) A pet dog\n(C) A parrot\n' +
           '12. Why was Mrs. Pumphrey worried?\n(A) Tricki ran away\n(B) Tricki stopped eating\n(C) Tricki broke a vase\n' +
           '13. What was Tricki doing on the rug?\n(A) Playing\n(B) Barking\n(C) Panting\n' +
           '14. Who is the narrator of the story?\n(A) James Herriot\n(B) Ruskin Bond\n(C) Robert Arthur\n' +
           '15. Choose the word similar in meaning to “worried”:\n(A) anxious\n(B) happy\n(C) careless\n\n' +
-          '[SUBHEADER:16. Study the following table and answer the questions given below. | 5 × 2 = 10 M]\n' +
+          '[SUBHEADER:16. Study the following table and answer the questions given below. | 5 × 2 = 10 M]\n\n' +
           'Student | Maths | Science | English | Total\n' +
           'Raju | 92 | 88 | 85 | 265\n' +
           'Anitha | 85 | 94 | 91 | 270\n' +
@@ -667,13 +667,13 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         numberingMode: 'continue',
         marksMode: 'none',
         content:
-          '[SUBHEADER:33. (A) Conversation / (B) Diary Entry | 10 M]\n' +
+          '[SUBHEADER:33. (A) Conversation / (B) Diary Entry | 10 M]\n\n' +
           '33. (A) Imagine you are Lencho. After receiving the money from the post office, you feel angry thinking the staff stole the rest. Write a possible conversation between you and your wife.\n[OR]\n' +
           '(B) Imagine you are Anne Frank. Write a diary entry describing your feelings after being punished by Mr. Keesing for talking in class.\n\n' +
-          '[SUBHEADER:34. (A) Letter Writing / (B) Biographical Sketch | 10 M]\n' +
+          '[SUBHEADER:34. (A) Letter Writing / (B) Biographical Sketch | 10 M]\n\n' +
           '34. (A) Write a letter to your friend inviting him/her to spend the summer vacation in your village.\n[OR]\n' +
           '(B) Write a biographical sketch of Dr. A. P. J. Abdul Kalam using the hints: Born 15 Oct 1931, Rameswaram – Aerospace Scientist – Missile Man of India – 11th President of India (2002–2007) – Bharat Ratna (1997) – Wings of Fire.\n\n' +
-          '[SUBHEADER:35. (A) Story Framing / (B) Poster Making | 10 M]\n' +
+          '[SUBHEADER:35. (A) Story Framing / (B) Poster Making | 10 M]\n\n' +
           '35. (A) Write a meaningful story using the hints: A thirsty crow – hot summer day – little water in pot – picks pebbles – drops into pot – water rises – drinks and flies away happily.\n[OR]\n' +
           '(B) Prepare a neat poster on “SAVE WATER – SAVE LIFE” highlighting at least five practical ways students can conserve water at school and home.',
       },

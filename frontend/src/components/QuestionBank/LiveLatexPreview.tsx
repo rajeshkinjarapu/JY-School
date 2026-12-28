@@ -550,6 +550,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             /\[DIAGRAM_NOTE:\s*([^\]]+)\]/gi,
             '<div class="border border-dashed border-slate-400 bg-slate-50 rounded px-2.5 py-1.5 my-1.5 text-[9pt] italic text-slate-600 print:hidden">📌 Diagram Placeholder: $1 (Paste or insert image)</div>'
           );
+          // Support [OPTS4: a | b | c | d] and [OPTS2: a | b | c | d] clean borderless aligned option grids (works in Live + Print!)
+          textPart = textPart.replace(
+            /\[OPTS([24]):\s*([^\]]+)\]/gi,
+            (_, colsStr, inner) => {
+              const cols = colsStr === '2' ? 2 : 4;
+              const items = String(inner).split('|').map((s) => s.trim()).filter(Boolean);
+              const cells = items
+                .map((it) => `<span style="display:block;min-width:0;padding-right:8px;">${it}</span>`)
+                .join('');
+              return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:12px;row-gap:2px;margin:2px 0 3px 22px;align-items:baseline;">${cells}</div>`;
+            }
+          );
           // Support [POEM]...[/POEM] left-aligned verse blocks for Telugu / poetry questions
           textPart = textPart.replace(
             /\[POEM\]([\s\S]*?)\[\/POEM\]/gi,
@@ -881,8 +893,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
   const renderRichQuestionBodyWithoutSvg = (rawText: string, isMcqWithOptions = false) => {
     const lines = normalizeStackedMatchLines(rawText.split('\n'));
+    const safeSplitPipe = (ln: string) => {
+      const t = ln.trim();
+      if (/^\[(?:SUBHEADER|OPTS[24]|POEM|OR|DIAGRAM_NOTE):/i.test(t) || /^\[OPTS[24]:/i.test(t)) return null;
+      return splitPipeCellsOutsideMath(ln);
+    };
     const pipeRows = lines
-      .map((l) => splitPipeCellsOutsideMath(l))
+      .map((l) => safeSplitPipe(l))
       .filter((c): c is string[] => c !== null);
     // A single pipe row with 2+ cells is a one-line box table (e.g. "कृपा | क्रिपा | कृपा"
     // used by fill-in / tatse-roop questions), so render it as boxes too.
@@ -1156,7 +1173,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       if (isMarkdownDividerRow(line) && tableBuf.length > 0) {
         return;
       }
-      const pipeCells = splitPipeCellsOutsideMath(line);
+      const pipeCells = safeSplitPipe(line);
       if (pipeCells) {
         flushText(idx);
         tableBuf.push(pipeCells);
@@ -1297,6 +1314,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     let normalizedText = preparedText.replace(/\r\n/g, '\n');
     // Pair stacked Column-I / Column-II or List-I / List-II blocks first so numbered match items aren't split into new questions
     normalizedText = normalizeStackedMatchLines(normalizedText.split('\n')).join('\n');
+    // Always isolate [SUBHEADER:...] and [OPTS2/4:...] on their own blocks so they NEVER collide with pipe-table parsing
+    normalizedText = normalizedText.replace(/(\[SUBHEADER:[^\]]+\])/gi, '\n\n$1\n\n');
     // Keep pipe-table rows attached so Match the Following tables never split into separate questions
     normalizedText = normalizedText.replace(/(\|[^\n]*\n)\n+([^\n]*\|)/g, '$1$2');
     // Keep stacked List-I / List-II headers attached even if separated by a blank line
