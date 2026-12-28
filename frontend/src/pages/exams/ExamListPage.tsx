@@ -74,7 +74,7 @@ const ExamCard: React.FC<{
         <div
           onClick={onClick}
           title={label}
-          className={`group relative overflow-hidden rounded-[22px] aspect-[720/340] min-h-[144px] p-4 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
+          className={`group relative overflow-hidden rounded-[20px] aspect-[720/340] min-h-[118px] p-3.5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
         >
           <img
             src={customImageUrl}
@@ -101,36 +101,36 @@ const ExamCard: React.FC<{
     return (
       <div
         onClick={onClick}
-        className={`group relative overflow-hidden rounded-[22px] aspect-[720/340] p-4 sm:p-5 min-h-[144px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
+        className={`group relative overflow-hidden rounded-[20px] aspect-[720/340] p-3.5 sm:p-4 min-h-[118px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
       >
         {/* Subtle Light Gloss & Watermark */}
         <div className="absolute -right-3 -bottom-3 opacity-[0.07] group-hover:opacity-[0.13] transition-all duration-500 transform group-hover:scale-110 pointer-events-none text-indigo-950">
-          <Icon className="w-20 h-20 sm:w-24 sm:h-24" />
+          <Icon className="w-16 h-16 sm:w-20 sm:h-20" />
         </div>
         <div className="absolute -top-10 -right-10 w-24 h-24 bg-white/55 blur-xl rounded-full pointer-events-none" />
 
         <div className="relative z-10 flex items-start justify-between gap-2">
-          <div className={`w-11 h-11 rounded-2xl ${iconGradient} text-white flex items-center justify-center shadow-md transition-transform duration-300 group-hover:scale-105`}>
-            <Icon className="w-5 h-5" />
+          <div className={`w-10 h-10 rounded-xl ${iconGradient} text-white flex items-center justify-center shadow-md transition-transform duration-300 group-hover:scale-105 shrink-0`}>
+            <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="flex items-center gap-1.5">
             {badgeText && (
-              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-xs ${badgeClass}`}>
+              <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shadow-xs whitespace-nowrap ${badgeClass}`}>
                 {badgeText}
               </span>
             )}
-            <span className="w-7 h-7 rounded-full bg-white/90 group-hover:bg-white text-slate-600 group-hover:text-indigo-700 flex items-center justify-center shadow-xs border border-white transition-all">
-              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+            <span className="w-6 h-6 rounded-full bg-white/90 group-hover:bg-white text-slate-600 group-hover:text-indigo-700 flex items-center justify-center shadow-xs border border-white transition-all shrink-0">
+              <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
             </span>
           </div>
         </div>
 
-        <div className="relative z-10 mt-3">
-          <h3 className={`text-sm sm:text-[16px] font-black tracking-tight leading-snug truncate ${titleColor}`}>{label}</h3>
+        <div className="relative z-10 mt-2">
+          <h3 className={`text-sm font-black tracking-tight leading-snug truncate ${titleColor}`}>{label}</h3>
           {sub && (
-            <p className="text-[11px] sm:text-xs text-slate-700 font-bold flex items-center gap-1.5 truncate mt-0.5">
+            <p className="text-[11px] text-slate-700 font-bold flex items-center gap-1.5 truncate mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-current opacity-60 shrink-0" />
-              <span>{sub}</span>
+              <span className="truncate">{sub}</span>
             </p>
           )}
         </div>
@@ -1569,8 +1569,8 @@ export const ExamListPage: React.FC = () => {
       <div className="flex-1 overflow-y-auto w-full p-4 sm:p-6 lg:p-8 space-y-6">
         {!activeTab && (
           <div className="space-y-6 animate-fade-in">
-            {/* Unified 3x3 Light Pastel ERP Modules Grid (with optional Custom Full-Card Images) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {/* Unified 4-Column Light Pastel ERP Modules Grid (with optional Custom Full-Card Images) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
               {isAdmin && (
                 <ExamCard
                   label="Exam Streams"
