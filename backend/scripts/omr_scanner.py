@@ -56,19 +56,189 @@ def order_points(pts):
     return rect
 
 
+def _quad_is_valid(ordered, img_w, img_h, areas=None):
+    """
+    Strictly rejects false quads formed by student-filled bubbles or shadows.
+    Requires: convex quad, outer page span >= 62%, symmetric opposite sides,
+    near-right corner angles (60..120 deg), and consistent marker areas.
+    """
+    if not cv2.isContourConvex(ordered.astype(np.float32)):
+        return False
+
+    tl, tr, br, bl = ordered
+    top_w = float(np.linalg.norm(tr - tl))
+    bot_w = float(np.linalg.norm(br - bl))
+    left_h = float(np.linalg.norm(bl - tl))
+    right_h = float(np.linalg.norm(br - tr))
+
+    min_side = min(top_w, bot_w, left_h, right_h)
+    if min_side <= 10.0:
+        return False
+
+    if max(top_w, bot_w) < img_w * 0.62 or max(left_h, right_h) < img_h * 0.62:
+        return False
+    if min(top_w, bot_w) < img_w * 0.50 or min(left_h, right_h) < img_h * 0.50:
+        return False
+
+    w_ratio = top_w / bot_w
+    h_ratio = left_h / right_h
+    if w_ratio < 0.68 or w_ratio > 1.48 or h_ratio < 0.68 or h_ratio > 1.48:
+        return False
+
+    # Every corner angle must be close to 90 deg (60..120 deg)
+    pts = [tl, tr, br, bl]
+    for i in range(4):
+        p_prev = pts[(i - 1) % 4]
+        p_curr = pts[i]
+        p_next = pts[(i + 1) % 4]
+        v1 = p_prev - p_curr
+        v2 = p_next - p_curr
+        n1 = float(np.linalg.norm(v1))
+        n2 = float(np.linalg.norm(v2))
+        if n1 < 1e-3 or n2 < 1e-3:
+            return False
+        cos_a = float(np.clip(np.dot(v1, v2) / (n1 * n2), -1.0, 1.0))
+        deg = float(np.degrees(np.arccos(cos_a)))
+        if deg < 60.0 or deg > 120.0:
+            return False
+
+    if areas is not None and len(areas) == 4:
+        a_min = min(areas)
+        a_max = max(areas)
+        if a_min <= 0 or (a_max / a_min) > 4.2:
+            return False
+
+    return True
+
+
+def _pick_corner_quad(candidates, w, h):
+    """Pick the outermost marker in each of the 4 outer 24% corner zones."""
+    if len(candidates) < 4:
+        return None
+
+    zx = w * 0.24
+    zy = h * 0.24
+    zones = [
+        (0.0, 0.0, lambda cx, cy: cx <= zx and cy <= zy),
+        (float(w), 0.0, lambda cx, cy: cx >= w - zx and cy <= zy),
+        (float(w), float(h), lambda cx, cy: cx >= w - zx and cy >= h - zy),
+        (0.0, float(h), lambda cx, cy: cx <= zx and cy >= h - zy),
+    ]
+
+    chosen = []
+    areas = []
+    used = set()
+    for tx, ty, in_zone in zones:
+        best = None
+        best_dist = 1e18
+        for idx, (cx, cy, area, _bw, _bh) in enumerate(candidates):
+            if idx in used or not in_zone(cx, cy):
+                continue
+            dist = (cx - tx) ** 2 + (cy - ty) ** 2
+            if dist < best_dist:
+                best_dist = dist
+                best = (idx, cx, cy, area)
+        if best is None:
+            return None
+        used.add(best[0])
+        chosen.append([best[1], best[2]])
+        areas.append(best[3])
+
+    ordered = order_points(np.array(chosen, dtype="float32"))
+    if not _quad_is_valid(ordered, w, h, areas):
+        return None
+    return ordered
+
+
+def _detect_bullseye_corner_squares(gray):
+    """
+    Detect concentric hollow square bullseye fiducial markers (like on the
+    Board Objective 125Q sheet) strictly inside the 4 outer corner zones.
+    Student-filled round bubbles can NEVER match a concentric square marker!
+    """
+    h, w = gray.shape[:2]
+    blur = cv2.GaussianBlur(gray, (3, 3), 0)
+    adap = cv2.adaptiveThreshold(
+        blur, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 10
+    )
+    cnts, hierarchy = cv2.findContours(adap, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    if hierarchy is None or len(cnts) == 0:
+        return None
+
+    hier = hierarchy[0]
+    min_dim = max(10.0, w * 0.011)
+    max_dim = max(45.0, w * 0.075)
+    zx = w * 0.24
+    zy = h * 0.24
+
+    candidates = []
+    for i, c in enumerate(cnts):
+        child_idx = int(hier[i][2])
+        if child_idx == -1:
+            continue
+        x, y, bw, bh = cv2.boundingRect(c)
+        if bw < min_dim or bw > max_dim or bh < min_dim or bh > max_dim:
+            continue
+        cx = x + bw * 0.5
+        cy = y + bh * 0.5
+        # Strictly outer 4 corners only
+        if not ((cx <= zx or cx >= w - zx) and (cy <= zy or cy >= h - zy)):
+            continue
+        aspect = float(bw) / float(bh)
+        if aspect < 0.72 or aspect > 1.38:
+            continue
+        rect_area = float(bw * bh)
+        # Use bounding polygon hull area to check squareness on hollow outer border
+        hull = cv2.convexHull(c)
+        hull_area = cv2.contourArea(hull)
+        fill_ratio = hull_area / rect_area if rect_area > 0 else 0.0
+        if fill_ratio < 0.78:
+            continue
+        peri = cv2.arcLength(hull, True)
+        if peri <= 0:
+            continue
+        approx = cv2.approxPolyDP(hull, 0.055 * peri, True)
+        if not (4 <= len(approx) <= 5):
+            continue
+
+        # Confirm centered inner contour (white ring inside black square frame)
+        ch_c = cnts[child_idx]
+        chx, chy, chbw, chbh = cv2.boundingRect(ch_c)
+        ch_cx = chx + chbw * 0.5
+        ch_cy = chy + chbh * 0.5
+        tol = max(bw, bh) * 0.28
+        if abs(ch_cx - cx) > tol or abs(ch_cy - cy) > tol:
+            continue
+        if chbw < bw * 0.28 or chbh < bh * 0.28:
+            continue
+
+        candidates.append((cx, cy, rect_area, bw, bh))
+
+    return _pick_corner_quad(candidates, w, h)
+
+
 def detect_four_corner_squares(gray):
-    """Detect the 4 solid black square fiducial markers at sheet corners."""
+    """
+    Detect the 4 solid black square fiducial markers at sheet corners.
+    Strictly rejects round student-filled bubbles via polygon squareness
+    (4-5 corners, fill_ratio >= 0.83) and outer 24% corner zone lock!
+    """
     h, w = gray.shape[:2]
     blur = cv2.GaussianBlur(gray, (5, 5), 0)
     binary = cv2.adaptiveThreshold(
         blur, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 51, 15
     )
-    _, global_dark = cv2.threshold(blur, 105, 255, cv2.THRESH_BINARY_INV)
+    # Softened global dark (145) handles photocopies & mild corner glare
+    _, global_dark = cv2.threshold(blur, 145, 255, cv2.THRESH_BINARY_INV)
     dark_mask = cv2.bitwise_and(binary, global_dark)
 
     cnts, _ = cv2.findContours(dark_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    min_area = (w * h) * 0.00010
+    min_area = (w * h) * 0.00012
     max_area = (w * h) * 0.016
+    min_dim = max(9.0, w * 0.010)
+    max_dim = max(45.0, w * 0.075)
+    zx = w * 0.24
+    zy = h * 0.24
 
     candidates = []
     for c in cnts:
@@ -76,67 +246,74 @@ def detect_four_corner_squares(gray):
         if area < min_area or area > max_area:
             continue
         x, y, bw, bh = cv2.boundingRect(c)
-        if bh <= 0:
+        if bw < min_dim or bw > max_dim or bh < min_dim or bh > max_dim:
+            continue
+        cx = x + bw * 0.5
+        cy = y + bh * 0.5
+        if not ((cx <= zx or cx >= w - zx) and (cy <= zy or cy >= h - zy)):
             continue
         aspect = float(bw) / float(bh)
-        if aspect < 0.65 or aspect > 1.45:
+        if aspect < 0.70 or aspect > 1.42:
             continue
         fill_ratio = area / float(bw * bh)
-        if fill_ratio < 0.70:
+        # Round student bubbles have fill_ratio ~0.785 -> strictly rejected!
+        if fill_ratio < 0.83:
             continue
-        candidates.append((x + bw / 2.0, y + bh / 2.0, area, bw, bh))
+        peri = cv2.arcLength(c, True)
+        if peri <= 0:
+            continue
+        approx = cv2.approxPolyDP(c, 0.055 * peri, True)
+        if not (4 <= len(approx) <= 5):
+            continue
+        candidates.append((cx, cy, area, bw, bh))
 
-    if len(candidates) < 4:
+    return _pick_corner_quad(candidates, w, h)
+
+
+def _detect_paper_quad(gray):
+    """Fallback: detect the clean outer 4-corner white paper rectangle against dark background."""
+    h, w = gray.shape[:2]
+    blurred = cv2.GaussianBlur(gray, (7, 7), 0)
+    _, paper_thresh = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    k = cv2.getStructuringElement(cv2.MORPH_RECT, (7, 7))
+    paper_thresh = cv2.morphologyEx(paper_thresh, cv2.MORPH_CLOSE, k, iterations=2)
+    cnts, _ = cv2.findContours(paper_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not cnts:
         return None
-
-    targets = [
-        (0.0, 0.0),
-        (float(w), 0.0),
-        (float(w), float(h)),
-        (0.0, float(h)),
-    ]
-    chosen = []
-    used = set()
-    for tx, ty in targets:
-        best = None
-        best_dist = 1e18
-        for idx, (cx, cy, area, bw, bh) in enumerate(candidates):
-            if idx in used:
-                continue
-            if tx == 0.0 and cx > w * 0.45:
-                continue
-            if tx == float(w) and cx < w * 0.55:
-                continue
-            if ty == 0.0 and cy > h * 0.45:
-                continue
-            if ty == float(h) and cy < h * 0.55:
-                continue
-            dist = (cx - tx) ** 2 + (cy - ty) ** 2
-            if dist < best_dist:
-                best_dist = dist
-                best = (idx, cx, cy)
-        if best is None:
-            return None
-        used.add(best[0])
-        chosen.append([best[1], best[2]])
-
-    ordered = order_points(np.array(chosen, dtype="float32"))
-    qw = max(np.linalg.norm(ordered[1] - ordered[0]), np.linalg.norm(ordered[2] - ordered[3]))
-    qh = max(np.linalg.norm(ordered[3] - ordered[0]), np.linalg.norm(ordered[2] - ordered[1]))
-    if qw < w * 0.42 or qh < h * 0.42:
+    largest = max(cnts, key=cv2.contourArea)
+    if cv2.contourArea(largest) < (w * h * 0.42):
         return None
-    return ordered
+    peri = cv2.arcLength(largest, True)
+    for eps_frac in (0.02, 0.03, 0.04, 0.05, 0.06):
+        approx = cv2.approxPolyDP(largest, eps_frac * peri, True)
+        if len(approx) == 4:
+            pts = order_points(approx.reshape(4, 2).astype("float32"))
+            if _quad_is_valid(pts, w, h):
+                return pts
+    return None
 
 
-def align_omr_sheet(image):
-    """Warp sheet using 4 corner fiducial squares; fallback to paper crop."""
+def align_omr_sheet(image, prefer_bullseye=False):
+    """
+    Warp sheet using verified 4 corner fiducial markers (bullseye or solid square).
+    Never mistakes round student bubbles for corner squares!
+    Falls back cleanly to full white-paper quad warp, then paper crop / resize.
+    """
     h, w = image.shape[:2]
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image.copy()
 
-    quad = detect_four_corner_squares(gray)
+    if prefer_bullseye:
+        quad = _detect_bullseye_corner_squares(gray)
+        if quad is None:
+            quad = detect_four_corner_squares(gray)
+    else:
+        quad = detect_four_corner_squares(gray)
+        if quad is None:
+            quad = _detect_bullseye_corner_squares(gray)
+
     if quad is not None:
-        mx = 32.0
-        my = 34.0
+        mx = 36.0 if prefer_bullseye else 32.0
+        my = 36.0 if prefer_bullseye else 34.0
         dst = np.array(
             [
                 [mx, my],
@@ -155,14 +332,36 @@ def align_omr_sheet(image):
         )
         return warped, True
 
+    # Fallback 1: Clean 4-corner white-paper sheet warp
+    paper_quad = _detect_paper_quad(gray)
+    if paper_quad is not None:
+        dst = np.array(
+            [
+                [0.0, 0.0],
+                [float(PAGE_WIDTH - 1), 0.0],
+                [float(PAGE_WIDTH - 1), float(PAGE_HEIGHT - 1)],
+                [0.0, float(PAGE_HEIGHT - 1)],
+            ],
+            dtype="float32",
+        )
+        M = cv2.getPerspectiveTransform(paper_quad, dst)
+        warped = cv2.warpPerspective(
+            image, M, (PAGE_WIDTH, PAGE_HEIGHT),
+            flags=cv2.INTER_CUBIC,
+            borderMode=cv2.BORDER_CONSTANT,
+            borderValue=(255, 255, 255),
+        )
+        return warped, False
+
+    # Fallback 2: Conservative paper bounding crop (only if paper is a clean large sheet)
     blurred = cv2.GaussianBlur(gray, (7, 7), 0)
     _, paper_thresh = cv2.threshold(blurred, 130, 255, cv2.THRESH_BINARY)
     cnts, _ = cv2.findContours(paper_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if cnts:
         largest = max(cnts, key=cv2.contourArea)
-        if cv2.contourArea(largest) > (w * h * 0.35):
+        if cv2.contourArea(largest) > (w * h * 0.45):
             bx, by, bw, bh = cv2.boundingRect(largest)
-            if bw > w * 0.45 and bh > h * 0.45:
+            if bw > w * 0.62 and bh > h * 0.62:
                 cropped = image[by:by + bh, bx:bx + bw]
                 return cv2.resize(cropped, (PAGE_WIDTH, PAGE_HEIGHT), interpolation=cv2.INTER_CUBIC), False
 
@@ -932,7 +1131,7 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
             return {"error": f"Could not read image from {image_path}"}
 
         # 1. Perspective warp via 4 solid black corner fiducial squares
-        aligned, used_corners = align_omr_sheet(image)
+        aligned, used_corners = align_omr_sheet(image, prefer_bullseye=False)
         if len(aligned.shape) == 3:
             bgr = aligned
             gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)
@@ -1163,7 +1362,7 @@ def find_board_boxes(gray, bgr=None):
             continue
         area_ratio = cv2.contourArea(c) / float(bw * bh)
         # 5 subject columns: tall rounded cards spanning ~37.6%..91.4% height
-        if (W * 0.145 <= bw <= W * 0.220) and (H * 0.45 <= bh <= H * 0.62) and (H * 0.33 <= y <= H * 0.44):
+        if (W * 0.145 <= bw <= W * 0.220) and (H * 0.44 <= bh <= H * 0.64) and (H * 0.32 <= y <= H * 0.45):
             if area_ratio > 0.78:
                 q_candidates.append((x, y, bw, bh))
         # Top-right ROLL NUMBER outer rounded box
@@ -1256,6 +1455,9 @@ def extract_board_roll_number(gray, bgr, ink_mask, overlay, ring_cmds, roll_box)
         grid_y1 = dy + int(dh * 0.188)
 
     grid_y2 = dy + int(dh * 0.985)
+    if grid_y2 <= grid_y1 + 25:
+        grid_y1 = dy + int(dh * 0.188)
+        grid_y2 = dy + int(dh * 0.985)
     grid_x1 = dx + int(dw * 0.025)
     grid_x2 = dx + int(dw * 0.975)
 
@@ -1330,7 +1532,7 @@ def build_global_board_grids(gray, bgr, q_boxes, expected_rows=25):
     box_meta = []
     all_clean_pts = []
     for (bx, by, bw, bh) in q_boxes:
-        ix1 = bx + int(bw * 0.215)
+        ix1 = bx + int(bw * 0.235)
         ix2 = bx + int(bw * 0.978)
         bubbles = detect_bubble_contours(
             det_gray, ix1, search_y1, ix2, search_y2,
@@ -1479,7 +1681,7 @@ def process_board_objective_125(image_path, answer_key=None, positive_marks=2.0,
         if image is None:
             return {"error": f"Could not read image from {image_path}"}
 
-        aligned, used_corners = align_omr_sheet(image)
+        aligned, used_corners = align_omr_sheet(image, prefer_bullseye=True)
         if len(aligned.shape) == 3:
             bgr = aligned
             gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)

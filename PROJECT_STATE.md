@@ -1,5 +1,19 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 28, 2026): OMR Scanner Deep Fix — Corner Bullseye/Square Validator & Zero False Bubble Warp (`omr_scanner.py`)**
+> - **100% ప్రూఫ్ (`media_1798456870432_0c28fcef.jpg`):** `Board Objective 125Q` ఫోన్ ఫోటోపై ప్రివ్యూ మొత్తం `Q02–Q25` బబుల్స్ మీదనే విపరీతంగా జూమ్/వార్ప్ అయ్యి హెడర్ & `ROLL NUMBER` కట్ అయిపోయాయి (`ID: UNKNOWN`, `16/250`).
+> - **మూల కారణం:**
+>   1. పాత `detect_four_corner_squares()` లో స్క్వేర్ చెక్ (`approxPolyDP == 4`) లేకపోవడంతో గుండ్రటి నింపిన బబుల్ (`fill_ratio ≈ 0.785 >= 0.70`) 4 కార్నర్ మార్కర్లుగా పాస్ అయింది.
+>   2. కార్నర్ జోన్ `45%` వరకు అనుమతించడం వల్ల లోపలి బబుల్స్‌నే 4 కార్నర్లుగా తీసుకుంది.
+>   3. **Board Objective 125Q** షీట్ యొక్క 4 కార్నర్లలో **హాలో బుల్స్-ఐ స్క్వేర్ (`回`)** మార్కర్లు ఉన్నాయి!
+> - **ఫిక్స్ ([omr_scanner.py](file:///d:/JY%20School/JY-School-main/backend/scripts/omr_scanner.py)):**
+>   1. `_detect_bullseye_corner_squares()` (`RETR_TREE` concentric square `回` detector).
+>   2. Strict `detect_four_corner_squares()` (`fill_ratio >= 0.83`, `len(approx) in (4,5)`, outer `24%` corner zone మాత్రమే, `global_dark = 145`).
+>   3. `_quad_is_valid()` (convex, span `>= 62%`, opposite sides `0.68..1.48`, corner angles `60°..120°`, marker area ratio `<= 4.2`).
+>   4. `_detect_paper_quad()` fallback (కార్నర్ మార్కర్లు కట్/షాడో అయితే పూర్తి తెల్ల పేపర్ క్వాడ్‌ను మాత్రమే వార్ప్ చేస్తుంది — ఎప్పటికీ బబుల్స్ మీద జూమ్ కాదు!).
+>   5. `process_omr` (`JEE_75`) కు `prefer_bullseye=False`, `process_board_objective_125` కు `prefer_bullseye=True`, `ix1 = 0.235`, `grid_y2` సేఫ్టీ గార్డ్.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `pm2 restart backend` (`python` స్క్రిప్ట్ కాబట్టి rebuild అవసరం లేదు!).
+
 > ✅ **DONE (User Request — December 28, 2026): OMR Scanner Pro — Option 1: Dual Sheet Template Selector (`JEE Mains 75Q` + `Board Objective 125Q`)**
 > - **యూజర్ అభ్యర్థన (`**ఆప్షన్ 1`):** పాత `JEE Mains 75Q` స్కానింగ్‌కు ఎలాంటి భంగం కలగకుండా, కొత్త **`Board Objective (125Q — Telugu / Hindi / English / Biology / Social)`** OMR షీట్ (`media_1798451589421_4148a77c.jpg`) ను కూడా స్కాన్ చేయడానికి `Sheet Template` సెలెక్టర్ జోడించాము.
 > - **మార్చిన 4 ఫైళ్లు:**
