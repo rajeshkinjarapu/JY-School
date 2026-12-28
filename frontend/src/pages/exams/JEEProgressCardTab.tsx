@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { ProgressCardTemplate } from '../../components/Exams/ProgressCardTemplate';
 import { generateJeeResultCardPdf, renderJeeResultCardCanvas } from '../../components/Exams/jeeProgressCardCanvas';
 import { generatePreFinalResultCardPdf, renderPreFinalResultCardCanvas } from '../../components/Exams/preFinalProgressCardCanvas';
+import { generateBoardObjectiveResultCardPdf, renderBoardObjectiveResultCardCanvas } from '../../components/Exams/boardObjectiveProgressCardCanvas';
 import { ProgressCardSettingsModal } from '../../components/Exams/ProgressCardSettingsModal';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
@@ -290,6 +291,18 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     return /PRE[\s\-_]*FINAL/.test(upper);
   };
 
+  const isBoardObjectiveTemplateActive = () => {
+    const settingsObj = selectedExam?.admitCardSettings || {};
+    const overrideTheme = settingsObj?.progressCardConfig?.themeOverride;
+    if (overrideTheme) return overrideTheme === 'BOARD_OBJECTIVE';
+    if (isPreFinalTemplateActive() || isJeeTemplateActive()) return false;
+    if (streamCategory === 'BOARD_OBJECTIVE') return true;
+    const cat = String(selectedExam?.category || '').toUpperCase();
+    if (cat === 'BOARD_OBJECTIVE') return true;
+    const upper = String(examNameOverride || selectedExam?.name || '').toUpperCase();
+    return upper.includes('BOARD') || upper.includes('OBJECTIVE');
+  };
+
   const getCurrentCardSettings = () => ({
     ...(selectedExam?.admitCardSettings || {}),
     logoUrl,
@@ -308,10 +321,11 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
   const printCanvasPagesInIframe = async (indices: number[]) => {
     const isPreFinal = isPreFinalTemplateActive();
     const isJee = isJeeTemplateActive();
-    if (!isPreFinal && !isJee) return false;
+    const isBoardObjective = isBoardObjectiveTemplateActive();
+    if (!isPreFinal && !isJee && !isBoardObjective) return false;
 
     const cardSettings = getCurrentCardSettings();
-    const label = isPreFinal ? 'Pre Final' : 'JEE';
+    const label = isPreFinal ? 'Pre Final' : isBoardObjective ? 'Board Objective' : 'JEE';
     const toastId = toast.loading(
       indices.length === 1
         ? `Preparing ${label} card for print...`
@@ -330,7 +344,9 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
         }
         const canvas = isPreFinal
           ? await renderPreFinalResultCardCanvas({ data: student, exam: selectedExam, settings: cardSettings })
-          : await renderJeeResultCardCanvas({ data: student, exam: selectedExam, settings: cardSettings });
+          : isBoardObjective
+            ? await renderBoardObjectiveResultCardCanvas({ data: student, exam: selectedExam, settings: cardSettings })
+            : await renderJeeResultCardCanvas({ data: student, exam: selectedExam, settings: cardSettings });
 
         if (!canvas) continue;
         const blob = await new Promise<Blob | null>((resolve) =>
@@ -429,8 +445,15 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     try {
       let pdf: any = null;
       const isPreFinal = isPreFinalTemplateActive();
+      const isBoardObjective = isBoardObjectiveTemplateActive();
       if (isPreFinal && studentsData[index]) {
         pdf = await generatePreFinalResultCardPdf({
+          data: studentsData[index],
+          exam: selectedExam,
+          settings: getCurrentCardSettings(),
+        });
+      } else if (isBoardObjective && studentsData[index]) {
+        pdf = await generateBoardObjectiveResultCardPdf({
           data: studentsData[index],
           exam: selectedExam,
           settings: getCurrentCardSettings(),
@@ -449,7 +472,8 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
         pdf = await generatePDFForElement(el, studentName);
         setPrintTargets([]);
       }
-      pdf.save(`${studentName}_${isPreFinal ? 'PreFinal' : 'JEE'}_ProgressCard.pdf`);
+      const suffix = isPreFinal ? 'PreFinal' : isBoardObjective ? 'BoardObjective' : 'JEE';
+      pdf.save(`${studentName}_${suffix}_ProgressCard.pdf`);
       toast.success("Downloaded successfully!", { id: toastId });
       triggerDownloadNotification("⬇️ Download Complete", `Progress Card for ${studentName} has been saved.`);
     } catch (e: any) {
@@ -471,10 +495,17 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
 
     let blob: Blob | null = null;
     const isPreFinal = isPreFinalTemplateActive();
+    const isBoardObjective = isBoardObjectiveTemplateActive();
     try {
       let pdf: any = null;
       if (isPreFinal && studentsData[index]) {
         pdf = await generatePreFinalResultCardPdf({
+          data: studentsData[index],
+          exam: selectedExam,
+          settings: getCurrentCardSettings(),
+        });
+      } else if (isBoardObjective && studentsData[index]) {
+        pdf = await generateBoardObjectiveResultCardPdf({
           data: studentsData[index],
           exam: selectedExam,
           settings: getCurrentCardSettings(),
@@ -508,7 +539,8 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     }
 
     const cleanName = (studentName || 'Student').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const fileName = `${cleanName}_${isPreFinal ? 'PreFinal' : 'JEE'}_ProgressCard.pdf`;
+    const suffix = isPreFinal ? 'PreFinal' : isBoardObjective ? 'BoardObjective' : 'JEE';
+    const fileName = `${cleanName}_${suffix}_ProgressCard.pdf`;
     
     toast.dismiss(toastId);
     
@@ -551,7 +583,7 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     try {
       const zip = new JSZip();
 
-      // Fast TRUE 300 DPI canvas path for Pre Final & JEE Result Card templates
+      // Fast TRUE 300 DPI canvas path for Pre Final, Board Objective & JEE Result Card templates
       if (isPreFinalTemplateActive()) {
         const cardSettings = getCurrentCardSettings();
         let builtCount = 0;
@@ -578,6 +610,36 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
           saveAs(content, `PreFinal_ResultCards_${builtCount}.zip`);
           toast.success('Downloaded all Pre Final progress cards successfully!', { id: loadingToastId });
           triggerDownloadNotification('Download Complete', `All ${builtCount} Pre Final progress cards have been downloaded.`);
+          return;
+        }
+      }
+
+      if (isBoardObjectiveTemplateActive()) {
+        const cardSettings = getCurrentCardSettings();
+        let builtCount = 0;
+        for (let i = 0; i < studentsData.length; i++) {
+          const data = studentsData[i];
+          if (i % 3 === 0) {
+            toast.loading(`Generated ${i} of ${studentsData.length}...`, { id: loadingToastId });
+          }
+          const pdf = await generateBoardObjectiveResultCardPdf({
+            data,
+            exam: selectedExam,
+            settings: cardSettings,
+          });
+          if (pdf) {
+            const safeName = String(data.studentName || `Student_${i + 1}`)
+              .replace(/[^a-zA-Z0-9_-]+/g, '_');
+            zip.file(`${safeName}_BoardObjective_ResultCard.pdf`, pdf.output('blob'));
+            builtCount += 1;
+          }
+        }
+        if (builtCount > 0) {
+          toast.loading('Zipping files...', { id: loadingToastId });
+          const content = await zip.generateAsync({ type: 'blob' });
+          saveAs(content, `BoardObjective_ResultCards_${builtCount}.zip`);
+          toast.success('Downloaded all Board Objective progress cards successfully!', { id: loadingToastId });
+          triggerDownloadNotification('Download Complete', `All ${builtCount} Board Objective progress cards have been downloaded.`);
           return;
         }
       }
@@ -713,11 +775,11 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
 
   const handlePrintAll = async () => {
     if (studentsData.length === 0 || isPreparingPrint) return;
-    // Fast low-RAM 300 DPI iframe print path for Pre Final & JEE
+    // Fast low-RAM 300 DPI iframe print path for Pre Final, Board Objective & JEE
     const printedViaCanvas = await printCanvasPagesInIframe(studentsData.map((_, i) => i));
     if (printedViaCanvas) return;
 
-    // Lazy HTML print fallback for FA / SA / NAVODAYA / BOARD_OBJECTIVE
+    // Lazy HTML print fallback for FA / SA / NAVODAYA
     await mountHtmlPrintTargets(
       studentsData.map((data, idx) => ({ data, idx })),
       600
@@ -748,11 +810,11 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
 
   const handlePrintSingle = async (idx: number) => {
     if (!studentsData[idx] || isPreparingPrint) return;
-    // Fast single-card 300 DPI iframe print path for Pre Final & JEE
+    // Fast single-card 300 DPI iframe print path for Pre Final, Board Objective & JEE
     const printedViaCanvas = await printCanvasPagesInIframe([idx]);
     if (printedViaCanvas) return;
 
-    // Lazy HTML print fallback for FA / SA / NAVODAYA / BOARD_OBJECTIVE
+    // Lazy HTML print fallback for FA / SA / NAVODAYA
     await mountHtmlPrintTargets([{ data: studentsData[idx], idx }], 400);
     const parentContainer = document.getElementById('progress-cards-print-container');
     if (parentContainer) {
