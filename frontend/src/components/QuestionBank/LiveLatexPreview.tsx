@@ -1342,6 +1342,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       }
 
       // Render AP Board / Academic inline sub-headers: [SUBHEADER:Instruction text | 3 × 8 = 24]
+      // Uses inline table layout + break-after:avoid so it NEVER collapses or orphans across pages in Print/PDF!
       const subHeaderMatch = block.trim().match(/^\[SUBHEADER:\s*([\s\S]+?)\]$/i);
       if (subHeaderMatch) {
         const parts = subHeaderMatch[1].split('|').map((p) => p.trim());
@@ -1351,19 +1352,37 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           <div
             key={`${subject}-subhdr-${i}`}
             data-mcq-block="true"
-            className="w-full mt-2 mb-1 flex items-baseline justify-between gap-3 break-inside-avoid"
+            className="section-subheader w-full mt-2 mb-1 break-inside-avoid"
             style={{
+              display: 'table',
+              width: '100%',
               fontSize: `${bodyBasePt}pt`,
               fontWeight: 700,
               color: academicThemeVariant === 'ap-board' ? '#B91C1C' : '#0F172A',
-              lineHeight: 1.25,
+              lineHeight: 1.28,
+              breakInside: 'avoid',
+              pageBreakInside: 'avoid',
+              breakAfter: 'avoid',
+              pageBreakAfter: 'avoid',
             }}
           >
-            <span className="min-w-0 flex-1">{subTitle}</span>
+            <div style={{ display: 'table-cell', verticalAlign: 'baseline', textAlign: 'left', paddingRight: '12px' }}>
+              {subTitle}
+            </div>
             {subMarks && (
-              <span className="whitespace-nowrap shrink-0 font-extrabold" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <div
+                style={{
+                  display: 'table-cell',
+                  verticalAlign: 'baseline',
+                  textAlign: 'right',
+                  whiteSpace: 'nowrap',
+                  fontWeight: 800,
+                  fontVariantNumeric: 'tabular-nums',
+                  width: '1%',
+                }}
+              >
                 {subMarks}
-              </span>
+              </div>
             )}
           </div>
         );
@@ -1681,7 +1700,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               if (qNumMatch2 && /^[IVXLCDM]+$/i.test(qNumMatch2[1])) {
                 // Roman sub-part row inside a section (II., III., IV. ...) - aligns with the section's roman column
                 const romanRest = cleanBlockNoOpt.substring(qNumMatch2[0].length);
-                const allowRomanBreak = romanRest.includes('\n') && romanRest.length > 140;
+                const allowRomanBreak = romanRest.includes('\n') && romanRest.length > 1100;
                 return (
                   <div
                     className={`question-item roman-sub-row ${allowRomanBreak ? '' : 'break-inside-avoid'} ${getFontSizeClass()} ${getSpacingClasses()}`}
@@ -1736,7 +1755,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 }
                 const effectiveMarks = inlineMarks || marksBadge;
 
-                const allowBreakBetweenSubParts = restText.includes('\n') && restText.length > 140;
+                // Keep normal multi-part questions intact on ONE page (never split Q3 / Q10 half-and-half!).
+                // Only extremely long passages (>1100 chars) are allowed to break across pages.
+                const allowBreakBetweenSubParts = restText.includes('\n') && restText.length > 1100;
                 if (allowBreakBetweenSubParts) {
                   return (
                     <div
@@ -1826,7 +1847,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 }
               }
 
-              const allowPlainBreak = cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 140;
+              const allowPlainBreak = cleanBlockNoOpt.includes('\n') && cleanBlockNoOpt.length > 1100;
               return (
                 <div
                   className={`question-item ${allowPlainBreak ? 'allow-print-break block' : 'break-inside-avoid flex items-baseline'} min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
@@ -2091,7 +2112,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       );
 
       const capturedBlockText = originalRawBlock;
-      const allowOuterBlockBreak = !hasOptions && originalRawBlock.includes('\n') && originalRawBlock.length > 140;
+      const allowOuterBlockBreak = !hasOptions && originalRawBlock.includes('\n') && originalRawBlock.length > 1100;
       elements.push(
         <div
           key={`${subject}-block-${i}`}
@@ -2580,7 +2601,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           .question-text-wrapper { break-after: avoid !important; page-break-after: avoid !important; }
           .question-options-container { break-before: avoid !important; page-break-before: avoid !important; }
           .question-option-item { break-inside: avoid !important; overflow-wrap: break-word; }
-          .paper-header, .section-header, .paper-instructions { break-inside: avoid !important; }
+          .paper-header, .section-header, .section-subheader, .paper-instructions { break-inside: avoid !important; page-break-inside: avoid !important; }
+          .section-header, .section-subheader { break-after: avoid !important; page-break-after: avoid !important; }
+          .question-block:not(.allow-print-break), .question-item:not(.allow-print-break) { break-inside: avoid !important; page-break-inside: avoid !important; }
 
           .mcq-double-column {
             column-count: 2 !important;
