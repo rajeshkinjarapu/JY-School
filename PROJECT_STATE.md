@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 28, 2026): OMR Scanner — 15-Row Header-Stretch Fix (`build_global_q_grids`, `omr_scanner.py`)**
+> - **100% ప్రూఫ్ (`media_1798450791963_52cb4afd.jpg`):** `Row 14 (Q15/30/45/60/75)` 0.0px exact గా ఉన్నప్పటికీ, `take_last=False` వల్ల హెడర్ టాప్ వద్ద `global_inner_y1` పడి `15` రోలు `16` రో ఎత్తు మీద సాగిపోయాయి (`Q08` -0.5 రో పైకి, `Q01/16/31/46/61` -1 రో హెడర్ మీద!).
+> - **ఫిక్స్ ([omr_scanner.py](file:///d:/JY%20School/JY-School-main/backend/scripts/omr_scanner.py)):**
+>   1. `find_horizontal_line_y` ను `y_start_frac=0.052, y_end_frac=0.095, take_last=True` కు మార్చాము.
+>   2. `build_global_q_grids()` లో **1D Gaussian density (`density >= 3.0`)** ద్వారా **5 కాలమ్‌లలోని ~300 నిజమైన బబుల్స్ యొక్క ఖచ్చితమైన 15 పీక్‌లనే** నేరుగా లాక్ చేసి (`row_peaks.size == 15` → OLS fit; `>= 8` → `Q15` బాటమ్ యాంకర్ + median pitch), Step 4 `c_dy` ను `±6%` లో లాక్ చేశాము!
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `pm2 restart backend` (`rebuild` అవసరం లేదు!).
+
 > ✅ **DONE (User Request — December 28, 2026): OMR Scanner — Global 5-Column Master 2D-Plane Row Lock (`omr_scanner.py`) — Col 3/4/5 +1 Row Shift Fixed!**
 > - **100% ప్రూఫ్ (`media_1798450588521_7867c3a8.jpg` — `THOTA DILEEP`, `JY26-7059`):**
 >   - `Column 1 (Q01–15)` & `Column 2 (Q16–30)` 100% exact గా లాక్ అవ్వడంతో **`MATHS: 96 / 100` (టీచర్ `96` తో exact మ్యాచ్!)** వచ్చింది.

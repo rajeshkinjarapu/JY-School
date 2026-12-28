@@ -766,21 +766,23 @@ def build_global_q_grids(gray, q_boxes):
     for (bx, by, bw, bh) in q_boxes:
         hy = find_horizontal_line_y(
             gray, bx, by, bw, bh,
-            y_start_frac=0.042, y_end_frac=0.100, min_cover=0.52, take_last=False
+            y_start_frac=0.052, y_end_frac=0.095, min_cover=0.50, take_last=True
         )
         if hy is not None:
             hdr_ys.append(hy)
-    global_inner_y1 = (float(np.median(hdr_ys)) + 2.0) if hdr_ys else (med_top + med_bh * 0.070)
+    global_inner_y1 = (float(np.median(hdr_ys)) + 2.0) if hdr_ys else (med_top + med_bh * 0.072)
     global_inner_y2 = med_bot - med_bh * 0.010
 
-    # Step 2: Detect bubble contours inside each of the 5 columns
+    # Step 2: Detect bubble contours inside each of the 5 columns (search strictly below header)
+    search_y1 = int(round(med_top + med_bh * 0.068))
+    search_y2 = int(round(med_bot - med_bh * 0.005))
     box_meta = []
     all_clean_pts = []  # (cx, cy, r, q)
     for (bx, by, bw, bh) in q_boxes:
         ix1 = bx + int(bw * 0.210)
         ix2 = bx + int(bw * 0.988)
-        iy1 = int(round(global_inner_y1))
-        iy2 = int(round(global_inner_y2))
+        iy1 = search_y1
+        iy2 = search_y2
         bubbles = detect_bubble_contours(
             gray, ix1, iy1, ix2, iy2,
             expected_cols=4, expected_rows=15,
@@ -791,9 +793,64 @@ def build_global_q_grids(gray, q_boxes):
         all_clean_pts.extend(src)
         box_meta.append((bx, by, bw, bh, ix1, ix2, iy1, iy2, bubbles, src))
 
-    # Step 3: Fit ONE shared master 15-row Y axis across ALL 5 columns (~300 bubbles!)
-    all_ys = [p[1] for p in all_clean_pts]
-    master_row_ys, master_pitch, _ = fit_regular_axis(all_ys, 15, global_inner_y1, global_inner_y2)
+    # Step 3: Directly find the EXACT 15 real printed bubble rows via 1D Gaussian density
+    #         (each true row has ~15-20 bubbles across the 5 columns; header row has ZERO!)
+    master_row_ys = None
+    master_pitch = (global_inner_y2 - global_inner_y1) / 15.0
+    if len(all_clean_pts) >= 40:
+        all_ys = np.array([p[1] for p in all_clean_pts], dtype=np.float64)
+        gy_start = int(np.floor(search_y1))
+        gy_end = int(np.ceil(search_y2))
+        ys_grid = np.arange(gy_start, gy_end + 1, dtype=np.float64)
+        nom_p_est = (search_y2 - search_y1) / 15.0
+        sigma = max(2.2, nom_p_est * 0.13)
+        inv_2s2 = 0.5 / (sigma * sigma)
+        density = np.zeros_like(ys_grid)
+        for v in all_ys:
+            density += np.exp(-((ys_grid - v) ** 2) * inv_2s2)
+
+        # Find all local peaks representing real rows (ignore noise < 3.0 bubbles)
+        peak_idxs = []
+        min_gap = max(10, int(nom_p_est * 0.65))
+        for idx in np.argsort(density)[::-1]:
+            if density[idx] < 3.0:
+                break
+            if idx > 0 and density[idx] < density[idx - 1]:
+                continue
+            if idx < ys_grid.size - 1 and density[idx] < density[idx + 1]:
+                continue
+            pos = ys_grid[idx]
+            if all(abs(pos - ys_grid[p]) >= min_gap for p in peak_idxs):
+                peak_idxs.append(idx)
+
+        row_peaks = np.sort(ys_grid[peak_idxs]) if peak_idxs else np.array([], dtype=np.float64)
+        # If more than 15 peaks found (rare stray mark), keep the 15 strongest sorted by Y
+        if row_peaks.size > 15:
+            top15 = sorted(peak_idxs, key=lambda idx: density[idx], reverse=True)[:15]
+            row_peaks = np.sort(ys_grid[top15])
+
+        if row_peaks.size == 15:
+            diffs = np.diff(row_peaks)
+            med_d = float(np.median(diffs))
+            if np.all(diffs >= med_d * 0.80) and np.all(diffs <= med_d * 1.20):
+                # EXACT 15-row OLS lock straight through the 300 real printed bubbles!
+                slope, intercept = np.polyfit(np.arange(15, dtype=np.float64), row_peaks, 1)
+                master_row_ys = [float(intercept + i * slope) for i in range(15)]
+                master_pitch = float(slope)
+        elif row_peaks.size >= 8:
+            # Anchor directly to the BOTTOMMOST real row (Row 14 = Q15/Q30/Q45/Q60/Q75)
+            # with the true median peak-to-peak pitch (never stretches onto the header!)
+            gaps = np.diff(row_peaks)
+            valid_g = gaps[(gaps >= nom_p_est * 0.78) & (gaps <= nom_p_est * 1.15)]
+            if valid_g.size > 0:
+                true_p = float(np.median(valid_g))
+                bottom_y = float(row_peaks[-1])
+                master_row_ys = [bottom_y - (14 - i) * true_p for i in range(15)]
+                master_pitch = true_p
+
+    if master_row_ys is None:
+        all_ys_list = [p[1] for p in all_clean_pts]
+        master_row_ys, master_pitch, _ = fit_regular_axis(all_ys_list, 15, global_inner_y1, global_inner_y2)
 
     # Step 4: Fit tiny residual horizontal page tilt across all 5 columns (y = y0 + r*dy + tilt*(x - W/2))
     page_cx = gray.shape[1] * 0.5
@@ -816,14 +873,7 @@ def build_global_q_grids(gray, q_boxes):
             ])
             coef, _, _, _ = np.linalg.lstsq(A, py_arr[inliers], rcond=None)
             c_y0, c_dy, c_tilt = float(coef[0]), float(coef[1]), float(coef[2])
-            nom_p = (global_inner_y2 - global_inner_y1) / 15.0
-            end_c = c_y0 + 14.0 * c_dy
-            if (
-                nom_p * 0.88 <= c_dy <= nom_p * 1.12
-                and abs(c_tilt) <= 0.06
-                and (global_inner_y1 + nom_p * 0.05) <= c_y0 <= (global_inner_y1 + nom_p * 0.95)
-                and (global_inner_y2 - nom_p * 0.95) <= end_c <= (global_inner_y2 - nom_p * 0.05)
-            ):
+            if abs(c_tilt) <= 0.06 and (dy_plane * 0.94 <= c_dy <= dy_plane * 1.06):
                 y0_plane, dy_plane, tilt_plane = c_y0, c_dy, c_tilt
 
     global_med_r = float(np.median([p[2] for p in all_clean_pts])) if all_clean_pts else max(6.0, dy_plane * 0.30)
