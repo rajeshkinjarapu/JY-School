@@ -458,6 +458,7 @@ export const QuestionPaperGeneratorPage = () => {
   const previewPaneRef = useRef<HTMLDivElement>(null);
   const [previewZoom, setPreviewZoom] = useState<number>(0.82);
   const [isAutoFitZoom, setIsAutoFitZoom] = useState<boolean>(true);
+  const [isAutoFittingPages, setIsAutoFittingPages] = useState<boolean>(false);
   const [pageCount, setPageCount] = useState<number>(1);
   const [showPageGuides, setShowPageGuides] = useState<boolean>(
     () => localStorage.getItem('qpg_show_page_guides') !== 'false',
@@ -3179,6 +3180,117 @@ export const QuestionPaperGeneratorPage = () => {
 
     printWin.focus();
     printWin.print();
+  };
+
+  // Smart Auto-Fit Solver: tunes fontSize, questionSpacing & side margins to fill exact target A4 pages
+  const handleAutoFitToPages = async (targetOverride?: number) => {
+    if (isAutoFittingPages) return;
+    const el = document.getElementById('a4-preview-paper');
+    if (!el || el.offsetWidth <= 0) {
+      toast.error('Preview is not ready yet');
+      return;
+    }
+
+    const measurePaper = () => {
+      const node = document.getElementById('a4-preview-paper');
+      if (!node || node.offsetWidth <= 0) return { pages: 1, heightPx: 0, pageHeightPx: 1000, fillRatio: 1 };
+      const pxPerMm = node.offsetWidth / 210;
+      const pageHeightPx = 277 * pxPerMm; // matches @page { size: A4; margin: 10mm 0; }
+      const heightPx = node.scrollHeight;
+      const pages = Math.max(1, Math.ceil((heightPx - 14) / pageHeightPx));
+      const rem = heightPx - (pages - 1) * pageHeightPx;
+      const fillRatio = Math.min(1, Math.max(0, rem / pageHeightPx));
+      return { pages, heightPx, pageHeightPx, fillRatio };
+    };
+
+    const waitTwoFrames = () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+
+    const initial = measurePaper();
+    // Smart Auto mode: if last page is less than 45% full, pull content up into (pages - 1); otherwise fill current page count
+    const targetPages =
+      targetOverride && targetOverride >= 1
+        ? targetOverride
+        : initial.pages > 1 && initial.fillRatio < 0.45
+          ? initial.pages - 1
+          : initial.pages;
+
+    const combos: Array<{
+      fontSize: string;
+      questionSpacing: string;
+      contentPaddingMm: 'narrow' | 'standard' | 'wide';
+      label: string;
+    }> = [
+      { fontSize: 'large', questionSpacing: 'relaxed', contentPaddingMm: 'wide', label: '12pt Relaxed' },
+      { fontSize: 'large', questionSpacing: 'normal', contentPaddingMm: 'standard', label: '12pt Normal' },
+      { fontSize: 'medium', questionSpacing: 'relaxed', contentPaddingMm: 'standard', label: '11pt Relaxed' },
+      { fontSize: 'medium', questionSpacing: 'normal', contentPaddingMm: 'standard', label: '11pt Normal' },
+      { fontSize: 'medium', questionSpacing: 'compact', contentPaddingMm: 'standard', label: '11pt Compact' },
+      { fontSize: 'medium', questionSpacing: 'tight', contentPaddingMm: 'standard', label: '11pt Tight' },
+      { fontSize: 'medium', questionSpacing: 'none', contentPaddingMm: 'standard', label: '11pt Zero Gap' },
+      { fontSize: 'medium', questionSpacing: 'none', contentPaddingMm: 'narrow', label: '11pt Zero/Narrow' },
+      { fontSize: 'small', questionSpacing: 'normal', contentPaddingMm: 'standard', label: '10pt Normal' },
+      { fontSize: 'small', questionSpacing: 'compact', contentPaddingMm: 'standard', label: '10pt Compact' },
+      { fontSize: 'small', questionSpacing: 'tight', contentPaddingMm: 'narrow', label: '10pt Tight' },
+      { fontSize: 'small', questionSpacing: 'none', contentPaddingMm: 'narrow', label: '10pt Zero/Narrow' },
+      { fontSize: 'xsmall', questionSpacing: 'compact', contentPaddingMm: 'narrow', label: '9pt Compact' },
+      { fontSize: 'xsmall', questionSpacing: 'tight', contentPaddingMm: 'narrow', label: '9pt Tight' },
+      { fontSize: 'xsmall', questionSpacing: 'none', contentPaddingMm: 'narrow', label: '9pt Zero/Narrow' },
+    ];
+
+    setIsAutoFittingPages(true);
+    const toastId = toast.loading(`Auto-fitting paper to ${targetPages} A4 page(s)...`);
+    try {
+      let bestFit: (typeof combos)[number] | null = null;
+      let bestFill = -1;
+      let tightestPages = 999;
+
+      for (const combo of combos) {
+        setFontSize(combo.fontSize);
+        setQuestionSpacing(combo.questionSpacing);
+        setContentPaddingMm(combo.contentPaddingMm);
+        await waitTwoFrames();
+
+        const m = measurePaper();
+        if (m.pages < tightestPages) tightestPages = m.pages;
+
+        if (m.heightPx <= targetPages * m.pageHeightPx - 8) {
+          // Prefer the MOST READABLE (earliest) combo that achieves exact targetPages (or fills highest if <= targetPages)
+          if (m.pages === targetPages) {
+            bestFit = combo;
+            bestFill = m.fillRatio;
+            break;
+          }
+          if (!bestFit || m.fillRatio > bestFill) {
+            bestFit = combo;
+            bestFill = m.fillRatio;
+          }
+        }
+      }
+
+      if (bestFit) {
+        setFontSize(bestFit.fontSize);
+        setQuestionSpacing(bestFit.questionSpacing);
+        setContentPaddingMm(bestFit.contentPaddingMm);
+        await waitTwoFrames();
+        const finalM = measurePaper();
+        toast.success(
+          `Fitted to ${finalM.pages} page(s) — ${bestFit.label} (${Math.round(finalM.fillRatio * 100)}% last page fill)`,
+          { id: toastId },
+        );
+      } else {
+        toast.success(
+          `Closest compact fit is ${tightestPages} page(s). Reduce content slightly for ${targetPages}P.`,
+          { id: toastId },
+        );
+      }
+    } catch {
+      toast.error('Auto-fit failed. Please try adjusting spacing manually.', { id: toastId });
+    } finally {
+      setIsAutoFittingPages(false);
+    }
   };
 
   // Save / Update Paper
@@ -6048,6 +6160,34 @@ export const QuestionPaperGeneratorPage = () => {
             </div>
 
             <div className="flex items-center gap-1 bg-white border border-indigo-100 shadow-sm rounded-xl px-1.5 py-0.5">
+              <button
+                type="button"
+                disabled={isAutoFittingPages}
+                onClick={() => handleAutoFitToPages()}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer transition-all disabled:opacity-50"
+                title="Automatically tune font size, question gap & margins so pages fill cleanly"
+              >
+                <Maximize className="w-3 h-3" />
+                <span>{isAutoFittingPages ? 'Fitting...' : 'Auto-Fit'}</span>
+              </button>
+              <select
+                disabled={isAutoFittingPages}
+                defaultValue=""
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  e.target.value = '';
+                  if (val >= 1) handleAutoFitToPages(val);
+                }}
+                className="bg-slate-50 border border-slate-200 rounded-lg px-1 py-0.5 text-[10px] font-extrabold text-slate-700 cursor-pointer focus:outline-none disabled:opacity-50"
+                title="Auto-fit paper to an exact number of A4 pages"
+              >
+                <option value="">Target</option>
+                <option value="1">1P</option>
+                <option value="2">2P</option>
+                <option value="3">3P</option>
+                <option value="4">4P</option>
+                <option value="5">5P</option>
+              </select>
               <button
                 type="button"
                 onClick={() => setIsAutoFitZoom(true)}
