@@ -741,6 +741,17 @@ export const ExamStreamSelectorGrid: React.FC<{
   );
 };
 
+export const getStreamDisplayLabel = (category: string): string => {
+  if (!category || category === 'ALL') return 'All Streams';
+  if (category.startsWith('TPL:')) {
+    const id = category.slice(4);
+    const hit = (cachedCustomTemplates || []).find((t) => String(t.id) === id);
+    return hit?.name || 'Custom Stream';
+  }
+  const meta = EXAM_CATEGORIES.find((c) => c.key === category);
+  return meta?.label || category;
+};
+
 export const ExamStreamDrillHeader: React.FC<{
   category: string;
   examCount: number;

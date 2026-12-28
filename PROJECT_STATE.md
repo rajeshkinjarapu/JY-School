@@ -136,6 +136,14 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
+> ✅ **DONE (User Request — December 28, 2026): Exam Module Header Cleanup — Option A (`ExamListPage.tsx`, `ExamTemplatesModal.tsx`, `formatters.ts`)**
+> - **యూజర్ అభ్యర్థన:** `"ఆప్షన్ A (Recommended"` (`media_1798472700612_c0150190.jpg` — 5 ట్యాబ్‌లలో స్క్రీన్ స్పేస్ తినేస్తున్న తెల్ల `ExamStreamDrillHeader` బార్).
+> - **మార్పులు:**
+>   1. [ExamTemplatesModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamTemplatesModal.tsx): కొత్త `getStreamDisplayLabel()` హెల్పర్ export చేశాము.
+>   2. [ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx): 5 ట్యాబ్‌ల (`written-exam`, `status-overview`, `admit-card`, `progress-card/jee-progress-card`, `results`) నుండి `<ExamStreamDrillHeader />` & తప్పు ప్లేస్‌లో ఉన్న `+ Create Exam` బటన్ తొలగించి, **`/ <Stream> (<count>)`** బ్రెడ్‌క్రంబ్ పిల్ & కాంపాక్ట్ **`← Change Exam Type`** బటన్‌ను నేరుగా Navy `PageHeader` లోకి మార్చాము (`+75px` స్పేస్ సేవ్!).
+>   3. [formatters.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/utils/formatters.ts): `formatExamOptionLabel` case-preserving ఫిక్స్ (`PRE-FINAL ExamS → PRE-FINAL EXAMS`).
+> - **Deploy అవసరం:** Local `npm run build` + `git push` → VPS `frontend` rebuild + `pm2 restart all`.
+
 > ✅ **DONE (User Request — December 28, 2026): Board Objective Exam Progress Card — కొత్త 300 DPI టెంప్లేట్ ఇంజన్ (`boardObjectiveProgressCardCanvas.ts`, `ProgressCardTemplate.tsx`, `JEEProgressCardTab.tsx`)**
 > - **యూజర్ అభ్యర్థన:** `"BOARD OBJECTIVE EXAM PROGRESS CARD IDI KAVALI PETTU"` (`media_1798471449958_c2d19dfb.jpg` — `BOARD OBJECTIVE EXAMINATION RESULT CARD`, 5 subjects: `TELUGU, HINDI, ENGLISH, BIOLOGY, SOCIAL`, `Max Aggregate: 250`).
 > - **మార్పులు:**

@@ -31,7 +31,7 @@ import {
   resolveExamCategory,
   matchesStreamFilter,
   ExamStreamSelectorGrid,
-  ExamStreamDrillHeader,
+  getStreamDisplayLabel,
   type ExamCategoryKey,
 } from './ExamTemplatesModal';
 
@@ -1472,30 +1472,69 @@ export const ExamListPage: React.FC = () => {
     );
   }
 
+  const currentTabTitle =
+    activeTab === 'status-overview' ? 'Status Overview' :
+      activeTab === 'written-exam' ? 'Marks Upload & Entry' :
+        activeTab === 'progress-card' || activeTab === 'jee-progress-card' ? 'Progress Report Cards' :
+          activeTab === 'results' ? 'Exam Results & Ranks' :
+            activeTab === 'admit-card' ? 'Admit Cards & Hall Tickets' :
+              activeTab === 'examination' ? 'Exam Streams' :
+                activeTab === 'question-papers' ? 'Question Papers & Answer Keys' :
+                  activeTab === 'settings' ? 'Examination Master Settings' :
+                    'Examination Hub';
+
+  const isStreamDrillTab =
+    activeTab === 'written-exam' ||
+    activeTab === 'status-overview' ||
+    activeTab === 'admit-card' ||
+    activeTab === 'progress-card' ||
+    activeTab === 'jee-progress-card' ||
+    activeTab === 'results';
+
+  const isInStreamDrill = isStreamDrillTab && examCategoryFilter !== 'ALL';
+  const streamDrillCount = isInStreamDrill
+    ? exams.filter((ex) => matchesStreamFilter(ex, examCategoryFilter)).length
+    : 0;
+
   return (
     <div className="flex flex-col h-full bg-[#F4F7FC] w-full" style={{ minHeight: 'calc(100vh - 64px)' }}>
 
       {/* UNIFIED ERP EXAMINATION HEADER */}
       <PageHeader
         title={
-          activeTab === 'status-overview' ? 'Status Overview' :
-            activeTab === 'written-exam' ? 'Marks Upload & Entry' :
-              activeTab === 'progress-card' || activeTab === 'jee-progress-card' ? 'Progress Report Cards' :
-                activeTab === 'results' ? 'Exam Results & Ranks' :
-                  activeTab === 'admit-card' ? 'Admit Cards & Hall Tickets' :
-                    activeTab === 'examination' ? 'Exam Streams' :
-                      activeTab === 'question-papers' ? 'Question Papers & Answer Keys' :
-                        activeTab === 'settings' ? 'Examination Master Settings' :
-                          'Examination Hub'
+          isInStreamDrill ? (
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <span className="truncate">{currentTabTitle}</span>
+              <span className="text-white/40 font-normal hidden sm:inline">/</span>
+              <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-black text-amber-200 tracking-wide whitespace-nowrap">
+                {getStreamDisplayLabel(examCategoryFilter)} ({streamDrillCount})
+              </span>
+            </span>
+          ) : (
+            currentTabTitle
+          )
         }
         icon={<ClipboardList className="w-5 h-5" />}
         action={
           <div className="flex items-center gap-2">
+            {isInStreamDrill && (
+              <button
+                type="button"
+                onClick={() => {
+                  setExamCategoryFilter('ALL');
+                  if (activeTab === 'written-exam') setSelectedWrittenExamId('');
+                }}
+                className="px-3 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Change<span className="hidden sm:inline"> Exam</span> Type</span>
+              </button>
+            )}
             {activeTab && (
               <button
                 type="button"
                 onClick={() => selectTab('')}
-                className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All Modules</span>
@@ -1842,11 +1881,6 @@ export const ExamListPage: React.FC = () => {
             <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
           ) : (
             <div className="space-y-5 animate-fade-in-up">
-              <ExamStreamDrillHeader
-                category={examCategoryFilter}
-                examCount={exams.filter(ex => matchesStreamFilter(ex, examCategoryFilter)).length}
-                onBack={() => { setExamCategoryFilter('ALL'); setSelectedWrittenExamId(''); }}
-              />
               <div className="bg-white p-5 rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] space-y-3.5">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
@@ -1982,7 +2016,6 @@ export const ExamListPage: React.FC = () => {
             const scoped = exams.filter(e => matchesStreamFilter(e, examCategoryFilter));
             return (
               <div>
-                <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
                 <ExamStatusTab exams={scoped} />
               </div>
             );
@@ -1997,7 +2030,6 @@ export const ExamListPage: React.FC = () => {
             const scoped = exams.filter(e => matchesStreamFilter(e, examCategoryFilter));
             return (
               <div>
-                <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
                 <AdmitCardTab exams={scoped} />
               </div>
             );
@@ -2016,7 +2048,6 @@ export const ExamListPage: React.FC = () => {
             const isCceStream = effectiveCat === 'FA' || effectiveCat === 'SA';
             return (
               <div>
-                <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
                 {isCceStream ? (
                   <ProgressCardTab exams={scoped} streamCategory={effectiveCat as ExamCategoryKey} />
                 ) : (
@@ -2897,7 +2928,6 @@ export const ExamListPage: React.FC = () => {
             const scoped = exams.filter(e => matchesStreamFilter(e, examCategoryFilter));
             return (
               <div>
-                <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
                 <ResultsTab exams={scoped} />
               </div>
             );
