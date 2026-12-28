@@ -153,17 +153,17 @@ export const createGatePass = async (req: AuthRequest, res: Response, next: Next
       
       createSystemNotification({
         role: 'ADMIN',
-        title: '🎫 Gate Pass Request',
+        title: 'Gate Pass Request',
         message: adminMsg,
         type: 'GATEPASS',
-        link: '/office-tools/gate-pass'
+        link: '/leave/gate-pass'
       });
       createSystemNotification({
         role: 'SUPER_ADMIN',
-        title: '🎫 Gate Pass Request',
+        title: 'Gate Pass Request',
         message: adminMsg,
         type: 'GATEPASS',
-        link: '/office-tools/gate-pass'
+        link: '/leave/gate-pass'
       });
     } catch (e) {}
 
@@ -213,10 +213,10 @@ export const updateGatePass = async (req: AuthRequest, res: Response, next: Next
       if (targetUserId) {
         createSystemNotification({
           userId: targetUserId,
-          title: `🎫 Gate Pass ${status}`,
+          title: `Gate Pass ${status}`,
           message: `Your Gate Pass request has been ${status.toLowerCase()}.${status === 'REJECTED' && rejectionReason ? ` Reason: ${rejectionReason}` : ''}`,
           type: 'GATEPASS',
-          link: '/office-tools/gate-pass'
+          link: '/leave/gate-pass'
         });
       }
     } catch (e) {
@@ -269,7 +269,10 @@ export const printGatePass = async (req: AuthRequest, res: Response, next: NextF
     const isOwner = gatePass.requesterId === user.id || gatePass.student?.user?.id === user.id;
     if (!isAdmin && !isOwner) return next(createError('Forbidden', 403));
 
+    const schoolSettings = await prisma.settings.findFirst().catch(() => null);
+    const schoolTitle = schoolSettings?.schoolName || 'School Gate Pass';
     const data = {
+      schoolTitle,
       slipNumber: gatePass.slipNumber || '',
       status: gatePass.status || '',
       requesterName: gatePass.requester?.name || '',
@@ -292,47 +295,47 @@ export const printGatePass = async (req: AuthRequest, res: Response, next: NextF
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gate Pass - ${data.slipNumber}</title>
   <style>
-    body{font-family: Arial, Helvetica, sans-serif; color:#222}
-    .container{max-width:800px;margin:20px auto;border:1px solid #ccc;padding:16px}
-    .header{display:flex;justify-content:space-between;align-items:center}
-    .visitor{background:#177f3a;color:#fff;padding:6px 10px;font-weight:700}
-    .logo{font-size:24px;font-weight:700}
-    .details{display:flex;gap:16px;margin-top:12px}
+    body{font-family: Arial, Helvetica, sans-serif; color:#0f172a; margin:0; padding:16px}
+    .container{max-width:720px;margin:0 auto;border:2px solid #1e3a8a;border-radius:10px;padding:18px}
+    .header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e2e8f0;padding-bottom:10px}
+    .badge{background:#1e3a8a;color:#fff;padding:6px 12px;font-weight:800;border-radius:6px;font-size:12px;letter-spacing:1px}
+    .school{font-size:20px;font-weight:900;color:#1e3a8a;text-transform:uppercase}
+    .details{display:flex;gap:16px;margin-top:14px}
     .left{flex:1}
     .right{width:140px;text-align:center}
-    .field{margin-bottom:6px}
-    .label{font-size:12px;color:#666}
-    .value{font-weight:700}
-    .photo{width:120px;height:140px;object-fit:cover;border:1px solid #ddd}
-    .signs{display:flex;justify-content:space-between;margin-top:22px}
+    .field{margin-bottom:8px}
+    .label{font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700}
+    .value{font-weight:800;font-size:14px;color:#0f172a}
+    .photo{width:120px;height:140px;object-fit:cover;border:1px solid #cbd5e1;border-radius:8px}
+    .signs{display:flex;justify-content:space-between;margin-top:34px;border-top:1px dashed #cbd5e1;padding-top:12px}
     .sign{width:30%;text-align:center}
-    .small{font-size:12px;color:#666}
+    .small{font-size:11px;color:#334155;font-weight:800}
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <div class="visitor">VISITOR</div>
-      <div class="logo">LOGO</div>
+      <div class="school">${data.schoolTitle}</div>
+      <div class="badge">GATE PASS • ${data.status}</div>
     </div>
     <div class="details">
       <div class="left">
-        <div class="field"><div class="label">Name</div><div class="value">${data.studentName || data.requesterName}</div></div>
-        <div class="field"><div class="label">From</div><div class="value">${data.requesterName}</div></div>
-        <div class="field"><div class="label">To Meet</div><div class="value">${data.destination}</div></div>
-        <div class="field"><div class="label">Purpose</div><div class="value">${data.reason}</div></div>
-        <div class="field"><div class="label">Time In</div><div class="value">${data.exitTime}</div></div>
-        <div class="field"><div class="label">Validity</div><div class="value">${data.requestedDate} ${data.returnTime ? ' - ' + data.returnTime : ''}</div></div>
+        <div class="field"><div class="label">Holder Name</div><div class="value">${data.studentName || data.requesterName}</div></div>
+        ${data.studentClass ? `<div class="field"><div class="label">Class & Section</div><div class="value">${data.studentClass}</div></div>` : ''}
+        <div class="field"><div class="label">Purpose / Reason</div><div class="value">${data.reason}</div></div>
+        <div class="field"><div class="label">Destination</div><div class="value">${data.destination || '-'}</div></div>
+        <div class="field"><div class="label">Exit / Return Time</div><div class="value">${data.exitTime || '-'} ${data.returnTime ? ' → ' + data.returnTime : ''}</div></div>
+        <div class="field"><div class="label">Approved By</div><div class="value">${data.approvedBy} (${data.requestedDate})</div></div>
       </div>
       <div class="right">
-        ${data.photoUrl ? `<img src="${data.photoUrl}" class="photo" alt="photo"/>` : `<div style="width:120px;height:140px;border:1px solid #eee;display:flex;align-items:center;justify-content:center;color:#999">No Photo</div>`}
-        <div style="margin-top:8px">Sr.No: ${data.slipNumber}</div>
+        ${data.photoUrl ? `<img src="${data.photoUrl}" class="photo" alt="photo"/>` : `<div style="width:120px;height:140px;border:1px solid #cbd5e1;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;font-weight:700">No Photo</div>`}
+        <div style="margin-top:8px;font-weight:800;font-size:12px;color:#1e3a8a">${data.slipNumber}</div>
       </div>
     </div>
     <div class="signs">
-      <div class="sign"><div class="small">VISITOR SIGN</div><div style="height:40px"></div></div>
-      <div class="sign"><div class="small">EMPLOYEE SIGN</div><div style="height:40px"></div></div>
-      <div class="sign"><div class="small">SECURITY OFFICER</div><div style="height:40px"></div></div>
+      <div class="sign"><div style="height:36px"></div><div class="small">PARENT / HOLDER SIGN</div></div>
+      <div class="sign"><div style="height:36px"></div><div class="small">SECURITY OFFICER</div></div>
+      <div class="sign"><div style="height:36px"></div><div class="small">AUTHORIZED SIGN</div></div>
     </div>
   </div>
   <script>window.onload = function(){ window.print(); };</script>
@@ -366,7 +369,10 @@ export const printGatePassPdf = async (req: AuthRequest, res: Response, next: Ne
     const isOwner = gatePass.requesterId === user.id || gatePass.student?.user?.id === user.id;
     if (!isAdmin && !isOwner) return next(createError('Forbidden', 403));
 
+    const schoolSettings = await prisma.settings.findFirst().catch(() => null);
+    const schoolTitle = schoolSettings?.schoolName || 'School Gate Pass';
     const data = {
+      schoolTitle,
       slipNumber: gatePass.slipNumber || '',
       status: gatePass.status || '',
       requesterName: gatePass.requester?.name || '',
@@ -389,47 +395,47 @@ export const printGatePassPdf = async (req: AuthRequest, res: Response, next: Ne
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gate Pass - ${data.slipNumber}</title>
   <style>
-    body{font-family: Arial, Helvetica, sans-serif; color:#222}
-    .container{max-width:800px;margin:20px auto;border:1px solid #ccc;padding:16px}
-    .header{display:flex;justify-content:space-between;align-items:center}
-    .visitor{background:#177f3a;color:#fff;padding:6px 10px;font-weight:700}
-    .logo{font-size:24px;font-weight:700}
-    .details{display:flex;gap:16px;margin-top:12px}
+    body{font-family: Arial, Helvetica, sans-serif; color:#0f172a; margin:0; padding:16px}
+    .container{max-width:720px;margin:0 auto;border:2px solid #1e3a8a;border-radius:10px;padding:18px}
+    .header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e2e8f0;padding-bottom:10px}
+    .badge{background:#1e3a8a;color:#fff;padding:6px 12px;font-weight:800;border-radius:6px;font-size:12px;letter-spacing:1px}
+    .school{font-size:20px;font-weight:900;color:#1e3a8a;text-transform:uppercase}
+    .details{display:flex;gap:16px;margin-top:14px}
     .left{flex:1}
     .right{width:140px;text-align:center}
-    .field{margin-bottom:6px}
-    .label{font-size:12px;color:#666}
-    .value{font-weight:700}
-    .photo{width:120px;height:140px;object-fit:cover;border:1px solid #ddd}
-    .signs{display:flex;justify-content:space-between;margin-top:22px}
+    .field{margin-bottom:8px}
+    .label{font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700}
+    .value{font-weight:800;font-size:14px;color:#0f172a}
+    .photo{width:120px;height:140px;object-fit:cover;border:1px solid #cbd5e1;border-radius:8px}
+    .signs{display:flex;justify-content:space-between;margin-top:34px;border-top:1px dashed #cbd5e1;padding-top:12px}
     .sign{width:30%;text-align:center}
-    .small{font-size:12px;color:#666}
+    .small{font-size:11px;color:#334155;font-weight:800}
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <div class="visitor">VISITOR</div>
-      <div class="logo">LOGO</div>
+      <div class="school">${data.schoolTitle}</div>
+      <div class="badge">GATE PASS • ${data.status}</div>
     </div>
     <div class="details">
       <div class="left">
-        <div class="field"><div class="label">Name</div><div class="value">${data.studentName || data.requesterName}</div></div>
-        <div class="field"><div class="label">From</div><div class="value">${data.requesterName}</div></div>
-        <div class="field"><div class="label">To Meet</div><div class="value">${data.destination}</div></div>
-        <div class="field"><div class="label">Purpose</div><div class="value">${data.reason}</div></div>
-        <div class="field"><div class="label">Time In</div><div class="value">${data.exitTime}</div></div>
-        <div class="field"><div class="label">Validity</div><div class="value">${data.requestedDate} ${data.returnTime ? ' - ' + data.returnTime : ''}</div></div>
+        <div class="field"><div class="label">Holder Name</div><div class="value">${data.studentName || data.requesterName}</div></div>
+        ${data.studentClass ? `<div class="field"><div class="label">Class & Section</div><div class="value">${data.studentClass}</div></div>` : ''}
+        <div class="field"><div class="label">Purpose / Reason</div><div class="value">${data.reason}</div></div>
+        <div class="field"><div class="label">Destination</div><div class="value">${data.destination || '-'}</div></div>
+        <div class="field"><div class="label">Exit / Return Time</div><div class="value">${data.exitTime || '-'} ${data.returnTime ? ' → ' + data.returnTime : ''}</div></div>
+        <div class="field"><div class="label">Approved By</div><div class="value">${data.approvedBy} (${data.requestedDate})</div></div>
       </div>
       <div class="right">
-        ${data.photoUrl ? `<img src="${data.photoUrl}" class="photo" alt="photo"/>` : `<div style="width:120px;height:140px;border:1px solid #eee;display:flex;align-items:center;justify-content:center;color:#999">No Photo</div>`}
-        <div style="margin-top:8px">Sr.No: ${data.slipNumber}</div>
+        ${data.photoUrl ? `<img src="${data.photoUrl}" class="photo" alt="photo"/>` : `<div style="width:120px;height:140px;border:1px solid #cbd5e1;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;font-weight:700">No Photo</div>`}
+        <div style="margin-top:8px;font-weight:800;font-size:12px;color:#1e3a8a">${data.slipNumber}</div>
       </div>
     </div>
     <div class="signs">
-      <div class="sign"><div class="small">VISITOR SIGN</div><div style="height:40px"></div></div>
-      <div class="sign"><div class="small">EMPLOYEE SIGN</div><div style="height:40px"></div></div>
-      <div class="sign"><div class="small">SECURITY OFFICER</div><div style="height:40px"></div></div>
+      <div class="sign"><div style="height:36px"></div><div class="small">PARENT / HOLDER SIGN</div></div>
+      <div class="sign"><div style="height:36px"></div><div class="small">SECURITY OFFICER</div></div>
+      <div class="sign"><div style="height:36px"></div><div class="small">AUTHORIZED SIGN</div></div>
     </div>
   </div>
 </body>
@@ -452,14 +458,22 @@ export const printGatePassPdf = async (req: AuthRequest, res: Response, next: Ne
 
 export const getLiveStats = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
     const [
       totalStudents, totalStaff,
+      totalPasses, todayPasses, completedPasses, approvedReady,
       activeStudentOut, activeStaffOut,
       pendingStudent, pendingStaff,
       overdueStudent, overdueStaff
     ] = await Promise.all([
       prisma.student.count(),
       prisma.teacher.count(),
+      prisma.gatePass.count(),
+      prisma.gatePass.count({ where: { createdAt: { gte: startOfDay } } }),
+      prisma.gatePass.count({ where: { status: 'COMPLETED' } }),
+      prisma.gatePass.count({ where: { status: 'APPROVED' } }),
       prisma.gatePass.count({ where: { status: 'ACTIVE', requestType: 'STUDENT' } }),
       prisma.gatePass.count({ where: { status: 'ACTIVE', requestType: 'TEACHER' } }),
       prisma.gatePass.count({ where: { status: 'PENDING', requestType: 'STUDENT' } }),
@@ -472,11 +486,18 @@ export const getLiveStats = async (req: AuthRequest, res: Response, next: NextFu
       })
     ]);
 
-    successResponse(res, { 
+    successResponse(res, {
       student: { inside: totalStudents - activeStudentOut, out: activeStudentOut, pending: pendingStudent, overdue: overdueStudent },
       staff: { inside: totalStaff - activeStaffOut, out: activeStaffOut, pending: pendingStaff, overdue: overdueStaff },
-      // legacy fields for compatibility if needed
-      inside: totalStudents - activeStudentOut, out: activeStudentOut + activeStaffOut, pending: pendingStudent + pendingStaff, overdue: overdueStudent + overdueStaff
+      totalPasses,
+      todayPasses,
+      completed: completedPasses,
+      approvedReady,
+      // Keep campus headcount separate from COMPLETED gate passes
+      inside: totalStudents - activeStudentOut,
+      out: activeStudentOut + activeStaffOut,
+      pending: pendingStudent + pendingStaff,
+      overdue: overdueStudent + overdueStaff,
     }, 'Live stats fetched');
   } catch (error) {
     next(error);

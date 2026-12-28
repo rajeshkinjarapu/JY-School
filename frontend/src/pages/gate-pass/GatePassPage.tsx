@@ -74,8 +74,12 @@ interface GatePassItem extends GatePassPrintData {
 }
 
 interface GatePassStats {
-  student: number;
-  staff: number;
+  studentOut: number;
+  staffOut: number;
+  totalPasses: number;
+  todayPasses: number;
+  completed: number;
+  approvedReady: number;
   inside: number;
   out: number;
   pending: number;
@@ -173,8 +177,12 @@ export const GatePassPage: React.FC = () => {
 
   const [items, setItems] = useState<GatePassItem[]>([]);
   const [stats, setStats] = useState<GatePassStats>({
-    student: 0,
-    staff: 0,
+    studentOut: 0,
+    staffOut: 0,
+    totalPasses: 0,
+    todayPasses: 0,
+    completed: 0,
+    approvedReady: 0,
     inside: 0,
     out: 0,
     pending: 0,
@@ -201,6 +209,14 @@ export const GatePassPage: React.FC = () => {
   const [rejectionReason, setRejectionReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+
+  // Quick Verify Pass # modal state (Admin / Security)
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [verifyCode, setVerifyCode] = useState('');
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [verifyError, setVerifyError] = useState('');
+  const [verifiedPass, setVerifiedPass] = useState<GatePassItem | null>(null);
+  const [verifyActionBusy, setVerifyActionBusy] = useState(false);
 
   // Issue Pass form state
   const [formType, setFormType] = useState<'STUDENT' | 'TEACHER'>('STUDENT');
@@ -240,12 +256,16 @@ export const GatePassPage: React.FC = () => {
         const s = statsRes.data?.data ?? statsRes.data;
         if (s && typeof s === 'object') {
           setStats({
-            student: Number(s.student || 0),
-            staff: Number(s.staff || 0),
-            inside: Number(s.inside || 0),
-            out: Number(s.out || 0),
-            pending: Number(s.pending || 0),
-            overdue: Number(s.overdue || 0),
+            studentOut: Number(s.student?.out ?? 0),
+            staffOut: Number(s.staff?.out ?? 0),
+            totalPasses: Number(s.totalPasses ?? 0),
+            todayPasses: Number(s.todayPasses ?? 0),
+            completed: Number(s.completed ?? 0),
+            approvedReady: Number(s.approvedReady ?? 0),
+            inside: Number(s.inside ?? 0),
+            out: Number(s.out ?? 0),
+            pending: Number(s.pending ?? 0),
+            overdue: Number(s.overdue ?? 0),
           });
         }
       }
@@ -406,11 +426,13 @@ export const GatePassPage: React.FC = () => {
     const approvedReady = items.filter((item) => item.status === 'APPROVED').length;
 
     return {
-      passesToday: todayItems.length,
+      totalPasses: Math.max(items.length, stats.totalPasses),
+      passesToday: Math.max(todayItems.length, stats.todayPasses),
       currentlyOutside: Math.max(currentlyOutside, stats.out),
       pendingApproval: Math.max(pendingApproval, stats.pending),
-      safelyReturned: Math.max(safelyReturned, stats.inside),
-      approvedReady,
+      // Strictly completed gate passes (never total students inside campus!)
+      safelyReturned: Math.max(safelyReturned, stats.completed),
+      approvedReady: Math.max(approvedReady, stats.approvedReady),
       overdueCount: stats.overdue,
     };
   }, [items, stats]);
@@ -555,6 +577,50 @@ export const GatePassPage: React.FC = () => {
     }
   };
 
+  const handleVerifyLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = verifyCode.trim();
+    if (!code) {
+      setVerifyError('Please enter a Gate Pass number (e.g. GP-123456)');
+      return;
+    }
+    setVerifyLoading(true);
+    setVerifyError('');
+    setVerifiedPass(null);
+    try {
+      const res: any = await api.get('/api/gate-pass/lookup', { params: { code } });
+      const pass = res?.data?.data ?? res?.data;
+      if (!pass || !pass.id) {
+        setVerifyError('No Gate Pass found for this number.');
+      } else {
+        setVerifiedPass(pass);
+      }
+    } catch (error: any) {
+      setVerifyError(error?.response?.data?.message || 'No Gate Pass found for this number.');
+    } finally {
+      setVerifyLoading(false);
+    }
+  };
+
+  const handleVerifyAction = async (action: 'OUT' | 'IN') => {
+    if (!verifiedPass) return;
+    setVerifyActionBusy(true);
+    try {
+      const res: any = await api.post('/api/gate-pass/scan', {
+        code: verifiedPass.slipNumber || verifiedPass.id,
+        action,
+      });
+      const updated = res?.data?.data ?? res?.data;
+      if (updated) setVerifiedPass(updated);
+      toast.success(action === 'OUT' ? 'Marked EXITED campus' : 'Marked RETURNED safely');
+      await loadGatePasses(true);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to update gate pass');
+    } finally {
+      setVerifyActionBusy(false);
+    }
+  };
+
   const handleDeletePass = async () => {
     if (!deleteConfirmItem) return;
     setActionBusyId(deleteConfirmItem.id);
@@ -664,6 +730,22 @@ export const GatePassPage: React.FC = () => {
               <span>Refresh</span>
             </button>
 
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => {
+                  setVerifyCode('');
+                  setVerifyError('');
+                  setVerifiedPass(null);
+                  setVerifyOpen(true);
+                }}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs sm:text-sm font-semibold backdrop-blur-sm transition-all cursor-pointer"
+              >
+                <Shield className="w-4 h-4" />
+                <span>Verify Pass #</span>
+              </button>
+            )}
+
             {!isStudent && (
               <button
                 type="button"
@@ -713,7 +795,7 @@ export const GatePassPage: React.FC = () => {
                 <p className="mt-1 text-xs text-slate-600 font-medium">
                   {dateFilter === 'TODAY'
                     ? 'Showing today only (click for all)'
-                    : `${items.length} total passes in register`}
+                    : `${kpiMetrics.totalPasses} total passes in register`}
                 </p>
               </div>
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#5B21B6] text-white flex items-center justify-center shadow-md shadow-violet-500/20 group-hover:scale-105 transition-transform">
@@ -743,9 +825,16 @@ export const GatePassPage: React.FC = () => {
                   {kpiMetrics.currentlyOutside}
                 </p>
                 <p className="mt-1 text-xs text-slate-600 font-medium">
-                  {kpiMetrics.approvedReady > 0
-                    ? `${kpiMetrics.approvedReady} approved awaiting gate exit`
-                    : 'Out of campus right now'}
+                  {kpiMetrics.overdueCount > 0 ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px]">
+                      <AlertTriangle className="w-3 h-3" />
+                      {kpiMetrics.overdueCount} overdue return
+                    </span>
+                  ) : kpiMetrics.approvedReady > 0 ? (
+                    `${kpiMetrics.approvedReady} approved awaiting gate exit`
+                  ) : (
+                    'Out of campus right now'
+                  )}
                 </p>
               </div>
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
@@ -841,7 +930,23 @@ export const GatePassPage: React.FC = () => {
 
             {/* Type & Class Filters (Staff / Admin / Security only) */}
             <div className="flex flex-wrap items-center gap-2.5">
-              {!isStudent && (
+              {canManage && (
+              <button
+                type="button"
+                onClick={() => {
+                  setVerifyCode('');
+                  setVerifyError('');
+                  setVerifiedPass(null);
+                  setVerifyOpen(true);
+                }}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs sm:text-sm font-semibold backdrop-blur-sm transition-all cursor-pointer"
+              >
+                <Shield className="w-4 h-4" />
+                <span>Verify Pass #</span>
+              </button>
+            )}
+
+            {!isStudent && (
                 <>
                   <select
                     value={typeFilter}
@@ -852,7 +957,7 @@ export const GatePassPage: React.FC = () => {
                     }}
                     className="px-3.5 py-2.5 rounded-xl border border-[#DDD7F3] bg-[#F8FAFC] text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 focus:border-[#7C3AED]"
                   >
-                    <option value="ALL">All Types ({items.length})</option>
+                    <option value="ALL">All Types</option>
                     <option value="STUDENT">Students Only</option>
                     <option value="TEACHER">Teachers / Staff</option>
                   </select>
@@ -1816,6 +1921,106 @@ export const GatePassPage: React.FC = () => {
                   Confirm Rejection
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* QUICK VERIFY PASS # MODAL (Admin / Security) */}
+      {verifyOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2E1065]/35 backdrop-blur-sm p-4"
+          onClick={() => setVerifyOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-[#DDD7F3] shadow-2xl w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-5 h-5 text-amber-200" />
+                <h3 className="font-bold text-base">Verify Gate Pass #</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVerifyOpen(false)}
+                className="p-1 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <form onSubmit={handleVerifyLookup} className="flex gap-2">
+                <input
+                  type="text"
+                  autoFocus
+                  value={verifyCode}
+                  onChange={(e) => setVerifyCode(e.target.value)}
+                  placeholder="Enter GP-123456 or scan QR..."
+                  className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#DDD7F3] bg-[#F8FAFC] text-sm font-mono font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 focus:border-[#7C3AED]"
+                />
+                <button
+                  type="submit"
+                  disabled={verifyLoading}
+                  className="px-4 py-2.5 rounded-xl bg-[#6D38EA] hover:bg-[#5B21B6] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {verifyLoading ? 'Checking...' : 'Check'}
+                </button>
+              </form>
+
+              {verifyError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                  {verifyError}
+                </div>
+              )}
+
+              {verifiedPass && (() => {
+                const isT = verifiedPass.requestType === 'TEACHER';
+                const pName = isT ? verifiedPass.requester?.name : verifiedPass.student?.user?.name;
+                const badge = getStatusBadgeConfig(verifiedPass.status);
+                return (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-mono font-bold text-[#5B21B6]">{verifiedPass.slipNumber}</p>
+                        <p className="text-base font-black text-slate-900 mt-0.5">{pName || 'Unknown'}</p>
+                        <p className="text-xs font-semibold text-slate-500">
+                          {isT ? 'Staff / Teacher' : `${verifiedPass.student?.class?.name || ''} ${verifiedPass.student?.class?.section || ''}`.trim() || 'Student'}
+                        </p>
+                      </div>
+                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${badge.className}`}>
+                        {badge.label}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-600 space-y-1">
+                      <p><strong>Reason:</strong> {verifiedPass.reason || '-'}</p>
+                      {verifiedPass.destination && <p><strong>Destination:</strong> {verifiedPass.destination}</p>}
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      {verifiedPass.status === 'APPROVED' && (
+                        <button
+                          type="button"
+                          disabled={verifyActionBusy}
+                          onClick={() => handleVerifyAction('OUT')}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                        >
+                          <LogOut className="w-3.5 h-3.5" /> Mark Exited (OUT)
+                        </button>
+                      )}
+                      {verifiedPass.status === 'ACTIVE' && (
+                        <button
+                          type="button"
+                          disabled={verifyActionBusy}
+                          onClick={() => handleVerifyAction('IN')}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                        >
+                          <LogIn className="w-3.5 h-3.5" /> Mark Returned (IN)
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>

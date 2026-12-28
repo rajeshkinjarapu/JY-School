@@ -136,6 +136,13 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
+> ✅ **DONE (User Request — December 28, 2026): Gate Pass Command Center — 5 Bugs Fixed + `Verify Pass #` Modal (`gatePass.controller.ts`, `GatePassPage.tsx`)**
+> - **సమస్యలు:** (1) `SAFELY RETURNED: 530` తప్పుగా మొత్తం విద్యార్థులను (`stats.inside`) చూపిస్తోంది; (2) `stats.student` / `stats.staff` object → `NaN` బగ్; (3) నోటిఫికేషన్ లింక్ `/office-tools/gate-pass` 404; (4) backend `/print` & `/pdf` లో `VISITOR / LOGO` డమ్మీ HTML; (5) `All Types (0)` గజిబిజి & డెస్క్‌టాప్ క్విక్ వెరిఫై ఆప్షన్ లేదు.
+> - **ఫిక్స్:**
+>   1. [gatePass.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/gatePass.controller.ts): `getLiveStats` లో రియల్ `totalPasses`, `todayPasses`, `completed`, `approvedReady` యాడ్; అన్ని notification links → **`/leave/gate-pass`**; `/print` & `/pdf` లో రియల్ school name & **`GATE PASS`** టెంప్లేట్.
+>   2. [GatePassPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/gate-pass/GatePassPage.tsx): `safelyReturned` కేవలం `COMPLETED` నే చూపిస్తుంది (`0` when 0!); nested stats parsing ఫిక్స్; `Overdue` అలర్ట్ బ్యాడ్జ్; `All Types` క్లీన్; కొత్త **`Verify Pass #`** క్విక్ లుకప్ & `Mark Exited / Mark Returned` మోడల్!
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో **`backend` మరియు `frontend`** రెండూ rebuild + `pm2 restart all` చేయాలి (Prisma migration అవసరం లేదు).
+
 > ✅ **DONE (User Request — December 28, 2026): Teacher Edit Profile — Complete Missing Fields & Backend Save Bugs Fixed (`TeacherFormPage.tsx`, `teachers.controller.ts`)**
 > - **సమస్య:** Teacher Profile లో కనిపించే `Department`, `Monthly Salary`, `PAN`, `Bank Account`, `IFSC`, `Account Status` ఫీల్డ్స్ Edit పేజీలో లేవు; మరియు బ్యాకెండ్ `update()` లో `joiningDate`, `email`, `password`, `isActive` సేవ్ అవ్వడం లేదు.
 > - **ఫిక్స్:**
