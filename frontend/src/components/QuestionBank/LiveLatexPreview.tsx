@@ -327,16 +327,16 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   const getSpacingClasses = () => {
     if (paperContainsIndic) {
       switch (questionSpacing) {
-        case 'none': return 'leading-[1.2]';
-        case 'tight': return 'leading-[1.24]';
-        case 'compact': return 'leading-[1.34]';
-        case 'relaxed': return 'leading-[1.68]';
-        default: return academicThemeVariant === 'ap-board' ? 'leading-[1.26]' : 'leading-[1.52]';
+        case 'none': return 'leading-[1.06]';
+        case 'tight': return 'leading-[1.14]';
+        case 'compact': return 'leading-[1.28]';
+        case 'relaxed': return 'leading-[1.64]';
+        default: return academicThemeVariant === 'ap-board' ? 'leading-[1.12]' : 'leading-[1.48]';
       }
     }
     switch (questionSpacing) {
-      case 'none': return 'leading-[1.12]';
-      case 'tight': return 'leading-[1.15]';
+      case 'none': return 'leading-[1.08]';
+      case 'tight': return 'leading-[1.14]';
       case 'compact': return 'leading-tight';
       case 'relaxed': return 'leading-normal';
       default: return 'leading-snug';
@@ -344,10 +344,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   };
 
   const getBlockGap = () => {
-    if (questionSpacing === 'none') return 0;
+    if (questionSpacing === 'none') return -0.04;
     if (questionSpacing === 'tight') return 0;
-    if (academicThemeVariant === 'ap-board' && questionSpacing !== 'relaxed') return 0.02;
-    return questionSpacing === 'compact' ? 0.12 : questionSpacing === 'relaxed' ? 0.45 : 0.22; // rem
+    if (academicThemeVariant === 'ap-board' && questionSpacing !== 'relaxed') return 0;
+    return questionSpacing === 'compact' ? 0.1 : questionSpacing === 'relaxed' ? 0.42 : 0.2; // rem
   };
 
   const renderLatex = (text: string) => {
@@ -556,12 +556,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             (_, inner) =>
               `<div class="text-left font-medium my-1.5 pl-6 pr-2 leading-[1.7] tracking-normal" style="break-inside:avoid;">${String(inner).trim()}</div>`
           );
-          // Support [OR] / --- OR --- (automatically renders (లేదా) for Telugu blocks)
+          // Support [OR] / --- OR --- / (లేదా) — respects leading Tab / Spaces so user can position it anywhere!
+          // With NO leading spaces/tabs, keeps clean centered default.
           textPart = textPart.replace(
-            /(?:^|\n)\s*(?:\[OR\]|---\s*OR\s*---|\(లేదా\))\s*(?:\n|$)/gi,
-            (match) => {
-              const label = /[\u0C00-\u0C7F]/.test(inlinePart) || /లేదా/.test(match) ? '(లేదా)' : '(OR)';
-              return `<div class="text-center font-bold text-[0.94em] my-1 ${label === '(OR)' ? 'uppercase tracking-widest' : 'tracking-normal'}">${label}</div>`;
+            /(^|\n)([ \t]*)(?:\[OR\]|---\s*OR\s*---|\(\u0C32\u0C47\u0C26\u0C3E\))[ \t]*(?=\n|$)/gi,
+            (match, _prefix, lead) => {
+              const label = /[\u0C00-\u0C7F]/.test(inlinePart) || /\u0C32\u0C47\u0C26\u0C3E/.test(match) ? '(\u0C32\u0C47\u0C26\u0C3E)' : '(OR)';
+              const hasCustomIndent = typeof lead === 'string' && lead.length > 0;
+              if (hasCustomIndent) {
+                const preserved = lead.replace(/\t/g, '&#9;').replace(/ /g, '&nbsp;');
+                return `<div class="text-left font-bold text-[0.94em] leading-[1.1] ${label === '(OR)' ? 'uppercase tracking-widest' : 'tracking-normal'}" style="white-space:pre;">${preserved}${label}</div>`;
+              }
+              return `<div class="text-center font-bold text-[0.94em] leading-[1.1] my-0.5 ${label === '(OR)' ? 'uppercase tracking-widest' : 'tracking-normal'}">${label}</div>`;
             }
           );
           textPart = textPart.replace(/(^|\n)\s*(Assertion\s*(?:\(A\))?:)/gi, '$1<strong>$2</strong>');
