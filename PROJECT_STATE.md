@@ -1,5 +1,16 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 28, 2026): OMR Scanner Pro — Option 1: Dual Sheet Template Selector (`JEE Mains 75Q` + `Board Objective 125Q`)**
+> - **యూజర్ అభ్యర్థన (`**ఆప్షన్ 1`):** పాత `JEE Mains 75Q` స్కానింగ్‌కు ఎలాంటి భంగం కలగకుండా, కొత్త **`Board Objective (125Q — Telugu / Hindi / English / Biology / Social)`** OMR షీట్ (`media_1798451589421_4148a77c.jpg`) ను కూడా స్కాన్ చేయడానికి `Sheet Template` సెలెక్టర్ జోడించాము.
+> - **మార్చిన 4 ఫైళ్లు:**
+>   1. [omr_scanner.py](file:///d:/JY%20School/JY-School-main/backend/scripts/omr_scanner.py):
+>      - `JEE_75` మార్గం (15-row density peak lock + 8-col Student ID) **100% యథాతథం!**
+>      - కొత్త **`BOARD_OBJECTIVE_125`** ఇంజిన్: `find_board_boxes()` (`min(B,G,R)` కలర్-రింగ్/బోర్డర్ డిటెక్షన్), `extract_board_roll_number()` (టాప్-రైట్ `ROLL NUMBER` లోని కుడివైపు 4 ఖాళీ డిజిట్ కాలమ్‌లనే ప్రత్యేకంగా లాక్ చేసి `JY26-XXXX` ఫార్మాట్‌లో అందిస్తుంది — `JY26` ప్రి-ఫిల్డ్ గ్యాప్ వల్ల స్క్యూ ఉండదు!), `build_global_board_grids()` (500 బబుల్స్ పూల్ చేసి **25 రియల్ రో డెన్సిటీ పీక్స్** + 2D టిల్ట్ ప్లాన్ లాక్!), `process_board_objective_125()` (`Telugu 1–25`, `Hindi 26–50`, `English 51–75`, `Biology 76–100`, `Social 101–125`), మరియు సురక్షిత CLI args (`template_type`, `positive_marks`, `negative_marks`).
+>   2. [exams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/exams.controller.ts): `scanOmr` లో `execFile` ద్వారా sanitize చేసిన `safeTemplateType`, `safePosMarks`, `safeNegMarks` ఆర్గ్యుమెంట్లు Python స్క్రిప్ట్‌కు వెళ్తాయి. *(DB schema migration అవసరం లేదు!)*
+>   3. [ManageAnswerKeyModal.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/omr/ManageAnswerKeyModal.tsx): `OMRTemplateType` ప్రోప్, `JEE_75` (3 సబ్జెక్టులు × 25) & `BOARD_OBJECTIVE_125` (5 సబ్జెక్టులు × 25) కలర్-కోడెడ్ ట్యాబ్స్, లైవ్ `X/125 Filled` కౌంటర్, `Clear` బటన్, మరియు 2/3-కాలమ్ Excel అప్‌లోడ్ & శాంపిల్ డౌన్‌లోడ్ (`Sheet Q01–Q25` + global Q# చూపిస్తూ).
+>   4. [OMRScannerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/omr/OMRScannerPage.tsx): `EXAM SETUP` లో **`Sheet Template`** డ్రాప్‌డౌన్ (ఎగ్జామ్ పేరు/కేటగిరీ బట్టి ఆటో-సెలెక్ట్, మాన్యువల్ ఓవర్‌రైడ్‌తో), **`Marks / Q`** (డిఫాల్ట్ JEE `4`, Board `2`) + **`Neg / Q`** ఇన్‌పుట్‌లు, డైనమిక్ `Max` టోటల్, డైనమిక్ రిజల్ట్ కాలమ్‌లు (`Tel/Hin/Eng/Bio/Soc`), సబ్జెక్ట్-గ్రూప్డ్ **`Q1–Q125` ఇన్‌స్పెక్టర్ మోడల్**, మరియు `handleSaveAll` లో `MATHEMATICS/PHYSICS/CHEMISTRY` లేదా `TELUGU/HINDI/ENGLISH/BIOLOGY/SOCIAL` canonical సేవ్.
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో `backend` మరియు `frontend` రెండూ rebuild + `pm2 restart all` చేయాలి (`JEE_75` 15-row peak lock ఫిక్స్ కూడా దీనితో పాటే లైవ్ అవుతుంది!).
+
 > ✅ **DONE (User Request — December 28, 2026): OMR Scanner — 15-Row Header-Stretch Fix (`build_global_q_grids`, `omr_scanner.py`)**
 > - **100% ప్రూఫ్ (`media_1798450791963_52cb4afd.jpg`):** `Row 14 (Q15/30/45/60/75)` 0.0px exact గా ఉన్నప్పటికీ, `take_last=False` వల్ల హెడర్ టాప్ వద్ద `global_inner_y1` పడి `15` రోలు `16` రో ఎత్తు మీద సాగిపోయాయి (`Q08` -0.5 రో పైకి, `Q01/16/31/46/61` -1 రో హెడర్ మీద!).
 > - **ఫిక్స్ ([omr_scanner.py](file:///d:/JY%20School/JY-School-main/backend/scripts/omr_scanner.py)):**

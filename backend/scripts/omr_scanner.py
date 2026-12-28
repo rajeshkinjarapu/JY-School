@@ -1129,9 +1129,545 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
         return {"error": str(e)}
 
 
+def _clean_mark(val):
+    """Return int if whole number, else rounded float (up to 2 decimals)."""
+    r = round(float(val), 2)
+    return int(r) if r.is_integer() else r
+
+
+def find_board_boxes(gray, bgr=None):
+    """
+    Auto-detect the 5 tall colored subject column cards (Telugu, Hindi,
+    English, Biology, Social) and the top-right ROLL NUMBER container on the
+    Board Objective 125Q sheet.
+    Uses min(B, G, R) when color image is available so blue/orange/purple/
+    green/pink borders all appear razor-sharp dark.
+    """
+    H, W = gray.shape[:2]
+    det_gray = np.min(bgr, axis=2) if (bgr is not None and len(bgr.shape) == 3) else gray
+
+    edges = cv2.adaptiveThreshold(
+        cv2.GaussianBlur(det_gray, (3, 3), 0),
+        255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 8
+    )
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+    closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel, iterations=2)
+    cnts, _ = cv2.findContours(closed, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+
+    q_candidates = []
+    roll_candidates = []
+
+    for c in cnts:
+        x, y, bw, bh = cv2.boundingRect(c)
+        if bw <= 0 or bh <= 0:
+            continue
+        area_ratio = cv2.contourArea(c) / float(bw * bh)
+        # 5 subject columns: tall rounded cards spanning ~37.6%..91.4% height
+        if (W * 0.145 <= bw <= W * 0.220) and (H * 0.45 <= bh <= H * 0.62) and (H * 0.33 <= y <= H * 0.44):
+            if area_ratio > 0.78:
+                q_candidates.append((x, y, bw, bh))
+        # Top-right ROLL NUMBER outer rounded box
+        if (W * 0.24 <= bw <= W * 0.38) and (H * 0.16 <= bh <= H * 0.28) and (x > W * 0.55) and (H * 0.10 <= y <= H * 0.22):
+            if area_ratio > 0.76:
+                roll_candidates.append((x, y, bw, bh))
+
+    def dedup(boxes, x_tol):
+        boxes.sort(key=lambda b: b[0])
+        out = []
+        for b in boxes:
+            if out and abs(b[0] - out[-1][0]) < x_tol:
+                if b[2] * b[3] > out[-1][2] * out[-1][3]:
+                    out[-1] = b
+            else:
+                out.append(b)
+        return out
+
+    q_boxes = dedup(q_candidates, int(W * 0.08))
+    roll_boxes = dedup(roll_candidates, int(W * 0.10))
+
+    if len(q_boxes) != 5:
+        q_boxes = [
+            (int(W * 0.032), int(H * 0.376), int(W * 0.181), int(H * 0.538)),
+            (int(W * 0.221), int(H * 0.376), int(W * 0.181), int(H * 0.538)),
+            (int(W * 0.409), int(H * 0.376), int(W * 0.181), int(H * 0.538)),
+            (int(W * 0.598), int(H * 0.376), int(W * 0.181), int(H * 0.538)),
+            (int(W * 0.786), int(H * 0.376), int(W * 0.181), int(H * 0.538)),
+        ]
+    roll_box = (
+        roll_boxes[0]
+        if roll_boxes
+        else (int(W * 0.655), int(H * 0.145), int(W * 0.305), int(H * 0.220))
+    )
+    return q_boxes, roll_box
+
+
+def extract_board_roll_number(gray, bgr, ink_mask, overlay, ring_cmds, roll_box):
+    """
+    Reads the top-right ROLL NUMBER box on the Board Objective 125Q sheet.
+    Cols 0-3 (left sub-card) are permanently pre-printed/filled as 'JY26'.
+    Cols 4-7 (right sub-card) contain 4 blank write-in squares above 4 cols x
+    10 rows of blank digit bubbles (0-9). Detecting ONLY the right sub-card
+    prevents the vertical gap between sub-cards from skewing column X!
+    Returns (formatted_id, char_list, det_count, snap_count, conf_ok, right_box).
+    """
+    rx, ry, rw, rh = roll_box
+    det_gray = np.min(bgr, axis=2) if (bgr is not None and len(bgr.shape) == 3) else gray
+
+    # Try auto-locating the right inner rounded card inside roll_box
+    roi = det_gray[ry:ry + rh, rx:rx + rw]
+    right_sub = None
+    if roi.size > 0:
+        edges = cv2.adaptiveThreshold(
+            cv2.GaussianBlur(roi, (3, 3), 0),
+            255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 8
+        )
+        cnts, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+        best_area = 0
+        for c in cnts:
+            cx, cy, cw, ch = cv2.boundingRect(c)
+            if (
+                cw >= rw * 0.44 and cw <= rw * 0.68
+                and ch >= rh * 0.66 and ch <= rh * 0.90
+                and cx >= rw * 0.28 and cy >= rh * 0.08
+            ):
+                area = cv2.contourArea(c)
+                if area / float(cw * ch) > 0.78 and area > best_area:
+                    best_area = area
+                    right_sub = (rx + cx, ry + cy, cw, ch)
+
+    if right_sub is None:
+        # Calibrated fallback matching the Board Objective sheet geometry
+        dx = rx + int(rw * 0.368)
+        dy = ry + int(rh * 0.145)
+        dw = int(rw * 0.608)
+        dh = int(rh * 0.825)
+        right_sub = (dx, dy, dw, dh)
+
+    dx, dy, dw, dh = right_sub
+
+    # Locate bottom edge of the 4 blank rounded write-in squares
+    sq_bottom = find_horizontal_line_y(
+        det_gray, dx, dy, dw, dh,
+        y_start_frac=0.09, y_end_frac=0.22, min_cover=0.35, take_last=True
+    )
+    if sq_bottom is not None:
+        grid_y1 = sq_bottom + 2
+    else:
+        grid_y1 = dy + int(dh * 0.188)
+
+    grid_y2 = dy + int(dh * 0.985)
+    grid_x1 = dx + int(dw * 0.025)
+    grid_x2 = dx + int(dw * 0.975)
+
+    grid, _med_r, det_count, snap_count = build_locked_bubble_grid(
+        det_gray, grid_x1, grid_y1, grid_x2, grid_y2,
+        expected_cols=4, expected_rows=10,
+        min_d_frac=0.40, max_d_frac=0.95
+    )
+
+    digit_chars = []
+    for c_idx in range(4):
+        col_scores = []
+        for r_idx in range(10):
+            cx, cy, r_cell = grid[r_idx][c_idx]
+            sc, df, p50 = score_bubble(gray, bgr, ink_mask, cx, cy, r_cell)
+            col_scores.append((sc, df, p50, str(r_idx), cx, cy, r_cell))
+
+        all_vals = [t[0] for t in col_scores]
+        col_median = float(np.median(all_vals))
+        col_scores.sort(key=lambda t: t[0], reverse=True)
+        top = col_scores[0]
+        second = col_scores[1]
+
+        top_sc, top_df, top_p50, top_ch, tcx, tcy, tr = top
+        delta_med = top_sc - col_median
+        gap_2nd = top_sc - second[0]
+
+        is_confident = (
+            (top_sc >= 0.34 and delta_med >= 0.16 and gap_2nd >= 0.08)
+            or (top_df >= 0.50 and gap_2nd >= 0.07)
+            or (top_p50 >= 0.24 and delta_med >= 0.18)
+        )
+        if is_confident:
+            digit_chars.append(top_ch)
+            icx, icy, ir = int(round(tcx)), int(round(tcy)), max(5, int(round(tr)))
+            cv2.circle(overlay, (icx, icy), ir, (245, 160, 20), -1, cv2.LINE_AA)
+            ring_cmds.append((icx, icy, ir, (215, 120, 0), 2))
+        else:
+            digit_chars.append("?")
+
+    digits_found = [c for c in digit_chars if c.isdigit()]
+    if len(digits_found) == 4:
+        formatted = f"JY26-{''.join(digit_chars)}"
+        conf_ok = True
+    elif len(digits_found) >= 2:
+        formatted = f"JY26-{''.join(digit_chars)}"
+        conf_ok = False
+    else:
+        formatted = "UNKNOWN"
+        conf_ok = False
+
+    return formatted, ["J", "Y", "2", "6"] + digit_chars, det_count, snap_count, conf_ok, right_sub
+
+
+def build_global_board_grids(gray, bgr, q_boxes, expected_rows=25):
+    """
+    MASTER 2D-PLANE LOCK across ALL 5 subject columns (125 Qs / 500 bubbles)
+    simultaneously on the Board Objective sheet.
+    Uses min(B, G, R) for contour detection so colored printed rings (maroon,
+    orange, purple, green, pink) all have high contrast.
+    """
+    det_gray = np.min(bgr, axis=2) if (bgr is not None and len(bgr.shape) == 3) else gray
+
+    med_top = float(np.median([b[1] for b in q_boxes]))
+    med_bot = float(np.median([b[1] + b[3] for b in q_boxes]))
+    med_bh = max(10.0, med_bot - med_top)
+
+    # Colored rounded header occupies top ~6.0% of each subject card
+    search_y1 = int(round(med_top + med_bh * 0.068))
+    search_y2 = int(round(med_bot - med_bh * 0.008))
+
+    box_meta = []
+    all_clean_pts = []
+    for (bx, by, bw, bh) in q_boxes:
+        ix1 = bx + int(bw * 0.215)
+        ix2 = bx + int(bw * 0.978)
+        bubbles = detect_bubble_contours(
+            det_gray, ix1, search_y1, ix2, search_y2,
+            expected_cols=4, expected_rows=expected_rows,
+            min_d_frac=0.40, max_d_frac=0.96
+        )
+        clean = [b for b in bubbles if b[3] >= 0.62]
+        src = clean if len(clean) >= 35 else bubbles
+        all_clean_pts.extend(src)
+        box_meta.append((bx, by, bw, bh, ix1, ix2, bubbles, src))
+
+    master_row_ys = None
+    nom_p_est = (search_y2 - search_y1) / float(expected_rows)
+    master_pitch = nom_p_est
+
+    if len(all_clean_pts) >= 80:
+        all_ys = np.array([p[1] for p in all_clean_pts], dtype=np.float64)
+        gy_start = int(np.floor(search_y1))
+        gy_end = int(np.ceil(search_y2))
+        ys_grid = np.arange(gy_start, gy_end + 1, dtype=np.float64)
+        sigma = max(2.0, nom_p_est * 0.13)
+        inv_2s2 = 0.5 / (sigma * sigma)
+        density = np.zeros_like(ys_grid)
+        for v in all_ys:
+            density += np.exp(-((ys_grid - v) ** 2) * inv_2s2)
+
+        peak_idxs = []
+        min_gap = max(8, int(nom_p_est * 0.65))
+        for idx in np.argsort(density)[::-1]:
+            if density[idx] < 3.0:
+                break
+            if idx > 0 and density[idx] < density[idx - 1]:
+                continue
+            if idx < ys_grid.size - 1 and density[idx] < density[idx + 1]:
+                continue
+            pos = ys_grid[idx]
+            if all(abs(pos - ys_grid[p]) >= min_gap for p in peak_idxs):
+                peak_idxs.append(idx)
+
+        row_peaks = np.sort(ys_grid[peak_idxs]) if peak_idxs else np.array([], dtype=np.float64)
+        if row_peaks.size > expected_rows:
+            top_n = sorted(peak_idxs, key=lambda idx: density[idx], reverse=True)[:expected_rows]
+            row_peaks = np.sort(ys_grid[top_n])
+
+        if row_peaks.size == expected_rows:
+            diffs = np.diff(row_peaks)
+            med_d = float(np.median(diffs))
+            if np.all(diffs >= med_d * 0.80) and np.all(diffs <= med_d * 1.20):
+                slope, intercept = np.polyfit(np.arange(expected_rows, dtype=np.float64), row_peaks, 1)
+                master_row_ys = [float(intercept + i * slope) for i in range(expected_rows)]
+                master_pitch = float(slope)
+        elif row_peaks.size >= 15:
+            gaps = np.diff(row_peaks)
+            valid_g = gaps[(gaps >= nom_p_est * 0.78) & (gaps <= nom_p_est * 1.15)]
+            if valid_g.size > 0:
+                true_p = float(np.median(valid_g))
+                bottom_y = float(row_peaks[-1])
+                master_row_ys = [bottom_y - (expected_rows - 1 - i) * true_p for i in range(expected_rows)]
+                master_pitch = true_p
+
+    if master_row_ys is None:
+        all_ys_list = [p[1] for p in all_clean_pts]
+        master_row_ys, master_pitch, _ = fit_regular_axis(all_ys_list, expected_rows, search_y1, search_y2)
+
+    page_cx = gray.shape[1] * 0.5
+    y0_plane = master_row_ys[0]
+    dy_plane = master_pitch
+    tilt_plane = 0.0
+    if len(all_clean_pts) >= 80:
+        pts_arr = np.array(all_clean_pts, dtype=np.float64)
+        px_arr = pts_arr[:, 0]
+        py_arr = pts_arr[:, 1]
+        est_r = np.round((py_arr - y0_plane) / max(1.0, dy_plane)).astype(int)
+        in_range = (est_r >= 0) & (est_r < expected_rows)
+        resid = np.abs(py_arr - (y0_plane + est_r * dy_plane))
+        inliers = in_range & (resid <= dy_plane * 0.25)
+        if int(np.count_nonzero(inliers)) >= 60:
+            A = np.column_stack([
+                np.ones(int(np.count_nonzero(inliers))),
+                est_r[inliers].astype(np.float64),
+                px_arr[inliers] - page_cx,
+            ])
+            coef, _, _, _ = np.linalg.lstsq(A, py_arr[inliers], rcond=None)
+            c_y0, c_dy, c_tilt = float(coef[0]), float(coef[1]), float(coef[2])
+            if abs(c_tilt) <= 0.06 and (dy_plane * 0.94 <= c_dy <= dy_plane * 1.06):
+                y0_plane, dy_plane, tilt_plane = c_y0, c_dy, c_tilt
+
+    global_med_r = float(np.median([p[2] for p in all_clean_pts])) if all_clean_pts else max(6.0, dy_plane * 0.34)
+    global_med_r = float(np.clip(global_med_r, dy_plane * 0.22, dy_plane * 0.44))
+
+    results = []
+    for (bx, by, bw, bh, ix1, ix2, bubbles, src) in box_meta:
+        col_xs, col_pitch, _ = fit_regular_axis([b[0] for b in src], 4, ix1, ix2)
+        med_r = float(np.clip(global_med_r, min(col_pitch, dy_plane) * 0.22, min(col_pitch, dy_plane) * 0.45))
+        max_snap = max(1.5, med_r * 0.14)
+
+        clamp_x_min = bx + med_r + 2.0
+        clamp_x_max = bx + bw - med_r - 2.0
+        clamp_y_min = search_y1 + med_r * 0.5
+        clamp_y_max = med_bot - med_r - 2.0
+
+        grid = []
+        snap_cnt = 0
+        for r_i in range(expected_rows):
+            row_cells = []
+            for c_i in range(4):
+                gx = col_xs[c_i]
+                gy = y0_plane + r_i * dy_plane + tilt_plane * (gx - page_cx)
+                best_b = None
+                best_d2 = max_snap * max_snap
+                for (bbx, bby, bbr, _bq) in src:
+                    d2 = (bbx - gx) ** 2 + (bby - gy) ** 2
+                    if d2 < best_d2:
+                        best_d2 = d2
+                        best_b = (bbx, bby, bbr)
+                if best_b is not None:
+                    snap_cnt += 1
+                    cx_f = float(0.55 * gx + 0.45 * best_b[0])
+                    cy_f = float(0.55 * gy + 0.45 * best_b[1])
+                    r_f = float(np.clip(best_b[2], med_r * 0.94, med_r * 1.04))
+                else:
+                    cx_f, cy_f, r_f = float(gx), float(gy), float(med_r)
+                cx_f = float(np.clip(cx_f, clamp_x_min, clamp_x_max))
+                cy_f = float(np.clip(cy_f, clamp_y_min, clamp_y_max))
+                row_cells.append((cx_f, cy_f, r_f))
+            grid.append(row_cells)
+
+        results.append((grid, med_r, len(bubbles), snap_cnt))
+    return results
+
+
+def process_board_objective_125(image_path, answer_key=None, positive_marks=2.0, negative_marks=0.0):
+    """
+    Processes the 125-question Board Objective OMR Answer Sheet:
+      - Q1-25   : Telugu
+      - Q26-50  : Hindi
+      - Q51-75  : English
+      - Q76-100 : Biology
+      - Q101-125: Social
+    """
+    try:
+        if answer_key is None:
+            answer_key = {}
+
+        image = cv2.imread(image_path)
+        if image is None:
+            return {"error": f"Could not read image from {image_path}"}
+
+        aligned, used_corners = align_omr_sheet(image)
+        if len(aligned.shape) == 3:
+            bgr = aligned
+            gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)
+            preview = aligned.copy()
+        else:
+            bgr = None
+            gray = aligned.copy()
+            preview = cv2.cvtColor(aligned, cv2.COLOR_GRAY2BGR)
+
+        ink_mask = build_ink_mask(gray)
+        overlay = preview.copy()
+        ring_cmds = []
+
+        q_boxes, roll_box = find_board_boxes(gray, bgr)
+
+        for (bx, by, bw, bh) in q_boxes:
+            cv2.rectangle(preview, (bx, by), (bx + bw, by + bh), (200, 165, 100), 1)
+        cv2.rectangle(
+            preview,
+            (roll_box[0], roll_box[1]),
+            (roll_box[0] + roll_box[2], roll_box[1] + roll_box[3]),
+            (225, 145, 0),
+            2,
+        )
+
+        student_id_str, id_chars, id_det, id_snap, id_ok, right_sub = extract_board_roll_number(
+            gray, bgr, ink_mask, overlay, ring_cmds, roll_box
+        )
+        cv2.rectangle(
+            preview,
+            (right_sub[0], right_sub[1]),
+            (right_sub[0] + right_sub[2], right_sub[1] + right_sub[3]),
+            (245, 175, 30),
+            1,
+        )
+
+        subject_keys = ["telugu", "hindi", "english", "biology", "social"]
+        subject_totals = {k: 0.0 for k in subject_keys}
+        options = ["A", "B", "C", "D"]
+        detected_answers = {}
+        ambiguous_questions = []
+        correct_count = 0
+        wrong_count = 0
+        unattempted_count = 0
+        multiple_count = 0
+
+        q_detected_total = 0
+        q_snapped_total = 0
+
+        all_grids = build_global_board_grids(gray, bgr, q_boxes, expected_rows=25)
+
+        for block_idx in range(5):
+            grid, _med_r, det_cnt, snap_cnt = all_grids[block_idx]
+            q_detected_total += det_cnt
+            q_snapped_total += snap_cnt
+            subj_key = subject_keys[block_idx]
+            block_start_q = block_idx * 25 + 1
+
+            for row_idx in range(25):
+                q_num = block_start_q + row_idx
+                q_str = str(q_num)
+
+                opt_scores = []
+                for opt_idx, opt_char in enumerate(options):
+                    cx, cy, r_cell = grid[row_idx][opt_idx]
+                    sc, df, p50 = score_bubble(gray, bgr, ink_mask, cx, cy, r_cell)
+                    opt_scores.append({
+                        "option": opt_char,
+                        "cx": int(round(cx)),
+                        "cy": int(round(cy)),
+                        "r": max(5, int(round(r_cell))),
+                        "score": sc,
+                        "dark_frac": df,
+                        "p50": p50,
+                    })
+
+                sorted_opts = sorted(opt_scores, key=lambda o: o["score"], reverse=True)
+                top = sorted_opts[0]
+                second = sorted_opts[1]
+                row_baseline = float(np.median([sorted_opts[2]["score"], sorted_opts[3]["score"]]))
+
+                marked_opts = [
+                    o for o in opt_scores
+                    if (o["score"] >= 0.42 and (o["score"] - row_baseline) >= 0.18) or o["dark_frac"] >= 0.56
+                ]
+
+                chosen_option = "-"
+                chosen_opt_obj = None
+
+                if len(marked_opts) >= 2 and second["score"] >= 0.44 and (second["score"] - row_baseline) >= 0.20:
+                    chosen_option = "MULTIPLE"
+                    multiple_count += 1
+                    ambiguous_questions.append(q_num)
+                    for o in marked_opts:
+                        cv2.circle(overlay, (o["cx"], o["cy"]), o["r"], (0, 170, 255), -1, cv2.LINE_AA)
+                        ring_cmds.append((o["cx"], o["cy"], o["r"], (0, 125, 225), 2))
+                elif (
+                    (top["score"] >= 0.36 and (top["score"] - second["score"]) >= 0.12)
+                    or top["dark_frac"] >= 0.52
+                    or (top["p50"] >= 0.26 and (top["score"] - second["score"]) >= 0.10)
+                ):
+                    chosen_option = top["option"]
+                    chosen_opt_obj = top
+                elif 0.25 <= top["score"] < 0.36 and (top["score"] - row_baseline) >= 0.10:
+                    ambiguous_questions.append(q_num)
+                    cv2.circle(overlay, (top["cx"], top["cy"]), top["r"], (0, 195, 255), -1, cv2.LINE_AA)
+                    ring_cmds.append((top["cx"], top["cy"], top["r"], (0, 145, 230), 2))
+
+                detected_answers[q_str] = chosen_option
+
+                correct_ans = str(answer_key.get(q_str, "")).strip().upper()
+                q_mark = 0.0
+
+                if correct_ans in options:
+                    corr_obj = opt_scores[options.index(correct_ans)]
+                    if chosen_option == correct_ans and chosen_opt_obj is not None:
+                        q_mark = float(positive_marks)
+                        correct_count += 1
+                        cv2.circle(overlay, (chosen_opt_obj["cx"], chosen_opt_obj["cy"]), chosen_opt_obj["r"], (85, 195, 20), -1, cv2.LINE_AA)
+                        ring_cmds.append((chosen_opt_obj["cx"], chosen_opt_obj["cy"], chosen_opt_obj["r"], (0, 145, 0), 2))
+                    elif chosen_option in options and chosen_opt_obj is not None:
+                        q_mark = -float(negative_marks) if negative_marks else 0.0
+                        wrong_count += 1
+                        cv2.circle(overlay, (chosen_opt_obj["cx"], chosen_opt_obj["cy"]), chosen_opt_obj["r"], (40, 40, 235), -1, cv2.LINE_AA)
+                        ring_cmds.append((chosen_opt_obj["cx"], chosen_opt_obj["cy"], chosen_opt_obj["r"], (0, 0, 200), 2))
+                        cv2.circle(overlay, (corr_obj["cx"], corr_obj["cy"]), corr_obj["r"], (110, 200, 60), -1, cv2.LINE_AA)
+                        ring_cmds.append((corr_obj["cx"], corr_obj["cy"], corr_obj["r"], (0, 150, 0), 2))
+                    elif chosen_option == "MULTIPLE":
+                        q_mark = -float(negative_marks) if negative_marks else 0.0
+                        ring_cmds.append((corr_obj["cx"], corr_obj["cy"], corr_obj["r"], (0, 150, 0), 2))
+                    else:
+                        unattempted_count += 1
+                        ring_cmds.append((corr_obj["cx"], corr_obj["cy"], corr_obj["r"], (130, 130, 130), 2))
+                elif chosen_opt_obj is not None:
+                    cv2.circle(overlay, (chosen_opt_obj["cx"], chosen_opt_obj["cy"]), chosen_opt_obj["r"], (245, 160, 20), -1, cv2.LINE_AA)
+                    ring_cmds.append((chosen_opt_obj["cx"], chosen_opt_obj["cy"], chosen_opt_obj["r"], (210, 120, 0), 2))
+
+                subject_totals[subj_key] += q_mark
+
+        cv2.addWeighted(overlay, 0.44, preview, 0.56, 0, preview)
+        for (rcx, rcy, rr, rcol, rthick) in ring_cmds:
+            cv2.circle(preview, (rcx, rcy), rr, rcol, rthick, cv2.LINE_AA)
+
+        cleaned_subjects = {k: _clean_mark(v) for k, v in subject_totals.items()}
+        total_marks = _clean_mark(sum(subject_totals.values()))
+
+        badge = f"ID:{student_id_str}  TOTAL:{total_marks}  C:{correct_count} W:{wrong_count}"
+        cv2.rectangle(preview, (PAGE_WIDTH - 510, 8), (PAGE_WIDTH - 12, 42), (15, 23, 42), -1)
+        cv2.putText(preview, badge, (PAGE_WIDTH - 496, 31), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (110, 231, 183), 2, cv2.LINE_AA)
+
+        _, buffer = cv2.imencode(".jpg", preview, [cv2.IMWRITE_JPEG_QUALITY, 88])
+        processed_b64 = base64.b64encode(buffer).decode("utf-8")
+
+        subject_marks_out = {
+            **cleaned_subjects,
+            "total": total_marks,
+        }
+
+        return {
+            "success": True,
+            "template": "BOARD_OBJECTIVE_125",
+            "corner_aligned": used_corners,
+            "student_id": student_id_str,
+            "id_column_chars": id_chars,
+            "id_confident": id_ok,
+            "id_bubbles_detected": id_det,
+            "id_bubbles_snapped": id_snap,
+            "q_bubbles_detected": q_detected_total,
+            "q_bubbles_snapped": q_snapped_total,
+            "processed_image": processed_b64,
+            "answers": detected_answers,
+            "ambiguous_questions": ambiguous_questions,
+            "total_questions": 125,
+            "correct": correct_count,
+            "wrong": wrong_count,
+            "multiple": multiple_count,
+            "unattempted": unattempted_count,
+            "marks": subject_marks_out,
+            "subject_marks": subject_marks_out,
+        }
+
+    except Exception as e:
+        return {"error": str(e)}
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print(json.dumps({"error": "Usage: python omr_scanner.py <image_path> [answer_key_json_or_file]"}))
+        print(json.dumps({"error": "Usage: python omr_scanner.py <image_path> [answer_key_json_or_file] [template_type] [positive_marks] [negative_marks]"}))
         sys.exit(1)
 
     img_file = sys.argv[1]
@@ -1151,5 +1687,28 @@ if __name__ == "__main__":
             except Exception:
                 key_dict = {}
 
-    res = process_omr(img_file, key_dict)
+    template_type = sys.argv[3].strip().upper() if len(sys.argv) >= 4 else "JEE_75"
+    if template_type not in ("JEE_75", "BOARD_OBJECTIVE_125"):
+        template_type = "JEE_75"
+
+    default_pos = 2.0 if template_type == "BOARD_OBJECTIVE_125" else 4.0
+    pos_marks = default_pos
+    neg_marks = 0.0
+
+    if len(sys.argv) >= 5:
+        try:
+            pos_marks = float(sys.argv[4])
+        except Exception:
+            pos_marks = default_pos
+
+    if len(sys.argv) >= 6:
+        try:
+            neg_marks = float(sys.argv[5])
+        except Exception:
+            neg_marks = 0.0
+
+    if template_type == "BOARD_OBJECTIVE_125":
+        res = process_board_objective_125(img_file, key_dict, pos_marks, neg_marks)
+    else:
+        res = process_omr(img_file, key_dict, _clean_mark(pos_marks), _clean_mark(neg_marks))
     print(json.dumps(res))

@@ -8,13 +8,60 @@ import * as pdfjsLib from "pdfjs-dist";
 import JSZip from "jszip";
 import toast from "react-hot-toast";
 import api from "../../../api/axios";
-import { ManageAnswerKeyModal } from "./ManageAnswerKeyModal";
+import { ManageAnswerKeyModal, type OMRTemplateType } from "./ManageAnswerKeyModal";
 
 // Configure pdf.js worker cleanly for Vite 8 production & dev builds
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url
 ).toString();
+
+interface TemplateSubjectMeta {
+  key: "maths" | "physics" | "chemistry" | "telugu" | "hindi" | "english" | "biology" | "social";
+  shortLabel: string;
+  canonicalName: string;
+  start: number;
+  count: number;
+  colorClass: string;
+}
+
+const TEMPLATE_CONFIG: Record<
+  OMRTemplateType,
+  {
+    label: string;
+    totalQuestions: number;
+    defaultMarksPerQ: number;
+    defaultNegPerQ: number;
+    subjects: TemplateSubjectMeta[];
+  }
+> = {
+  JEE_75: {
+    label: "JEE Mains (75Q — Maths / Phy / Chem)",
+    totalQuestions: 75,
+    defaultMarksPerQ: 4,
+    defaultNegPerQ: 0,
+    subjects: [
+      { key: "maths", shortLabel: "Maths", canonicalName: "MATHEMATICS", start: 1, count: 25, colorClass: "text-indigo-500" },
+      { key: "physics", shortLabel: "Phy", canonicalName: "PHYSICS", start: 26, count: 25, colorClass: "text-teal-500" },
+      { key: "chemistry", shortLabel: "Chem", canonicalName: "CHEMISTRY", start: 51, count: 25, colorClass: "text-amber-500" },
+    ],
+  },
+  BOARD_OBJECTIVE_125: {
+    label: "Board Objective (125Q — Tel / Hin / Eng / Bio / Soc)",
+    totalQuestions: 125,
+    defaultMarksPerQ: 2,
+    defaultNegPerQ: 0,
+    subjects: [
+      { key: "telugu", shortLabel: "Tel", canonicalName: "TELUGU", start: 1, count: 25, colorClass: "text-blue-500" },
+      { key: "hindi", shortLabel: "Hin", canonicalName: "HINDI", start: 26, count: 25, colorClass: "text-orange-500" },
+      { key: "english", shortLabel: "Eng", canonicalName: "ENGLISH", start: 51, count: 25, colorClass: "text-purple-500" },
+      { key: "biology", shortLabel: "Bio", canonicalName: "BIOLOGY", start: 76, count: 25, colorClass: "text-emerald-500" },
+      { key: "social", shortLabel: "Soc", canonicalName: "SOCIAL", start: 101, count: 25, colorClass: "text-pink-500" },
+    ],
+  },
+};
+
+const roundClean = (n: number): number => Math.round(n * 100) / 100;
 
 interface ScanResult {
   fileIndex: number;
@@ -25,6 +72,11 @@ interface ScanResult {
   maths: number;
   physics: number;
   chemistry: number;
+  telugu: number;
+  hindi: number;
+  english: number;
+  biology: number;
+  social: number;
   total: number;
   correct: number;
   wrong: number;
@@ -63,7 +115,15 @@ export const OMRScannerPage: React.FC = () => {
   const [classStudents, setClassStudents] = useState<ClassStudent[]>([]);
   const [selectedExamId, setSelectedExamId] = useState("");
   const [selectedClassId, setSelectedClassId] = useState("");
+  const [templateType, setTemplateType] = useState<OMRTemplateType>("JEE_75");
+  const [marksPerQuestion, setMarksPerQuestion] = useState<number>(4);
+  const [negativeMarks, setNegativeMarks] = useState<number>(0);
   const [answerKey, setAnswerKey] = useState<Record<number, string>>({});
+
+  const activeTemplate = TEMPLATE_CONFIG[templateType];
+  const maxTotalMarks = roundClean(activeTemplate.totalQuestions * marksPerQuestion);
+  const subjectMaxMarks = roundClean(25 * marksPerQuestion);
+  const isBoardTemplate = templateType === "BOARD_OBJECTIVE_125";
 
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
@@ -353,7 +413,7 @@ export const OMRScannerPage: React.FC = () => {
   // Fast 3x Parallel Worker Pool Batch Scanner
   const processImages = async () => {
     if (!selectedExamId) return toast.error("Please select an exam");
-    if (Object.keys(answerKey).length === 0) return toast.error("Master Answer Key missing! Please save it in Manage Key first.");
+    if (activeKeyCount === 0) return toast.error(`Master Answer Key missing for ${activeTemplate.label}! Please save it in Manage Key first.`);
     if (uploadedFiles.length === 0) return toast.error("Please upload OMR images, a PDF, or a ZIP archive");
 
     cancelScanRef.current = false;
@@ -384,6 +444,9 @@ export const OMRScannerPage: React.FC = () => {
           formData.append("image", file);
           formData.append("examId", selectedExamId);
           formData.append("answerKey", JSON.stringify(answerKey));
+          formData.append("templateType", templateType);
+          formData.append("marksPerQuestion", String(marksPerQuestion));
+          formData.append("negativeMarks", String(negativeMarks));
 
           const res = await api.post("/api/exams/scan-omr", formData, {
             headers: { "Content-Type": "multipart/form-data" },
@@ -406,16 +469,22 @@ export const OMRScannerPage: React.FC = () => {
             });
           }
 
+          const mObj = data.marks || data.subject_marks || {};
           resultsByIdx[myIdx] = {
             fileIndex: myIdx,
             fileName: file.name,
             student_id: data.student_id || "UNKNOWN",
             student_name: data.student_name || "Unknown Student",
             real_student_id: data.real_student_id,
-            maths: data.marks?.maths || 0,
-            physics: data.marks?.physics || 0,
-            chemistry: data.marks?.chemistry || 0,
-            total: data.marks?.total || 0,
+            maths: Number(mObj.maths || 0),
+            physics: Number(mObj.physics || 0),
+            chemistry: Number(mObj.chemistry || 0),
+            telugu: Number(mObj.telugu || 0),
+            hindi: Number(mObj.hindi || 0),
+            english: Number(mObj.english || 0),
+            biology: Number(mObj.biology || 0),
+            social: Number(mObj.social || 0),
+            total: Number(mObj.total || 0),
             correct: data.correct || 0,
             wrong: data.wrong || 0,
             multiple: data.multiple || 0,
@@ -436,6 +505,11 @@ export const OMRScannerPage: React.FC = () => {
             maths: 0,
             physics: 0,
             chemistry: 0,
+            telugu: 0,
+            hindi: 0,
+            english: 0,
+            biology: 0,
+            social: 0,
             total: 0,
             correct: 0,
             wrong: 0,
@@ -527,15 +601,23 @@ export const OMRScannerPage: React.FC = () => {
 
     const marksToSave: any[] = [];
     let missingStudents = 0;
+    let savedStudentsCount = 0;
 
     processedResults.forEach((res) => {
       if (!res.real_student_id) {
         missingStudents++;
         return;
       }
-      marksToSave.push({ studentId: res.real_student_id, examId: selectedExamId, subjectId: "MATHEMATICS", marksObtained: res.maths, maxMarks: 100 });
-      marksToSave.push({ studentId: res.real_student_id, examId: selectedExamId, subjectId: "PHYSICS", marksObtained: res.physics, maxMarks: 100 });
-      marksToSave.push({ studentId: res.real_student_id, examId: selectedExamId, subjectId: "CHEMISTRY", marksObtained: res.chemistry, maxMarks: 100 });
+      savedStudentsCount++;
+      activeTemplate.subjects.forEach((sub) => {
+        marksToSave.push({
+          studentId: res.real_student_id,
+          examId: selectedExamId,
+          subjectId: sub.canonicalName,
+          marksObtained: Number(res[sub.key] || 0),
+          maxMarks: subjectMaxMarks,
+        });
+      });
     });
 
     if (marksToSave.length === 0) {
@@ -543,10 +625,10 @@ export const OMRScannerPage: React.FC = () => {
     }
 
     try {
-      const loadingToast = toast.loading(`Saving marks for ${marksToSave.length / 3} students...`);
+      const loadingToast = toast.loading(`Saving marks for ${savedStudentsCount} students...`);
       await api.post("/api/marks/bulk", { marks: marksToSave });
       toast.dismiss(loadingToast);
-      toast.success(`Saved marks for ${marksToSave.length / 3} students to database!`);
+      toast.success(`Saved marks for ${savedStudentsCount} students (${activeTemplate.subjects.length} subjects each) to database!`);
       if (missingStudents > 0) {
         toast.error(`${missingStudents} unmatched sheet(s) skipped — assign student & save again if needed.`);
       }
@@ -555,6 +637,40 @@ export const OMRScannerPage: React.FC = () => {
       toast.error(`Failed to save: ${err?.response?.data?.message || err.message}`);
     }
   };
+
+  const handleTemplateChange = (nextTemplate: OMRTemplateType) => {
+    setTemplateType(nextTemplate);
+    setMarksPerQuestion(TEMPLATE_CONFIG[nextTemplate].defaultMarksPerQ);
+    setNegativeMarks(TEMPLATE_CONFIG[nextTemplate].defaultNegPerQ);
+    setProcessedResults([]);
+  };
+
+  const handleExamChange = (examId: string) => {
+    setSelectedExamId(examId);
+    setProcessedResults([]);
+    const picked = exams.find((ex) => String(ex.id) === String(examId));
+    if (picked) {
+      const isBoardExam =
+        picked.category === "BOARD_OBJECTIVE" ||
+        /BOARD\s*OBJECTIVE/i.test(String(picked.name || ""));
+      const nextTpl: OMRTemplateType = isBoardExam ? "BOARD_OBJECTIVE_125" : "JEE_75";
+      if (nextTpl !== templateType) {
+        setTemplateType(nextTpl);
+        setMarksPerQuestion(TEMPLATE_CONFIG[nextTpl].defaultMarksPerQ);
+        setNegativeMarks(TEMPLATE_CONFIG[nextTpl].defaultNegPerQ);
+      }
+    }
+  };
+
+  const activeKeyCount = useMemo(() => {
+    let cnt = 0;
+    for (let q = 1; q <= activeTemplate.totalQuestions; q++) {
+      if (["A", "B", "C", "D"].includes(String(answerKey[q] || "").toUpperCase())) {
+        cnt++;
+      }
+    }
+    return cnt;
+  }, [answerKey, activeTemplate.totalQuestions]);
 
   const matchedCount = processedResults.filter((r) => Boolean(r.real_student_id)).length;
   const unmatchedCount = processedResults.length - matchedCount;
@@ -770,7 +886,7 @@ export const OMRScannerPage: React.FC = () => {
                     <select
                       className="w-full bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none transition-shadow dark:text-gray-200"
                       value={selectedExamId}
-                      onChange={(e) => { setSelectedExamId(e.target.value); setProcessedResults([]); }}
+                      onChange={(e) => handleExamChange(e.target.value)}
                     >
                       <option value="">Select Exam...</option>
                       {exams.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
@@ -789,14 +905,62 @@ export const OMRScannerPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Sheet Template & Marking Scheme */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-7">
+                    <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 block">Sheet Template</label>
+                    <select
+                      className="w-full bg-indigo-50/60 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-xl px-3 py-2.5 text-sm font-bold text-indigo-800 dark:text-indigo-200 focus:ring-2 focus:ring-indigo-500 outline-none transition-shadow"
+                      value={templateType}
+                      onChange={(e) => handleTemplateChange(e.target.value as OMRTemplateType)}
+                    >
+                      <option value="JEE_75">{TEMPLATE_CONFIG.JEE_75.label}</option>
+                      <option value="BOARD_OBJECTIVE_125">{TEMPLATE_CONFIG.BOARD_OBJECTIVE_125.label}</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 block">Marks / Q</label>
+                    <input
+                      type="number"
+                      min={0.25}
+                      max={20}
+                      step={0.25}
+                      value={marksPerQuestion}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        if (Number.isFinite(v) && v > 0 && v <= 20) setMarksPerQuestion(v);
+                      }}
+                      className="w-full bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl px-2.5 py-2.5 text-sm font-bold text-center focus:ring-2 focus:ring-indigo-500 outline-none dark:text-gray-200"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 flex items-center justify-between">
+                      <span>Neg / Q</span>
+                      <span className="text-[10px] font-black text-indigo-600 dark:text-indigo-400">Max {maxTotalMarks}</span>
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      step={0.25}
+                      value={negativeMarks}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        if (Number.isFinite(v) && v >= 0 && v <= 10) setNegativeMarks(v);
+                      }}
+                      className="w-full bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl px-2.5 py-2.5 text-sm font-bold text-center focus:ring-2 focus:ring-indigo-500 outline-none dark:text-gray-200"
+                    />
+                  </div>
+                </div>
+
                 {/* Answer Key Status */}
-                <div className={`flex items-center gap-3 p-3 rounded-xl border ${Object.keys(answerKey).length > 0 ? "bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/40" : "bg-amber-50 dark:bg-amber-900/10 border-amber-200 dark:border-amber-800/40"}`}>
-                  <Key size={18} className={Object.keys(answerKey).length > 0 ? "text-emerald-600" : "text-amber-500"} />
+                <div className={`flex items-center gap-3 p-3 rounded-xl border ${activeKeyCount > 0 ? "bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/40" : "bg-amber-50 dark:bg-amber-900/10 border-amber-200 dark:border-amber-800/40"}`}>
+                  <Key size={18} className={activeKeyCount > 0 ? "text-emerald-600" : "text-amber-500"} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-gray-700 dark:text-gray-200">Master Answer Key</p>
-                    <p className={`text-xs ${Object.keys(answerKey).length > 0 ? "text-emerald-600" : "text-amber-500"}`}>
-                      {Object.keys(answerKey).length > 0
-                        ? `Ready — ${Object.keys(answerKey).length} answers saved in database`
+                    <p className={`text-xs ${activeKeyCount > 0 ? "text-emerald-600" : "text-amber-500"}`}>
+                      {activeKeyCount > 0
+                        ? `Ready — ${activeKeyCount} / ${activeTemplate.totalQuestions} answers saved in database`
                         : "Not set — Click Manage Key to add answers"}
                     </p>
                   </div>
@@ -933,7 +1097,7 @@ export const OMRScannerPage: React.FC = () => {
                     <p className="text-[11px] text-gray-500 font-medium">Need Match</p>
                   </div>
                   <div className="p-3.5 text-center">
-                    <p className="text-xl font-black text-purple-600">{avgTotal}<span className="text-xs font-bold text-gray-400">/300</span></p>
+                    <p className="text-xl font-black text-purple-600">{avgTotal}<span className="text-xs font-bold text-gray-400">/{maxTotalMarks}</span></p>
                     <p className="text-[11px] text-gray-500 font-medium">Avg Total ({totalCorrect}✓)</p>
                   </div>
                 </div>
@@ -998,9 +1162,9 @@ export const OMRScannerPage: React.FC = () => {
                       <tr className="bg-gray-50 dark:bg-gray-800/50 text-[11px] text-gray-500 dark:text-gray-400 font-bold uppercase">
                         <th className="px-3 py-2.5 text-center w-10">#</th>
                         <th className="px-3 py-2.5 text-left">Student Info / Manual Match</th>
-                        <th className="px-2.5 py-2.5 text-center text-indigo-500">Maths</th>
-                        <th className="px-2.5 py-2.5 text-center text-teal-500">Phy</th>
-                        <th className="px-2.5 py-2.5 text-center text-amber-500">Chem</th>
+                        {activeTemplate.subjects.map((sub) => (
+                          <th key={sub.key} className={`px-2 py-2.5 text-center ${sub.colorClass}`}>{sub.shortLabel}</th>
+                        ))}
                         <th className="px-2.5 py-2.5 text-center text-purple-600 font-black">Total</th>
                         <th className="px-3 py-2.5 text-center">C/W</th>
                       </tr>
@@ -1095,9 +1259,11 @@ export const OMRScannerPage: React.FC = () => {
                                 </div>
                               )}
                             </td>
-                            <td className="px-2.5 py-2.5 text-center font-bold text-indigo-600 text-xs">{res.error ? "-" : res.maths}</td>
-                            <td className="px-2.5 py-2.5 text-center font-bold text-teal-600 text-xs">{res.error ? "-" : res.physics}</td>
-                            <td className="px-2.5 py-2.5 text-center font-bold text-amber-600 text-xs">{res.error ? "-" : res.chemistry}</td>
+                            {activeTemplate.subjects.map((sub) => (
+                              <td key={sub.key} className={`px-2 py-2.5 text-center font-bold text-xs ${sub.colorClass}`}>
+                                {res.error ? "-" : res[sub.key]}
+                              </td>
+                            ))}
                             <td className="px-2.5 py-2.5 text-center">
                               {res.error ? (
                                 <span className="text-xs text-gray-400">-</span>
@@ -1113,7 +1279,7 @@ export const OMRScannerPage: React.FC = () => {
                                   setInspectingResult(res);
                                 }
                               }}
-                              title="Click to compare Q1-Q75 Detected vs Answer Key"
+                              title={`Click to compare Q1-Q${activeTemplate.totalQuestions} Detected vs Answer Key`}
                             >
                               {res.error ? (
                                 <span className="text-[10px] font-bold text-red-500">ERR</span>
@@ -1144,6 +1310,7 @@ export const OMRScannerPage: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         examId={selectedExamId}
         classId={selectedClassId}
+        templateType={templateType}
       />
 
       {/* Full-Resolution Zoom Preview Modal */}
@@ -1174,23 +1341,23 @@ export const OMRScannerPage: React.FC = () => {
         </div>
       )}
 
-      {/* Q1-Q75 Detected Answer vs Master Answer Key Inspector Modal */}
+      {/* Dynamic Q1-Q75 / Q1-Q125 Detected Answer vs Master Answer Key Inspector Modal */}
       {inspectingResult && (
         <div
           className="fixed inset-0 z-[140] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
           onClick={() => setInspectingResult(null)}
         >
           <div
-            className="bg-white dark:bg-[#16162a] w-full max-w-4xl max-h-[88vh] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden"
+            className="bg-white dark:bg-[#16162a] w-full max-w-5xl max-h-[88vh] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+            <div className="px-5 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm sm:text-base font-black text-gray-900 dark:text-white">
-                  {inspectingResult.student_name} ({inspectingResult.student_id}) — Q1–Q75 Check
+                  {inspectingResult.student_name} ({inspectingResult.student_id}) — Q1–Q{activeTemplate.totalQuestions} Check
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Maths: {inspectingResult.maths} • Physics: {inspectingResult.physics} • Chemistry: {inspectingResult.chemistry} • Total: {inspectingResult.total}/300 ({inspectingResult.correct}✓ / {inspectingResult.wrong}✗)
+                  {activeTemplate.subjects.map((sub) => `${sub.shortLabel}: ${inspectingResult[sub.key]}`).join(" • ")} • Total: {inspectingResult.total}/{maxTotalMarks} ({inspectingResult.correct}✓ / {inspectingResult.wrong}✗)
                 </p>
               </div>
               <button
@@ -1200,35 +1367,50 @@ export const OMRScannerPage: React.FC = () => {
                 <X size={18} />
               </button>
             </div>
-            <div className="p-4 overflow-y-auto grid grid-cols-3 sm:grid-cols-5 gap-2">
-              {Array.from({ length: 75 }).map((_, i) => {
-                const q = i + 1;
-                const det = String(inspectingResult.answers?.[String(q)] || "-").toUpperCase();
-                const key = String(answerKey[q] || "-").toUpperCase();
-                const isMatch = det !== "-" && det !== "MULTIPLE" && det === key;
-                const isBlank = det === "-";
-                const isAmbig = inspectingResult.ambiguous_questions?.includes(q);
-                const cardCls = isMatch
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : isBlank
-                    ? "bg-gray-50 border-gray-200 text-gray-600"
-                    : isAmbig
-                      ? "bg-amber-50 border-amber-300 text-amber-800"
-                      : "bg-red-50 border-red-200 text-red-700";
-
-                return (
-                  <div key={q} className={`rounded-lg border px-2.5 py-1.5 text-xs ${cardCls}`}>
-                    <div className="flex items-center justify-between font-black">
-                      <span>Q{q}</span>
-                      <span>{isMatch ? "✓" : isBlank ? "–" : "✗"}</span>
-                    </div>
-                    <div className="text-[10px] font-bold mt-0.5 flex items-center justify-between">
-                      <span>S: {det}</span>
-                      <span>K: {key}</span>
-                    </div>
+            <div className="p-4 overflow-y-auto space-y-4">
+              {activeTemplate.subjects.map((sub) => (
+                <div key={sub.key}>
+                  <div className="flex items-center justify-between mb-2 pb-1 border-b border-gray-100 dark:border-gray-800">
+                    <span className={`text-xs font-black uppercase tracking-wider ${sub.colorClass}`}>
+                      {sub.canonicalName} (Q{sub.start}–Q{sub.start + sub.count - 1})
+                    </span>
+                    <span className="text-xs font-black text-gray-700 dark:text-gray-300">
+                      {inspectingResult[sub.key]} / {subjectMaxMarks}
+                    </span>
                   </div>
-                );
-              })}
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    {Array.from({ length: sub.count }).map((_, i) => {
+                      const q = sub.start + i;
+                      const sheetNo = String(i + 1).padStart(2, "0");
+                      const det = String(inspectingResult.answers?.[String(q)] || "-").toUpperCase();
+                      const key = String(answerKey[q] || "-").toUpperCase();
+                      const isMatch = det !== "-" && det !== "MULTIPLE" && det === key;
+                      const isBlank = det === "-";
+                      const isAmbig = inspectingResult.ambiguous_questions?.includes(q);
+                      const cardCls = isMatch
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : isBlank
+                          ? "bg-gray-50 border-gray-200 text-gray-600"
+                          : isAmbig
+                            ? "bg-amber-50 border-amber-300 text-amber-800"
+                            : "bg-red-50 border-red-200 text-red-700";
+
+                      return (
+                        <div key={q} className={`rounded-lg border px-2.5 py-1.5 text-xs ${cardCls}`}>
+                          <div className="flex items-center justify-between font-black">
+                            <span>{isBoardTemplate ? `${sheetNo} (Q${q})` : `Q${q}`}</span>
+                            <span>{isMatch ? "✓" : isBlank ? "–" : "✗"}</span>
+                          </div>
+                          <div className="text-[10px] font-bold mt-0.5 flex items-center justify-between">
+                            <span>S: {det}</span>
+                            <span>K: {key}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

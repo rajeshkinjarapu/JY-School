@@ -5,7 +5,7 @@ import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { calculateGrade } from '../utils/helpers';
 import { sortClasses } from '../utils/sortClasses';
-import { exec } from 'child_process';
+import { exec, execFile } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import { scanOMRWithGemini } from '../utils/gemini_omr';
@@ -1454,10 +1454,17 @@ export const scanOmr = async (req: AuthRequest, res: Response, next: NextFunctio
       return next(createError('No image uploaded', 400));
     }
 
-    const { examId, answerKey: reqAnswerKey } = req.body;
+    const { examId, answerKey: reqAnswerKey, templateType: reqTemplateType, marksPerQuestion: reqMarksPerQ, negativeMarks: reqNegativeMarks } = req.body;
     if (!examId) {
       return next(createError('Exam ID is required', 400));
     }
+
+    const safeTemplateType = reqTemplateType === 'BOARD_OBJECTIVE_125' ? 'BOARD_OBJECTIVE_125' : 'JEE_75';
+    const defaultPosMarks = safeTemplateType === 'BOARD_OBJECTIVE_125' ? 2 : 4;
+    const parsedPosMarks = Number(reqMarksPerQ);
+    const safePosMarks = Number.isFinite(parsedPosMarks) && parsedPosMarks > 0 && parsedPosMarks <= 20 ? parsedPosMarks : defaultPosMarks;
+    const parsedNegMarks = Number(reqNegativeMarks);
+    const safeNegMarks = Number.isFinite(parsedNegMarks) && parsedNegMarks >= 0 && parsedNegMarks <= 10 ? parsedNegMarks : 0;
 
     // Parse the answer key safely
     let answerKeyObj: Record<string, string> = {};
@@ -1550,8 +1557,16 @@ export const scanOmr = async (req: AuthRequest, res: Response, next: NextFunctio
     fs.writeFileSync(answerKeyPath, JSON.stringify(answerKeyObj));
 
     const pythonCmd = process.platform === 'win32' ? 'python' : 'python3';
+    const scriptArgs = [
+      scriptPath,
+      imagePath,
+      answerKeyPath,
+      safeTemplateType,
+      String(safePosMarks),
+      String(safeNegMarks),
+    ];
 
-    exec(`${pythonCmd} "${scriptPath}" "${imagePath}" "${answerKeyPath}"`, { maxBuffer: 1024 * 1024 * 50 }, async (error, stdout, stderr) => {
+    execFile(pythonCmd, scriptArgs, { maxBuffer: 1024 * 1024 * 50 }, async (error, stdout, stderr) => {
       fs.unlink(answerKeyPath, () => {});
 
       if (error) {
