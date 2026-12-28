@@ -953,16 +953,44 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     const segments: JSX.Element[] = [];
     let textBuf: string[] = [];
     let tableBuf: string[][] = [];
+    let lastTextRaw = '';
 
-    const flushText = (keyIdx: number) => {
+    const flushText = (keyIdx: number, followedByTable = false) => {
       if (textBuf.length === 0) return;
       const joined = textBuf.join('\n').trim();
       if (joined) {
+        lastTextRaw = joined;
         segments.push(
-          <div key={`txt-${keyIdx}`} className="whitespace-pre-wrap leading-[1.45]" dangerouslySetInnerHTML={{ __html: renderLatex(joined) }} />
+          <div
+            key={`txt-${keyIdx}`}
+            className="whitespace-pre-wrap leading-[1.45]"
+            style={followedByTable ? { breakAfter: 'avoid', pageBreakAfter: 'avoid' } : undefined}
+            dangerouslySetInnerHTML={{ __html: renderLatex(joined) }}
+          />
         );
       }
       textBuf = [];
+    };
+
+    const pushTableSegment = (keyIdx: number, tableEl: JSX.Element) => {
+      // Physically wrap short preceding prompt (e.g., "ई) ... 1 M") + its option table inside ONE unbreakable div
+      // so Chrome Print / PDF can NEVER split an option box onto the next page!
+      if (segments.length > 0 && lastTextRaw && lastTextRaw.split('\n').length <= 3) {
+        const promptEl = segments.pop()!;
+        segments.push(
+          <div
+            key={`pair-${keyIdx}`}
+            className="break-inside-avoid"
+            style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+          >
+            {promptEl}
+            {tableEl}
+          </div>
+        );
+      } else {
+        segments.push(tableEl);
+      }
+      lastTextRaw = '';
     };
 
     const parseMatchCell = (cell: string, fallbackPrefix: string) => {
@@ -1146,12 +1174,17 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         normalizedRows.length >= 2 &&
         normalizedRows.slice(1).every((r) => !r[1]?.trim());
 
-      segments.push(
+      pushTableSegment(
+        keyIdx,
         <table
           key={`tbl-${keyIdx}`}
           className={`${isEmptyRightWriteTable ? 'w-[82%] max-w-[480px]' : 'w-full'} border-collapse my-1.5 break-inside-avoid`}
           style={{
             fontSize: `${Math.max(8.5, bodyBasePt - 0.5)}pt`,
+            breakInside: 'avoid',
+            pageBreakInside: 'avoid',
+            breakBefore: 'avoid',
+            pageBreakBefore: 'avoid',
             ...(academicThemeVariant === 'ap-board' && !isEmptyRightWriteTable
               ? { borderColor: '#BE185D', width: '100%' }
               : {}),
@@ -1201,7 +1234,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       }
       const pipeCells = safeSplitPipe(line);
       if (pipeCells) {
-        flushText(idx);
+        flushText(idx, true);
         tableBuf.push(pipeCells);
       } else {
         flushTable(idx);

@@ -153,6 +153,7 @@
 >   10. **Fixed Giant Gap Before `[SUBHEADER]` Questions (`LiveLatexPreview.tsx`):** `nextIsQuestion` regex లో `^\[(?:SUBHEADER|SECTION_HEADER):` జతచేసి ప్రతి `[SUBHEADER]` ముందు అదనంగా పడిపోతున్న **`+1.05em` blank line** పూర్తిగా తొలగించాము (`Q14→Q15`, `Q15→Q16` ~35px → ~9px సింపుల్ క్లీన్ స్పేస్ across ALL papers!) + `mt-1.5 mb-0.5` & `getBlockGap` `0.10–0.18rem`.
 >   11. **Default Studio Tab → `Manual & Sections` (`QuestionPaperGeneratorPage.tsx`):** `commandMode` డిఫాల్ట్ `'new'` → **`'manual'`**!
 >   12. **Smart Split Between Poem/Passage & `प्रश्न : / ప్రశ్నలు : / Questions:` (`LiveLatexPreview.tsx`):** Outer container కు `hasSplitQuestionsHeading` ద్వారా `allow-print-break` — Q2 లాగా **పద్యం / గద్యం 1వ పేజీలోనే**, **`प्रश्न :` + sub-questions 2వ పేజీకి** విడిపోకుండా వెళ్తాయి! (అన్ని భాషల పేపర్లకూ + మాన్యువల్ **`[PAGEBREAK]`** ట్యాగ్ సపోర్ట్!).
+>   13. **Glued Sub-Question + Option Table (`LiveLatexPreview.tsx`):** `pushTableSegment()` తో `ई)` / `इ)` / Q17–Q31 prompt + its bordered option `<table>` ఒకే unbreakable `<div>` లో లాక్ (`break-inside: avoid` + `breakAfter/breakBefore: avoid`) — ఇక ఏ ఆప్షన్ బాక్సూ తన ప్రశ్న నుండి విడిపోయి వేరే పేజీకి వెళ్లదు!
 > - **Deploy అవసరం:** Local `npm run build` + `git push` తర్వాత VPS లో `frontend` `npm run build` + `pm2 restart all` (backend / DB మార్పులు లేవు).
 
 > ✅ **DONE (User Request — December 28, 2026): JY OMR Studio — 100% Standalone Offline Windows Desktop Software (`offline-omr-studio/`)**
