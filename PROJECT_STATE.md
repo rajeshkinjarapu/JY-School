@@ -136,9 +136,13 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
-> ✅ **DONE (User Request — December 28, 2026): Staff Roles & Access Center — KPI Cards Moved to `Role Overview` Tab (`StaffManagement.tsx`)**
-> - **యూజర్ అభ్యర్థన:** `Staff Directory` లో రిపీట్ అవుతున్న 4 పెద్ద KPI కార్డులు తొలగించి, వాటిని కేవలం `Role Overview` ట్యాబ్ లోపల మాత్రమే చూపించాలి (Option 1).
-> - **మార్పు ([StaffManagement.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/StaffManagement.tsx)):** `KPI STRIP` ను టాప్ బార్ పై నుండి **`activeTab === 'dashboard'` (`Role Overview`)** లోపలికి మార్చాము — ఇక `Staff Directory` మరియు `RBAC Matrix & Perms` ఓపెన్ చేసిన వెంటనే పెద్ద క్లీన్ టేబుల్ స్పేస్ కనిపిస్తుంది!
+> ✅ **DONE (User Request — December 28, 2026): Staff Roles & Access Center — KPI Move + Role Overview Cleanup & 3 Bug Fixes (`StaffManagement.tsx`)**
+> - **మార్పులు ([StaffManagement.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/StaffManagement.tsx)):**
+>   1. 4 KPI కార్డులను `Role Overview` ట్యాబ్ లోపలికి మార్చాము (`Staff Directory` & `RBAC Matrix` లో పూర్తి టేబుల్ స్పేస్).
+>   2. డూప్లికేట్ `Quick Staff Onboarding` పర్పుల్ కార్డ్ మరియు రిపీట్ `Suspended` / `Mobile App Synced` ఆడిట్ రోలను తొలగించాము.
+>   3. **`Actionable Security Audit`** (క్లికబుల్ `auditFilter`: `NO_PHONE`, `OVERRIDES`, `NO_APP`, మరియు `suspended > 0` అయినప్పుడు మాత్రమే `Suspended Accounts`).
+>   4. **`GROUP_CHAIRMAN`** రోల్ కార్డ్ జతచేసి, 4-column compact grid లో **8 రోల్ కార్డులన్నీ** ఒకే స్క్రీన్‌లో (స్క్రోల్ లేకుండా) ఫిట్ చేశాము.
+>   5. **`Staff Directory` బ్యాడ్జ్ బగ్ ఫిక్స్:** `filteredStaff.length` బదులు **`kpis.total` (`42`)** చూపిస్తుంది.
 > - **Deploy అవసరం:** Local `npm run build`, `git push`, VPS లో `frontend` rebuild + `pm2 restart all`.
 
 > ✅ **DONE (User Request — December 26, 2026): JEE Mains Result Card — New 300 DPI WebP Template Engine (`jeeProgressCardCanvas.ts`, `ProgressCardTemplate.tsx`, `JEEProgressCardTab.tsx`)**

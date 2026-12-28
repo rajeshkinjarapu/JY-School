@@ -92,6 +92,18 @@ type RoleMeta = {
 };
 
 const ROLE_META: Record<string, RoleMeta> = {
+  GROUP_CHAIRMAN: {
+    label: 'Chairman',
+    badge: 'bg-amber-50 text-amber-800 border-amber-300',
+    dot: 'bg-amber-500',
+    bar: 'from-amber-500 to-yellow-500',
+    soft: 'bg-amber-50 text-amber-700',
+    chipIdle: 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50',
+    chipActive: 'bg-gradient-to-r from-amber-500 to-yellow-500 text-white border-transparent shadow-md shadow-amber-500/25',
+    avatarBg: 'from-amber-500 to-yellow-600',
+    desc: 'Institution-wide executive oversight & group analytics',
+    formHint: 'Executive oversight',
+  },
   SUPER_ADMIN: {
     label: 'Super Admin',
     badge: 'bg-purple-50 text-purple-700 border-purple-200',
@@ -387,6 +399,7 @@ export const StaffManagement: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED'>('ALL');
+  const [auditFilter, setAuditFilter] = useState<'ALL' | 'NO_PHONE' | 'OVERRIDES' | 'NO_APP'>('ALL');
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
 
   // Create / Edit Staff Modal
@@ -494,7 +507,7 @@ export const StaffManagement: React.FC = () => {
     const total = staff.length;
     const active = staff.filter(s => s.isActive).length;
     const suspended = total - active;
-    const privilegeAdmins = staff.filter(s => ['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'].includes(s.role)).length;
+    const privilegeAdmins = staff.filter(s => ['GROUP_CHAIRMAN', 'SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'].includes(s.role)).length;
     const teachersList = staff.filter(s => s.role === 'TEACHER');
     const elevatedTeachers = teachersList.filter(
       t => t.teacher?.canEditStudents || t.teacher?.canUploadQuestionPapers || t.teacher?.canViewAllStudents
@@ -534,6 +547,13 @@ export const StaffManagement: React.FC = () => {
         statusFilter === 'ALL' ||
         (statusFilter === 'ACTIVE' && s.isActive) ||
         (statusFilter === 'SUSPENDED' && !s.isActive);
+      const matchesAudit =
+        auditFilter === 'ALL' ||
+        (auditFilter === 'NO_PHONE' && !s.phone) ||
+        (auditFilter === 'OVERRIDES' &&
+          s.role === 'TEACHER' &&
+          Boolean(s.teacher?.canEditStudents || s.teacher?.canUploadQuestionPapers || s.teacher?.canViewAllStudents)) ||
+        (auditFilter === 'NO_APP' && !s.isAppInstalled);
       const matchesQuery =
         !q ||
         (s.name || '').toLowerCase().includes(q) ||
@@ -541,18 +561,19 @@ export const StaffManagement: React.FC = () => {
         (s.phone || '').toLowerCase().includes(q) ||
         (s.teacher?.employeeId || '').toLowerCase().includes(q) ||
         s.id.toLowerCase().includes(q);
-      return matchesRole && matchesStatus && matchesQuery;
+      return matchesRole && matchesStatus && matchesAudit && matchesQuery;
     });
-  }, [staff, searchQuery, roleFilter, statusFilter]);
+  }, [staff, searchQuery, roleFilter, statusFilter, auditFilter]);
 
   const teachersDirectory = useMemo(() => staff.filter(s => s.role === 'TEACHER'), [staff]);
 
-  const hasActiveFilters = searchQuery.trim() !== '' || roleFilter !== 'ALL' || statusFilter !== 'ALL';
+  const hasActiveFilters = searchQuery.trim() !== '' || roleFilter !== 'ALL' || statusFilter !== 'ALL' || auditFilter !== 'ALL';
 
   const clearFilters = () => {
     setSearchQuery('');
     setRoleFilter('ALL');
     setStatusFilter('ALL');
+    setAuditFilter('ALL');
   };
 
   const openCreateModal = () => {
@@ -726,6 +747,15 @@ export const StaffManagement: React.FC = () => {
   const jumpToRole = (role: string) => {
     setRoleFilter(role);
     setStatusFilter('ALL');
+    setAuditFilter('ALL');
+    setActiveTab('directory');
+  };
+
+  const jumpToAudit = (audit: 'NO_PHONE' | 'OVERRIDES' | 'NO_APP') => {
+    setRoleFilter('ALL');
+    setStatusFilter('ALL');
+    setSearchQuery('');
+    setAuditFilter(audit);
     setActiveTab('directory');
   };
 
@@ -894,7 +924,7 @@ export const StaffManagement: React.FC = () => {
   ];
 
   const tabs = [
-    { key: 'directory' as const, label: 'Staff Directory', short: 'Directory', icon: Users, count: filteredStaff.length },
+    { key: 'directory' as const, label: 'Staff Directory', short: 'Directory', icon: Users, count: kpis.total },
     { key: 'matrix' as const, label: 'RBAC Matrix & Perms', short: 'Permissions', icon: ShieldCheck },
     { key: 'dashboard' as const, label: 'Role Overview', short: 'Overview', icon: LayoutDashboard },
   ];
@@ -991,38 +1021,38 @@ export const StaffManagement: React.FC = () => {
         {/* TAB: ROLE OVERVIEW (KPI Summary Cards live cleanly here)        */}
         {/* ═══════════════════════════════════════════════════════════════ */}
         {activeTab === 'dashboard' && (
-          <div key="dashboard" className="sm-fade-up space-y-4 sm:space-y-5">
+          <div key="dashboard" className="sm-fade-up space-y-4">
             {/* ── KPI STRIP ── */}
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
               {kpiCards.map((card, i) => {
                 const Icon = card.icon;
                 return (
                   <div
                     key={card.label}
-                    style={{ animationDelay: `${i * 60}ms` }}
-                    className="sm-fade-up relative overflow-hidden bg-white rounded-2xl sm:rounded-[22px] border border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,.04)] p-3.5 sm:p-5 hover:shadow-lg hover:shadow-slate-200/60 hover:-translate-y-0.5 transition-all duration-300"
+                    style={{ animationDelay: `${i * 50}ms` }}
+                    className="sm-fade-up relative overflow-hidden bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,.04)] p-3.5 sm:p-4 hover:shadow-lg hover:shadow-slate-200/60 hover:-translate-y-0.5 transition-all duration-300"
                   >
-                    <div className={`absolute -top-10 -right-10 w-32 h-32 rounded-full blur-2xl ${card.glow}`} />
+                    <div className={`absolute -top-10 -right-10 w-28 h-28 rounded-full blur-2xl ${card.glow}`} />
                     <div className="relative flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{card.label}</p>
-                        <p className="mt-1 text-2xl sm:text-[28px] leading-none font-black text-slate-900 tabular-nums">
+                        <p className="mt-1 text-2xl leading-none font-black text-slate-900 tabular-nums">
                           {loading ? <span className="inline-block w-12 h-7 rounded-lg sm-skeleton" /> : card.value}
                         </p>
                       </div>
-                      <div className={`shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br ${card.iconBg} text-white flex items-center justify-center shadow-md`}>
-                        <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                      <div className={`shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br ${card.iconBg} text-white flex items-center justify-center shadow-md`}>
+                        <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                       </div>
                     </div>
                     {typeof card.progress === 'number' && (
-                      <div className="relative mt-3 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div className="relative mt-2.5 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-700"
                           style={{ width: `${card.progress}%` }}
                         />
                       </div>
                     )}
-                    <p className={`relative mt-2.5 text-[11px] font-semibold truncate ${card.warn ? 'text-rose-600' : 'text-slate-500'}`}>
+                    <p className={`relative mt-2 text-[11px] font-semibold truncate ${card.warn ? 'text-rose-600' : 'text-slate-500'}`}>
                       {card.sub}
                     </p>
                   </div>
@@ -1030,144 +1060,168 @@ export const StaffManagement: React.FC = () => {
               })}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-            {/* Left: Role-Wise Distribution */}
-            <div className="lg:col-span-8 bg-white rounded-[24px] border border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,.04)] p-4 sm:p-6">
-              <div className="flex items-start sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Role-Wise Distribution &amp; Access Scope</h3>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5">Click any role card to inspect or manage those accounts</p>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              {/* Left: Compact Role-Wise Distribution (fits all 8 roles in 2 clean rows) */}
+              <div className="lg:col-span-8 bg-white rounded-[22px] border border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,.04)] p-4 sm:p-5 flex flex-col">
+                <div className="flex items-start sm:items-center justify-between gap-3 pb-3 mb-3.5 border-b border-slate-100">
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-slate-900">Role-Wise Distribution &amp; Access Scope</h3>
+                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">Click any role card to inspect or manage those accounts</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('matrix')}
+                    className="shrink-0 inline-flex items-center gap-1 text-xs font-extrabold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                  >
+                    <span>Full Matrix</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('matrix')}
-                  className="shrink-0 inline-flex items-center gap-1 text-xs font-extrabold text-indigo-600 hover:text-indigo-800 cursor-pointer"
-                >
-                  <span>Full Matrix</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                {Object.entries(ROLE_META).map(([roleKey, meta], i) => {
-                  const count = kpis.roleCounts[roleKey] || 0;
-                  const pct = kpis.total > 0 ? Math.round((count / kpis.total) * 100) : 0;
-                  return (
-                    <button
-                      key={roleKey}
-                      type="button"
-                      onClick={() => jumpToRole(roleKey)}
-                      style={{ animationDelay: `${i * 40}ms` }}
-                      className="sm-fade-up group text-left p-4 rounded-2xl border border-slate-200/80 bg-white hover:border-transparent hover:shadow-xl hover:shadow-slate-200/70 hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col gap-3 relative overflow-hidden"
-                    >
-                      <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${meta.bar}`} />
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${meta.avatarBg} text-white flex items-center justify-center shadow-sm shrink-0`}>
-                            <Briefcase className="w-4 h-4" />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 flex-1">
+                  {Object.entries(ROLE_META).map(([roleKey, meta], i) => {
+                    const count = kpis.roleCounts[roleKey] || 0;
+                    const pct = kpis.total > 0 ? Math.round((count / kpis.total) * 100) : 0;
+                    return (
+                      <button
+                        key={roleKey}
+                        type="button"
+                        onClick={() => jumpToRole(roleKey)}
+                        style={{ animationDelay: `${i * 35}ms` }}
+                        className="sm-fade-up group text-left p-3 rounded-2xl border border-slate-200/80 bg-white hover:border-transparent hover:shadow-lg hover:shadow-slate-200/70 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2.5 relative overflow-hidden"
+                      >
+                        <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${meta.bar}`} />
+                        <div className="flex items-center justify-between gap-1.5">
+                          <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${meta.avatarBg} text-white flex items-center justify-center shadow-sm shrink-0`}>
+                            <Briefcase className="w-3.5 h-3.5" />
                           </div>
-                          <span className="text-sm font-black text-slate-900 truncate">{meta.label}</span>
+                          <span className="text-xl font-black text-slate-900 tabular-nums">{count}</span>
                         </div>
-                        <span className="text-2xl font-black text-slate-900 tabular-nums">{count}</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 font-medium leading-snug min-h-[30px]">{meta.desc}</p>
-                      <div>
-                        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                          <div className={`h-full rounded-full bg-gradient-to-r ${meta.bar} transition-all duration-700`} style={{ width: `${pct}%` }} />
+                        <div>
+                          <p className="text-xs font-black text-slate-900 truncate">{meta.label}</p>
+                          <p className="text-[10px] text-slate-400 font-medium line-clamp-2 leading-tight mt-0.5 min-h-[24px]">{meta.desc}</p>
                         </div>
-                        <div className="mt-2 flex items-center justify-between text-[11px] font-extrabold">
-                          <span className="text-slate-400 tabular-nums">{pct}% of staff</span>
-                          <span className="inline-flex items-center gap-0.5 text-indigo-600 opacity-70 group-hover:opacity-100 transition-opacity">
-                            Manage
-                            <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                          </span>
+                        <div>
+                          <div className="h-1 rounded-full bg-slate-100 overflow-hidden">
+                            <div className={`h-full rounded-full bg-gradient-to-r ${meta.bar} transition-all duration-700`} style={{ width: `${pct}%` }} />
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between text-[10px] font-extrabold">
+                            <span className="text-slate-400 tabular-nums">{pct}%</span>
+                            <span className="inline-flex items-center gap-0.5 text-indigo-600 opacity-75 group-hover:opacity-100">
+                              View
+                              <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Right: Security Hygiene & Quick Actions */}
-            <div className="lg:col-span-4 space-y-4 sm:space-y-5">
-              <div className="bg-white rounded-[24px] border border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,.04)] p-4 sm:p-5">
-                <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
-                  <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              {/* Right: Actionable Security Audit (no duplicates, every row clickable) */}
+              <div className="lg:col-span-4 bg-white rounded-[22px] border border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,.04)] p-4 sm:p-5 flex flex-col">
+                <div className="flex items-center gap-2.5 pb-3 mb-3.5 border-b border-slate-100">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-900">Access Security Health</h3>
-                    <p className="text-[11px] text-slate-400 font-medium">Real-time directory hygiene audit</p>
+                    <h3 className="text-sm font-black text-slate-900">Actionable Security Audit</h3>
+                    <p className="text-[11px] text-slate-400 font-medium">Click any alert to filter &amp; fix right away</p>
                   </div>
                 </div>
 
-                <div className="space-y-2.5 text-xs">
-                  {[
-                    { label: 'Suspended Staff Accounts', value: kpis.suspended, ok: kpis.suspended === 0, onClick: () => { setStatusFilter('SUSPENDED'); setRoleFilter('ALL'); setActiveTab('directory'); } },
-                    { label: 'Missing Contact Phone', value: kpis.missingPhone, ok: kpis.missingPhone === 0 },
-                  ].map(item => (
+                <div className="space-y-2.5 text-xs flex-1">
+                  <button
+                    type="button"
+                    onClick={() => jumpToAudit('NO_PHONE')}
+                    className={`w-full p-3.5 rounded-2xl border flex items-center justify-between transition-all cursor-pointer hover:-translate-y-0.5 hover:shadow-sm ${
+                      kpis.missingPhone === 0
+                        ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                        : 'bg-amber-50/80 border-amber-200 text-amber-900'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 text-left min-w-0">
+                      {kpis.missingPhone === 0 ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                      )}
+                      <span className="min-w-0">
+                        <span className="block font-extrabold">Missing Contact Phone</span>
+                        <span className="block text-[10px] opacity-75 font-semibold">Click to update numbers</span>
+                      </span>
+                    </span>
+                    <span className="font-black min-w-[30px] text-center px-2 py-0.5 rounded-lg bg-white tabular-nums shrink-0">
+                      {kpis.missingPhone}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => jumpToAudit('OVERRIDES')}
+                    className="w-full p-3.5 rounded-2xl border bg-purple-50/70 border-purple-200 text-purple-900 flex items-center justify-between transition-all cursor-pointer hover:-translate-y-0.5 hover:shadow-sm"
+                  >
+                    <span className="flex items-center gap-2.5 text-left min-w-0">
+                      <Crown className="w-4 h-4 text-purple-600 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block font-extrabold">Teachers with Overrides</span>
+                        <span className="block text-[10px] opacity-75 font-semibold">Elevated student/paper access</span>
+                      </span>
+                    </span>
+                    <span className="font-black min-w-[30px] text-center px-2 py-0.5 rounded-lg bg-white tabular-nums shrink-0">
+                      {kpis.elevatedTeachers}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => jumpToAudit('NO_APP')}
+                    className="w-full p-3.5 rounded-2xl border bg-sky-50/70 border-sky-200 text-sky-900 flex items-center justify-between transition-all cursor-pointer hover:-translate-y-0.5 hover:shadow-sm"
+                  >
+                    <span className="flex items-center gap-2.5 text-left min-w-0">
+                      <Smartphone className="w-4 h-4 text-sky-600 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block font-extrabold">Staff Without Mobile App</span>
+                        <span className="block text-[10px] opacity-75 font-semibold">Web-only accounts right now</span>
+                      </span>
+                    </span>
+                    <span className="font-black min-w-[30px] text-center px-2 py-0.5 rounded-lg bg-white tabular-nums shrink-0">
+                      {Math.max(0, kpis.total - kpis.appInstalled)}
+                    </span>
+                  </button>
+
+                  {kpis.suspended > 0 && (
                     <button
-                      key={item.label}
                       type="button"
-                      onClick={item.onClick}
-                      disabled={!item.onClick}
-                      className={`w-full p-3 rounded-2xl border flex items-center justify-between transition-colors ${
-                        item.ok ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-amber-50/70 border-amber-200 text-amber-900'
-                      } ${item.onClick ? 'cursor-pointer hover:brightness-[.98]' : 'cursor-default'}`}
+                      onClick={() => {
+                        setAuditFilter('ALL');
+                        setRoleFilter('ALL');
+                        setStatusFilter('SUSPENDED');
+                        setActiveTab('directory');
+                      }}
+                      className="w-full p-3.5 rounded-2xl border bg-rose-50/80 border-rose-200 text-rose-900 flex items-center justify-between transition-all cursor-pointer hover:-translate-y-0.5 hover:shadow-sm"
                     >
-                      <span className="flex items-center gap-2">
-                        {item.ok ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <AlertTriangle className="w-4 h-4 text-amber-600" />}
-                        <span className="font-bold">{item.label}</span>
+                      <span className="flex items-center gap-2.5 text-left min-w-0">
+                        <UserX className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span className="font-extrabold">Suspended Accounts</span>
                       </span>
-                      <span className="font-black min-w-[28px] text-center px-2 py-0.5 rounded-lg bg-white tabular-nums">{item.value}</span>
+                      <span className="font-black min-w-[30px] text-center px-2 py-0.5 rounded-lg bg-white tabular-nums shrink-0">
+                        {kpis.suspended}
+                      </span>
                     </button>
-                  ))}
-
-                  <div className="p-3 rounded-2xl border bg-indigo-50/60 border-indigo-100 text-indigo-900">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2">
-                        <Smartphone className="w-4 h-4 text-indigo-600" />
-                        <span className="font-bold">Mobile App Synced</span>
-                      </span>
-                      <span className="font-black px-2 py-0.5 rounded-lg bg-white tabular-nums">
-                        {kpis.appInstalled} / {kpis.total}
-                      </span>
-                    </div>
-                    <div className="mt-2.5 h-1.5 rounded-full bg-white overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-sky-500 transition-all duration-700" style={{ width: `${kpis.appAdoptionPct}%` }} />
-                    </div>
-                  </div>
+                  )}
                 </div>
-              </div>
 
-              <div className="relative overflow-hidden rounded-[24px] p-5 bg-gradient-to-br from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] text-white shadow-lg shadow-indigo-500/25">
-                <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10" />
-                <div className="absolute -bottom-16 -left-10 w-40 h-40 rounded-full bg-white/5" />
-                <div className="relative">
-                  <h3 className="text-sm font-black">Quick Staff Onboarding</h3>
-                  <p className="text-[11px] text-indigo-100 font-medium mt-0.5">Create logins for operational or teaching staff</p>
-                  <div className="mt-4 space-y-2">
-                    <button
-                      type="button"
-                      onClick={openCreateModal}
-                      className="w-full py-2.5 px-4 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 cursor-pointer transition-colors active:scale-[.98]"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Add Accountant / Admin / Security</span>
-                    </button>
-                    <Link
-                      to="/teachers/new"
-                      className="w-full py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors"
-                    >
-                      <GraduationCap className="w-4 h-4" />
-                      <span>Onboard New Teaching Faculty</span>
-                    </Link>
-                  </div>
-                </div>
+                <Link
+                  to="/app-installs"
+                  className="mt-3.5 pt-3 border-t border-slate-100 inline-flex items-center justify-between text-xs font-extrabold text-indigo-600 hover:text-indigo-800 transition-colors"
+                >
+                  <span>Open Mobile App Installs Tracker</span>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
               </div>
             </div>
-          </div>
           </div>
         )}
 
@@ -1274,7 +1328,7 @@ export const StaffManagement: React.FC = () => {
             </div>
 
             {/* Result summary */}
-            <div className="flex items-center justify-between px-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <p className="text-xs font-bold text-slate-500">
                 Showing <span className="text-slate-900">{filteredStaff.length}</span> of {kpis.total} staff
                 {roleFilter !== 'ALL' && (
@@ -1283,6 +1337,22 @@ export const StaffManagement: React.FC = () => {
                   </>
                 )}
               </p>
+              {auditFilter !== 'ALL' && (
+                <button
+                  type="button"
+                  onClick={() => setAuditFilter('ALL')}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-extrabold cursor-pointer transition-colors"
+                >
+                  <span>
+                    {auditFilter === 'NO_PHONE'
+                      ? 'Audit: Missing Contact Phone'
+                      : auditFilter === 'OVERRIDES'
+                        ? 'Audit: Teachers with Overrides'
+                        : 'Audit: Without Mobile App'}
+                  </span>
+                  <X className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
             {/* Loading skeleton */}
