@@ -15,7 +15,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { ProgressCardTemplate } from './ProgressCardTemplate';
 
-export type ProgressCardStream = 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA';
+export type ProgressCardStream = 'JEE' | 'PRE_FINAL' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA';
 
 export interface ProgressCardConfig {
   showLogo: boolean;
@@ -280,6 +280,7 @@ export const ProgressCardSettingsModal: React.FC<ProgressCardSettingsModalProps>
                   >
                     <option value="">Auto ({effectiveStream})</option>
                     <option value="JEE">JEE (Orange / Gold)</option>
+                    <option value="PRE_FINAL">Pre Final (Royal Navy &amp; Gold)</option>
                     <option value="BOARD_OBJECTIVE">Board Objective (Royal Blue)</option>
                     <option value="NAVODAYA">Navodaya (Teal / Cyan)</option>
                     <option value="FA">Formative (Emerald Green)</option>

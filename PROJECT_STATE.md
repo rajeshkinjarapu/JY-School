@@ -1,5 +1,24 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 28, 2026): Pre Final Examination — New 300 DPI Result Card Template Engine (`preFinalProgressCardCanvas.ts`)**
+> - **యూజర్ అభ్యర్థన:** Pre Final Exam కి కొత్త Royal Navy-Purple-Gold 7-subject టెంప్లేట్ ఇమేజ్ మీద క్వాలిటీ తగ్గకుండా 300 DPI Result Card బిల్డ్ చేయాలి.
+> - **మార్పులు:**
+>   1. [preFinalProgressCardCanvas.ts](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/preFinalProgressCardCanvas.ts) *(కొత్త ఫైల్)*: TRUE 300 DPI (`2480×3508 px`, `Barlow 800`, `JPEG 0.98`) `<canvas>` రెండరర్ + `generatePreFinalResultCardPdf` (డైనమిక్ పర్పుల్ రిబ్బన్ టైటిల్, `BATCH RANK`, 5 Candidate Details వరుసలు, Gold-framed Student Photo, `Max Aggregate`, 7 native subject rows (`TELUGU, HINDI, ENGLISH, MATHEMATICS, PHY SCI, BIOLOGY, SOCIAL`) స్మార్ట్ alias మ్యాచింగ్ + custom/extra subjects కి డైనమిక్ టేబుల్ రీ-పెయింట్, `GRAND TOTAL`, optional `REMARKS` — జీరో Performance Gauge, 3 clean `multiply`-blend Signatures).
+>   2. [ProgressCardTemplate.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/ProgressCardTemplate.tsx): `PRE_FINAL` ఆటో-డిటెక్ట్ (`/PRE[\s\-_]*FINAL/`) + `PreFinalTemplateCardPreview` (Live A4 Preview & Print).
+>   3. [JEEProgressCardTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/JEEProgressCardTab.tsx): Single PDF Download, **Bulk ZIP Download**, మరియు WhatsApp Share నేరుగా `generatePreFinalResultCardPdf` వాడతాయి.
+>   4. [ProgressCardSettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ProgressCardSettingsPage.tsx) & [ProgressCardSettingsModal.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/ProgressCardSettingsModal.tsx): `Color Theme Override` లో **`Pre Final (Royal Navy & Gold)`** ఆప్షన్ జతచేశాము.
+> - **Setup Required:** Uploaded `media_1798431751449_3c53d112.jpg` → `frontend\public\prefinal-result-template.jpg` కాపీ చేసి `git push` + VPS `frontend` rebuild చేయాలి (జీరో DB migration!).
+
+> ✅ **DONE (User Request — December 28, 2026): Question Paper Studio — Print A4 Telugu Font Mismatch Fix (`QuestionPaperGeneratorPage.tsx`)**
+> - **యూజర్ అభ్యర్థన:** Live Preview లో కనిపించే తెలుగు ఫాంట్ `Print A4` కొట్టినప్పుడు మారిపోతోంది — రెండూ exact గా ఒకే ఫాంట్ రావాలి.
+> - **రూట్ కాజ్:** `handlePrintElement` లోని isolated `about:blank` print iframe కేవలం `printDoc.fonts.ready` మాత్రమే వేచి చూస్తుంది. Chromium / Cốc Cốc లో `unicode-range` కలిగిన **Telugu Google Fonts** (`Mandali`, `Timmana`, `Suranna`, `Ramabhadra`) iframe లో యాక్టివేట్ కాక, ప్రింట్‌లో OS fallback ఫాంట్ (`Nirmala UI` / `Gautami`) వాడేది!
+> - **ఫిక్స్ ([QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx#L2856-L3125)):**
+>   1. `window.getComputedStyle(paperEl).fontFamily` ను `cloneEl.style.fontFamily` కి నేరుగా కాపీ చేసి Live Preview & Print ఫాంట్ స్టాక్ 100% సమానంగా లాక్ చేశాము.
+>   2. `font-synthesis: weight style !important;` జతచేసి Telugu హెడింగ్స్ (Google Fonts లో weight `400` మాత్రమే ఉన్నందున) Live Preview లాగే బోల్డ్‌గా ప్రింట్ అయ్యేలా చేశాము.
+>   3. ప్రింట్ డైలాగ్ ఓపెన్ అయ్యే ముందే Telugu/Hindi సాంపిల్ అక్షరాలతో (`అఆఇఈ...`) **`printDoc.fonts.load(...)`** కాల్ చేసి, exact `.woff2` సబ్‌సెట్‌ను iframe లో ఫోర్స్-లోడ్ చేశాము + `indicFontsHref` గార్డ్ జతచేశాము.
+> - **Zero Regression:** `210mm` A4, `@page { size: A4 portrait; margin: 10mm 0; }`, KaTeX math rendering, మరియు `/api/generated-papers/${paperId}` 100% యథాతథం.
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో `frontend` `npm run build` + `pm2 restart all` చేయాలి.
+
 > ✅ **DONE (User Request — December 28, 2026): Progress Card Live A4 Preview 100% Fit & Performance Gauge Complete Removal**
 > - **యూజర్ అభ్యర్థన:** `/exams/progress-card-settings` లో **Live A4 Progress Card Preview** కుడివైపు కట్ కాకుండా 100% ఫుల్‌గా ఫిట్ అవ్వాలి, అలాగే **Performance Gauge** ఆప్షన్ & కార్డ్ మీది బార్ పూర్తిగా తొలగించాలి.
 > - **ఫిక్స్ చేసిన 4 ఫైళ్లు:**

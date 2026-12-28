@@ -4,8 +4,9 @@ import { getPhotoUrl } from '../../utils/photo';
 import { DEFAULT_PROGRESS_CARD_CONFIG, getStreamProgressCardDefaults, type ProgressCardConfig } from './ProgressCardSettingsModal';
 import { SCHOOL_NAME, getSchoolBranding, getEffectiveSchoolName, getEffectiveSchoolAddress, getEffectiveSchoolCity } from '../../config/branding';
 import { renderJeeResultCardCanvas } from './jeeProgressCardCanvas';
+import { renderPreFinalResultCardCanvas } from './preFinalProgressCardCanvas';
 
-type StreamCategory = 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA';
+type StreamCategory = 'JEE' | 'PRE_FINAL' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA';
 
 interface ProgressCardTemplateProps {
   data?: any;
@@ -38,6 +39,14 @@ const STREAM_CARD_THEMES: Record<StreamCategory, {
     outerBorder: '#7c2d12',
     innerBorder: '#f59e0b',
     headerBg: '#7c2d12',
+    accentColor: '#fbbf24',
+    subBarBg: '#fffbeb',
+  },
+  PRE_FINAL: {
+    badgeTitle: 'PRE FINAL RESULT CARD',
+    outerBorder: '#1e1b4b',
+    innerBorder: '#d4a017',
+    headerBg: '#3b0764',
     accentColor: '#fbbf24',
     subBarBg: '#fffbeb',
   },
@@ -152,6 +161,82 @@ const JeeTemplateCardPreview: React.FC<{ data: any; exam: any; settings: any }> 
   );
 };
 
+const PreFinalTemplateCardPreview: React.FC<{ data: any; exam: any; settings: any }> = ({
+  data,
+  exam,
+  settings,
+}) => {
+  const [imgUrl, setImgUrl] = useState<string>('');
+  const [failed, setFailed] = useState(false);
+
+  const renderKey = JSON.stringify({
+    id: data?.studentId || data?.rollNo || data?.studentName,
+    name: data?.studentName,
+    rank: data?.rank,
+    total: data?.total,
+    marks: data?.marks,
+    photo: data?.photo,
+    mobile: data?.mobile,
+    year: data?.academicYear,
+    examName: settings?.examNameOverride || exam?.name,
+    tSig: settings?.teacherSignatureUrl,
+    pSig: settings?.signatureUrl || settings?.principalSignatureUrl,
+    cfg: settings?.progressCardConfig,
+  });
+
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    renderPreFinalResultCardCanvas({ data, exam, settings })
+      .then((canvas) => {
+        if (!active) return;
+        if (!canvas) {
+          setFailed(true);
+          return;
+        }
+        setImgUrl(canvas.toDataURL('image/jpeg', 0.96));
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renderKey]);
+
+  return (
+    <div
+      className="progress-card-container progress-card-page bg-white w-[210mm] min-h-[297mm] h-[297mm] max-h-[297mm] mx-auto relative overflow-hidden flex items-center justify-center"
+      style={{ boxSizing: 'border-box', background: '#ffffff' }}
+    >
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: 0; }
+          body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; margin: 0 !important; padding: 0 !important; background: white !important; }
+          .progress-card-wrapper { page-break-after: always; break-after: page; page-break-inside: avoid; display: block !important; width: 210mm !important; min-height: 297mm !important; height: 297mm !important; margin: 0 auto !important; }
+          .progress-card-page { width: 210mm !important; min-height: 297mm !important; height: 297mm !important; margin: 0 auto !important; box-shadow: none !important; }
+        }
+      `}</style>
+      {imgUrl ? (
+        <img
+          src={imgUrl}
+          alt="Pre Final Result Card"
+          className="w-full h-full object-fill block"
+        />
+      ) : failed ? (
+        <div className="p-8 text-center text-sm font-bold text-rose-600">
+          Pre Final Result Card template image missing (frontend/public/prefinal-result-template.jpg).
+        </div>
+      ) : (
+        <div className="text-xs font-bold text-slate-500 animate-pulse">
+          Rendering 300 DPI Pre Final Result Card...
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
   data = {},
   exam = {},
@@ -161,10 +246,11 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
   const examTitle = settings?.examNameOverride || exam?.name || 'EXAMINATION RESULT CARD';
   const baseStream: StreamCategory = (() => {
     const raw = String(streamCategory || exam?.category || '').toUpperCase();
+    const upper = String(examTitle || exam?.name || '').toUpperCase();
+    if (/PRE[\s\-_]*FINAL/.test(upper) || raw === 'PRE_FINAL') return 'PRE_FINAL';
     if (raw === 'JEE' || raw === 'BOARD_OBJECTIVE' || raw === 'NAVODAYA' || raw === 'FA' || raw === 'SA') {
       return raw as StreamCategory;
     }
-    const upper = String(examTitle || exam?.name || '').toUpperCase();
     if (upper.includes('JEE')) return 'JEE';
     if (upper.includes('NAVODAYA')) return 'NAVODAYA';
     if (upper.includes('BOARD') || upper.includes('OBJECTIVE')) return 'BOARD_OBJECTIVE';
@@ -266,6 +352,16 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
   if (resolvedStream === 'JEE') {
     return (
       <JeeTemplateCardPreview
+        data={safeData}
+        exam={exam}
+        settings={settings}
+      />
+    );
+  }
+
+  if (resolvedStream === 'PRE_FINAL') {
+    return (
+      <PreFinalTemplateCardPreview
         data={safeData}
         exam={exam}
         settings={settings}

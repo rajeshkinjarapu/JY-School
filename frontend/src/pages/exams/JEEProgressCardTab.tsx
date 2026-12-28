@@ -14,6 +14,7 @@ import { shareFileNatively } from '../../utils/nativeShare';
 import toast from 'react-hot-toast';
 import { ProgressCardTemplate } from '../../components/Exams/ProgressCardTemplate';
 import { generateJeeResultCardPdf } from '../../components/Exams/jeeProgressCardCanvas';
+import { generatePreFinalResultCardPdf } from '../../components/Exams/preFinalProgressCardCanvas';
 import { ProgressCardSettingsModal } from '../../components/Exams/ProgressCardSettingsModal';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
@@ -276,6 +277,16 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     return upper.includes('JEE');
   };
 
+  const isPreFinalTemplateActive = () => {
+    const settingsObj = selectedExam?.admitCardSettings || {};
+    const overrideTheme = settingsObj?.progressCardConfig?.themeOverride;
+    if (overrideTheme) return overrideTheme === 'PRE_FINAL';
+    const cat = String(selectedExam?.category || '').toUpperCase();
+    if (cat === 'PRE_FINAL') return true;
+    const upper = String(examNameOverride || selectedExam?.name || '').toUpperCase();
+    return /PRE[\s\-_]*FINAL/.test(upper);
+  };
+
   const getCurrentCardSettings = () => ({
     ...(selectedExam?.admitCardSettings || {}),
     logoUrl,
@@ -288,7 +299,14 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     const toastId = toast.loading(`Generating PDF for ${studentName}...`);
     try {
       let pdf: any = null;
-      if (isJeeTemplateActive() && studentsData[index]) {
+      const isPreFinal = isPreFinalTemplateActive();
+      if (isPreFinal && studentsData[index]) {
+        pdf = await generatePreFinalResultCardPdf({
+          data: studentsData[index],
+          exam: selectedExam,
+          settings: getCurrentCardSettings(),
+        });
+      } else if (isJeeTemplateActive() && studentsData[index]) {
         pdf = await generateJeeResultCardPdf({
           data: studentsData[index],
           exam: selectedExam,
@@ -300,7 +318,7 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
         if (!el) return toast.error('Could not find card element', { id: toastId });
         pdf = await generatePDFForElement(el, studentName);
       }
-      pdf.save(`${studentName}_JEE_ProgressCard.pdf`);
+      pdf.save(`${studentName}_${isPreFinal ? 'PreFinal' : 'JEE'}_ProgressCard.pdf`);
       toast.success("Downloaded successfully!", { id: toastId });
       triggerDownloadNotification("⬇️ Download Complete", `Progress Card for ${studentName} has been saved.`);
     } catch (e: any) {
@@ -320,9 +338,16 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     const toastId = toast.loading(`Preparing card for ${studentName}...`);
 
     let blob: Blob | null = null;
+    const isPreFinal = isPreFinalTemplateActive();
     try {
       let pdf: any = null;
-      if (isJeeTemplateActive() && studentsData[index]) {
+      if (isPreFinal && studentsData[index]) {
+        pdf = await generatePreFinalResultCardPdf({
+          data: studentsData[index],
+          exam: selectedExam,
+          settings: getCurrentCardSettings(),
+        });
+      } else if (isJeeTemplateActive() && studentsData[index]) {
         pdf = await generateJeeResultCardPdf({
           data: studentsData[index],
           exam: selectedExam,
@@ -348,7 +373,7 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     }
 
     const cleanName = (studentName || 'Student').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const fileName = `${cleanName}_JEE_ProgressCard.pdf`;
+    const fileName = `${cleanName}_${isPreFinal ? 'PreFinal' : 'JEE'}_ProgressCard.pdf`;
     
     toast.dismiss(toastId);
     
@@ -391,7 +416,37 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
     try {
       const zip = new JSZip();
 
-      // Fast TRUE 300 DPI canvas path for JEE Result Card template
+      // Fast TRUE 300 DPI canvas path for Pre Final & JEE Result Card templates
+      if (isPreFinalTemplateActive()) {
+        const cardSettings = getCurrentCardSettings();
+        let builtCount = 0;
+        for (let i = 0; i < studentsData.length; i++) {
+          const data = studentsData[i];
+          if (i % 3 === 0) {
+            toast.loading(`Generated ${i} of ${studentsData.length}...`, { id: loadingToastId });
+          }
+          const pdf = await generatePreFinalResultCardPdf({
+            data,
+            exam: selectedExam,
+            settings: cardSettings,
+          });
+          if (pdf) {
+            const safeName = String(data.studentName || `Student_${i + 1}`)
+              .replace(/[^a-zA-Z0-9_-]+/g, '_');
+            zip.file(`${safeName}_PreFinal_ResultCard.pdf`, pdf.output('blob'));
+            builtCount += 1;
+          }
+        }
+        if (builtCount > 0) {
+          toast.loading('Zipping files...', { id: loadingToastId });
+          const content = await zip.generateAsync({ type: 'blob' });
+          saveAs(content, `PreFinal_ResultCards_${builtCount}.zip`);
+          toast.success('Downloaded all Pre Final progress cards successfully!', { id: loadingToastId });
+          triggerDownloadNotification('Download Complete', `All ${builtCount} Pre Final progress cards have been downloaded.`);
+          return;
+        }
+      }
+
       if (isJeeTemplateActive()) {
         const cardSettings = getCurrentCardSettings();
         let builtCount = 0;
