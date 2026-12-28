@@ -317,23 +317,23 @@ export const renderBoardObjectiveResultCardCanvas = async ({
     });
   }
 
-  // 3. Candidate Details (6 dotted-underline rows, dead-level with printed headings & colons)
+  // 3. Candidate Details (6 dotted-underline rows, exact 3.73% pitch matching printed labels from STUDENT NAME -> LOCATION)
   const valX = px(32.2);
   const valMaxW = px(39.6);
 
   drawTextFit(ctx, studentName, valX, py(33.45), valMaxW, { size: 64, minSize: 32, weight: '800', color: NAVY });
   if (cfg.showRollNo) {
-    drawTextFit(ctx, rollNo, valX, py(37.05), valMaxW, { size: 62, minSize: 32, weight: '800', color: NAVY });
+    drawTextFit(ctx, rollNo, valX, py(37.18), valMaxW, { size: 62, minSize: 32, weight: '800', color: NAVY });
   }
-  drawTextFit(ctx, classSec, valX, py(40.65), valMaxW, { size: 62, minSize: 32, weight: '800', color: NAVY });
+  drawTextFit(ctx, classSec, valX, py(40.91), valMaxW, { size: 62, minSize: 32, weight: '800', color: NAVY });
   if (cfg.showAcademicYear) {
-    drawTextFit(ctx, academicYear, valX, py(44.25), valMaxW, { size: 62, minSize: 32, weight: '800', color: NAVY });
+    drawTextFit(ctx, academicYear, valX, py(44.64), valMaxW, { size: 62, minSize: 32, weight: '800', color: NAVY });
   }
   if (cfg.showMobile) {
-    drawTextFit(ctx, mobile, valX, py(47.85), valMaxW, { size: 62, minSize: 32, weight: '800', color: NAVY });
+    drawTextFit(ctx, mobile, valX, py(48.37), valMaxW, { size: 62, minSize: 32, weight: '800', color: NAVY });
   }
   if (cfg.showLocation) {
-    drawTextFit(ctx, location, valX, py(51.45), valMaxW, { size: 60, minSize: 32, weight: '800', color: NAVY });
+    drawTextFit(ctx, location, valX, py(52.10), valMaxW, { size: 60, minSize: 32, weight: '800', color: NAVY });
   }
 
   // 4. Student Photo (flush inside rounded gold frame)
