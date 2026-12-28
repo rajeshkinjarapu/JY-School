@@ -513,14 +513,17 @@ def build_locked_bubble_grid(gray, x1, y1, x2, y2, expected_cols, expected_rows,
         gray, x1, y1, x2, y2, expected_cols, expected_rows,
         min_d_frac=min_d_frac, max_d_frac=max_d_frac
     )
-    xs = [b[0] for b in bubbles]
-    ys = [b[1] for b in bubbles]
+    # Fit regular axis using PRISTINE circular bubbles first (immune to teacher slashes & pen bleed!)
+    clean_bubbles = [b for b in bubbles if b[3] >= 0.68]
+    fit_source = clean_bubbles if len(clean_bubbles) >= max(8, int(expected_cols * expected_rows * 0.40)) else bubbles
+    xs = [b[0] for b in fit_source]
+    ys = [b[1] for b in fit_source]
 
     col_xs, col_pitch, _ = fit_regular_axis(xs, expected_cols, x1, x2)
     row_ys, row_pitch, _ = fit_regular_axis(ys, expected_rows, y1, y2)
 
-    if bubbles:
-        med_r = float(np.median([b[2] for b in bubbles]))
+    if fit_source:
+        med_r = float(np.median([b[2] for b in fit_source]))
         # Sanity clamp to cell pitch
         max_sane_r = min(col_pitch, row_pitch) * 0.48
         min_sane_r = min(col_pitch, row_pitch) * 0.24
@@ -528,9 +531,10 @@ def build_locked_bubble_grid(gray, x1, y1, x2, y2, expected_cols, expected_rows,
     else:
         med_r = max(6.0, min(col_pitch, row_pitch) * 0.34)
 
-    # Build grid and snap every individual cell to its exact detected contour circle
+    # Build razor-straight grid; only micro-snap if a clean contour is within 0.15 * med_r
+    # (prevents teacher tick/slash marks or ink tails from EVER dragging a bubble downward!)
     grid = []
-    max_snap = med_r * 0.38
+    max_snap = max(1.8, med_r * 0.15)
     snapped_count = 0
     for r_i in range(expected_rows):
         row_cells = []
@@ -539,17 +543,17 @@ def build_locked_bubble_grid(gray, x1, y1, x2, y2, expected_cols, expected_rows,
             gx = col_xs[c_i]
             best_b = None
             best_d2 = max_snap * max_snap
-            for (bx, by, br, _bq) in bubbles:
+            for (bx, by, br, bq) in fit_source:
                 d2 = (bx - gx) ** 2 + (by - gy) ** 2
                 if d2 < best_d2:
                     best_d2 = d2
                     best_b = (bx, by, br)
             if best_b is not None:
-                # Exact contour lock!
                 snapped_count += 1
-                cx_final = float(best_b[0])
-                cy_final = float(best_b[1])
-                r_final = float(np.clip(best_b[2], med_r * 0.92, med_r * 1.06))
+                # Gentle 50/50 blend keeps every row laser-level while honoring true sub-pixel center
+                cx_final = float(0.5 * gx + 0.5 * best_b[0])
+                cy_final = float(0.5 * gy + 0.5 * best_b[1])
+                r_final = float(np.clip(best_b[2], med_r * 0.94, med_r * 1.04))
                 row_cells.append((cx_final, cy_final, r_final))
             else:
                 row_cells.append((float(gx), float(gy), float(med_r)))
@@ -794,9 +798,9 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
             # Detect exact horizontal line below "Q.No  A  B  C  D" header row
             hdr_bottom = find_horizontal_line_y(
                 gray, bx, by, bw, bh,
-                y_start_frac=0.035, y_end_frac=0.115, min_cover=0.50, take_last=False
+                y_start_frac=0.042, y_end_frac=0.100, min_cover=0.52, take_last=False
             )
-            inner_y1 = (hdr_bottom + 2) if hdr_bottom is not None else (by + int(bh * 0.072))
+            inner_y1 = (hdr_bottom + 2) if hdr_bottom is not None else (by + int(bh * 0.070))
             inner_y2 = by + int(bh * 0.990)
             inner_x1 = bx + int(bw * 0.210)
             inner_x2 = bx + int(bw * 0.988)

@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 28, 2026): OMR Scanner — Pen-Slash Grid Drift Protection + Full-Res Zoom & Q1–Q75 Key Inspector**
+> - **సమస్య (`media_1798449445407_fc6245d3.jpg`):** టీచర్ పెన్ టిక్/స్లాష్ (`/`) గుర్తుల వల్ల కొన్ని బబుల్ కాంటూర్లు కొంచెం కిందికి జరగడం, మరియు చిన్న ప్రివ్యూలో ఏ బబుల్/కీ తప్పు ఉందో చెక్ చేయడం కష్టంగా ఉండటం.
+> - **ఫిక్స్:**
+>   1. [omr_scanner.py](file:///d:/JY%20School/JY-School-main/backend/scripts/omr_scanner.py): `build_locked_bubble_grid` లో **pristine circular bubbles (`quality >= 0.68`)** తోనే రో/కాలమ్ గ్రిడ్ ఫిట్ చేయడం, `max_snap: 0.38 → 0.15` (స్మడ్జ్/స్లాష్ వల్ల బబుల్ ఎప్పుడూ కిందికి జరగకుండా 50/50 జెంటిల్ బ్లెండ్!), మరియు `hdr_bottom` టైట్ రేంజ్ (`0.042..0.100`) అమర్చాము.
+>   2. [OMRScannerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/omr/OMRScannerPage.tsx): ప్రివ్యూ ఇమేజ్ మీద **`Zoom`** (Full-Resolution 1000px లైట్‌బాక్స్) మరియు **`C/W`** మీద క్లిక్ చేస్తే **`Q1–Q75 Detected (S) vs Master Key (K)`** మోడల్ జతచేశాము.
+> - **Deploy అవసరం:** Local `git push` తర్వాత VPS లో `backend` restart మరియు `frontend` rebuild + `pm2 restart all`.
+
 > ✅ **DONE (User Request — December 28, 2026): Progress Report Cards Page — 0% Lag Lazy Print Optimization (`JEEProgressCardTab.tsx`)**
 > - **సమస్య:** 31 మంది విద్యార్థుల కోసం hidden `progress-cards-print-container` లో 31 `300 DPI` `<ProgressCardTemplate />` కాంపోనెంట్లు పేజీ ఓపెన్ చేసిన వెంటనే మౌంట్ అవ్వడంతో **~1.08 GB RAM** + 31 parallel JPEG ఎన్‌కోడింగ్‌లు జరిగి బ్రౌజర్ పూర్తిగా హాంగ్ అయింది.
 > - **ఫిక్స్ ([JEEProgressCardTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/JEEProgressCardTab.tsx)):**

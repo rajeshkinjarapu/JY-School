@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Upload, Save, Scan, Loader, FileText, Maximize, Minimize, Key, Zap,
   BarChart3, ImagePlus, RefreshCw, FolderOpen, AlertTriangle, CheckCircle2,
-  XCircle, Edit3, Trash2
+  XCircle, Edit3, Trash2, ZoomIn, X
 } from "lucide-react";
 import * as pdfjsLib from "pdfjs-dist";
 import JSZip from "jszip";
@@ -30,6 +30,8 @@ interface ScanResult {
   wrong: number;
   multiple?: number;
   ambiguous_count?: number;
+  ambiguous_questions?: number[];
+  answers?: Record<string, string>;
   previewUrl?: string;
   doubtful?: boolean;
   error?: string;
@@ -83,6 +85,8 @@ export const OMRScannerPage: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [zoomedPreview, setZoomedPreview] = useState<string | null>(null);
+  const [inspectingResult, setInspectingResult] = useState<ScanResult | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -416,6 +420,8 @@ export const OMRScannerPage: React.FC = () => {
             wrong: data.wrong || 0,
             multiple: data.multiple || 0,
             ambiguous_count: Array.isArray(data.ambiguous_questions) ? data.ambiguous_questions.length : 0,
+            ambiguous_questions: Array.isArray(data.ambiguous_questions) ? data.ambiguous_questions : [],
+            answers: data.answers && typeof data.answers === "object" ? data.answers : {},
             previewUrl: annotatedUrl,
             doubtful: (Array.isArray(data.ambiguous_questions) && data.ambiguous_questions.length > 0) || !data.real_student_id,
           };
@@ -641,12 +647,21 @@ export const OMRScannerPage: React.FC = () => {
 
           <div className="flex-1 flex items-center justify-center p-6 min-h-0">
             {currentPreview ? (
-              <div className="relative w-full h-full flex items-center justify-center">
+              <div className="relative w-full h-full flex items-center justify-center group">
                 <img
                   src={currentPreview}
-                  className="max-h-full max-w-full object-contain rounded-lg shadow-2xl border border-gray-700"
+                  onClick={() => setZoomedPreview(currentPreview)}
+                  className="max-h-full max-w-full object-contain rounded-lg shadow-2xl border border-gray-700 cursor-zoom-in"
                   alt="Scanning"
+                  title="Click to inspect full-resolution sheet"
                 />
+                <button
+                  onClick={() => setZoomedPreview(currentPreview)}
+                  className="absolute top-12 right-3 bg-black/70 hover:bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border border-white/15 transition-colors cursor-pointer"
+                  title="Zoom full-resolution OMR sheet"
+                >
+                  <ZoomIn size={13} /> Zoom
+                </button>
                 {(isProcessing || isExtracting) && (
                   <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/75 backdrop-blur-sm rounded-full px-4 py-2 flex items-center gap-2 border border-white/10">
                     <Loader className="animate-spin text-indigo-400 w-4 h-4" />
@@ -1090,15 +1105,24 @@ export const OMRScannerPage: React.FC = () => {
                                 <span className="font-black text-purple-700 dark:text-purple-400 text-sm">{res.total}</span>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                            <td
+                              className="px-3 py-2.5 text-center whitespace-nowrap"
+                              onClick={(e) => {
+                                if (!res.error) {
+                                  e.stopPropagation();
+                                  setInspectingResult(res);
+                                }
+                              }}
+                              title="Click to compare Q1-Q75 Detected vs Answer Key"
+                            >
                               {res.error ? (
                                 <span className="text-[10px] font-bold text-red-500">ERR</span>
                               ) : (
-                                <>
+                                <button className="inline-flex items-center gap-0.5 px-2 py-1 rounded-md hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors cursor-pointer">
                                   <span className="text-emerald-600 font-bold text-xs">{res.correct}✓</span>
                                   <span className="text-gray-400 text-xs">/</span>
                                   <span className="text-red-500 font-bold text-xs">{res.wrong}✗</span>
-                                </>
+                                </button>
                               )}
                             </td>
                           </tr>
@@ -1121,6 +1145,94 @@ export const OMRScannerPage: React.FC = () => {
         examId={selectedExamId}
         classId={selectedClassId}
       />
+
+      {/* Full-Resolution Zoom Preview Modal */}
+      {zoomedPreview && (
+        <div
+          className="fixed inset-0 z-[140] bg-black/85 backdrop-blur-sm flex flex-col p-3 sm:p-5"
+          onClick={() => setZoomedPreview(null)}
+        >
+          <div className="flex items-center justify-between text-white mb-3 shrink-0" onClick={(e) => e.stopPropagation()}>
+            <span className="text-sm font-black">Full-Resolution OMR Proof Inspection</span>
+            <button
+              onClick={() => setZoomedPreview(null)}
+              className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <div
+            className="flex-1 overflow-auto flex items-start justify-center rounded-xl bg-gray-950/60 p-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={zoomedPreview}
+              alt="Zoomed OMR Sheet"
+              className="w-[1000px] max-w-none h-auto rounded-lg shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Q1-Q75 Detected Answer vs Master Answer Key Inspector Modal */}
+      {inspectingResult && (
+        <div
+          className="fixed inset-0 z-[140] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+          onClick={() => setInspectingResult(null)}
+        >
+          <div
+            className="bg-white dark:bg-[#16162a] w-full max-w-4xl max-h-[88vh] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-gray-900 dark:text-white">
+                  {inspectingResult.student_name} ({inspectingResult.student_id}) — Q1–Q75 Check
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Maths: {inspectingResult.maths} • Physics: {inspectingResult.physics} • Chemistry: {inspectingResult.chemistry} • Total: {inspectingResult.total}/300 ({inspectingResult.correct}✓ / {inspectingResult.wrong}✗)
+                </p>
+              </div>
+              <button
+                onClick={() => setInspectingResult(null)}
+                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto grid grid-cols-3 sm:grid-cols-5 gap-2">
+              {Array.from({ length: 75 }).map((_, i) => {
+                const q = i + 1;
+                const det = String(inspectingResult.answers?.[String(q)] || "-").toUpperCase();
+                const key = String(answerKey[q] || "-").toUpperCase();
+                const isMatch = det !== "-" && det !== "MULTIPLE" && det === key;
+                const isBlank = det === "-";
+                const isAmbig = inspectingResult.ambiguous_questions?.includes(q);
+                const cardCls = isMatch
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : isBlank
+                    ? "bg-gray-50 border-gray-200 text-gray-600"
+                    : isAmbig
+                      ? "bg-amber-50 border-amber-300 text-amber-800"
+                      : "bg-red-50 border-red-200 text-red-700";
+
+                return (
+                  <div key={q} className={`rounded-lg border px-2.5 py-1.5 text-xs ${cardCls}`}>
+                    <div className="flex items-center justify-between font-black">
+                      <span>Q{q}</span>
+                      <span>{isMatch ? "✓" : isBlank ? "–" : "✗"}</span>
+                    </div>
+                    <div className="text-[10px] font-bold mt-0.5 flex items-center justify-between">
+                      <span>S: {det}</span>
+                      <span>K: {key}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
