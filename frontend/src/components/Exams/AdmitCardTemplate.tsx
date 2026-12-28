@@ -186,7 +186,7 @@ export const AdmitCardFrontHalf: React.FC<{
                   <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider w-[34%] bg-slate-50 border-r border-slate-200">
                     Candidate Name
                   </td>
-                  <td className="py-2 px-3.5 font-black text-slate-900 uppercase text-[12px] truncate">
+                  <td className="py-2 px-3.5 font-black text-slate-900 uppercase text-[12px] break-words leading-tight">
                     {student?.user?.name || student?.name}
                   </td>
                 </tr>
@@ -194,7 +194,7 @@ export const AdmitCardFrontHalf: React.FC<{
                   <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200">
                     Father Name
                   </td>
-                  <td className="py-2 px-3.5 font-black text-slate-900 uppercase text-[11.5px] truncate">
+                  <td className="py-2 px-3.5 font-black text-slate-900 uppercase text-[11.5px] break-words leading-tight">
                     {student?.parent?.fatherName || student?.fatherName || '-'}
                   </td>
                 </tr>
@@ -226,7 +226,7 @@ export const AdmitCardFrontHalf: React.FC<{
                   <td className="py-2 px-3.5 font-bold text-slate-600 uppercase text-[9px] tracking-wider bg-slate-50 border-r border-slate-200">
                     Exam Center
                   </td>
-                  <td className="py-2 px-3.5 font-black text-slate-900 text-[11px] truncate">
+                  <td className="py-2 px-3.5 font-black text-slate-900 text-[11px] break-words leading-tight">
                     {examCenter}
                   </td>
                 </tr>

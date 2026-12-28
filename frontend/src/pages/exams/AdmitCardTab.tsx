@@ -1012,12 +1012,12 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
             <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200/60 dark:border-slate-800 overflow-hidden print:hidden animate-fade-in-up">
               <div className="overflow-x-auto w-full">
                 <table className="w-full text-sm text-left whitespace-nowrap">
-                  <thead className="bg-slate-50/80 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-widest">
+                  <thead className="bg-slate-100 dark:bg-slate-800/80 text-xs uppercase tracking-widest" style={{ color: '#475569' }}>
                     <tr>
-                      <th className="px-6 py-5 font-black border-b border-slate-100 dark:border-slate-700/50 w-20">S.No</th>
-                      <th className="px-6 py-5 font-black border-b border-slate-100 dark:border-slate-700/50">Student Name</th>
-                      {!isTeacher && <th className="px-6 py-5 font-black border-b border-slate-100 dark:border-slate-700/50">Roll Number</th>}
-                      <th className="px-6 py-5 font-black border-b border-slate-100 dark:border-slate-700/50 text-right">Action</th>
+                      <th className="px-6 py-4 font-black border-b border-slate-200 dark:border-slate-700/50 w-20" style={{ color: '#475569' }}>S.No</th>
+                      <th className="px-6 py-4 font-black border-b border-slate-200 dark:border-slate-700/50" style={{ color: '#475569' }}>Student Name</th>
+                      {!isTeacher && <th className="px-6 py-4 font-black border-b border-slate-200 dark:border-slate-700/50" style={{ color: '#475569' }}>Roll Number</th>}
+                      <th className="px-6 py-4 font-black border-b border-slate-200 dark:border-slate-700/50 text-right" style={{ color: '#475569' }}>Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
@@ -1029,13 +1029,15 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
                         <td className="px-6 py-4 font-bold text-slate-400">
                           {(idx + 1).toString().padStart(2, '0')}
                         </td>
-                        <td className="px-6 py-4 font-bold text-slate-800 dark:text-slate-200 flex items-center gap-3 max-w-[250px] overflow-hidden text-ellipsis">
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-100 to-amber-50 dark:from-orange-900/30 dark:to-amber-900/30 flex items-center justify-center text-orange-600 dark:text-orange-400 font-black shrink-0 border border-orange-200/50 dark:border-orange-700/30">
-                            {student.user?.name?.[0] || "S"}
+                        <td className="px-6 py-4 font-bold text-slate-800 dark:text-slate-200">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-100 to-amber-50 dark:from-orange-900/30 dark:to-amber-900/30 flex items-center justify-center text-orange-600 dark:text-orange-400 font-black shrink-0 border border-orange-200/50 dark:border-orange-700/30">
+                              {student.user?.name?.[0] || "S"}
+                            </div>
+                            <span className="whitespace-normal break-words leading-snug">
+                              {student.user?.name || student.name}
+                            </span>
                           </div>
-                          <span className="truncate">
-                            {student.user?.name || student.name}
-                          </span>
                         </td>
                         {!isTeacher && (
                           <td className="px-6 py-4 text-slate-500 font-semibold">

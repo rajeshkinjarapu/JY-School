@@ -136,6 +136,13 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
+> ✅ **DONE (User Request — December 28, 2026): Admit Card Full Student Name & Header Visibility Fix (`AdmitCardTab.tsx`, `AdmitCardTemplate.tsx`)**
+> - **సమస్య (`media_1798473612349_c9c99755.jpg`):** Admit Cards లిస్ట్ టేబుల్‌లో `max-w-[250px]` + `truncate` కారణంగా విద్యార్థి పేర్లు కట్ అవుతున్నాయి (`ANDHAVARAPU ...`), మరియు టేబుల్ హెడర్ (`S.No | Student Name | Roll Number | Action`) తెలుపుపై కనిపించడం లేదు.
+> - **ఫిక్స్:**
+>   1. [AdmitCardTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/AdmitCardTab.tsx): `max-w-[250px]` & `truncate` తొలగించి పూర్తి పేరు (`whitespace-normal break-words`) + `thead` హెడర్‌కు స్పష్టమైన `#475569` slate రంగు (`bg-slate-100`).
+>   2. [AdmitCardTemplate.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/AdmitCardTemplate.tsx): `AdmitCardFrontHalf` (2-in-1 A4) లో `Candidate Name`, `Father Name`, `Exam Center` నుండి `truncate` తొలగింపు.
+> - **Deploy అవసరం:** Local `npm run build` + `git push` → VPS `frontend` rebuild + `pm2 restart all`.
+
 > ✅ **DONE (User Request — December 28, 2026): Exam Module Header Cleanup — Option A (`ExamListPage.tsx`, `ExamTemplatesModal.tsx`, `formatters.ts`)**
 > - **యూజర్ అభ్యర్థన:** `"ఆప్షన్ A (Recommended"` (`media_1798472700612_c0150190.jpg` — 5 ట్యాబ్‌లలో స్క్రీన్ స్పేస్ తినేస్తున్న తెల్ల `ExamStreamDrillHeader` బార్).
 > - **మార్పులు:**
