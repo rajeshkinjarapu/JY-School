@@ -725,7 +725,29 @@ export const AcademicProgressCardPage: React.FC = () => {
 
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isZipping, setIsZipping] = useState(false);
-  const [zoomScale, setZoomScale] = useState(0.72);
+  const [zoomScale, setZoomScale] = useState(0.56);
+  const previewPaneRef = useRef<HTMLDivElement>(null);
+
+  const computeFitScale = () => {
+    const pane = previewPaneRef.current;
+    if (!pane) return 0.56;
+    const availW = Math.max(300, pane.clientWidth - 48);
+    const availH = Math.max(400, pane.clientHeight - 84);
+    const a4W = 793.7; // 210mm in px @ 96dpi
+    const a4H = 1122.5; // 297mm in px @ 96dpi
+    const fit = Math.min(availW / a4W, availH / a4H, 0.95);
+    return Number(Math.max(0.38, fit).toFixed(2));
+  };
+
+  useEffect(() => {
+    const applyFit = () => setZoomScale(computeFitScale());
+    const t = setTimeout(applyFit, 80);
+    window.addEventListener('resize', applyFit);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('resize', applyFit);
+    };
+  }, []);
 
   const pdfCaptureRef = useRef<HTMLDivElement>(null);
   const [captureStudent, setCaptureStudent] = useState<StudentEvaluation | null>(null);
@@ -1555,13 +1577,16 @@ export const AcademicProgressCardPage: React.FC = () => {
         </div>
 
         {/* RIGHT LIGHT WORKSPACE: LIVE A4 CANVAS PREVIEW */}
-        <div className="flex-1 bg-[#EAEFF8] border border-indigo-100 rounded-[24px] p-4 sm:p-6 overflow-auto flex flex-col items-center relative min-h-[750px] lg:max-h-[calc(100vh-115px)]">
-          <div className="sticky top-0 z-20 mb-4 bg-white/95 backdrop-blur-md border border-indigo-100 rounded-full px-4 py-1.5 flex items-center gap-3 shadow-sm">
+        <div
+          ref={previewPaneRef}
+          className="flex-1 bg-[#EAEFF8] border border-indigo-100 rounded-[24px] p-4 sm:p-5 overflow-auto flex flex-col items-center relative min-h-[520px] lg:h-[calc(100vh-115px)]"
+        >
+          <div className="sticky top-0 z-20 mb-3 bg-white/95 backdrop-blur-md border border-indigo-100 rounded-full px-4 py-1.5 flex items-center gap-3 shadow-sm shrink-0">
             <span className="text-xs font-black text-slate-700">A4 Live Transcript Preview</span>
             <div className="h-4 w-px bg-slate-200" />
             <button
               type="button"
-              onClick={() => setZoomScale(prev => Math.max(0.45, Number((prev - 0.08).toFixed(2))))}
+              onClick={() => setZoomScale(prev => Math.max(0.35, Number((prev - 0.08).toFixed(2))))}
               className="p-1 text-slate-600 hover:text-indigo-600 cursor-pointer"
               title="Zoom Out"
             >
@@ -1580,7 +1605,7 @@ export const AcademicProgressCardPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setZoomScale(0.72)}
+              onClick={() => setZoomScale(computeFitScale())}
               className="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-0.5 rounded-full cursor-pointer"
             >
               Fit A4
@@ -1607,10 +1632,12 @@ export const AcademicProgressCardPage: React.FC = () => {
             >
               <div
                 style={{
+                  width: '210mm',
+                  height: '297mm',
                   transform: `scale(${zoomScale})`,
                   transformOrigin: 'top left',
                 }}
-                className="shadow-xl rounded-xs overflow-hidden"
+                className="shadow-xl rounded-xs overflow-hidden bg-white"
               >
                 <ProgressCardSheet
                   student={currentStudent}

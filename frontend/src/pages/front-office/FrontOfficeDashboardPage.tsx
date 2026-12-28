@@ -80,20 +80,12 @@ const MODULES: ModuleCard[] = [
     shadow: 'shadow-purple-500/30',
   },
   {
-    title: 'Postal Receive',
-    description: 'Inward letters, parcels & documents',
+    title: 'Postal Register',
+    description: 'Inward receive & outward dispatch documents',
     route: '/front-office/postal?tab=RECEIVE',
     icon: Mailbox,
     gradient: 'from-rose-500 via-orange-500 to-amber-400',
     shadow: 'shadow-orange-500/30',
-  },
-  {
-    title: 'Postal Dispatch',
-    description: 'Outward letters & document dispatch',
-    route: '/front-office/postal?tab=DISPATCH',
-    icon: UserCheck,
-    gradient: 'from-cyan-600 via-sky-600 to-blue-500',
-    shadow: 'shadow-cyan-500/30',
   },
   {
     title: 'Complaint Register',
@@ -142,6 +134,7 @@ export const FrontOfficeDashboardPage: React.FC = () => {
       sub: `${data?.enquiries.new ?? 0} new · ${data?.enquiries.converted ?? 0} converted`,
       icon: ClipboardList,
       tone: 'from-sky-500 to-blue-600',
+      route: '/front-office/enquiries',
     },
     {
       label: 'Visitors Inside',
@@ -149,6 +142,7 @@ export const FrontOfficeDashboardPage: React.FC = () => {
       sub: `${data?.visitors.today ?? 0} today`,
       icon: ShieldCheck,
       tone: 'from-emerald-500 to-teal-600',
+      route: '/front-office/visitors',
     },
     {
       label: 'Calls Today',
@@ -156,6 +150,7 @@ export const FrontOfficeDashboardPage: React.FC = () => {
       sub: `${data?.calls.total ?? 0} total logged`,
       icon: PhoneCall,
       tone: 'from-violet-500 to-purple-600',
+      route: '/front-office/calls',
     },
     {
       label: 'Open Complaints',
@@ -163,6 +158,7 @@ export const FrontOfficeDashboardPage: React.FC = () => {
       sub: `${data?.complaints.resolved ?? 0} resolved`,
       icon: MessageSquareWarning,
       tone: 'from-rose-500 to-orange-500',
+      route: '/front-office/complaints',
     },
   ];
 
@@ -184,66 +180,89 @@ export const FrontOfficeDashboardPage: React.FC = () => {
       />
 
       <div className="p-4 sm:p-6 space-y-6">
-        {/* KPI cards */}
+        {/* Clickable KPI cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {kpis.map((k) => {
             const Icon = k.icon;
             return (
-              <div
+              <button
                 key={k.label}
-                className="relative bg-white rounded-2xl border border-slate-200/90 p-4 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.12)] overflow-hidden"
+                type="button"
+                onClick={() => navigate(k.route)}
+                className="group text-left relative bg-white rounded-2xl border border-slate-200/90 hover:border-indigo-300 hover:shadow-lg hover:-translate-y-0.5 transition-all p-4 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.12)] overflow-hidden cursor-pointer"
               >
-                <div className={`absolute -top-8 -right-8 w-24 h-24 rounded-full bg-gradient-to-br ${k.tone} opacity-10`} />
+                <div className={`absolute -top-8 -right-8 w-24 h-24 rounded-full bg-gradient-to-br ${k.tone} opacity-10 group-hover:opacity-20 transition-opacity`} />
                 <div className="relative flex items-start justify-between">
                   <div>
                     <div className="text-3xl font-black text-slate-900 leading-none">{k.value}</div>
                     <div className="text-xs font-bold text-slate-600 mt-2">{k.label}</div>
                     <div className="text-[11px] font-semibold text-slate-400 mt-0.5">{k.sub}</div>
                   </div>
-                  <div className={`p-2.5 rounded-xl bg-gradient-to-br ${k.tone} text-white shadow-lg`}>
+                  <div className={`p-2.5 rounded-xl bg-gradient-to-br ${k.tone} text-white shadow-lg group-hover:scale-105 transition-transform`}>
                     <Icon className="w-5 h-5" />
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
 
-        {/* Secondary stats strip */}
+        {/* Clickable Secondary stats strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 shadow-2xs flex items-center gap-3">
-            <CalendarClock className="w-5 h-5 text-amber-500" />
-            <div>
-              <div className="text-lg font-black text-slate-900 leading-none">
-                {data?.enquiries.followUpsDueToday ?? 0}
+          <button
+            type="button"
+            onClick={() => navigate('/front-office/enquiries?followUp=today')}
+            className="text-left bg-white rounded-2xl border border-slate-200/90 hover:border-amber-300 hover:shadow-md transition-all px-4 py-3 shadow-2xs flex items-center justify-between gap-3 cursor-pointer"
+          >
+            <div className="flex items-center gap-3">
+              <CalendarClock className="w-5 h-5 text-amber-500" />
+              <div>
+                <div className="text-lg font-black text-slate-900 leading-none">
+                  {data?.enquiries.followUpsDueToday ?? 0}
+                </div>
+                <div className="text-[11px] font-bold text-slate-500">Follow-ups due today</div>
               </div>
-              <div className="text-[11px] font-bold text-slate-500">Follow-ups due today</div>
             </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 shadow-2xs flex items-center gap-3">
-            <Mailbox className="w-5 h-5 text-emerald-500" />
-            <div>
-              <div className="text-lg font-black text-slate-900 leading-none">
-                {data?.postal.receivedThisMonth ?? 0}
+            <ChevronRight className="w-4 h-4 text-slate-400" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/front-office/postal?tab=RECEIVE')}
+            className="text-left bg-white rounded-2xl border border-slate-200/90 hover:border-emerald-300 hover:shadow-md transition-all px-4 py-3 shadow-2xs flex items-center justify-between gap-3 cursor-pointer"
+          >
+            <div className="flex items-center gap-3">
+              <Mailbox className="w-5 h-5 text-emerald-500" />
+              <div>
+                <div className="text-lg font-black text-slate-900 leading-none">
+                  {data?.postal.receivedThisMonth ?? 0}
+                </div>
+                <div className="text-[11px] font-bold text-slate-500">Postal received this month</div>
               </div>
-              <div className="text-[11px] font-bold text-slate-500">Postal received this month</div>
             </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 shadow-2xs flex items-center gap-3">
-            <Mailbox className="w-5 h-5 text-sky-500" />
-            <div>
-              <div className="text-lg font-black text-slate-900 leading-none">
-                {data?.postal.dispatchedThisMonth ?? 0}
+            <ChevronRight className="w-4 h-4 text-slate-400" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/front-office/postal?tab=DISPATCH')}
+            className="text-left bg-white rounded-2xl border border-slate-200/90 hover:border-sky-300 hover:shadow-md transition-all px-4 py-3 shadow-2xs flex items-center justify-between gap-3 cursor-pointer"
+          >
+            <div className="flex items-center gap-3">
+              <UserCheck className="w-5 h-5 text-sky-500" />
+              <div>
+                <div className="text-lg font-black text-slate-900 leading-none">
+                  {data?.postal.dispatchedThisMonth ?? 0}
+                </div>
+                <div className="text-[11px] font-bold text-slate-500">Postal dispatched this month</div>
               </div>
-              <div className="text-[11px] font-bold text-slate-500">Postal dispatched this month</div>
             </div>
-          </div>
+            <ChevronRight className="w-4 h-4 text-slate-400" />
+          </button>
         </div>
 
-        {/* Module cards */}
+        {/* Module cards — balanced 3x2 grid */}
         <div>
           <h2 className="text-sm font-black text-slate-800 mb-3">Front Office Modules</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {MODULES.map((m) => {
               const Icon = m.icon;
               return (

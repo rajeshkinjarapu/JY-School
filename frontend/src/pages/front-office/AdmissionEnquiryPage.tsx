@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ClipboardList,
   Filter,
+  MessageCircle,
   Pencil,
   Phone,
   Plus,
   RefreshCw,
   Search,
   Trash2,
+  UserCheck,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -69,7 +72,19 @@ const emptyForm = {
 
 const toDateInput = (value: string | null) => (value ? new Date(value).toISOString().slice(0, 10) : '');
 
+const getWhatsAppUrl = (phone?: string | null, studentName?: string) => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  const num = digits.length === 10 ? `91${digits}` : digits;
+  const text = encodeURIComponent(`Hello! Following up regarding the admission enquiry for ${studentName || 'your child'}.`);
+  return `https://wa.me/${num}?text=${text}`;
+};
+
 export const AdmissionEnquiryPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const followUpTodayOnly = searchParams.get('followUp') === 'today';
+
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<Enquiry[]>([]);
   const [total, setTotal] = useState(0);
@@ -78,6 +93,7 @@ export const AdmissionEnquiryPage: React.FC = () => {
 
   const [enquiryTypes, setEnquiryTypes] = useState<Option[]>([]);
   const [classes, setClasses] = useState<Array<{ id: string; name: string; section?: string }>>([]);
+  const [staffNames, setStaffNames] = useState<string[]>([]);
 
   const [filters, setFilters] = useState({ search: '', status: '', source: '', from: '', to: '' });
 
@@ -112,16 +128,36 @@ export const AdmissionEnquiryPage: React.FC = () => {
 
   const fetchOptions = async () => {
     try {
-      const [typeRes, classRes]: any = await Promise.all([
+      const [typeRes, classRes, staffRes]: any = await Promise.all([
         api.get('/api/front-office/enquiry-types'),
         api.get('/api/classes').catch(() => null),
+        api.get('/api/teachers?limit=500').catch(() => null),
       ]);
       setEnquiryTypes(Array.isArray(typeRes?.data) ? typeRes.data : []);
-      const cls = Array.isArray(classRes?.data) ? classRes.data : [];
-      setClasses(cls);
+      const cls = Array.isArray(classRes?.data) ? classRes.data : classRes?.data?.data || [];
+      setClasses(Array.isArray(cls) ? cls : []);
+      const staffList = Array.isArray(staffRes?.data?.data) ? staffRes.data.data : Array.isArray(staffRes?.data) ? staffRes.data : [];
+      const names = Array.from(
+        new Set(staffList.map((t: any) => String(t?.user?.name || t?.name || '').trim()).filter(Boolean))
+      ) as string[];
+      setStaffNames(names);
     } catch {
       /* options are optional */
     }
+  };
+
+  const todayYmd = new Date().toISOString().slice(0, 10);
+  const displayedItems = followUpTodayOnly
+    ? items.filter((i) => i.nextFollowUpDate && new Date(i.nextFollowUpDate).toISOString().slice(0, 10) === todayYmd)
+    : items;
+
+  const handleConvertToAdmission = (item: Enquiry) => {
+    const params = new URLSearchParams();
+    if (item.studentName) params.set('studentName', item.studentName);
+    if (item.parentName) params.set('fatherName', item.parentName);
+    if (item.phone) params.set('phone', item.phone);
+    if (item.className) params.set('classApplied', item.className.split(' - ')[0].trim());
+    navigate(`/admissions/register?${params.toString()}`);
   };
 
   useEffect(() => {
@@ -315,13 +351,27 @@ export const AdmissionEnquiryPage: React.FC = () => {
 
         {/* List */}
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
-          <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-slate-200 text-xs font-black text-[#1E293B]">
-            Enquiries ({total})
+          <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-[#1E293B]">
+            <span>Enquiries ({followUpTodayOnly ? displayedItems.length : total})</span>
+            {followUpTodayOnly && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete('followUp');
+                  setSearchParams(next);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-black cursor-pointer"
+              >
+                <span>Follow-ups Due Today</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </div>
 
           {loading ? (
             <div className="py-14 text-center text-xs font-bold text-slate-400">Loading...</div>
-          ) : items.length === 0 ? (
+          ) : displayedItems.length === 0 ? (
             <div className="py-14 text-center space-y-2">
               <ClipboardList className="w-9 h-9 text-slate-300 mx-auto" />
               <p className="text-sm font-black text-slate-700">No enquiries found</p>
@@ -342,7 +392,7 @@ export const AdmissionEnquiryPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {items.map((item) => (
+                    {displayedItems.map((item) => (
                       <tr key={item.id} className="hover:bg-slate-50">
                         <td className="px-5 py-3">
                           <div className="font-extrabold text-sm text-slate-900">{item.studentName}</div>
@@ -350,12 +400,27 @@ export const AdmissionEnquiryPage: React.FC = () => {
                         </td>
                         <td className="px-5 py-3">
                           {item.phone && (
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                              <Phone className="w-3 h-3 text-slate-400" />
-                              {item.phone}
+                            <div className="flex items-center gap-2">
+                              <a
+                                href={`tel:${item.phone}`}
+                                className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:underline"
+                                title="Call parent"
+                              >
+                                <Phone className="w-3 h-3 text-indigo-500" />
+                                {item.phone}
+                              </a>
+                              <a
+                                href={getWhatsAppUrl(item.phone, item.studentName)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200"
+                                title="WhatsApp follow-up"
+                              >
+                                <MessageCircle className="w-3 h-3" />
+                              </a>
                             </div>
                           )}
-                          {item.email && <div className="text-[11px] text-slate-500">{item.email}</div>}
+                          {item.email && <div className="text-[11px] text-slate-500 mt-0.5">{item.email}</div>}
                         </td>
                         <td className="px-5 py-3">
                           <div className="text-xs font-bold text-slate-700">{item.enquiryType || '—'}</div>
@@ -380,7 +445,16 @@ export const AdmissionEnquiryPage: React.FC = () => {
                           </select>
                         </td>
                         <td className="px-5 py-3">
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleConvertToAdmission(item)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[10.5px] font-black cursor-pointer transition-colors"
+                              title="Convert to official admission form"
+                            >
+                              <UserCheck className="w-3.5 h-3.5" />
+                              Convert
+                            </button>
                             <button
                               type="button"
                               onClick={() => openEdit(item)}
@@ -407,7 +481,7 @@ export const AdmissionEnquiryPage: React.FC = () => {
 
               {/* Mobile cards */}
               <div className="md:hidden divide-y divide-slate-100">
-                {items.map((item) => (
+                {displayedItems.map((item) => (
                   <div key={item.id} className="px-4 py-3.5 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -422,8 +496,23 @@ export const AdmissionEnquiryPage: React.FC = () => {
                         {item.status}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-600 font-bold">
-                      {item.phone ? `📞 ${item.phone}` : ''} {item.enquiryType ? ` · ${item.enquiryType}` : ''}
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 font-bold">
+                      {item.phone && (
+                        <>
+                          <a href={`tel:${item.phone}`} className="inline-flex items-center gap-1 text-indigo-700">
+                            <Phone className="w-3 h-3" /> {item.phone}
+                          </a>
+                          <a
+                            href={getWhatsAppUrl(item.phone, item.studentName)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          >
+                            <MessageCircle className="w-3 h-3" /> WhatsApp
+                          </a>
+                        </>
+                      )}
+                      {item.enquiryType && <span>· {item.enquiryType}</span>}
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <select
@@ -437,7 +526,14 @@ export const AdmissionEnquiryPage: React.FC = () => {
                           </option>
                         ))}
                       </select>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleConvertToAdmission(item)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black cursor-pointer"
+                        >
+                          <UserCheck className="w-3 h-3" /> Convert
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEdit(item)}
@@ -613,11 +709,17 @@ export const AdmissionEnquiryPage: React.FC = () => {
                   <label className="block text-xs font-bold text-slate-700 mb-1">Assigned To</label>
                   <input
                     type="text"
+                    list="fo-enquiry-staff-list"
                     value={form.assignedTo}
                     onChange={(e) => setForm((p) => ({ ...p, assignedTo: e.target.value }))}
-                    placeholder="Staff member handling this"
+                    placeholder="Select or type staff name"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
                   />
+                  <datalist id="fo-enquiry-staff-list">
+                    {staffNames.map((n) => (
+                      <option key={n} value={n} />
+                    ))}
+                  </datalist>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Status</label>

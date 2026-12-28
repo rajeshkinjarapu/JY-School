@@ -136,6 +136,16 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
+> ✅ **DONE (User Request — December 28, 2026): Front Office Management — Web Pro Upgrades (`FrontOfficeDashboardPage.tsx`, `AdmissionEnquiryPage.tsx`, `ComplaintRegisterPage.tsx`, `AdmissionRegistrationPage.tsx`)**
+> - **యూజర్ అభ్యర్థన:** `"రెండూ ఒకేసారి update cheyu"` (Web Front Office + Flutter Front Office Bottom Nav & Bugs).
+> - **Web Front Office మార్పులు (100% పూర్తయింది):**
+>   1. [FrontOfficeDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/front-office/FrontOfficeDashboardPage.tsx): పైన ఉన్న 4 KPI కార్డులను + 3 secondary strip కార్డులను (`Follow-ups due today` → `?followUp=today`, `Postal received` → `?tab=RECEIVE`, `Postal dispatched` → `?tab=DISPATCH`) క్లికబుల్ చేశాము; `Postal Receive` + `Postal Dispatch` లను 1 `Postal Register` కార్డ్‌గా కలిపి **`3×2` (6 equal cards)** గ్రిడ్ సెట్ చేశాము.
+>   2. [AdmissionEnquiryPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/front-office/AdmissionEnquiryPage.tsx): **`?followUp=today`** ఫిల్టర్ (removable amber badge), desktop & mobile రోలలో **`Tap-to-Call` (`tel:`)** & **`WhatsApp` (`wa.me/91...`)**, **`Assigned To`** రియల్ స్టాఫ్ `<datalist>` (`/api/teachers?limit=500`), మరియు 1-click **`Convert`** బటన్ (`/admissions/register?studentName=...&fatherName=...&phone=...&classApplied=...`).
+>   3. [ComplaintRegisterPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/front-office/ComplaintRegisterPage.tsx): **`Assigned To`** రియల్ స్టాఫ్ `<datalist>` (`/api/teachers?limit=500`) + **`Tap-to-Call` (`tel:`)** ఫోన్ లింక్ జతచేశాము.
+>   4. [AdmissionRegistrationPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionRegistrationPage.tsx): `useSearchParams` ద్వారా `studentName`, `fatherName`, `phone` (10 digits), మరియు `classApplied` (`STANDARD_CLASSES` లో ఉంటే) ఆటో-ఫిల్ జతచేశాము.
+> - **Flutter Front Office స్టేటస్ (WAITING FOR APPROVAL):** Strict rule ప్రకారం `.dart` ఫైళ్లను (`main_layout.dart`, `front_office_dashboard_screen.dart`) మార్చకముందే యూజర్ **Shorebird Patch (OTA — కొత్త APK అవసరం లేదు)** అనుమతి కోసం వేచి ఉన్నాము.
+> - **Deploy అవసరం (Web):** Local `npm run build` + `git push` తర్వాత VPS లో `frontend` `npm run build` + `pm2 restart all` చేయాలి (backend మార్పులు లేవు / DB migration అవసరం లేదు).
+
 > ✅ **DONE (User Request — December 28, 2026): Gate Pass Command Center — 5 Bugs Fixed + `Verify Pass #` Modal (`gatePass.controller.ts`, `GatePassPage.tsx`)**
 > - **సమస్యలు:** (1) `SAFELY RETURNED: 530` తప్పుగా మొత్తం విద్యార్థులను (`stats.inside`) చూపిస్తోంది; (2) `stats.student` / `stats.staff` object → `NaN` బగ్; (3) నోటిఫికేషన్ లింక్ `/office-tools/gate-pass` 404; (4) backend `/print` & `/pdf` లో `VISITOR / LOGO` డమ్మీ HTML; (5) `All Types (0)` గజిబిజి & డెస్క్‌టాప్ క్విక్ వెరిఫై ఆప్షన్ లేదు.
 > - **ఫిక్స్:**

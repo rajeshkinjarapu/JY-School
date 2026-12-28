@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { 
   UserPlus, Camera, Trash2, CheckCircle2, 
   Printer, Phone, User, ArrowLeft,
@@ -30,6 +30,7 @@ interface SiblingItem {
 }
 
 export const AdmissionRegistrationPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const classesList = STANDARD_CLASSES;
   const [schoolSettings, setSchoolSettings] = useState<any>(null);
   const [qrConfig, setQrConfig] = useState<any>(null);
@@ -139,6 +140,16 @@ export const AdmissionRegistrationPage: React.FC = () => {
     api.get('/api/admissions/config').then(res => {
       if (res.data) setQrConfig(res.data);
     }).catch(() => {});
+
+    // Pre-fill when converting from Front Office Admission Enquiry
+    const qName = searchParams.get('studentName');
+    const qFather = searchParams.get('fatherName');
+    const qPhone = searchParams.get('phone');
+    const qClass = searchParams.get('classApplied');
+    if (qName) setStudentName(qName.toUpperCase());
+    if (qFather) setFatherName(qFather.toUpperCase());
+    if (qPhone) setFatherPhone(qPhone.replace(/\D/g, '').slice(0, 10));
+    if (qClass && STANDARD_CLASSES.includes(qClass)) setClassApplied(qClass);
   }, []);
 
   // Cascading Caste Handlers

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   MessageSquareWarning,
   Pencil,
+  Phone,
   Plus,
   RefreshCw,
   Search,
@@ -56,6 +57,7 @@ export const ComplaintRegisterPage: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const limit = 20;
+  const [staffNames, setStaffNames] = useState<string[]>([]);
 
   const [filters, setFilters] = useState({ search: '', status: '', complaintType: '' });
 
@@ -89,6 +91,19 @@ export const ComplaintRegisterPage: React.FC = () => {
   useEffect(() => {
     fetchList();
   }, [fetchList]);
+
+  useEffect(() => {
+    api
+      .get('/api/teachers?limit=500')
+      .then((res: any) => {
+        const list = Array.isArray(res?.data?.data) ? res.data.data : Array.isArray(res?.data) ? res.data : [];
+        const names = Array.from(
+          new Set(list.map((t: any) => String(t?.user?.name || t?.name || '').trim()).filter(Boolean))
+        ) as string[];
+        setStaffNames(names);
+      })
+      .catch(() => {});
+  }, []);
 
   const openCreate = () => {
     setEditingId(null);
@@ -268,7 +283,16 @@ export const ComplaintRegisterPage: React.FC = () => {
                     </div>
                     {c.description && <p className="text-[11px] text-slate-600 mt-1">{c.description}</p>}
                     <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                      {c.phone && <span>{c.phone}</span>}
+                      {c.phone && (
+                        <a
+                          href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}
+                          className="inline-flex items-center gap-1 font-bold text-[#0B63CE] hover:underline"
+                          title="Tap to call"
+                        >
+                          <Phone className="w-3 h-3" />
+                          {c.phone}
+                        </a>
+                      )}
                       {c.against && <span>Against: {c.against}</span>}
                       {c.assignedTo && (
                         <span className="inline-flex items-center gap-1">
@@ -420,10 +444,17 @@ export const ComplaintRegisterPage: React.FC = () => {
                   <label className="block text-xs font-bold text-slate-700 mb-1">Assigned To</label>
                   <input
                     type="text"
+                    list="fo-complaint-staff-list"
                     value={form.assignedTo}
                     onChange={(e) => setForm((p) => ({ ...p, assignedTo: e.target.value }))}
+                    placeholder="Select or type staff name"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
                   />
+                  <datalist id="fo-complaint-staff-list">
+                    {staffNames.map((n) => (
+                      <option key={n} value={n} />
+                    ))}
+                  </datalist>
                 </div>
               </div>
               <div>
