@@ -1501,12 +1501,49 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               const tB = (m2 ? m2[1] : '').trim();
               const tC = (m3 ? m3[1] : '').trim();
               const tD = (m4 ? m4[1] : '').trim();
-              const maxTelLen = Math.max(tA.length, tB.length, tC.length, tD.length);
-              const tGridCls = maxTelLen <= 14
-                ? 'grid grid-cols-4 gap-x-3 gap-y-1'
-                : maxTelLen <= 32
-                  ? 'grid grid-cols-2 gap-x-6 gap-y-1'
-                  : 'flex flex-col gap-1';
+              // Honor explicit [1x4] / [2x2] / [1x1] layout tags just like English MCQs
+              const telTagMatches = Array.from(block.matchAll(layoutTagRegex));
+              let telForced: '1x4' | '2x2' | '1x1' | null = null;
+              if (telTagMatches.length > 0) {
+                const lv = telTagMatches[telTagMatches.length - 1][1].toLowerCase().replace('*', 'x');
+                if (lv === '1x4' || lv.startsWith('4col') || lv === 'horizontal') telForced = '1x4';
+                else if (lv === '2x2' || lv.startsWith('2col')) telForced = '2x2';
+                else if (lv === '1x1' || lv === '4x1' || lv.startsWith('1col') || lv === 'vertical') telForced = '1x1';
+              }
+              // Estimate true visual width of Telugu text by ignoring combining matras/virama & HTML tags
+              const estimateTeluguWidth = (s: string): number => {
+                const plain = s
+                  .replace(/<[^>]+>/g, '')
+                  .replace(/[\u0C3E-\u0C4D\u0C55-\u0C56\u0C62-\u0C63\u200B-\u200D]/g, '')
+                  .trim();
+                let w = 0;
+                for (const ch of plain) {
+                  if (ch === ' ') w += 0.5;
+                  else if (ch === '\u0C02' || ch === '\u0C03' || ch === ',' || ch === '.' || ch === '(' || ch === ')') w += 0.55;
+                  else w += 1;
+                }
+                return w;
+              };
+              const maxTelWidth = Math.max(
+                estimateTeluguWidth(tA),
+                estimateTeluguWidth(tB),
+                estimateTeluguWidth(tC),
+                estimateTeluguWidth(tD),
+              );
+              const tSingleLimit = isDoubleColumn ? 4 : fontSize === 'small' ? 14 : fontSize === 'large' || fontSize === 'xlarge' ? 10 : 12;
+              const tTwoByTwoLimit = isDoubleColumn ? 16 : fontSize === 'small' ? 40 : fontSize === 'large' || fontSize === 'xlarge' ? 28 : 36;
+              const tGridCls =
+                telForced === '1x4'
+                  ? 'grid grid-cols-4 gap-x-3 gap-y-0.5'
+                  : telForced === '2x2'
+                    ? 'grid grid-cols-2 gap-x-6 gap-y-0.5'
+                    : telForced === '1x1'
+                      ? 'flex flex-col gap-0.5'
+                      : maxTelWidth <= tSingleLimit
+                        ? 'grid grid-cols-4 gap-x-3 gap-y-0.5'
+                        : maxTelWidth <= tTwoByTwoLimit
+                          ? 'grid grid-cols-2 gap-x-6 gap-y-0.5'
+                          : 'flex flex-col gap-0.5';
 
               const tqMatch = rawStem.match(/^(\d+)\.\s+/);
               const tqNum = tqMatch ? tqMatch[1] : '';
