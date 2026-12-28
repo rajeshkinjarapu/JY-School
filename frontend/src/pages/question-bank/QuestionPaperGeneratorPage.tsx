@@ -176,11 +176,12 @@ interface PaperDesignTemplate {
 const TEMPLATES_STORAGE_KEY = 'qpg_saved_templates_v1';
 
 const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
-  const apTelugu = BLUEPRINT_STARTERS.find((b) => b.id === 'ap-ssc-telugu-100m');
-  if (!apTelugu) return [];
   const b = getSchoolBranding();
-  return [
-    {
+  const list: PaperDesignTemplate[] = [];
+
+  const apTelugu = BLUEPRINT_STARTERS.find((x) => x.id === 'ap-ssc-telugu-100m');
+  if (apTelugu) {
+    list.push({
       id: 'builtin-ap-ssc-telugu-100m',
       name: 'AP SSC Telugu 100M (Board Model)',
       createdAt: 'Permanent',
@@ -229,8 +230,122 @@ const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
       watermarkOpacity: 0.06,
       showPageGuides: true,
       sectionBlueprint: apTelugu.sections.map((s) => ({ ...s })),
-    },
-  ];
+    });
+  }
+
+  const apHindi = BLUEPRINT_STARTERS.find((x) => x.id === 'ap-ssc-hindi-100m');
+  if (apHindi) {
+    list.push({
+      id: 'builtin-ap-ssc-hindi-100m',
+      name: 'AP SSC Hindi 100M (Board Model)',
+      createdAt: 'Permanent',
+      examClass: '10th Class',
+      examSubject: 'Hindi (Second Language)',
+      maxMarks: apHindi.maxMarks,
+      examName: apHindi.examName,
+      time: apHindi.time,
+      paperCode: '09H MODEL',
+      academicYear: '2026-27',
+      schoolName: b.schoolName,
+      schoolSubtitle: b.tagline,
+      schoolAddress: b.address,
+      instructions: apHindi.instructions,
+      footerText: '',
+      selectedQuestionTypes: [
+        'MCQs (1M)',
+        'Fill in the Blanks (1M)',
+        'Short Answer (4M)',
+        'Long Answer with [OR] choices (8M)',
+      ],
+      difficultyLevel: 'AP SSC Board Standard',
+      paperLanguage: 'Hindi',
+      academicThemeVariant: 'ap-board',
+      fontFamilyPreset: 'tiro-hindi',
+      teluguFont: 'Suranna',
+      hindiFont: 'Tiro Devanagari Hindi',
+      fontSize: 'medium',
+      headerFontSize: 'medium',
+      instructionsFontSize: 'medium',
+      questionSpacing: 'tight',
+      contentPaddingMm: 'standard',
+      sectionHeadingStyle: 'custom',
+      showSectionHeadings: true,
+      sectionHeaderBoxed: false,
+      showSectionMarks: false,
+      sectionInstructionRoman: false,
+      showHeader: true,
+      showInstructionsBox: true,
+      showFooterMessage: false,
+      hideQuestionMarksBadge: false,
+      showPageBorder: false,
+      pageBorderPadding: 'medium',
+      pageBorderThickness: 'medium',
+      pageBorderStyle: 'solid',
+      watermarkText: '',
+      watermarkOpacity: 0.06,
+      showPageGuides: true,
+      sectionBlueprint: apHindi.sections.map((s) => ({ ...s })),
+    });
+  }
+
+  const apEnglish = BLUEPRINT_STARTERS.find((x) => x.id === 'ap-ssc-english-100m');
+  if (apEnglish) {
+    list.push({
+      id: 'builtin-ap-ssc-english-100m',
+      name: 'AP SSC English 100M (Board Model)',
+      createdAt: 'Permanent',
+      examClass: '10th Class',
+      examSubject: 'English',
+      maxMarks: apEnglish.maxMarks,
+      examName: apEnglish.examName,
+      time: apEnglish.time,
+      paperCode: 'MODEL PAPER',
+      academicYear: '2026-27',
+      schoolName: b.schoolName,
+      schoolSubtitle: b.tagline,
+      schoolAddress: b.address,
+      instructions: apEnglish.instructions,
+      footerText: '*** ALL THE BEST ***',
+      selectedQuestionTypes: [
+        'MCQs (1M)',
+        'Fill in the Blanks (1M)',
+        'Match the Following',
+        'Very Short Answer (2M)',
+        'Short Answer (4M)',
+        'Long Answer with [OR] choices (8M)',
+      ],
+      difficultyLevel: 'AP SSC Board Standard',
+      paperLanguage: 'English',
+      academicThemeVariant: 'boxed',
+      fontFamilyPreset: 'schola',
+      teluguFont: 'Mandali',
+      hindiFont: 'Tiro Devanagari Hindi',
+      fontSize: 'small',
+      headerFontSize: 'medium',
+      instructionsFontSize: 'small',
+      questionSpacing: 'compact',
+      contentPaddingMm: 'standard',
+      sectionHeadingStyle: 'custom',
+      showSectionHeadings: true,
+      sectionHeaderBoxed: true,
+      showSectionMarks: false,
+      sectionInstructionRoman: false,
+      showHeader: true,
+      showInstructionsBox: true,
+      showFooterMessage: true,
+      hideQuestionMarksBadge: false,
+      showPageBorder: false,
+      pageBorderPadding: 'medium',
+      pageBorderThickness: 'medium',
+      pageBorderStyle: 'solid',
+      watermarkText: '',
+      watermarkOpacity: 0.06,
+      showPageGuides: true,
+      sectionBlueprint: apEnglish.sections.map((s) => ({ ...s })),
+    });
+  }
+
+  return list;
 };
 
 const sectionsToReadableLatex = (secs: PaperSection[]): string => {

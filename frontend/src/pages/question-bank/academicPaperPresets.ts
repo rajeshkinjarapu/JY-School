@@ -364,6 +364,322 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
     ],
   },
   {
+    id: 'ap-ssc-hindi-100m',
+    name: 'AP SSC Hindi 100M (Board Model)',
+    badge: '100M Hindi',
+    examName: 'नमूना प्रश्न पत्र - 2 (09H)',
+    maxMarks: '100',
+    time: '3h.15 min.',
+    instructions:
+      'प्रश्न पत्र पढ़ने के लिए 15 मिनट का समय निर्धारित है।\nसभी प्रश्नों के उत्तर, उत्तर-पुस्तिका में ही लिखिए।\nप्रश्न पत्र में कुल छह भाग है।\nभाग III, IV और V में आंतरिक विकल्प हैं।',
+    sections: [
+      {
+        id: 'sec-hin-1',
+        name: 'भाग - I',
+        sectionType: 'MIXED',
+        instructions: 'निम्नलिखित प्रश्नों के उत्तर सूचना के अनुसार लिखिए। (प्रश्न संख्या 1 से 3 तक 6, 7 और अनुच्छेदों के पहला प्रश्न (अ) का उत्तर एक वाक्य में लिखना होगा। आ, इ, ई के प्रश्नों के उत्तर विकल्पों में से पहचानकर लिखना होगा।)',
+        totalQuestions: '5',
+        attemptCount: '5',
+        marksPerQuestion: '',
+        layout: '1-col',
+        numberingMode: 'restart',
+        marksMode: 'none',
+        content:
+          '[SUBHEADER:1) निम्नलिखित गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          'भारतीय स्वतंत्रता संग्राम में देश को एकता के सूत्र में बांधने के लिए एक भाषा की आवश्यकता हुई। यह काम हिंदी से ही साध्य हो सका। आज हमारे लिए एक से अधिक भाषाएं सीखना जरूरी है। जिनमें हिंदी और अंग्रेजी का स्थान महत्वपूर्ण है। हिंदी से हम सारे भारत की पहचान अच्छी तरह से कर सकते हैं। भारत के अलग-अलग प्रांतों में अलग-अलग भाषाएँ बोली जाती है।\n' +
+          'प्रश्न :\n' +
+          'अ) हिंदी से हम किसकी पहचान कर सकते हैं ? [2 M]\n' +
+          'आ) देश को एकता के सूत्र में बांधने की आवश्यकता कब हुई? [1 M]\n' +
+          'A) हर्ष के समय\nB) उल्लास के\nC) भाषण के समय\nD) स्वतंत्रता संग्राम के समय\n' +
+          'इ) भारत में किस भाषाओं का महत्वपूर्ण स्थान है? [1 M]\n' +
+          'A) अंग्रेजी और तेलुगु\nB) तेलुगु और तमिल\nC) हिंदी और तेलुगु\nD) हिंदी और अंग्रेजी\n' +
+          'ई) सारे भारत की पहचान किस भाषा से होती है ? [1 M]\n' +
+          'A) तेलुगु\nB) कन्नड़\nC) हिंदी\nD) बिहार\n\n' +
+          '[SUBHEADER:2) निम्न लिखित पद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          '[POEM]जो कुछ न्यस्थ प्रकृति में है,\nवह मनुज मात्र का धन है,\nधर्मराज उसके कण-कण का\nअधिकारी जन-जन है।।[/POEM]\n' +
+          'प्रश्न :\n' +
+          'अ) प्रकृति में जो कुछ निहित है, उस पर किसका अधिकार है? [2 M]\n' +
+          'आ) कवि के अनुसार प्रकृति की संपदा के कण-कण के अधिकारी कौन हैं? [1 M]\n' +
+          'A) केवल राजा\nB) केवल धनवान लोग\nC) जन-जन (प्रत्येक मनुष्य)\nD) केवल भाग्यशाली लोग\n' +
+          'इ) प्रकृति की संपत्ती किसके लिए है? [1 M]\n' +
+          'A) मनुज मात्र के लिए\nB) देवता के लिए\nC) सरकार के लिए\nD) शक्तिशाली लोगों के लिए\n' +
+          'ई) उपर्युक्त पद्यांश में कवि कौन है ? [1 M]\n' +
+          'A) पंत\nB) दिनकर\nC) निशंक\nD) रैदास\n\n' +
+          '[SUBHEADER:3) निम्नलिखित गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          'देखते-देखते वह दिन आ ही गया। राजा कुमारवर्मा का पड़ोसी राज्य में भव्य स्वागत हुआ। राज्य देखकर राजा आश्चर्यचकित होने लगे। चारों तरफ जलाशय भरे हुए थे, नदियाँ लबालब थीं, नहरें वह रही थीं, ठंडी बहाएं सनसनाती हुई वह रही थीं, खेत भरी हरियाली से लह-लहा रहे थे, फूलों के चमन खुशबू से महक रहे थे, बाग-बगीचे फल-फूलों से लदे थे, ये सारी चीज़ें देखकर राजा कुमारवर्मा को बेहद खुशी हुई।\n' +
+          'प्रश्न :\n' +
+          'अ) पड़ोसी राज्य में किसका भव्य स्वागत हुआ? [2 M]\n' +
+          'आ) खुशबू से क्या महक रहे थे? [1 M]\n' +
+          'A) खेत\nB) फूल\nC) नदियाँ\nD) फल\n' +
+          'इ) राज्य को देखकर कौन आश्चर्यचकित हुए ? [1 M]\n' +
+          'A) राजा सत्यसिंह\nB) राजा जयसिंह\nC) राजा कुमारवर्मा\nD) राजा धर्मवीर\n' +
+          'ई) राजा कुमारवर्मा को बेहद खुशी किससे हुई? [1 M]\n' +
+          'A) हरियाली\nB) जेवर\nC) अनुशासन\nD) सूखे फसल\n\n' +
+          '[SUBHEADER:4) संकेतों के आधार पर किसी एक कवि के बारे में पाँच वाक्य लिखिए। | 5 M]\n' +
+          'अ) रहीम :\n1. पूरा नाम\n2. जीवन काल 1556-1626\n3. अकबर के मित्र\n4. संस्कृत, अरबी, फारसी\n5. रहीम सतसई, वरवै नायिका भेद\n[OR]\nआ) डॉ. रामधारी सिंह ‘दिनकर’ :\n1. जीवन काल 1908-1974\n2. सिमरिया गाँव\n3. राष्ट्र कवि\n4. ज्ञानपीठ पुरस्कार\n5. रेणुका, कुरुक्षेत्र, रश्मिरथी\n\n' +
+          '[SUBHEADER:5) निम्नलिखित लेखक परिचय पढ़कर रिक्त स्थानों की पूर्ति कीजिए। | 5 M]\n' +
+          'काका कालेलकर का पूरा नाम दत्तात्रेय बालकृष्ण कालेलकर है। उनका जन्म सन् 1885 में हुआ और सन् 1991 में उनका निधन हुआ। इन्होंने आजीवन गांधीवादी विचारधारा का पालन किया। इन्होंने हिंदुस्तानी प्रचार सभा, वर्धा के माध्यम से हिंदी की खूब सेवा की, वे राज्यसभा के सदस्य भी रह चुके हैं।\n' +
+          'प्रश्न :\n' +
+          'अ) काका कालेलकर का पूरा नाम _____ है।\n' +
+          'आ) _____ आजीवन गांधीवादी विचारधारा का पालन किया।\n' +
+          'इ) काका कालेलकर ने _____ के माध्यम से हिंदी की खूब सेवा की।\n' +
+          'ई) कालेलकर का जन्म सन् _____ में हुआ।\n' +
+          'उ) राज्यसभा के सदस्य _____ थे।',
+      },
+      {
+        id: 'sec-hin-2',
+        name: 'भाग - II',
+        sectionType: 'MIXED',
+        instructions: 'निम्नलिखित अपठित पद्यांश, गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए।',
+        totalQuestions: '2',
+        attemptCount: '2',
+        marksPerQuestion: '',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'none',
+        content:
+          '[SUBHEADER:6) निम्नलिखित अपठित पद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          '[POEM]एक दिन ही रहता है\nघास के झूले में झूलता है।\nचाँदी जैसा चमकता है\nचाँदनी को भी लाजाता है।\nघास का फूल धरती का लाडला रे गत्ता।[/POEM]\n' +
+          'प्रश्न :\n' +
+          'अ) घास का फूल कितने दिन रहता है? [2 M]\n' +
+          'आ) घास का फूल कैसा चमकता है? [1 M]\n' +
+          'A) चाँदी सा\nB) सोने सा\nC) लोहे सा\nD) ताँबे सा\n' +
+          'इ) फूल किसके झूले में झूलता है? [1 M]\n' +
+          'A) लड़की के\nB) डाली के\nC) घास के\nD) बंस के\n' +
+          'ई) धरती का लाडला कौन है? [1 M]\n' +
+          'A) गुलाब\nB) घास का फूल\nC) चमेली\nD) जूही\n\n' +
+          '[SUBHEADER:7) निम्नलिखित अपठित गद्यांश पढ़कर दिए गए प्रश्नों के उत्तर निर्देश के अनुसार लिखिए। | 5 M]\n' +
+          'भारत गाँवों का देश है। आजादी के पहले लगभग सात लाख गाँव थे। आज करीब बारह लाख गाँव हैं। भारत की पचहत्तर प्रतिशत आबादी इन गाँवों में रहती है। भारत तो गाँवों में ही रहता है। इस कारण “गाँवों की उन्नति देश की उन्नति है”।\n' +
+          'प्रश्न :\n' +
+          'अ) भारत की कितनी प्रतिशत आबादी गाँवों में रहती है? [2 M]\n' +
+          'आ) अनुच्छेद के अनुरूप वाक्य का सही क्रम पहचानिए। [1 M]\n' +
+          'भारत गाँवों का देश है। | गाँवों का देश भारत है। | भारत देश का गाँवों है।\n' +
+          'इ) गाँवों की उन्नति देश की उन्नति है। (वाक्य का सही प्रश्नवाचक रूप पहचान कर लिखिए।) [1 M]\n' +
+          'क्या उन्नति देश की उन्नति है? | कौन उन्नति देश की उन्नति है? | किसकी उन्नति देश की उन्नति है?\n' +
+          'ई) अनुच्छेद में दिया गया “ ” चिह्न किसको सूचित करता है? [1 M]\n' +
+          'योजक चिह्न | उद्धारण चिह्न | अल्प विराम',
+      },
+      {
+        id: 'sec-hin-3',
+        name: 'भाग - III',
+        sectionType: 'MIXED',
+        instructions: 'नीचे दिए गए प्रश्नों के उत्तर चार वाक्यों में लिखिए।',
+        totalQuestions: '4',
+        attemptCount: '4',
+        marksPerQuestion: '',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'none',
+        content:
+          '[SUBHEADER:निम्नलिखित प्रश्नों के उत्तर लिखिए। | 4 × 4 = 16 M]\n\n' +
+          '8. अ) कहि रहीम.......... साँचे मीत ।।\n[OR]\nआ) प्रकृति की कौन-कौन सी चीज़ें मन को छू लेती है?\n\n' +
+          '9. अ) अपनी दादी के प्रति हामिद की भावनाएँ कैसी थी? अपने शब्दों में लिखिए।\n[OR]\nआ) किन-किन देशों में हिंदी की माँग बढ़ती जा रही है?\n\n' +
+          '10. अ) लक्ष्मीबाई को किस बात की चिंता सता रही है?\n[OR]\nआ) भारत को भ्रष्टाचार से मुक्त कराने में छात्रों का क्या योगदान होगा?\n\n' +
+          '11. अ) “प्रार्थना करने वाले होठों से कहीं अच्छे सहायता करने वाले हाथ हैं,” - पंक्ति का भाव स्पष्ट कीजिए।\n[OR]\nआ) राजू ने अपने स्कूल को किस तरह उपहार समर्पित किया?',
+      },
+      {
+        id: 'sec-hin-4',
+        name: 'भाग - IV',
+        sectionType: 'MIXED',
+        instructions: 'नीचे दिए गए प्रश्नों के उत्तर सूचना के अनुसार लिखिए।',
+        totalQuestions: '2',
+        attemptCount: '2',
+        marksPerQuestion: '',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'none',
+        content:
+          '[SUBHEADER:12. किसी एक प्रश्न का उत्तर आठ वाक्यों में लिखिए। | 1 × 8 = 8 M]\n' +
+          '1) “वर्षा ऋतु हमेशा सबकी प्रिय ऋतु हैं”, कविता के आधार पर अपने विचार प्रकट कीजिए। ऐसा क्यों?\n[OR]\n2) श्रीकृष्ण के प्रति मीरा की भक्ति भावना कैसी है ? अपने शब्दों में लिखिए।\n\n' +
+          '[SUBHEADER:13. किसी एक प्रश्न का उत्तर आठ वाक्यों में लिखिए। | 1 × 8 = 8 M]\n' +
+          '1) चिमटा खरीदते समय हामिद में कौन-सा भाव व्यक्त हुए है? कहानी के आधार पर स्पष्ट कीजिए।\n[OR]\n2) साहस, वीरता, आत्मविश्वास और आत्मनिर्भरता जैसे महान गुण वीरांगना लक्ष्मीबाई में दिखते हैं। एकांकी के आधार पर लक्ष्मीबाई की देशभक्ति स्पष्ट कीजिए।',
+      },
+      {
+        id: 'sec-hin-5',
+        name: 'भाग - V',
+        sectionType: 'MIXED',
+        instructions: 'निम्न लिखित प्रश्नों के उत्तर सूचना के अनुसार लिखिए।',
+        totalQuestions: '3',
+        attemptCount: '3',
+        marksPerQuestion: '',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'none',
+        content:
+          '[SUBHEADER:14. किसी एक प्रश्न का उत्तर लिखिए। | 1 × 6 = 6 M]\n' +
+          'अ) सरिता हैदराबाद में रहती है। उसे हिंदी की पुस्तकों की आवश्यकता है। तथ्य को आधार बनाकर पुस्तक विक्रेता के नाम पत्र लिखिए।\n[OR]\nआ) विहार यात्रा जाने की अनुमति और पैसे माँगते हुए अपने पिताजी को पत्र लिखिए।\n\n' +
+          '[SUBHEADER:15. किसी एक विषय पर 6 वाक्यों में निबंध लिखिए। | 1 × 6 = 6 M]\n' +
+          'अ) पर्यावरण - प्रदूषण\nआ) दूरदर्शन\n\n' +
+          '[SUBHEADER:16. मेरे प्रिय हिंदी लेखक | 1 × 6 = 6 M]\n' +
+          'लेखक का नाम\nलेखक का जन्म\nसाहित्य का रूप (विधा)\nप्रसिद्ध रचना / रचनाएँ\nविशेषताएँ / पुरस्कार (सम्मान)\nप्रिय होने के कारण',
+      },
+      {
+        id: 'sec-hin-6',
+        name: 'भाग - VI (भाषा की बात)',
+        sectionType: 'MIXED',
+        instructions: 'निम्न लिखित प्रश्नों के उत्तर सूचना के अनुसार लिखिए।',
+        totalQuestions: '15',
+        attemptCount: '15',
+        marksPerQuestion: '',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'none',
+        content:
+          '[SUBHEADER:निम्नलिखित प्रश्नों के सही उत्तर पहचानकर लिखिए। | 15 × 1 = 15 M]\n\n' +
+          '17. आज का <u>सूर्य</u> देखो, कितना प्यारा, कितना शीतल है। (रेखांकित शब्द का तद्भव रूप पहचानिए।)\nसूरथा | सूरज | सुरर्ज\n\n' +
+          '18. सफलता अवश्य हमारे कदम <u>चूमेगी</u>। (वाक्य में क्रिया शब्द पहचानिए।)\nचूमेगी | सफलता | अवश्य\n\n' +
+          '19. उन्नीस सौ छीहत्तर (हिंदी अक्षरों को पढ़कर संख्याओं को विकल्पों में से पहचानकर लिखिए।)\n1900 | 1947 | 1974\n\n' +
+          '20. पकड़ पारी _____ धार झूलता है मेरा मन। (सही कारक चिह्न को विकल्पों में से पहचानकर लिखिए।)\nकी | का | से\n\n' +
+          '21. <u>पृथ्वी</u> पर मानव ने काफ़ी प्रगति कर ली थी। (रेखांकित शब्द का सही पर्याय शब्द पहचानिए।)\nजल | धरती | आकाश\n\n' +
+          '22. एक समय था जब <u>शास्त्रीय</u> संगीत के सामने लोकगीत को हेय समझा जाता था। (विलोम शब्द पहचानिए।)\nनिशास्त्रीय | परशास्त्रीय | अशास्त्रीय\n\n' +
+          '23. हम खुशियों के दीप जला, <u>जीवनज्योत</u> जलायेंगे। (रेखांकित शब्द का समास लिखिए।)\nद्वंद्व समास | तत्पुरुष समास | बहुव्रीहि समास\n\n' +
+          '24. मार्ग में <u>हिमालय</u> अड़ जाता है। (रेखांकित शब्द का संधि विच्छेद पहचानिए।)\nहिम + आलय | हिमा + आलय | हिमा + अलय\n\n' +
+          '25. क्या, तुम अपने परिवार के साथ <u>सकुशल</u> हो? (रेखांकित शब्द का उपसर्ग पहचानिए।)\nसु | स | कुशल\n\n' +
+          '26. लेखक ने गोदावरी नदी के <u>प्राकृतिक</u> सौंदर्य का वर्णन किया है। (रेखांकित शब्द का प्रत्यय पहचानिए।)\nक | प्र | इक\n\n' +
+          '27. भारतीय सेना ने दुश्मनों की नींद हराम कर दी।। (रेखांकित शब्द का मुहावरा पहचानिए।)\nदुश्मनों | नींद हराम करना | सेना ने\n\n' +
+          '28. वह रविदास का <u>शिष्य</u> है। (वाक्य का लिंग परिवर्तन विकल्पों में से पहचानकर लिखिए।)\nवह रविदास की शिष्या है। | वह रविदास का शिष्य है। | वे रविदास का शिष्या है।\n\n' +
+          '29. दादुर टर-टर करते हैं। (वाक्य का वचन परिवर्तन रूप विकल्पों में से पहचानकर लिखिए।)\nदादुर टर-टर करते हैं। | दादुर टर-टर करती है। | दादुर टर-टर करता है।\n\n' +
+          '30. हम सही-गलत में भेद कर सकते हैं। (वाक्य का भूतकाल रूप पहचानकर लिखिए।)\nहम सही-गलत में भेद किया था। | हम सही-गलत में भेद करेंगे। | हम सही-गलत में भेद करती हैं।\n\n' +
+          '31. वह ने यह काम किया। (वाक्य का शुद्ध रूप विकल्पों में से पहचानकर लिखिए।)\nवह काम किया। | वह ने काम किया। | उसने यह काम किया।',
+      },
+    ],
+  },
+  {
+    id: 'ap-ssc-english-100m',
+    name: 'AP SSC English 100M (Board Model)',
+    badge: '100M English',
+    examName: 'MODEL QUESTION PAPER - 1',
+    maxMarks: '100',
+    time: '3 Hrs. 15 Min.',
+    instructions:
+      'The question paper has 35 questions in three sections (A, B and C).\nAnswer all the questions on a separate answer booklet.\n15 minutes are allotted exclusively for reading the question paper and 3 hours for writing the answers.\nAnswer all the questions of Section - B (Grammar & Vocabulary) in the same order at one place in your answer booklet.',
+    sections: [
+      {
+        id: 'sec-eng-a',
+        name: 'SECTION - A',
+        sectionType: 'MIXED',
+        instructions: 'READING COMPREHENSION (30 Marks)',
+        totalQuestions: '15',
+        attemptCount: '15',
+        marksPerQuestion: '',
+        layout: '1-col',
+        numberingMode: 'restart',
+        marksMode: 'none',
+        content:
+          '[SUBHEADER:(Q.No. 1 - 5) Read the following passage carefully. | 5 × 2 = 10 M]\n' +
+          'The house—the only one in the entire valley—sat on the crest of a low hill. From this height one could see the river and the field of ripe corn dotted with the flowers that always promised a good harvest. The only thing the earth needed was a downpour or at least a shower.\n' +
+          'Now, answer the following questions.\n' +
+          '1. Where was Lencho’s house situated?\n' +
+          '2. What could one see from the crest of the low hill?\n' +
+          '3. What was the only thing the earth needed? [1x1]\n(A) Strong wind\n(B) A downpour or a shower\n(C) Bright sunlight\n' +
+          '4. The flowers on the corn field always promised _____ .\n(A) a storm\n(B) a good harvest\n(C) a drought\n' +
+          '5. Find the synonym of the word “top / peak” from the passage.\n(A) valley\n(B) crest\n(C) shower\n\n' +
+          '[SUBHEADER:(Q.No. 6 - 10) Read the following stanza carefully. | 5 × 1 = 5 M]\n' +
+          '[POEM]The way a crow\nShook down on me\nThe dust of snow\nFrom a hemlock tree\nHas given my heart\nA change of mood.[/POEM]\n' +
+          'Now, answer the following questions.\n' +
+          '6. Who shook down the dust of snow?\n' +
+          '7. Which tree is mentioned in the stanza?\n' +
+          '8. What change did the snow bring to the poet?\n(A) Change of dress\n(B) Change of mood\n(C) Change of home\n' +
+          '9. Name the poet of the above lines.\n(A) Robert Frost\n(B) Walt Whitman\n(C) Robin Klein\n' +
+          '10. The tone of the stanza shifts from:\n(A) anger to fear\n(B) gloom to hope\n(C) pride to shame\n\n' +
+          '[SUBHEADER:(Q.No. 11 - 15) Read the following passage carefully and choose the correct answers. | 5 × 1 = 5 M]\n' +
+          'Mrs. Pumphrey was worried about Tricki because he refused to eat even his favourite dishes and spent all his time lying on a rug, panting.\n' +
+          '11. Who was Tricki?\n(A) A cat\n(B) A pet dog\n(C) A parrot\n' +
+          '12. Why was Mrs. Pumphrey worried?\n(A) Tricki ran away\n(B) Tricki stopped eating\n(C) Tricki broke a vase\n' +
+          '13. What was Tricki doing on the rug?\n(A) Playing\n(B) Barking\n(C) Panting\n' +
+          '14. Who is the narrator of the story?\n(A) James Herriot\n(B) Ruskin Bond\n(C) Robert Arthur\n' +
+          '15. Choose the word similar in meaning to “worried”:\n(A) anxious\n(B) happy\n(C) careless\n\n' +
+          '[SUBHEADER:16. Study the following table and answer the questions given below. | 5 × 2 = 10 M]\n' +
+          'Student | Maths | Science | English | Total\n' +
+          'Raju | 92 | 88 | 85 | 265\n' +
+          'Anitha | 85 | 94 | 91 | 270\n' +
+          'Kiran | 78 | 81 | 84 | 243\n' +
+          '(a) Who scored the highest total marks?\n' +
+          '(b) How many marks did Raju score in Science?\n' +
+          '(c) Which subject did Anitha score the lowest in?\n' +
+          '(d) What is the difference between Anitha’s and Kiran’s total marks?\n' +
+          '(e) Name the student who topped in Mathematics.',
+      },
+      {
+        id: 'sec-eng-b',
+        name: 'SECTION - B',
+        sectionType: 'MIXED',
+        instructions: 'GRAMMAR & VOCABULARY (40 Marks)',
+        totalQuestions: '16',
+        attemptCount: '16',
+        marksPerQuestion: '',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'none',
+        content:
+          '[SUBHEADER:17. Combine the following sentences using “who”. | 2 M]\n' +
+          'Nelson Mandela led the freedom struggle. He became the President of South Africa.\n\n' +
+          '[SUBHEADER:18. Change the following sentence into Passive Voice. | 2 M]\n' +
+          'Lencho wrote a letter to God.\n\n' +
+          '[SUBHEADER:19. Combine the following sentences using “so...that”. | 2 M]\n' +
+          'The box was very heavy. The boy could not lift it.\n\n' +
+          '[SUBHEADER:20. Fill in the blanks with suitable prepositions given in brackets. | 2 × 1 = 2 M]\n' +
+          '(a) She is fond _____ music. (of / off / for)\n' +
+          '(b) We started early _____ the morning. (at / in / on)\n\n' +
+          '[SUBHEADER:21. Fill in the blanks with suitable forms of the verbs given in brackets. | 2 × 1 = 2 M]\n' +
+          '(a) Ravi _____ (go) to school by bus every day.\n' +
+          '(b) They _____ (play) cricket when it started raining.\n\n' +
+          '[SUBHEADER:22. Your friend wastes a lot of time on mobile games. Advise him to focus on studies. | 2 M]\n\n' +
+          '[SUBHEADER:23. Change the following into a polite request. | 2 M]\n' +
+          'You to a stranger: “Tell me the way to the railway station.”\n\n' +
+          '[SUBHEADER:24. Change the following into Indirect Speech. | 2 M]\n' +
+          'The teacher said, “The Earth revolves around the Sun.”\n\n' +
+          '[SUBHEADER:25. Read the paragraph and write the synonyms of the underlined words. | 4 × 1 = 4 M]\n' +
+          'It was a <u>peaceful</u> (a) village surrounded by <u>huge</u> (b) hills. The people were <u>kind</u> (c) and <u>generous</u> (d) to travellers.\n\n' +
+          '[SUBHEADER:26. Read the paragraph and write the antonyms of the underlined words. | 4 × 1 = 4 M]\n' +
+          'He felt <u>proud</u> (a) of his <u>success</u> (b), though his <u>ancient</u> (c) house looked <u>simple</u> (d).\n\n' +
+          '[SUBHEADER:27. Complete the spelling with appropriate vowel clusters / letters. | 2 × 1 = 2 M]\n' +
+          '(a) b _ _ utiful     (b) sc _ _ nce\n\n' +
+          '[SUBHEADER:28. Arrange the following words under correct headings. | 4 × ½ = 2 M]\n' +
+          'doctor, honest, courage, bravely\n' +
+          'Person | Quality | Adjective | Adverb\n | | | \n\n' +
+          '[SUBHEADER:29. Complete the following sentences using the correct words from brackets. | 4 × 1 = 4 M]\n' +
+          '(a) Please _____ (accept / except) my invitation.\n' +
+          '(b) The bird flew _____ (above / over) the trees.\n' +
+          '(c) She speaks English _____ (fluent / fluently).\n' +
+          '(d) Honesty is the best _____ (policy / police).\n\n' +
+          '[SUBHEADER:30. Read the following passage and edit the underlined parts. | 4 × 1 = 4 M]\n' +
+          'Yesterday I <u>go</u> (a) to the market with my sister. We bought <u>an</u> (b) kilo of apples <u>but</u> (c) some fresh oranges. It was <u>many</u> (d) fun.\n\n' +
+          '[SUBHEADER:31. Choose the right word meanings (Dictionary Entry). | 2 × 1 = 2 M]\n' +
+          'courage (n): the ability to do something frightening.\n' +
+          '(a) What part of speech is “courage”?     (b) Write the noun form of “brave”.\n\n' +
+          '[SUBHEADER:32. Match the following one-word substitutes with their meanings. | 4 × ½ = 2 M]\n' +
+          'Column - A | Column - B\n' +
+          '1. Optimist | (a) One who cannot read or write\n' +
+          '2. Illiterate | (b) One who looks at the bright side of things\n' +
+          '3. Biography | (c) A person who travels for pleasure\n' +
+          '4. Tourist | (d) Life story written by someone else',
+      },
+      {
+        id: 'sec-eng-c',
+        name: 'SECTION - C',
+        sectionType: 'MIXED',
+        instructions: 'CREATIVE EXPRESSION (30 Marks)',
+        totalQuestions: '3',
+        attemptCount: '3',
+        marksPerQuestion: '',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'none',
+        content:
+          '[SUBHEADER:33. (A) Conversation / (B) Diary Entry | 10 M]\n' +
+          '33. (A) Imagine you are Lencho. After receiving the money from the post office, you feel angry thinking the staff stole the rest. Write a possible conversation between you and your wife.\n[OR]\n' +
+          '(B) Imagine you are Anne Frank. Write a diary entry describing your feelings after being punished by Mr. Keesing for talking in class.\n\n' +
+          '[SUBHEADER:34. (A) Letter Writing / (B) Biographical Sketch | 10 M]\n' +
+          '34. (A) Write a letter to your friend inviting him/her to spend the summer vacation in your village.\n[OR]\n' +
+          '(B) Write a biographical sketch of Dr. A. P. J. Abdul Kalam using the hints: Born 15 Oct 1931, Rameswaram – Aerospace Scientist – Missile Man of India – 11th President of India (2002–2007) – Bharat Ratna (1997) – Wings of Fire.\n\n' +
+          '[SUBHEADER:35. (A) Story Framing / (B) Poster Making | 10 M]\n' +
+          '35. (A) Write a meaningful story using the hints: A thirsty crow – hot summer day – little water in pot – picks pebbles – drops into pot – water rises – drinks and flies away happily.\n[OR]\n' +
+          '(B) Prepare a neat poster on “SAVE WATER – SAVE LIFE” highlighting at least five practical ways students can conserve water at school and home.',
+      },
+    ],
+  },
+  {
     id: 'sa-50m',
     name: '50 Marks Formative / Mid-Term',
     badge: '50M',

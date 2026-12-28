@@ -556,12 +556,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             (_, inner) =>
               `<div class="text-left font-medium my-1.5 pl-6 pr-2 leading-[1.7] tracking-normal" style="break-inside:avoid;">${String(inner).trim()}</div>`
           );
-          // Support [OR] / --- OR --- / (లేదా) — respects leading Tab / Spaces so user can position it anywhere!
+          // Support [OR] / --- OR --- / (లేదా) / (या) — respects leading Tab / Spaces so user can position it anywhere!
           // With NO leading spaces/tabs, keeps clean centered default.
           textPart = textPart.replace(
-            /(^|\n)([ \t]*)(?:\[OR\]|---\s*OR\s*---|\(\u0C32\u0C47\u0C26\u0C3E\))[ \t]*(?=\n|$)/gi,
+            /(^|\n)([ \t]*)(?:\[OR\]|---\s*OR\s*---|\(\u0C32\u0C47\u0C26\u0C3E\)|\(\u092F\u093E\))[ \t]*(?=\n|$)/gi,
             (match, _prefix, lead) => {
-              const label = /[\u0C00-\u0C7F]/.test(inlinePart) || /\u0C32\u0C47\u0C26\u0C3E/.test(match) ? '(\u0C32\u0C47\u0C26\u0C3E)' : '(OR)';
+              const isTelugu = /[\u0C00-\u0C7F]/.test(inlinePart) || /\u0C32\u0C47\u0C26\u0C3E/.test(match);
+              const isHindi = !isTelugu && (/[\u0900-\u097F]/.test(inlinePart) || /\u092F\u093E/.test(match));
+              const label = isTelugu ? '(\u0C32\u0C47\u0C26\u0C3E)' : isHindi ? '(\u092F\u093E)' : '(OR)';
               const hasCustomIndent = typeof lead === 'string' && lead.length > 0;
               if (hasCustomIndent) {
                 const preserved = lead.replace(/\t/g, '&#9;').replace(/ /g, '&nbsp;');
