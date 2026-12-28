@@ -607,26 +607,27 @@ export const renderPreFinalResultCardCanvas = async ({
     });
   }
 
-  // 9. Clean Signatures Area (mask out any disabled slot cleanly; multiply-blend signatures)
-  const sigBottomY = py(95.55);
+  // 9. Clean Signatures Area (mask out any disabled slot cleanly; multiply-blend ~2x enlarged signatures)
+  const sigBottomY = py(95.50);
+  const sigMaxH = cfg.showRemarksBox ? py(6.2) : py(9.2);
   if (!cfg.showParentSignature) {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(px(2.0), py(91.5), px(29.0), py(7.2));
   }
   if (!cfg.showTeacherSignature) {
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(px(34.0), py(91.5), px(30.0), py(7.2));
+    ctx.fillRect(px(34.0), py(86.2), px(30.0), py(12.5));
   }
   if (!cfg.showPrincipalSignature) {
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(px(67.0), py(91.5), px(31.0), py(7.2));
+    ctx.fillRect(px(67.0), py(86.2), px(31.0), py(12.5));
   }
 
   if (cfg.showTeacherSignature && teacherSigImg) {
-    drawSignatureMultiply(ctx, teacherSigImg, px(49.0), sigBottomY, px(24.0), py(4.8));
+    drawSignatureMultiply(ctx, teacherSigImg, px(49.0), sigBottomY, px(31.0), sigMaxH);
   }
   if (cfg.showPrincipalSignature && principalSigImg) {
-    drawSignatureMultiply(ctx, principalSigImg, px(82.0), sigBottomY, px(25.5), py(5.0));
+    drawSignatureMultiply(ctx, principalSigImg, px(82.0), sigBottomY, px(31.5), sigMaxH);
   }
 
   return canvas;

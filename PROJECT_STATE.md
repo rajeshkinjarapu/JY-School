@@ -8,6 +8,7 @@
 >   3. [JEEProgressCardTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/JEEProgressCardTab.tsx): Single PDF Download, **Bulk ZIP Download**, మరియు WhatsApp Share నేరుగా `generatePreFinalResultCardPdf` వాడతాయి.
 >   4. [ProgressCardSettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ProgressCardSettingsPage.tsx) & [ProgressCardSettingsModal.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/ProgressCardSettingsModal.tsx): `Color Theme Override` లో **`Pre Final (Royal Navy & Gold)`** ఆప్షన్ జతచేశాము.
 > - **Pixel Calibration Round 2 (`media_1798436029119_16527b09.jpg`):** జూమ్ ఇమేజ్ ఆధారంగా 7 సబ్జెక్ట్ రోలను **`3.55%` పిచ్** (`58.95, 62.50, 66.05, 69.60, 73.15, 76.70, 80.25`) మరియు `GRAND TOTAL`: **`83.85%`** కు దింపి, అప్పర్‌కేస్ ఆప్టికల్ సెంటర్ `+3px` (+ `PASS` పిల్ `+2px`) జతచేశాము (`BATCH RANK` `25.92%`, `Candidate Details` `29.60 → 44.15` యథాతథం).
+> - **Signatures Size ~2× Upgrade:** Class Teacher (`px(31.0) × py(9.2)`) మరియు Principal / Head Master (`px(31.5) × py(9.2)`) సంతకాలను దాదాపు రెట్టింపు పరిమాణానికి పెంచాము (`REMARKS` ఆన్‌లో ఉంటే `py(6.2)` ఆటో-గార్డ్).
 > - **Setup Required:** Uploaded `media_1798431751449_3c53d112.jpg` → `frontend\public\prefinal-result-template.jpg` కాపీ చేసి `git push` + VPS `frontend` rebuild చేయాలి (జీరో DB migration!).
 
 > ✅ **DONE (User Request — December 28, 2026): Question Paper Studio — Print A4 Telugu Font Mismatch Fix (`QuestionPaperGeneratorPage.tsx`)**
