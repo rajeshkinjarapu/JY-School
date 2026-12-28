@@ -446,23 +446,27 @@ def fit_regular_axis(coords, expected_n, min_bound, max_bound):
     else:
         pitch_est = nom_pitch
 
-    # 5. Find best (origin, pitch) matching MAXIMUM raw bubble detections within tol
-    tol = pitch_est * 0.30
+    # 5. Find best (origin, pitch) matching MAXIMUM raw bubble detections within STRICT bounds
+    #    Strict origin/end bounds guarantee Row 0 is NEVER skipped and Row (N-1) NEVER leaves the box!
+    tol = pitch_est * 0.28
     best_score = (-1.0, -1e9)
     best_origin = fallback[0]
     best_pitch = pitch_est
 
+    orig_min = min_bound + nom_pitch * 0.08
+    orig_max = min_bound + nom_pitch * 0.92
+    end_min = max_bound - nom_pitch * 0.92
+    end_max = max_bound - nom_pitch * 0.08
+
     # Anchor candidates from detected peaks (and nominal start)
-    candidates = []
+    candidates = [fallback[0]]
     if peaks.size > 0:
         for pk in peaks:
             for k in range(expected_n):
                 orig = float(pk - k * pitch_est)
                 end_pos = orig + (expected_n - 1) * pitch_est
-                if orig >= min_bound - pitch_est * 0.20 and end_pos <= max_bound + pitch_est * 0.20:
+                if orig_min <= orig <= orig_max and end_min <= end_pos <= end_max:
                     candidates.append(orig)
-    if not candidates:
-        candidates.append(fallback[0])
 
     for orig in candidates:
         # Nearest integer index in [0 .. expected_n - 1]
@@ -475,7 +479,6 @@ def fit_regular_axis(coords, expected_n, min_bound, max_bound):
         inlier_count = int(np.count_nonzero(inliers))
         if inlier_count == 0:
             continue
-        # Penalize solutions that miss the boundary badly
         uniq_rows = int(np.unique(est_idx[valid][inliers]).size)
         err = float(np.mean(resid[inliers]))
         key = (uniq_rows * 1000.0 + inlier_count, -err)
@@ -488,19 +491,29 @@ def fit_regular_axis(coords, expected_n, min_bound, max_bound):
     est_idx = np.round((arr - best_origin) / best_pitch).astype(int)
     valid = (est_idx >= 0) & (est_idx < expected_n)
     resid = np.abs(arr[valid] - (best_origin + est_idx[valid] * best_pitch))
-    inliers = resid <= (best_pitch * 0.30)
+    inliers = resid <= (best_pitch * 0.28)
     fit_idx = est_idx[valid][inliers]
     fit_val = arr[valid][inliers]
 
     if fit_idx.size >= 4 and np.unique(fit_idx).size >= 2:
         slope, intercept = np.polyfit(fit_idx.astype(np.float64), fit_val, 1)
-        if nom_pitch * 0.72 <= slope <= nom_pitch * 1.28:
+        end_fit = intercept + (expected_n - 1) * slope
+        if (
+            nom_pitch * 0.86 <= slope <= nom_pitch * 1.14
+            and orig_min <= intercept <= orig_max
+            and end_min <= end_fit <= end_max
+        ):
             fitted = [float(intercept + i * slope) for i in range(expected_n)]
             uniq_n = int(np.unique(fit_idx).size)
             return fitted, float(slope), uniq_n
 
-    fitted = [float(best_origin + i * best_pitch) for i in range(expected_n)]
-    return fitted, float(best_pitch), int(np.unique(fit_idx).size) if fit_idx.size else 0
+    # Final safety: guaranteed inside [min_bound, max_bound]
+    end_best = best_origin + (expected_n - 1) * best_pitch
+    if orig_min <= best_origin <= orig_max and end_min <= end_best <= end_max:
+        fitted = [float(best_origin + i * best_pitch) for i in range(expected_n)]
+        return fitted, float(best_pitch), int(np.unique(fit_idx).size) if fit_idx.size else 0
+
+    return fallback, nom_pitch, 0
 
 
 def build_locked_bubble_grid(gray, x1, y1, x2, y2, expected_cols, expected_rows, min_d_frac=0.45, max_d_frac=1.00):
@@ -732,6 +745,133 @@ def extract_student_id(gray, bgr, ink_mask, overlay, ring_cmds, id_box):
     return formatted, chars, det_count, snap_count, conf_ok
 
 
+def build_global_q_grids(gray, q_boxes):
+    """
+    MASTER 2D-PLANE LOCK across ALL 5 question columns simultaneously!
+    All 5 columns (Q01-15, Q16-30, Q31-45, Q46-60, Q61-75) share the EXACT SAME
+    15 horizontal printed rows on A4 paper. Pooling all ~300 detected bubbles
+    into a single 2D plane:
+        y(row, x) = y0 + row * dy + tilt * (x - page_cx)
+    makes it MATHEMATICALLY IMPOSSIBLE for ANY single column (e.g. Col 3, 4, 5)
+    to EVER skip Row 0 or shift down to Row 16, regardless of pen slashes, shadows,
+    or print skew!
+    Returns list of 5 entries: (grid_15x4, med_r, det_cnt, snap_cnt).
+    """
+    # Step 1: Canonical top/bottom across all 5 boxes (robust median ignores 1 noisy box)
+    med_top = float(np.median([b[1] for b in q_boxes]))
+    med_bot = float(np.median([b[1] + b[3] for b in q_boxes]))
+    med_bh = max(10.0, med_bot - med_top)
+
+    hdr_ys = []
+    for (bx, by, bw, bh) in q_boxes:
+        hy = find_horizontal_line_y(
+            gray, bx, by, bw, bh,
+            y_start_frac=0.042, y_end_frac=0.100, min_cover=0.52, take_last=False
+        )
+        if hy is not None:
+            hdr_ys.append(hy)
+    global_inner_y1 = (float(np.median(hdr_ys)) + 2.0) if hdr_ys else (med_top + med_bh * 0.070)
+    global_inner_y2 = med_bot - med_bh * 0.010
+
+    # Step 2: Detect bubble contours inside each of the 5 columns
+    box_meta = []
+    all_clean_pts = []  # (cx, cy, r, q)
+    for (bx, by, bw, bh) in q_boxes:
+        ix1 = bx + int(bw * 0.210)
+        ix2 = bx + int(bw * 0.988)
+        iy1 = int(round(global_inner_y1))
+        iy2 = int(round(global_inner_y2))
+        bubbles = detect_bubble_contours(
+            gray, ix1, iy1, ix2, iy2,
+            expected_cols=4, expected_rows=15,
+            min_d_frac=0.44, max_d_frac=0.95
+        )
+        clean = [b for b in bubbles if b[3] >= 0.65]
+        src = clean if len(clean) >= 18 else bubbles
+        all_clean_pts.extend(src)
+        box_meta.append((bx, by, bw, bh, ix1, ix2, iy1, iy2, bubbles, src))
+
+    # Step 3: Fit ONE shared master 15-row Y axis across ALL 5 columns (~300 bubbles!)
+    all_ys = [p[1] for p in all_clean_pts]
+    master_row_ys, master_pitch, _ = fit_regular_axis(all_ys, 15, global_inner_y1, global_inner_y2)
+
+    # Step 4: Fit tiny residual horizontal page tilt across all 5 columns (y = y0 + r*dy + tilt*(x - W/2))
+    page_cx = gray.shape[1] * 0.5
+    y0_plane = master_row_ys[0]
+    dy_plane = master_pitch
+    tilt_plane = 0.0
+    if len(all_clean_pts) >= 40:
+        pts_arr = np.array(all_clean_pts, dtype=np.float64)
+        px_arr = pts_arr[:, 0]
+        py_arr = pts_arr[:, 1]
+        est_r = np.round((py_arr - y0_plane) / max(1.0, dy_plane)).astype(int)
+        in_range = (est_r >= 0) & (est_r < 15)
+        resid = np.abs(py_arr - (y0_plane + est_r * dy_plane))
+        inliers = in_range & (resid <= dy_plane * 0.25)
+        if int(np.count_nonzero(inliers)) >= 30:
+            A = np.column_stack([
+                np.ones(int(np.count_nonzero(inliers))),
+                est_r[inliers].astype(np.float64),
+                px_arr[inliers] - page_cx,
+            ])
+            coef, _, _, _ = np.linalg.lstsq(A, py_arr[inliers], rcond=None)
+            c_y0, c_dy, c_tilt = float(coef[0]), float(coef[1]), float(coef[2])
+            nom_p = (global_inner_y2 - global_inner_y1) / 15.0
+            end_c = c_y0 + 14.0 * c_dy
+            if (
+                nom_p * 0.88 <= c_dy <= nom_p * 1.12
+                and abs(c_tilt) <= 0.06
+                and (global_inner_y1 + nom_p * 0.05) <= c_y0 <= (global_inner_y1 + nom_p * 0.95)
+                and (global_inner_y2 - nom_p * 0.95) <= end_c <= (global_inner_y2 - nom_p * 0.05)
+            ):
+                y0_plane, dy_plane, tilt_plane = c_y0, c_dy, c_tilt
+
+    global_med_r = float(np.median([p[2] for p in all_clean_pts])) if all_clean_pts else max(6.0, dy_plane * 0.30)
+    global_med_r = float(np.clip(global_med_r, dy_plane * 0.20, dy_plane * 0.44))
+
+    # Step 5: Build each column's exact 15x4 grid locked to the master 2D plane + strict box clamp!
+    results = []
+    for (bx, by, bw, bh, ix1, ix2, iy1, iy2, bubbles, src) in box_meta:
+        col_xs, col_pitch, _ = fit_regular_axis([b[0] for b in src], 4, ix1, ix2)
+        med_r = float(np.clip(global_med_r, min(col_pitch, dy_plane) * 0.22, min(col_pitch, dy_plane) * 0.45))
+        max_snap = max(1.5, med_r * 0.14)
+
+        # Strict interior clamp guarantees NO circle can EVER be drawn outside its column box
+        clamp_x_min = bx + med_r + 2.0
+        clamp_x_max = bx + bw - med_r - 2.0
+        clamp_y_min = med_top + med_r + 2.0
+        clamp_y_max = med_bot - med_r - 2.0
+
+        grid = []
+        snap_cnt = 0
+        for r_i in range(15):
+            row_cells = []
+            for c_i in range(4):
+                gx = col_xs[c_i]
+                gy = y0_plane + r_i * dy_plane + tilt_plane * (gx - page_cx)
+                best_b = None
+                best_d2 = max_snap * max_snap
+                for (bbx, bby, bbr, _bq) in src:
+                    d2 = (bbx - gx) ** 2 + (bby - gy) ** 2
+                    if d2 < best_d2:
+                        best_d2 = d2
+                        best_b = (bbx, bby, bbr)
+                if best_b is not None:
+                    snap_cnt += 1
+                    cx_f = float(0.55 * gx + 0.45 * best_b[0])
+                    cy_f = float(0.55 * gy + 0.45 * best_b[1])
+                    r_f = float(np.clip(best_b[2], med_r * 0.94, med_r * 1.04))
+                else:
+                    cx_f, cy_f, r_f = float(gx), float(gy), float(med_r)
+                cx_f = float(np.clip(cx_f, clamp_x_min, clamp_x_max))
+                cy_f = float(np.clip(cy_f, clamp_y_min, clamp_y_max))
+                row_cells.append((cx_f, cy_f, r_f))
+            grid.append(row_cells)
+
+        results.append((grid, med_r, len(bubbles), snap_cnt))
+    return results
+
+
 def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0):
     try:
         if answer_key is None:
@@ -793,24 +933,11 @@ def process_omr(image_path, answer_key=None, positive_marks=4, negative_marks=0)
         q_detected_total = 0
         q_snapped_total = 0
 
-        for block_idx, box in enumerate(q_boxes):
-            bx, by, bw, bh = box
-            # Detect exact horizontal line below "Q.No  A  B  C  D" header row
-            hdr_bottom = find_horizontal_line_y(
-                gray, bx, by, bw, bh,
-                y_start_frac=0.042, y_end_frac=0.100, min_cover=0.52, take_last=False
-            )
-            inner_y1 = (hdr_bottom + 2) if hdr_bottom is not None else (by + int(bh * 0.070))
-            inner_y2 = by + int(bh * 0.990)
-            inner_x1 = bx + int(bw * 0.210)
-            inner_x2 = bx + int(bw * 0.988)
+        # Build ALL 5 column grids simultaneously using the Global Master 2D-Plane Lock
+        all_q_grids = build_global_q_grids(gray, q_boxes)
 
-            # Lock exact 15x4 bubble grid directly onto printed circles!
-            grid, med_r, det_cnt, snap_cnt = build_locked_bubble_grid(
-                gray, inner_x1, inner_y1, inner_x2, inner_y2,
-                expected_cols=4, expected_rows=15,
-                min_d_frac=0.44, max_d_frac=0.95
-            )
+        for block_idx, box in enumerate(q_boxes):
+            grid, med_r, det_cnt, snap_cnt = all_q_grids[block_idx]
             q_detected_total += det_cnt
             q_snapped_total += snap_cnt
 

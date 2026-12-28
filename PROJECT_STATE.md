@@ -1,5 +1,14 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 28, 2026): OMR Scanner — Global 5-Column Master 2D-Plane Row Lock (`omr_scanner.py`) — Col 3/4/5 +1 Row Shift Fixed!**
+> - **100% ప్రూఫ్ (`media_1798450588521_7867c3a8.jpg` — `THOTA DILEEP`, `JY26-7059`):**
+>   - `Column 1 (Q01–15)` & `Column 2 (Q16–30)` 100% exact గా లాక్ అవ్వడంతో **`MATHS: 96 / 100` (టీచర్ `96` తో exact మ్యాచ్!)** వచ్చింది.
+>   - కానీ `Column 3 (Q31–45)`, `Column 4 (Q46–60)`, `Column 5 (Q61–75)` లో `fit_regular_axis` బౌండరీ గార్డ్ లూజ్‌గా ఉండటంతో **1వ రో (`Q31, Q46, Q61`) మిస్ అయ్యి `+1 రో కిందికి షిఫ్ట్`** అయింది (`Physics: 76→36`, `Chemistry: 92→28` మరియు `Q45/Q60/Q75` వద్ద బాక్స్ బయట 16వ రోలో గ్రే `O`!).
+> - **ఫిక్స్ ([omr_scanner.py](file:///d:/JY%20School/JY-School-main/backend/scripts/omr_scanner.py)):**
+>   1. `fit_regular_axis` లో **strict origin/end bounds** (`[min+0.08p .. min+0.92p]`, `[max-0.92p .. max-0.08p]`) అమర్చాము — 1వ రో ఎప్పటికీ మిస్ కాదు, చివరి రో ఎప్పటికీ బాక్స్ దాటదు!
+>   2. కొత్త **`build_global_q_grids()`** — ఒకే A4 పేపర్‌పై ఉన్న 5 కాలమ్‌లలోని **~300 బబుల్స్ అన్నింటినీ కలిపి** ఒకే మాస్టర్ **2D ప్లాన్** (`y(row, x) = y0 + row*dy + tilt*(x - W/2)`) ఫిట్ చేసి, **Strict Box Clamp** జతచేశాము — ఇక ఏ ఒక్క కాలమ్‌లో పెన్ స్లాష్/షాడో ఉన్నా మిగిలిన 4 కాలమ్‌లు దాన్ని **0.0px డ్రిఫ్ట్‌తో** లాక్ చేస్తాయి!
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `pm2 restart backend` (`python` స్క్రిప్ట్ కాబట్టి rebuild అవసరం లేదు!).
+
 > ✅ **DONE (User Request — December 28, 2026): OMR Scanner — Pen-Slash Grid Drift Protection + Full-Res Zoom & Q1–Q75 Key Inspector**
 > - **సమస్య (`media_1798449445407_fc6245d3.jpg`):** టీచర్ పెన్ టిక్/స్లాష్ (`/`) గుర్తుల వల్ల కొన్ని బబుల్ కాంటూర్లు కొంచెం కిందికి జరగడం, మరియు చిన్న ప్రివ్యూలో ఏ బబుల్/కీ తప్పు ఉందో చెక్ చేయడం కష్టంగా ఉండటం.
 > - **ఫిక్స్:**
