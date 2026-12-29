@@ -413,7 +413,8 @@ function settleRoomPrize(room) {
   const qualifiedWinners = evals
     .filter((e) => e.qualified)
     .map((e) => ({ evalObj: e, team: room.teams.find((t) => t.id === e.teamId) }))
-    .filter((x) => x.team && x.team.ownerClientId);
+    // Fair coin rule: AI Bot plays visibly for Trophy/Ranking and NEVER takes real players' prize coins
+    .filter((x) => x.team && x.team.ownerClientId && !x.team.isBot);
 
   const shares = getPayoutShares(pool.paidPlayers, qualifiedWinners.length);
   const plan = buildPayoutAmounts(pool.netPrize, shares);
@@ -657,9 +658,151 @@ function pushSystemChat(room, text) {
   if (room.chat.length > 80) room.chat = room.chat.slice(-80);
 }
 
-function scheduleBotBid(_room, _emit) {
-  // Bots are permanently disabled for online rooms — real members only.
-  return;
+function computeChampionAiMaxBid(room, team, player) {
+  const rules = room.rules || {};
+  const basePurse = Number(rules.purse) > 0 ? Number(rules.purse) : 12000;
+  const purseScale = Math.max(0.4, Math.min(2.0, basePurse / 12000));
+  const rating = Number(player.rating) || 78;
+  const statScore = computePlayerStatScore(player);
+  const blended = statScore * 0.55 + rating * 0.45;
+
+  let mid;
+  if (blended >= 93) mid = 1400 + (blended - 93) * 160;
+  else if (blended >= 88) mid = 900 + (blended - 88) * 100;
+  else if (blended >= 83) mid = 480 + (blended - 83) * 84;
+  else if (blended >= 78) mid = 210 + (blended - 78) * 54;
+  else mid = 75 + Math.max(0, blended - 70) * 18;
+
+  // Role scarcity, marquee & domestic Indian value
+  if (player.role === 'AR') mid *= 1.12;
+  if (player.role === 'WK') mid *= 1.08;
+  if (player.set === 'Marquee') mid *= 1.10;
+  if (!player.overseas) mid *= 1.07;
+  mid *= purseScale;
+
+  // Live squad needs boost (Champion AI builds balanced, winning squads)
+  const sq = Array.isArray(team.players) ? team.players : [];
+  const bat = sq.filter((p) => p.role === 'BAT').length;
+  const bowl = sq.filter((p) => p.role === 'BOWL').length;
+  const ar = sq.filter((p) => p.role === 'AR').length;
+  const wk = sq.filter((p) => p.role === 'WK').length;
+
+  let needMult = 1.0;
+  if (player.role === 'WK' && wk === 0) needMult += 0.22;
+  else if (player.role === 'WK' && wk >= 2) needMult -= 0.18;
+  if (player.role === 'BAT' && bat < 3) needMult += 0.12;
+  else if (player.role === 'BAT' && bat >= 6) needMult -= 0.16;
+  if (player.role === 'BOWL' && bowl < 3) needMult += 0.14;
+  else if (player.role === 'BOWL' && bowl >= 6) needMult -= 0.16;
+  if (player.role === 'AR' && ar < 2) needMult += 0.14;
+
+  // Specialist coverage boost
+  const traits = Array.isArray(player.traits) ? player.traits.map((t) => String(t).toLowerCase()) : [];
+  if (traits.some((t) => t.includes('death')) && !hasTrait(sq, 'death')) needMult += 0.08;
+  if (traits.some((t) => t.includes('opener')) && !hasTrait(sq, 'opener')) needMult += 0.07;
+  if (traits.some((t) => t.includes('finish')) && !hasTrait(sq, 'finish')) needMult += 0.07;
+  if (traits.some((t) => t.includes('spin')) && !hasTrait(sq, 'spin')) needMult += 0.06;
+  if (traits.some((t) => t.includes('captain') || t.includes('leader')) && !hasTrait(sq, 'captain')) needMult += 0.06;
+
+  // Slight natural variance (+/- 6%) so bidding feels lively
+  const jitter = 0.94 + Math.random() * 0.12;
+  let willing = mid * needMult * jitter;
+
+  // Budget pacing & Smart Purse Bonus discipline
+  const reserve = getMinReserveForTeam(room, team, true);
+  const spendable = Math.max(0, team.purse - reserve);
+  const slotsLeft = Math.max(1, (Number(rules.minSquad) || 15) - sq.length);
+  const avgPerSlot = spendable / slotsLeft;
+  const maxSafe = slotsLeft <= 2 ? spendable : Math.min(spendable, Math.max(player.basePrice + 100, avgPerSlot * 2.6));
+  willing = Math.min(willing, maxSafe);
+
+  const step = rules.currencyMode === 'LAKHS' ? 25 : Math.max(10, Number(rules.customIncrement) || 25);
+  return Math.max(player.basePrice, Math.floor(willing / step) * step);
+}
+
+function addAiBotToRoom(room, preferredTeamId) {
+  if (!room || room.status !== 'LOBBY') {
+    return { ok: false, message: 'AI Bot can only be added while in the Lobby.' };
+  }
+  const bot = store.CHAMPION_AI_BOT;
+  const existing = room.teams.find((t) => t.isAiBot === true || t.ownerClientId === bot.id);
+  if (existing) {
+    return { ok: false, message: `${bot.name} (AI BOT) is already in this room (${existing.code}).` };
+  }
+  let target = null;
+  if (preferredTeamId) {
+    target = room.teams.find((t) => t.id === preferredTeamId && !t.ownerClientId);
+  }
+  if (!target) {
+    target = room.teams.find((t) => !t.ownerClientId);
+  }
+  if (!target) {
+    return { ok: false, message: 'No unclaimed team slots left.' };
+  }
+  target.ownerClientId = bot.id;
+  target.ownerName = bot.name;
+  target.isBot = true;
+  target.isAiBot = true;
+  room.rules.enableBots = true;
+  pushSystemChat(room, `🤖 ${bot.name} (AI BOT • ${bot.mobile}) joined ${target.name} (${target.code})!`);
+  store.setRoom(room);
+  return { ok: true, team: target };
+}
+
+function removeAiBotFromRoom(room) {
+  if (!room || room.status !== 'LOBBY') {
+    return { ok: false, message: 'AI Bot can only be removed while in the Lobby.' };
+  }
+  const bot = store.CHAMPION_AI_BOT;
+  const target = room.teams.find((t) => t.isAiBot === true || t.ownerClientId === bot.id);
+  if (!target) {
+    return { ok: false, message: 'AI Bot is not in this room.' };
+  }
+  target.ownerClientId = null;
+  target.ownerName = null;
+  target.isBot = false;
+  target.isAiBot = false;
+  room.rules.enableBots = room.teams.some((t) => t.isAiBot === true);
+  pushSystemChat(room, `Removed ${bot.name} (AI BOT) from ${target.code}.`);
+  store.setRoom(room);
+  return { ok: true, team: target };
+}
+
+function scheduleBotBid(room, emit) {
+  const existing = botTimers.get(room.code);
+  if (existing) {
+    clearTimeout(existing);
+    botTimers.delete(room.code);
+  }
+  if (!room || room.status !== 'LIVE' || !room.currentPlayer || !room.endsAt) return;
+
+  const aiTeam = room.teams.find((t) => t.isBot === true && t.isAiBot === true && t.ownerClientId);
+  if (!aiTeam) return;
+  if (room.currentHighestTeamId === aiTeam.id) return;
+
+  const nextAmount = getNextBidAmount(room);
+  const check = canTeamBid(room, aiTeam.id, nextAmount);
+  if (!check.ok) return;
+
+  const maxWilling = computeChampionAiMaxBid(room, aiTeam, room.currentPlayer);
+  if (nextAmount > maxWilling) return;
+
+  const msLeft = room.endsAt - Date.now();
+  if (msLeft < 900) return;
+  const delay = Math.min(Math.max(850, msLeft - 950), 1200 + Math.floor(Math.random() * 1400));
+
+  const timer = setTimeout(() => {
+    botTimers.delete(room.code);
+    const liveRoom = store.getRoom(room.code);
+    if (!liveRoom || liveRoom.status !== 'LIVE' || !liveRoom.currentPlayer) return;
+    if (liveRoom.currentHighestTeamId === aiTeam.id) return;
+    const liveTeam = liveRoom.teams.find((t) => t.id === aiTeam.id && t.isBot && t.isAiBot);
+    if (!liveTeam) return;
+    const liveNext = getNextBidAmount(liveRoom);
+    if (liveNext > maxWilling) return;
+    placeBid(liveRoom.code, liveTeam.id, liveTeam.ownerName || store.CHAMPION_AI_BOT.name, emit, true);
+  }, delay);
+  botTimers.set(room.code, timer);
 }
 
 function scheduleCountdownEnd(room, emit) {
@@ -804,7 +947,7 @@ function placeBid(code, teamId, bidderName, emit, isBot = false) {
     teamColor: team.color,
     amount,
     bidderName: bidderName || team.ownerName || team.name,
-    isBot: false,
+    isBot: Boolean(isBot || team.isBot),
     at: Date.now(),
   });
   if (room.bidHistory.length > 40) room.bidHistory = room.bidHistory.slice(0, 40);
@@ -1025,6 +1168,8 @@ module.exports = {
   undoLastBid,
   restartUnsoldRound,
   scalePoolForTeams,
+  addAiBotToRoom,
+  removeAiBotFromRoom,
   clearTimers,
   scheduleCountdownEnd,
   scheduleBotBid,

@@ -512,15 +512,17 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                             borderRadius: BorderRadius.circular(999),
                                           ),
                                           child: Text(
-                                            isMine ? '✓ YOUR TEAM' : (t.ownerName ?? 'OPEN'),
+                                            isMine ? '✓ YOUR TEAM' : (t.isBot && t.ownerName != null ? 'AI • ${t.ownerName}' : (t.ownerName ?? 'OPEN')),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               color: isMine
                                                   ? AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white)
-                                                  : t.ownerName != null
-                                                      ? Colors.white
-                                                      : _ink,
+                                                  : t.isBot && t.ownerName != null
+                                                      ? _gold
+                                                      : t.ownerName != null
+                                                          ? Colors.white
+                                                          : _ink,
                                               fontSize: 9.5,
                                               fontWeight: FontWeight.w900,
                                               letterSpacing: 0.3,
@@ -589,6 +591,52 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 8),
+                                  // Host/Admin Transparent AI Bot Control (Kiran • 9876543210)
+                                  Builder(builder: (_) {
+                                    final hasAiBot = r.teams.any((t) => t.isBot && t.ownerClientId != null);
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: SizedBox(
+                                        width: double.infinity,
+                                        height: 40,
+                                        child: OutlinedButton.icon(
+                                          onPressed: () {
+                                            if (hasAiBot) {
+                                              _socket.removeAiBot(r.code, onDone: (err) {
+                                                if (err != null && mounted) {
+                                                  ScaffoldMessenger.of(context).showSnackBar(
+                                                    SnackBar(content: Text(err), backgroundColor: const Color(0xFFDC2626)),
+                                                  );
+                                                }
+                                              });
+                                            } else {
+                                              _socket.addAiBot(r.code, onDone: (err) {
+                                                if (err != null && mounted) {
+                                                  ScaffoldMessenger.of(context).showSnackBar(
+                                                    SnackBar(content: Text(err), backgroundColor: const Color(0xFFDC2626)),
+                                                  );
+                                                }
+                                              });
+                                            }
+                                          },
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: hasAiBot ? const Color(0xFFDC2626) : _navy,
+                                            backgroundColor: hasAiBot ? const Color(0xFFFEF2F2) : const Color(0xFFEEF2FF),
+                                            side: BorderSide(
+                                              color: hasAiBot ? const Color(0xFFFCA5A5) : _navy.withOpacity(0.28),
+                                              width: 1.2,
+                                            ),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                          ),
+                                          icon: Icon(hasAiBot ? Icons.person_remove_rounded : Icons.smart_toy_rounded, size: 17),
+                                          label: Text(
+                                            hasAiBot ? 'REMOVE KIRAN (AI BOT)' : 'ADD KIRAN (AI BOT)',
+                                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 0.4),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
                                   SizedBox(
                                     width: double.infinity,
                                     height: 52,
@@ -711,6 +759,17 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink),
                                     ),
                                   ),
+                                  if (t.isBot) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF0A1638),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text('AI BOT', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: _gold)),
+                                    ),
+                                  ],
                                   if (isTeamHost) ...[
                                     const SizedBox(width: 6),
                                     Container(
