@@ -17,7 +17,7 @@ const GOLD = '#C5962B';
 const SERIF = '"Times New Roman", "Liberation Serif", Georgia, serif';
 const SANS = '"Segoe UI", Arial, Helvetica, sans-serif';
 
-const TEMPLATE_SRC = '/study-cert-royal-template.jpg?v=1';
+const TEMPLATE_SRC = '/study-cert-royal-template.jpg?v=2';
 
 // Module-level cache so Bulk ZIP decodes the template image only once
 let cachedTemplatePromise: Promise<HTMLImageElement | null> | null = null;
@@ -37,6 +37,8 @@ export interface RoyalStudyCertData {
   qrValue: string;
   useErpSignature?: boolean;
   principalSignatureUrl?: string;
+  useErpLogo?: boolean;
+  schoolLogoUrl?: string;
   /** Optional vertical fine-tune nudge in % of page height */
   offsetY?: number;
 }
@@ -132,11 +134,14 @@ export async function renderRoyalStudyCertCanvas(
   data: RoyalStudyCertData
 ): Promise<boolean> {
   // Pre-load all async assets FIRST so we never partially draw or race on the visible canvas!
-  const [template, qrImg, sigImg] = await Promise.all([
+  const [template, qrImg, sigImg, logoImg] = await Promise.all([
     getTemplateImage(),
     renderQrToImage(data.qrValue, 320),
     data.useErpSignature && data.principalSignatureUrl
       ? loadImage(getPhotoUrl(data.principalSignatureUrl), true)
+      : Promise.resolve(null),
+    data.useErpLogo
+      ? loadImage(getPhotoUrl(data.schoolLogoUrl || '/logo.png'), true)
       : Promise.resolve(null),
   ]);
   if (!template) return false;
@@ -157,13 +162,27 @@ export async function renderRoyalStudyCertCanvas(
 
   ctx.textBaseline = 'alphabetic';
 
+  // ── 0. Optional logo override only when a different custom logo is explicitly configured ──
+  // Template v2 already embeds the crisp official SJY HIGH SCHOOL logo!
+  // ── 0b. Subtle Real JY School Logo Watermark centered cleanly in the blank lower zone ──
+  if (logoImg) {
+    ctx.save();
+    ctx.globalAlpha = 0.09;
+    const maxSize = Math.min(px(23.0), py(12.6));
+    const ratio = Math.min(maxSize / logoImg.width, maxSize / logoImg.height);
+    const dw = logoImg.width * ratio;
+    const dh = logoImg.height * ratio;
+    ctx.drawImage(logoImg, px(48.0) - dw / 2, ty(78.8) - dh / 2, dw, dh);
+    ctx.restore();
+  }
+
   // ── 1. Admission No. pill value (left — matching bold SERIF label baseline & size!) ──
   if (data.admissionNo) {
-    const admMaxW = px(18.6);
+    const admMaxW = px(18.0);
     fitText(ctx, data.admissionNo, admMaxW, (s) => `700 ${s}px ${SERIF}`, 50, 26);
     ctx.fillStyle = NAVY;
     ctx.textAlign = 'center';
-    ctx.fillText(data.admissionNo, px(30.6), ty(30.42));
+    ctx.fillText(data.admissionNo, px(29.8), ty(30.42));
   }
 
   // ── 2. UDISE pill value override (right — preserves ":" and matches exact baseline!) ──
@@ -188,10 +207,10 @@ export async function renderRoyalStudyCertCanvas(
     const lineHeight = py(2.85);
     const paraGap = py(1.30);
 
-    // Mask the body + printed 3-row table zone cleanly while keeping
-    // header/pills above and watermark/signature/QR/Place/Date below intact!
+    // Cleanly keep the blank canvas white only around the body/table zone
+    // (Template v2 has blank body + clean white margins!)
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(px(5.1), ty(32.9), px(89.8), py(40.2));
+    ctx.fillRect(px(5.1), ty(32.9), px(89.8), py(26.2));
 
     const relRaw = String(data.relationPhrase || '').toUpperCase();
     const gRaw = String(data.gender || '').toUpperCase();
@@ -379,9 +398,11 @@ export async function renderRoyalStudyCertCanvas(
     const bodyRowH = Math.min(idealRowH, Math.max(py(1.75), (availableH - headerH) / displayRows.length));
     const th = headerH + bodyRowH * displayRows.length;
 
-    // Mask slightly behind table in case 4+ rows extend below original y=73.1%
+    // Mask the full printed blank 3-row table slot so zero old border line peeks out!
+    const tblMaskTop = Math.min(tableTop - 6, ty(59.8));
+    const tblMaskBot = Math.max(tableTop + th + 6, ty(72.1));
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(tx - 6, tableTop - 6, tw + 12, th + 12);
+    ctx.fillRect(tx - 6, tblMaskTop, tw + 12, tblMaskBot - tblMaskTop);
 
     const cols = [0, px(10.2), px(39.0), px(59.0), tw];
     const headers = ['SL. NO.', 'ACADEMIC YEAR', 'CLASS', 'REMARKS'];
@@ -464,54 +485,44 @@ export async function renderRoyalStudyCertCanvas(
 
   ctx.textBaseline = 'alphabetic';
 
-  // ── 8. Footer Left: Place & Date (exact matching heading font, perfectly centered!) ──
-  if (data.place && data.place.trim() && data.place.trim().toLowerCase() !== 'narasannapeta') {
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(px(15.2), ty(86.8), px(20.5), py(2.8));
-    fitText(ctx, data.place.trim(), px(19.5), (s) => `700 ${s}px ${SANS}`, 44, 26);
+  // ── 8. Footer Left: Place & Date (template v2 is completely blank — exact aligned!) ──
+  const placeText = (data.place || 'Narasannapeta').trim();
+  if (placeText) {
+    fitText(ctx, placeText, px(19.0), (s) => `700 ${s}px ${SANS}`, 43, 26);
     ctx.fillStyle = INK;
     ctx.textAlign = 'left';
-    ctx.fillText(data.place.trim(), px(15.7), ty(88.85));
+    ctx.fillText(placeText, px(15.9), ty(88.90));
   }
 
   if (data.date) {
-    // Cleanly center Date directly above the underline in exact matching heading font
-    fitText(ctx, data.date, px(16.8), (s) => `700 ${s}px ${SANS}`, 44, 26);
+    fitText(ctx, data.date, px(19.0), (s) => `700 ${s}px ${SANS}`, 43, 26);
     ctx.fillStyle = NAVY;
-    ctx.textAlign = 'center';
-    ctx.fillText(data.date, px(24.3), ty(91.22));
+    ctx.textAlign = 'left';
+    ctx.fillText(data.date, px(15.9), ty(91.72));
   }
 
-  // ── 9. Footer Center: Erase template QR completely & draw real API-linked QR Code ──
+  // ── 9. Footer Center: Real API-linked QR Code directly above "SCAN TO VERIFY" ──
   if (qrImg) {
     const qx = px(39.8);
-    const qy = ty(83.8);
+    const qy = ty(83.0);
     const qw = px(15.2);
     const qh = py(8.6);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(qx, qy, qw, qh);
     const side = Math.min(qw * 0.88, qh * 0.94);
-    ctx.drawImage(qrImg, qx + (qw - side) / 2, qy + (qh - side) / 2 + 4, side, side);
+    ctx.drawImage(qrImg, qx + (qw - side) / 2, qy + (qh - side) / 2, side, side);
   }
 
-  // ── 10. Remove template green signature + blue stamp & place REAL Settings Signature at SAME full size ──
-  if (data.useErpSignature) {
-    const sx = px(58.5);
-    const sy = ty(77.4);
-    const sw = px(35.0);
-    const sh = py(13.15); // Stops cleanly right ABOVE the gold horizontal rule!
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(sx, sy, sw, sh);
-
-    if (sigImg) {
-      const maxW = sw * 0.94;
-      const maxH = sh * 0.96;
-      const ratio = Math.min(maxW / sigImg.width, maxH / sigImg.height);
-      const dw = sigImg.width * ratio;
-      const dh = sigImg.height * ratio;
-      // Centered horizontally, resting nicely just above the gold rule
-      ctx.drawImage(sigImg, sx + (sw - dw) / 2, sy + sh - dh - 4, dw, dh);
-    }
+  // ── 10. Footer Right: Real Settings Stamp & Signature resting cleanly above the gold line ──
+  if (sigImg) {
+    const sx = px(59.5);
+    const sy = ty(77.2);
+    const sw = px(34.0);
+    const sh = py(13.4);
+    const maxW = sw * 0.95;
+    const maxH = sh * 0.96;
+    const ratio = Math.min(maxW / sigImg.width, maxH / sigImg.height);
+    const dw = sigImg.width * ratio;
+    const dh = sigImg.height * ratio;
+    ctx.drawImage(sigImg, sx + (sw - dw) / 2, sy + sh - dh - 4, dw, dh);
   }
 
   // Atomic single-frame blit to visible canvas

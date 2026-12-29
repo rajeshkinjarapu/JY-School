@@ -1,5 +1,18 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Royal Study Certificate — Upgraded to Clean Blank Master Template v2 (`studyCertificateRoyalCanvas.ts`)**
+> - కొత్త క్లీన్ బ్లాంక్ మాస్టర్ టెంప్లేట్ **`?v=2`** (`media_1798537397142_bd3973f4.jpg`) కు అప్‌గ్రేడ్ చేశాము — అసలు **SJY HIGH SCHOOL** లోగో, **Rc. No.: 281125100013**, క్లీన్ `Place :`/`Date :` (`x=15.9%`), క్లీన్ QR బాక్స్, క్లీన్ `HEADMASTER / PRINCIPAL` స్లాట్!
+> - మాస్కింగ్ ఆర్టిఫాక్ట్‌లు జీరో! లాక్డ్ `52px` Serif బాడీ, డైనమిక్ `SL. NO.` టేబుల్, `9%` SJY Logo వాటర్‌మార్క్, రియల్ API QR కోడ్, మరియు ఫుల్-సైజ్ `Settings` స్టాంప్/సంతకం అన్నీ అద్దంలా కూర్చుంటాయి.
+> - **Image Copy & Deploy అవసరం:** Local PowerShell లో `Copy-Item` + `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
+> ✅ **DONE (User Request — December 29, 2026): Royal Study Certificate — Real JY School Logo Watermark (`studyCertificateRoyalCanvas.ts`)**
+> - టెంప్లేట్‌లో ఉన్న ఫేయింట్ బుక్/టార్చ్/లారెల్ వాటర్‌మార్క్‌ను క్లీన్‌గా తొలగించి (`x=21.5%..77%, y=72.6%..84.4%`), దానికి బదులుగా **`Settings → Branding`** లోని మీ ఒరిజినల్ **JY School Logo** ను మృదువైన `8.5%` opacity తో (`cx=48%, cy=78.6%`) సెంటర్ వాటర్‌మార్క్‌గా అమర్చాము.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
+> ✅ **DONE (User Request — December 29, 2026): Royal Study Certificate — Real School Logo Replacement**
+> - [studyCertificateRoyalCanvas.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/studyCertificateRoyalCanvas.ts) & [StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx): పై ఎడమవైపు ఉన్న టెంప్లేట్ లోగోను (`x=4.4%..25.0%, y=3.9%..18.6%`) క్లీన్‌గా మాస్క్ చేసి, **`Settings → Branding`** లోని మీ ఒరిజినల్ **`schoolLogoUrl`** (ఫాల్‌బ్యాక్ `/logo.png`) ను అదే పూర్తి సైజులో గీస్తుంది.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Remove Template Stamp/Signature → Real Settings Signature (Same Full Size) + Clean API QR**
 > - [studyCertificateRoyalCanvas.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/studyCertificateRoyalCanvas.ts) & [StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx):
 >   1. **`useErpSignature` డీఫాల్ట్ `true`!** టెంప్లేట్‌లోని గ్రీన్ సంతకం + బ్లూ `HEAD MASTER / JY SCHOOL / NARASANNAPETA` స్టాంప్ రెండింటినీ క్లీన్‌గా తొలగించి (`y=77.4%..90.55%`, గోల్డ్ గీత & `HEADMASTER / PRINCIPAL` సురక్షితంగా!), **`Settings → Branding`** లో అప్‌లోడ్ చేసిన **ఒరిజినల్ Principal Stamp/Signature** ను అదే పూర్తి పెద్ద సైజులో గీస్తుంది.
