@@ -1046,7 +1046,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ),
 
             // ADMIN-ONLY FAIR VALUE PRICE METER (Hidden from regular players!)
-            if (AppConfig.isAdmin && !isFlash && r.currentPlayer != null)
+            if (AppConfig.isAdmin &&
+                r.status != 'SOLD_FLASH' &&
+                r.status != 'UNSOLD_FLASH' &&
+                r.status != 'COMPLETED' &&
+                r.currentPlayer != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: _AdminFairValueMeter(
@@ -1461,16 +1465,13 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _PlayerPortraitAvatar(
-                name: p.name,
-                rating: p.rating,
-                photoUrl: (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
-                    ? p.photoUrl!.trim()
-                    : '${AppConfig.serverUrl}/api/player-photo?name=${Uri.encodeComponent(p.name)}',
-                accentColor: roleCol,
-              ),
+            _PlayerPortraitAvatar(
+              name: p.name,
+              rating: p.rating,
+              photoUrl: (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
+                  ? p.photoUrl!.trim()
+                  : '${AppConfig.serverUrl}/api/player-photo?name=${Uri.encodeComponent(p.name)}',
+              accentColor: roleCol,
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -1583,35 +1584,43 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                       ],
                     ),
                   ),
-
-                  if (p.traits.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Wrap(
-                        spacing: 5,
-                        runSpacing: 4,
-                        children: p.traits
-                            .take(3)
-                            .map(
-                              (tr) => Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF2FF),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: const Color(0xFFC7D2FE)),
-                                ),
-                                child: Text(tr, style: const TextStyle(fontSize: 9.5, color: _navy, fontWeight: FontWeight.w800)),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        // Full-Width Single-Line Player Traits Strip (zero wasted vertical space!)
+        if (p.traits.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: p.traits
+                    .take(3)
+                    .map(
+                      (tr) => Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEF2FF),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: const Color(0xFFC7D2FE)),
+                        ),
+                        child: Text(
+                          tr,
+                          maxLines: 1,
+                          style: const TextStyle(fontSize: 10, color: _navy, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 9),
 
         // Full-Width Current Bid & Highest Bidder Bar (with Team Logo!)
         Container(
