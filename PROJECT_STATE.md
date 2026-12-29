@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): `ap-board` Section Heading — Right-Aligned Marks Formula Fix (`LiveLatexPreview.tsx`)**
+> - **సమస్య (`media_1798521128260_7f9d7407.png`):** `AP SSC Physical Science 50M` (`ap-board` + `showSectionMarks: true`) లో `SECTION - I` హెడింగ్ చివర **`8 × 1 = 8 Marks`** కనిపించలేదు — `ap-board` హెడింగ్ బ్లాక్ `marksText` రెండర్ చేయకపోవడం మరియు `showMarksOnRomanRow` కూడా `false` అవ్వడం కారణం.
+> - **ఫిక్స్ ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** `ap-board` హెడింగ్ రోలో `SECTION - I` మధ్యలో ఉండగానే **`right: 0`** వద్ద `{showSectionMarks && marksText}` ను బోల్డ్ బ్లాక్‌గా రెండర్ చేశాము (`Telugu / Hindi` `showSectionMarks: false` కాబట్టి 0% రిగ్రెషన్; Print CSS / KaTeX / `printPaper` / API routes 100% యథాతథం!).
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Question Paper Generator — New Built-in Template: `AP SSC Physical Science 50M (Board Model)`**
 > - **యూజర్ అభ్యర్థన:** అప్‌లోడ్ చేసిన 3-పేజీల PDF (`S.S.C. PUBLIC EXAMINATIONS (2026 - 2027) — CLASS - 10 (MODEL PAPER - 3) — GENERAL SCIENCE - PAPER-I (Physical Science)`, `Time: 2 Hours`, `Max. Marks: 50`, `4 Sections / 17 Questions`) ఆధారంగా కొత్త టెంప్లేట్ సృష్టించాలి.
 > - **మార్చిన 2 ఫైళ్లు (Zero Regression on Print CSS / `LiveLatexPreview.tsx` / API Routes):**
