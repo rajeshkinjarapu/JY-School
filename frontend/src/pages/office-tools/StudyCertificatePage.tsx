@@ -286,6 +286,24 @@ export const StudyCertificatePage: React.FC = () => {
   const applyStudentToSingleForm = (s: StudentItem) => {
     setIssuedMeta(null);
     setSelectedStudentId(s.id);
+    // Read-only lookup: if this student already has an issued STUDY_CONDUCT cert, load its real live QR!
+    const roll = String(s.rollNo || '').trim();
+    if (roll) {
+      api
+        .get('/api/certificates', { params: { certType: 'STUDY_CONDUCT', search: roll, limit: 5 } })
+        .then((res: any) => {
+          const items = res.data?.items || res.data?.data?.items || [];
+          const match = items.find(
+            (x: any) =>
+              x.status === 'ACTIVE' &&
+              (x.studentId === s.id || String(x.rollNo || '').toLowerCase() === roll.toLowerCase())
+          );
+          if (match?.verifyToken) {
+            setIssuedMeta({ serialNo: match.serialNo, verifyToken: match.verifyToken });
+          }
+        })
+        .catch(() => {});
+    }
     setManualStudentName(s.user?.name || s.name || '');
     setManualFatherName(s.fatherName || '');
     setManualMotherName(s.motherName || '');
@@ -1547,10 +1565,21 @@ export const StudyCertificatePage: React.FC = () => {
         {/* RIGHT A4 LIVE PREVIEW */}
         <div className="flex-1 bg-[#EAEFF8] rounded-[24px] border border-indigo-100 flex flex-col overflow-hidden">
           <div className="bg-white border-b border-indigo-100 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <Eye className="w-4 h-4 text-indigo-600" />
               <span className="text-xs font-black text-slate-900 uppercase">A4 Live Certificate Preview</span>
               <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">210 × 297 mm</span>
+              {isRoyalActive && (
+                issuedMeta ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">
+                    ✓ Live QR Active ({issuedMeta.serialNo})
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-300 text-[10px] font-black">
+                    Draft QR — Click Print / PDF / Issue to Activate
+                  </span>
+                )
+              )}
             </div>
 
             {mode === 'bulk' && bulkSelectedIds.length > 0 && (

@@ -324,8 +324,9 @@ export const revokeCertificate = async (req: AuthRequest, res: Response, next: N
 export const verifyCertificatePublic = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     await ensureCertificateTables();
-    const token = String(req.params.token || '').trim();
-    if (!token || token.length < 10) {
+    const rawToken = String(req.params.token || '').trim();
+    const token = decodeURIComponent(rawToken).trim();
+    if (!token || token.length < 4) {
       res.status(400).json({ success: false, message: 'Invalid verification token' });
       return;
     }
@@ -333,14 +334,22 @@ export const verifyCertificatePublic = async (req: Request, res: Response, next:
     const [rows, settings] = await Promise.all([
       prisma.$queryRawUnsafe(
         `SELECT "serialNo", "certType", "studentName", "rollNo", "className", "academicYear", "status", "issuedAt", "revokedReason"
-         FROM "IssuedCertificate" WHERE "verifyToken" = $1 LIMIT 1`,
+         FROM "IssuedCertificate"
+         WHERE "verifyToken" = $1 OR UPPER("serialNo") = UPPER($1)
+         ORDER BY "issuedAt" DESC
+         LIMIT 1`,
         token
       ) as Promise<any[]>,
       prisma.schoolSettings.findFirst({ select: { schoolName: true, logoUrl: true, address: true } }),
     ]);
 
     if (!rows.length) {
-      res.status(404).json({ success: false, valid: false, message: 'Certificate record not found or invalid QR code.' });
+      res.status(404).json({
+        success: false,
+        valid: false,
+        school: settings || { schoolName: 'School ERP' },
+        message: 'This certificate is not yet registered in the database. Please click "Issue & Register Live QR", "Print A4", or "Download PDF" first.',
+      });
       return;
     }
 

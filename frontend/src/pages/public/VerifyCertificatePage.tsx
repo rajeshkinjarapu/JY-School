@@ -15,7 +15,11 @@ export const VerifyCertificatePage: React.FC = () => {
     api
       .get(`/api/certificates/verify/${encodeURIComponent(token)}`)
       .then((res: any) => setData(res.data?.data || res.data))
-      .catch((err: any) => setError(err?.response?.data?.message || 'Invalid or expired verification code.'))
+      .catch((err: any) => {
+        const body = err?.response?.data;
+        if (body?.school) setData({ school: body.school });
+        setError(body?.message || 'Invalid or expired verification code.');
+      })
       .finally(() => setLoading(false));
   }, [token]);
 

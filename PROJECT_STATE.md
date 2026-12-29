@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (Bug Fix — December 29, 2026): QR Verification Portal Auth Exemption, Auto-Load Existing Token & Live QR Status Badge**
+> - **కారణం (`media_1798538812754_7530f529.jpg`):** `Issue & Register` / `Print A4` / `Download PDF` క్లిక్ చేయకముందే స్క్రీన్ పై ఉన్న **Draft QR (`SC/...`)** ని స్కాన్ చేయడం వల్ల `404 Invalid Certificate` వచ్చింది (DB లో ఇంకా సేవ్ కాలేదు!).
+> - **ఫిక్స్‌లు:**
+>   1. [axios.ts](file:///d:/JY%20School/JY-School-main/frontend/src/api/axios.ts): `/api/certificates/verify` & `/verify/` కు public exemption.
+>   2. [certificates.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/certificates.controller.ts) & [VerifyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/public/VerifyCertificatePage.tsx): `verifyToken` OR `serialNo` లుకప్ + 404 అయినా స్కూల్ పేరు/లోగో చూపిస్తుంది.
+>   3. [StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx): స్టూడెంట్ ఎంచుకోగానే పాత issued సర్టిఫికేట్ ఉంటే దాని రియల్ QR ఆటో-లోడ్ + **`✓ Live QR Active` / `Draft QR`** స్పష్టమైన బ్యాడ్జ్!
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` → **Backend + Frontend** `npm run build` + `pm2 restart backend frontend`.
+
 > ✅ **DONE (Micro Polish — December 29, 2026): Centered Ultra-Light `4.5%` Background Watermark (`studyCertificateRoyalCanvas.ts`)**
 > - QR పైన ఉన్న చిన్న వాటర్‌మార్క్‌ను తొలగించి, పారాగ్రాఫ్‌లు & టేబుల్ వెనుక సెంటర్‌లో (`cx=50%, cy=53%`) పెద్ద **`4.5%` opacity** SJY Logo వాటర్‌మార్క్ అమర్చాము (టేబుల్ రోలకు `72%` ట్రాన్స్‌లూసెన్సీతో వాటర్‌మార్క్ చాలా నేచురల్‌గా కనిపిస్తుంది!).
 > - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.

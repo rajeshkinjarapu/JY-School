@@ -89,6 +89,7 @@ api.interceptors.request.use(
       reqUrl.includes('/api/auth/reset-password') ||
       reqUrl.includes('/api/saas/tenant-info') ||
       reqUrl.includes('/api/saas/tenant-by-host') ||
+      reqUrl.includes('/api/certificates/verify') ||
       (isOnPublicSite && isPublicSiteEndpoint);
 
     const token = localStorage.getItem('accessToken');
@@ -147,7 +148,7 @@ api.interceptors.response.use(
       if (!refreshToken) {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('user');
-        const publicAuthRoutes = ['/login', '/s/', '/saas-login', '/forgot-password', '/reset-password'];
+        const publicAuthRoutes = ['/login', '/s/', '/saas-login', '/forgot-password', '/reset-password', '/verify/'];
         if (!publicAuthRoutes.some(r => window.location.pathname.startsWith(r))) {
           window.location.href = '/login';
         }
@@ -190,7 +191,7 @@ api.interceptors.response.use(
           localStorage.removeItem('accessToken');
           localStorage.removeItem('refreshToken');
           localStorage.removeItem('user');
-          const publicAuthRoutes = ['/login', '/s/', '/saas-login', '/forgot-password', '/reset-password'];
+          const publicAuthRoutes = ['/login', '/s/', '/saas-login', '/forgot-password', '/reset-password', '/verify/'];
           if (!publicAuthRoutes.some(r => window.location.pathname.startsWith(r))) {
             window.location.href = '/login';
           }
