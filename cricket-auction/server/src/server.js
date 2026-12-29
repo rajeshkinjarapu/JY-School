@@ -232,11 +232,136 @@ app.get('/api/wallet/me', auth.requireAuth, (req, res) => {
     ok: true,
     coins: store.getUserCoins(user.id),
     entryFee: settings.entryFee,
+    transferFeePct: settings.transferFeePct ?? 0,
     isAdmin: user.role === 'ADMIN',
     settings,
     requests: store.listCoinRequests(user.id).slice(0, 30),
     transactions: store.listUserTransactions(user.id, 40),
   });
+});
+
+// ── Person-to-Person (P2P) Coins Transfer by Mobile Number ──
+app.get('/api/coins/lookup-user', auth.requireAuth, (req, res) => {
+  const mobile = auth.normalizeMobile(req.query.mobile);
+  if (!auth.isValidMobile(mobile)) {
+    return res.status(400).json({ ok: false, message: 'Enter a valid 10-digit mobile number.' });
+  }
+  const target = store.getUserByMobile(mobile);
+  if (!target) {
+    return res.status(404).json({ ok: false, message: 'No registered player found with this mobile number.' });
+  }
+  if (target.id === req.user.uid) {
+    return res.status(400).json({ ok: false, message: 'You cannot transfer coins to your own number.' });
+  }
+  const masked = `XXXXXX${mobile.slice(-4)}`;
+  return res.json({
+    ok: true,
+    recipient: {
+      name: target.name,
+      maskedMobile: masked,
+      role: target.role,
+    },
+  });
+});
+
+app.post('/api/coins/transfer', auth.requireAuth, (req, res) => {
+  const sender = store.getUserById(req.user.uid);
+  if (!sender) return res.status(404).json({ ok: false, message: 'Account not found.' });
+
+  const mobile = auth.normalizeMobile(req.body?.mobile);
+  const amount = Math.floor(Number(req.body?.amount) || 0);
+  const pin = String(req.body?.pin || '').trim();
+  const note = String(req.body?.note || '').trim().slice(0, 80);
+
+  if (!auth.isValidMobile(mobile)) {
+    return res.status(400).json({ ok: false, message: 'Enter a valid 10-digit mobile number.' });
+  }
+  if (amount < 1 || amount > 10000) {
+    return res.status(400).json({ ok: false, message: 'Transfer amount must be between 1 and 10,000 coins.' });
+  }
+  if (!sender.pinHash) {
+    return res.status(400).json({ ok: false, message: 'Please sign out and sign in once to set your 4-6 digit PIN.' });
+  }
+  if (!pin || !auth.verifyPin(pin, sender.pinHash)) {
+    return res.status(401).json({ ok: false, message: 'Invalid PIN. Transfer cancelled.' });
+  }
+
+  const target = store.getUserByMobile(mobile);
+  if (!target) {
+    return res.status(404).json({ ok: false, message: 'Recipient mobile number not registered.' });
+  }
+
+  const feePct = store.getCoinSettings().transferFeePct ?? 0;
+  const result = store.transferCoinsAtomic({
+    fromUserId: sender.id,
+    toUserId: target.id,
+    amount,
+    feePct,
+    note,
+  });
+  if (!result.ok) {
+    return res.status(400).json({ ok: false, message: result.reason });
+  }
+  return res.json({
+    ok: true,
+    coins: result.senderCoins,
+    amount: result.amount,
+    fee: result.fee,
+    feePct: result.feePct,
+    received: result.received,
+    recipientName: result.recipientName,
+    recipientMaskedMobile: result.recipientMaskedMobile,
+    ref: result.ref,
+    transaction: result.transaction,
+    message: `Sent ${result.received} coins to ${result.recipientName}!`,
+  });
+});
+
+// ── Admin Fund / Platform Treasury & Quick Add by Mobile ──
+app.get('/api/admin/fund', auth.requireAdmin, (_req, res) => {
+  res.json({ ok: true, fund: store.getAdminFundSummary() });
+});
+
+app.post('/api/admin/fund', auth.requireAdmin, (req, res) => {
+  const delta = Math.round(Number(req.body?.delta) || 0);
+  const note = String(req.body?.note || '').trim().slice(0, 120);
+  if (delta === 0) {
+    return res.status(400).json({ ok: false, message: 'Enter a non-zero coin amount.' });
+  }
+  const result = store.adjustAdminFund(delta, {
+    note: note || (delta > 0 ? 'Admin fund added' : 'Admin fund withdrawn'),
+    createdBy: req.user.name || 'Admin',
+  });
+  if (!result.ok) {
+    return res.status(400).json({ ok: false, message: result.reason });
+  }
+  return res.json({ ok: true, fund: result.fund, transaction: result.transaction });
+});
+
+app.post('/api/admin/users/by-mobile/coins', auth.requireAdmin, (req, res) => {
+  const mobile = auth.normalizeMobile(req.body?.mobile);
+  const delta = Math.round(Number(req.body?.delta) || 0);
+  const note = String(req.body?.note || '').trim().slice(0, 120);
+  if (!auth.isValidMobile(mobile)) {
+    return res.status(400).json({ ok: false, message: 'Enter a valid 10-digit mobile number.' });
+  }
+  if (delta === 0) {
+    return res.status(400).json({ ok: false, message: 'Enter a non-zero coin amount.' });
+  }
+  const target = store.getUserByMobile(mobile);
+  if (!target) {
+    return res.status(404).json({ ok: false, message: 'No registered user found with this mobile number.' });
+  }
+  const result = store.adjustUserCoins(target.id, delta, {
+    type: delta > 0 ? 'ADMIN_CREDIT' : 'ADMIN_DEBIT',
+    ref: req.user.uid,
+    note: note || (delta > 0 ? 'Added by Admin' : 'Deducted by Admin'),
+    createdBy: req.user.name || 'Admin',
+  });
+  if (!result.ok) {
+    return res.status(400).json({ ok: false, message: result.reason });
+  }
+  return res.json({ ok: true, user: auth.sanitizeUser(result.user), coins: result.coins, transaction: result.transaction });
 });
 
 app.post('/api/coins/request', auth.requireAuth, (req, res) => {
@@ -344,6 +469,7 @@ app.get('/api/admin/coin-settings', auth.requireAdmin, (_req, res) => {
     ok: true,
     settings: store.getCoinSettings(),
     adminCommissionTotal: store.getAdminCommissionTotal(),
+    adminFund: store.getAdminFundSummary(),
   });
 });
 
@@ -353,6 +479,7 @@ app.put('/api/admin/coin-settings', auth.requireAdmin, (req, res) => {
     ok: true,
     settings: updated,
     adminCommissionTotal: store.getAdminCommissionTotal(),
+    adminFund: store.getAdminFundSummary(),
     message: 'Coin settings saved.',
   });
 });
@@ -629,6 +756,7 @@ app.get('/api/rooms', (_req, res) => {
       humanTeams: r.teams.filter((t) => !t.isBot && t.ownerClientId).length,
       totalPlayers: r.players.length,
       soldPlayers: r.players.filter((p) => p.status === 'SOLD').length,
+      entryFee: r.entryFee !== undefined ? Number(r.entryFee) : store.getCoinSettings().entryFee,
       currencyMode: r.rules.currencyMode,
       createdAt: r.createdAt,
     }));
@@ -642,17 +770,28 @@ function canManageRoom(room, user) {
 
 app.post('/api/rooms', auth.requireAuth, (req, res) => {
   try {
-    const entryFee = store.getCoinSettings().entryFee;
+    const minEntryFee = Math.max(0, Number(store.getCoinSettings().entryFee) || 0);
+    const requestedFeeRaw = req.body?.entryFee;
+    const requestedFee = requestedFeeRaw !== undefined && requestedFeeRaw !== null && requestedFeeRaw !== ''
+      ? Math.floor(Number(requestedFeeRaw))
+      : minEntryFee;
+    if (!Number.isFinite(requestedFee) || requestedFee < minEntryFee || requestedFee > 10000) {
+      return res.status(400).json({
+        ok: false,
+        message: `Room entry fee must be between ${minEntryFee} and 10,000 coins.`,
+      });
+    }
+    const roomEntryFee = requestedFee;
     const isAdminUser = req.user.role === 'ADMIN';
-    if (!isAdminUser && entryFee > 0) {
+    if (!isAdminUser && roomEntryFee > 0) {
       const balance = store.getUserCoins(req.user.uid);
-      if (balance < entryFee) {
+      if (balance < roomEntryFee) {
         return res.status(402).json({
           ok: false,
           code: 'INSUFFICIENT_COINS',
-          required: entryFee,
+          required: roomEntryFee,
           coins: balance,
-          message: `Minimum ${entryFee} coins required to create a room. Your balance: ${balance} coins.`,
+          message: `Minimum ${roomEntryFee} coins required to create this room. Your balance: ${balance} coins.`,
         });
       }
     }
@@ -663,12 +802,13 @@ app.post('/api/rooms', auth.requireAuth, (req, res) => {
       hostClientId: req.user.uid,
     };
     const room = engine.createRoom(payload);
+    room.entryFee = roomEntryFee;
     room.chargedUsers = [];
-    if (!isAdminUser && entryFee > 0) {
-      const debit = store.adjustUserCoins(req.user.uid, -entryFee, {
+    if (!isAdminUser && roomEntryFee > 0) {
+      const debit = store.adjustUserCoins(req.user.uid, -roomEntryFee, {
         type: 'ROOM_CREATE_FEE',
         ref: room.code,
-        note: `Room created: ${room.code}`,
+        note: `Room created: ${room.code} (Entry ${roomEntryFee})`,
         createdBy: 'System',
       });
       if (!debit.ok) {
@@ -676,8 +816,8 @@ app.post('/api/rooms', auth.requireAuth, (req, res) => {
         return res.status(402).json({ ok: false, code: 'INSUFFICIENT_COINS', message: debit.reason });
       }
       room.chargedUsers.push(req.user.uid);
-      store.setRoom(room);
     }
+    store.setRoom(room);
 
     res.status(201).json({
       ok: true,
@@ -705,7 +845,7 @@ app.delete('/api/rooms/:code', auth.requireAuth, (req, res) => {
   // Auto-refund entry coins if room is deleted BEFORE auction starts (still in LOBBY)!
   let refundedCount = 0;
   if (room.status === 'LOBBY' && Array.isArray(room.chargedUsers) && room.chargedUsers.length > 0) {
-    const entryFee = store.getCoinSettings().entryFee;
+    const entryFee = room.entryFee !== undefined ? Math.max(0, Number(room.entryFee) || 0) : store.getCoinSettings().entryFee;
     if (entryFee > 0) {
       for (const uid of room.chargedUsers) {
         const resRef = store.adjustUserCoins(uid, entryFee, {
@@ -879,9 +1019,9 @@ io.on('connection', (socket) => {
     if (!Array.isArray(room.chargedUsers)) room.chargedUsers = [];
     const userRec = socket.data.user?.uid ? store.getUserById(socket.data.user.uid) : null;
     const isAdminUser = userRec?.role === 'ADMIN';
-    const entryFee = store.getCoinSettings().entryFee;
+    const entryFee = room.entryFee !== undefined ? Math.max(0, Number(room.entryFee) || 0) : store.getCoinSettings().entryFee;
 
-    // Charge 10 coins ONCE per player per room (team switch inside lobby = FREE; Host already paid on create!)
+    // Charge room.entryFee ONCE per player per room (team switch inside lobby = FREE; Host already paid on create!)
     if (!alreadyOwnedInRoom && !room.chargedUsers.includes(cId) && !isAdminUser && entryFee > 0) {
       if (!userRec) {
         const msg = 'Please sign in to claim a team.';
@@ -891,7 +1031,7 @@ io.on('connection', (socket) => {
       const debit = store.adjustUserCoins(userRec.id, -entryFee, {
         type: 'ROOM_JOIN_FEE',
         ref: room.code,
-        note: `Joined auction room ${room.code} (${team.code})`,
+        note: `Joined auction room ${room.code} (${team.code}) • Entry ${entryFee}`,
         createdBy: 'System',
       });
       if (!debit.ok) {

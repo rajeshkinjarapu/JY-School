@@ -245,7 +245,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                               ],
                             ),
                             Text(r.code, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: _gold, letterSpacing: 2.5)),
-                            Text('${r.totalCount} Players • ${r.mode}', style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
+                            Text('${r.totalCount} Players • ${r.mode} • Entry: ${r.entryFee} Coins', style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
                             if (r.prizePool != null && r.prizePool!.grossPool > 0)
                               Padding(
                                 padding: const EdgeInsets.only(top: 5),

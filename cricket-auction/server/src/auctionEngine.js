@@ -258,6 +258,7 @@ function getRoomSnapshot(room) {
     serverTime: Date.now(),
     evaluations: computeEvaluations(room),
     teamSlogans: TEAM_SLOGANS,
+    entryFee: room.entryFee !== undefined ? Number(room.entryFee) : store.getCoinSettings().entryFee,
     prizePool: computePrizePool(room),
   };
 }
@@ -291,7 +292,7 @@ function buildPayoutAmounts(netPrize, shares) {
 function computePrizePool(room) {
   const settings = store.getCoinSettings();
   const charged = Array.isArray(room.chargedUsers) ? room.chargedUsers : [];
-  const entryFee = Number(settings.entryFee) || 0;
+  const entryFee = room.entryFee !== undefined ? Math.max(0, Number(room.entryFee) || 0) : Number(settings.entryFee) || 0;
   const commissionPct = Math.max(0, Math.min(30, Number(settings.adminCommissionPct ?? 5) || 0));
   const grossPool = charged.length * entryFee;
   const adminFee = Math.floor((grossPool * commissionPct) / 100);

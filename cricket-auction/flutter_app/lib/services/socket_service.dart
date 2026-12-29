@@ -237,11 +237,105 @@ class SocketService {
     return body;
   }
 
+  Future<Map<String, dynamic>> lookupUserByMobile(String mobile) async {
+    final uri = Uri.parse(
+      '${AppConfig.serverUrl}/api/coins/lookup-user?mobile=${Uri.encodeComponent(mobile.trim())}',
+    );
+    final res = await http
+        .get(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Player not found');
+    }
+    return Map<String, dynamic>.from(body['recipient'] as Map);
+  }
+
+  Future<Map<String, dynamic>> transferCoins({
+    required String mobile,
+    required int amount,
+    required String pin,
+    String note = '',
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/coins/transfer');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({
+            'mobile': mobile.trim(),
+            'amount': amount,
+            'pin': pin.trim(),
+            'note': note.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Transfer failed');
+    }
+    AppConfig.coins = (body['coins'] as num?)?.toInt() ?? AppConfig.coins;
+    return body;
+  }
+
+  Future<Map<String, dynamic>> fetchAdminFund() async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/fund');
+    final res = await http
+        .get(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to load admin fund');
+    }
+    return Map<String, dynamic>.from(body['fund'] as Map);
+  }
+
+  Future<Map<String, dynamic>> adjustAdminFund(int delta, {String note = ''}) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/fund');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({'delta': delta, 'note': note.trim()}),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to update admin fund');
+    }
+    return Map<String, dynamic>.from(body['fund'] as Map);
+  }
+
+  Future<Map<String, dynamic>> adminAdjustUserCoinsByMobile({
+    required String mobile,
+    required int delta,
+    String note = '',
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/users/by-mobile/coins');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({
+            'mobile': mobile.trim(),
+            'delta': delta,
+            'note': note.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to update coins');
+    }
+    return body;
+  }
+
   Future<Map<String, dynamic>> updateAdminCoinSettings({
     required String upiId,
     required String payeeName,
     required int entryFee,
     int? adminCommissionPct,
+    int? transferFeePct,
     List<Map<String, dynamic>>? packs,
   }) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/coin-settings');
@@ -254,6 +348,7 @@ class SocketService {
             'payeeName': payeeName.trim(),
             'entryFee': entryFee,
             if (adminCommissionPct != null) 'adminCommissionPct': adminCommissionPct,
+            if (transferFeePct != null) 'transferFeePct': transferFeePct,
             if (packs != null) 'packs': packs,
           }),
         )
@@ -327,6 +422,7 @@ class SocketService {
     required int maxOverseas,
     required String currencyMode,
     required int customIncrement,
+    int? entryFee,
     List<Map<String, dynamic>>? teams,
     List<Map<String, dynamic>>? players,
   }) async {
@@ -349,6 +445,7 @@ class SocketService {
             'maxOverseas': maxOverseas,
             'currencyMode': currencyMode,
             'customIncrement': customIncrement,
+            if (entryFee != null) 'entryFee': entryFee,
             if (teams != null && teams.isNotEmpty) 'teams': teams,
             if (players != null && players.isNotEmpty) 'players': players,
           }),
@@ -357,6 +454,9 @@ class SocketService {
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Could not create room');
+    }
+    if (body['coins'] is num) {
+      AppConfig.coins = (body['coins'] as num).toInt();
     }
     return AuctionRoomSnapshot.fromJson(Map<String, dynamic>.from(body['room'] as Map));
   }

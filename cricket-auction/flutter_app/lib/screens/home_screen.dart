@@ -162,9 +162,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _refreshStatus();
   }
 
-  bool _hasEnoughCoins() {
-    if (AppConfig.isAdmin || AppConfig.entryFee <= 0) return true;
-    if (AppConfig.coins >= AppConfig.entryFee) return true;
+  bool _hasEnoughCoins([int? requiredFee]) {
+    final fee = requiredFee ?? AppConfig.entryFee;
+    if (AppConfig.isAdmin || fee <= 0) return true;
+    if (AppConfig.coins >= fee) return true;
     showDialog(
       context: context,
       builder: (ctx) => Theme(
@@ -178,14 +179,14 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Minimum ${AppConfig.entryFee} Coins Required',
+                  'Minimum $fee Coins Required',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink),
                 ),
               ),
             ],
           ),
           content: Text(
-            'Your wallet balance is ${AppConfig.coins} coins. You need at least ${AppConfig.entryFee} coins to create or join an online auction room.\n\nSolo vs Bots practice is FREE!',
+            'Your wallet balance is ${AppConfig.coins} coins. This room requires $fee coins to enter.\n\nSolo vs Bots practice is FREE!',
             style: const TextStyle(fontSize: 13, color: _muted, height: 1.4),
           ),
           actions: [
@@ -206,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return false;
   }
 
-  void _joinByCode(String rawCode) {
+  void _joinByCode(String rawCode, [int? requiredFee]) {
     final code = rawCode.trim().toUpperCase();
     if (code.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -214,7 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    if (!_hasEnoughCoins()) return;
+    if (!_hasEnoughCoins(requiredFee)) return;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => LobbyScreen(roomCode: code)),
@@ -642,11 +643,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                   '${r.code} • ${r.status} • ${r.soldPlayers}/${r.totalPlayers} sold • ${r.teamsCount} teams',
                                   style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w600),
                                 ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFFBEB),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: const Color(0xFFFCD34D)),
+                                  ),
+                                  child: Text(
+                                    'Entry: ${r.entryFee} Coins',
+                                    style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E)),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                           FilledButton(
-                            onPressed: () => _joinByCode(r.code),
+                            onPressed: () => _joinByCode(r.code, r.entryFee),
                             style: FilledButton.styleFrom(
                               backgroundColor: _navy,
                               foregroundColor: Colors.white,

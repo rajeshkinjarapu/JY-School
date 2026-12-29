@@ -9,6 +9,8 @@ let usersMap = new Map(); // id -> user
 let coinTransactions = [];
 let coinRequests = [];
 let adminCommissionTotal = 0;
+let adminFundAdded = 0;
+let adminFundWithdrawn = 0;
 let coinSettings = defaultCoinSettings();
 let saveTimer = null;
 
@@ -16,6 +18,7 @@ function defaultCoinSettings() {
   return {
     entryFee: 10,
     adminCommissionPct: 5,
+    transferFeePct: 0,
     upiId: '',
     payeeName: 'Cricket Auction Live',
     packs: [
@@ -50,11 +53,14 @@ function loadStore() {
     coinTransactions = Array.isArray(parsed?.coinTransactions) ? parsed.coinTransactions : [];
     coinRequests = Array.isArray(parsed?.coinRequests) ? parsed.coinRequests : [];
     adminCommissionTotal = Math.max(0, Math.floor(Number(parsed?.adminCommissionTotal) || 0));
+    adminFundAdded = Math.max(0, Math.floor(Number(parsed?.adminFundAdded) || 0));
+    adminFundWithdrawn = Math.max(0, Math.floor(Number(parsed?.adminFundWithdrawn) || 0));
     const loadedSettings = parsed?.coinSettings && typeof parsed.coinSettings === 'object' ? parsed.coinSettings : {};
     const def = defaultCoinSettings();
     coinSettings = {
       entryFee: Math.max(0, Number(loadedSettings.entryFee ?? def.entryFee) || 0),
       adminCommissionPct: Math.max(0, Math.min(30, Number(loadedSettings.adminCommissionPct ?? def.adminCommissionPct) || 0)),
+      transferFeePct: Math.max(0, Math.min(10, Number(loadedSettings.transferFeePct ?? def.transferFeePct) || 0)),
       upiId: String(loadedSettings.upiId ?? def.upiId).trim(),
       payeeName: String(loadedSettings.payeeName ?? def.payeeName).trim() || def.payeeName,
       packs: Array.isArray(loadedSettings.packs) && loadedSettings.packs.length > 0 ? loadedSettings.packs : def.packs,
@@ -113,6 +119,8 @@ function flushStoreSync() {
       users: Array.from(usersMap.values()),
       coinSettings,
       adminCommissionTotal,
+      adminFundAdded,
+      adminFundWithdrawn,
       coinRequests: coinRequests.slice(-1000),
       coinTransactions: coinTransactions.slice(-5000),
     };
@@ -223,6 +231,10 @@ function updateCoinSettings(patch = {}) {
     const pct = Math.floor(Number(patch.adminCommissionPct));
     if (Number.isFinite(pct) && pct >= 0 && pct <= 30) coinSettings.adminCommissionPct = pct;
   }
+  if (patch.transferFeePct !== undefined) {
+    const tf = Math.floor(Number(patch.transferFeePct));
+    if (Number.isFinite(tf) && tf >= 0 && tf <= 10) coinSettings.transferFeePct = tf;
+  }
   if (Array.isArray(patch.packs) && patch.packs.length > 0) {
     coinSettings.packs = patch.packs
       .filter((p) => p && Number(p.coins) > 0 && Number(p.priceInr) >= 0)
@@ -317,7 +329,7 @@ function recordAdminCommission(amount, ref = '', note = '') {
     userId: 'PLATFORM_ADMIN',
     type: 'ADMIN_COMMISSION',
     amount: clean,
-    balanceAfter: adminCommissionTotal,
+    balanceAfter: adminFundAdded + adminCommissionTotal - adminFundWithdrawn,
     ref: String(ref || ''),
     note: String(note || `Platform commission (${clean} coins)`),
     createdBy: 'System',
@@ -325,6 +337,145 @@ function recordAdminCommission(amount, ref = '', note = '') {
   });
   flushStoreSync();
   return adminCommissionTotal;
+}
+
+function getAdminFundSummary() {
+  const balance = Math.max(0, adminFundAdded + adminCommissionTotal - adminFundWithdrawn);
+  const transactions = coinTransactions
+    .filter((t) => t.userId === 'PLATFORM_ADMIN')
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 40);
+  return {
+    added: adminFundAdded,
+    withdrawn: adminFundWithdrawn,
+    commission: adminCommissionTotal,
+    balance,
+    transactions,
+  };
+}
+
+function adjustAdminFund(rawDelta, meta = {}) {
+  const delta = Math.round(Number(rawDelta) || 0);
+  if (delta === 0) return { ok: false, reason: 'Enter a non-zero coin amount.' };
+  const current = Math.max(0, adminFundAdded + adminCommissionTotal - adminFundWithdrawn);
+  if (delta < 0 && current + delta < 0) {
+    return { ok: false, reason: `Insufficient Admin Fund. Available: ${current} coins.` };
+  }
+  if (delta > 0) adminFundAdded += delta;
+  else adminFundWithdrawn += Math.abs(delta);
+  const nextBalance = Math.max(0, adminFundAdded + adminCommissionTotal - adminFundWithdrawn);
+  const tx = {
+    id: `tx-fund-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    userId: 'PLATFORM_ADMIN',
+    type: delta > 0 ? 'ADMIN_FUND_ADD' : 'ADMIN_FUND_WITHDRAW',
+    amount: delta,
+    balanceAfter: nextBalance,
+    ref: String(meta.ref || ''),
+    note: String(meta.note || (delta > 0 ? 'Admin fund added' : 'Admin fund withdrawn')).trim(),
+    createdBy: String(meta.createdBy || 'Admin'),
+    createdAt: Date.now(),
+  };
+  coinTransactions.push(tx);
+  if (coinTransactions.length > 5000) coinTransactions = coinTransactions.slice(-5000);
+  flushStoreSync();
+  return { ok: true, fund: getAdminFundSummary(), transaction: tx };
+}
+
+function maskMobile(mobile) {
+  const digits = String(mobile || '').replace(/\D/g, '');
+  if (digits.length < 4) return digits;
+  return `XXXXXX${digits.slice(-4)}`;
+}
+
+function transferCoinsAtomic({ fromUserId, toUserId, amount, feePct = 0, note = '' }) {
+  const sender = usersMap.get(String(fromUserId || ''));
+  const receiver = usersMap.get(String(toUserId || ''));
+  if (!sender) return { ok: false, reason: 'Sender account not found.' };
+  if (!receiver) return { ok: false, reason: 'Recipient account not found.' };
+  if (sender.id === receiver.id) return { ok: false, reason: 'Cannot transfer coins to your own account.' };
+
+  const cleanAmt = Math.floor(Number(amount) || 0);
+  if (cleanAmt < 1 || cleanAmt > 10000) {
+    return { ok: false, reason: 'Enter a valid transfer amount (1 to 10,000 coins).' };
+  }
+
+  const pct = Math.max(0, Math.min(10, Math.floor(Number(feePct) || 0)));
+  const fee = Math.floor((cleanAmt * pct) / 100);
+  const received = cleanAmt - fee;
+  if (received <= 0) {
+    return { ok: false, reason: 'Transfer amount is too small after fee.' };
+  }
+
+  const senderBal = Math.max(0, Math.floor(Number(sender.coins) || 0));
+  if (senderBal < cleanAmt) {
+    return { ok: false, reason: `Insufficient coins. Available: ${senderBal} coins.` };
+  }
+
+  const receiverBal = Math.max(0, Math.floor(Number(receiver.coins) || 0));
+  const nextSender = senderBal - cleanAmt;
+  const nextReceiver = receiverBal + received;
+  sender.coins = nextSender;
+  receiver.coins = nextReceiver;
+
+  const ref = `P2P-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const cleanNote = String(note || '').trim().slice(0, 80);
+  const now = Date.now();
+
+  const txOut = {
+    id: `tx-out-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    userId: sender.id,
+    type: 'TRANSFER_OUT',
+    amount: -cleanAmt,
+    balanceAfter: nextSender,
+    ref,
+    note: `Sent to ${receiver.name} (${maskMobile(receiver.mobile)})${cleanNote ? ` • ${cleanNote}` : ''}`,
+    createdBy: sender.name,
+    createdAt: now,
+  };
+  const txIn = {
+    id: `tx-in-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    userId: receiver.id,
+    type: 'TRANSFER_IN',
+    amount: received,
+    balanceAfter: nextReceiver,
+    ref,
+    note: `Received from ${sender.name} (${maskMobile(sender.mobile)})${cleanNote ? ` • ${cleanNote}` : ''}`,
+    createdBy: sender.name,
+    createdAt: now,
+  };
+  coinTransactions.push(txOut, txIn);
+
+  if (fee > 0) {
+    adminCommissionTotal += fee;
+    coinTransactions.push({
+      id: `tx-pfee-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: 'PLATFORM_ADMIN',
+      type: 'TRANSFER_FEE',
+      amount: fee,
+      balanceAfter: Math.max(0, adminFundAdded + adminCommissionTotal - adminFundWithdrawn),
+      ref,
+      note: `${pct}% P2P transfer fee (${sender.name} → ${receiver.name})`,
+      createdBy: 'System',
+      createdAt: now,
+    });
+  }
+
+  if (coinTransactions.length > 5000) coinTransactions = coinTransactions.slice(-5000);
+  flushStoreSync();
+
+  return {
+    ok: true,
+    ref,
+    amount: cleanAmt,
+    fee,
+    feePct: pct,
+    received,
+    senderCoins: nextSender,
+    receiverCoins: nextReceiver,
+    recipientName: receiver.name,
+    recipientMaskedMobile: maskMobile(receiver.mobile),
+    transaction: txOut,
+  };
 }
 
 module.exports = {
@@ -353,4 +504,7 @@ module.exports = {
   saveCoinRequest,
   getAdminCommissionTotal,
   recordAdminCommission,
+  getAdminFundSummary,
+  adjustAdminFund,
+  transferCoinsAtomic,
 };

@@ -26,6 +26,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loading = true;
   int _coins = AppConfig.coins;
   int _entryFee = AppConfig.entryFee;
+  int _transferFeePct = 0;
   String _upiId = '';
   String _payeeName = 'Cricket Auction Live';
   List<Map<String, dynamic>> _packs = [];
@@ -48,6 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() {
         _coins = (data['coins'] as num?)?.toInt() ?? 0;
         _entryFee = (data['entryFee'] as num?)?.toInt() ?? 10;
+        _transferFeePct = (data['transferFeePct'] as num?)?.toInt() ?? 0;
         _upiId = (settings['upiId'] ?? '').toString();
         _payeeName = (settings['payeeName'] ?? 'Cricket Auction Live').toString();
         _packs = ((settings['packs'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -62,6 +64,330 @@ class _ProfileScreenState extends State<ProfileScreen> {
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
       );
     }
+  }
+
+  void _openSendCoinsSheet() {
+    final mobileCtrl = TextEditingController();
+    final amtCtrl = TextEditingController(text: '10');
+    final noteCtrl = TextEditingController();
+    final pinCtrl = TextEditingController();
+    bool obscurePin = true;
+    bool lookingUp = false;
+    bool submitting = false;
+    String? lookupError;
+    Map<String, dynamic>? recipient;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) {
+            final amt = int.tryParse(amtCtrl.text.trim()) ?? 0;
+            final fee = ((amt * _transferFeePct) / 100).floor();
+            final receiveAmt = (amt - fee).clamp(0, 100000).toInt();
+
+            Future<void> doLookup() async {
+              final mobile = mobileCtrl.text.trim();
+              if (mobile.length != 10) {
+                setSheet(() {
+                  recipient = null;
+                  lookupError = 'Enter a valid 10-digit mobile number.';
+                });
+                return;
+              }
+              setSheet(() {
+                lookingUp = true;
+                lookupError = null;
+                recipient = null;
+              });
+              try {
+                final found = await _socket.lookupUserByMobile(mobile);
+                setSheet(() {
+                  recipient = found;
+                  lookingUp = false;
+                });
+              } catch (e) {
+                setSheet(() {
+                  lookupError = e.toString().replaceFirst('Exception: ', '');
+                  lookingUp = false;
+                });
+              }
+            }
+
+            return SafeArea(
+              bottom: true,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(18, 14, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(width: 42, height: 4, decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(999))),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Send Coins to Player', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _ink)),
+                        IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
+                      ],
+                    ),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEEF2FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: _navy.withOpacity(0.18)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Available: $_coins Coins', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _navy)),
+                          Text(
+                            _transferFeePct == 0 ? 'Fee: FREE (0%)' : 'Fee: $_transferFeePct%',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: _transferFeePct == 0 ? _emerald : const Color(0xFFB45309)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: mobileCtrl,
+                            keyboardType: TextInputType.phone,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(10),
+                            ],
+                            onChanged: (_) {
+                              if (recipient != null || lookupError != null) {
+                                setSheet(() {
+                                  recipient = null;
+                                  lookupError = null;
+                                });
+                              }
+                            },
+                            style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, letterSpacing: 0.6),
+                            decoration: InputDecoration(
+                              labelText: 'Recipient Mobile Number',
+                              hintText: '10-digit mobile number',
+                              prefixIcon: const Icon(Icons.phone_android_rounded, color: _navy, size: 19),
+                              filled: true,
+                              fillColor: const Color(0xFFF8FAFC),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          height: 54,
+                          child: FilledButton(
+                            onPressed: lookingUp ? null : doLookup,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _navy,
+                              foregroundColor: _gold,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            child: lookingUp
+                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
+                                : const Text('VERIFY', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (lookupError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(lookupError!, style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626), fontWeight: FontWeight.w700)),
+                      ),
+                    if (recipient != null)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: _emerald.withOpacity(0.5)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.verified_rounded, color: _emerald, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${recipient!['name']} (${recipient!['maskedMobile']})',
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: _ink),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      children: [10, 20, 50, 100].map((v) => ChoiceChip(
+                        label: Text('$v Coins', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                        selected: amt == v,
+                        selectedColor: const Color(0xFFFEF3C7),
+                        onSelected: (_) => setSheet(() => amtCtrl.text = '$v'),
+                      )).toList(),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: amtCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)],
+                      onChanged: (_) => setSheet(() {}),
+                      style: const TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 15),
+                      decoration: InputDecoration(
+                        labelText: 'Coins to Send',
+                        hintText: '1 to 10,000',
+                        prefixIcon: const Icon(Icons.monetization_on_rounded, color: Color(0xFFD97706), size: 20),
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: noteCtrl,
+                      maxLength: 80,
+                      style: const TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                      decoration: InputDecoration(
+                        labelText: 'Note (Optional)',
+                        hintText: 'e.g. Match split',
+                        counterText: '',
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: pinCtrl,
+                      obscureText: obscurePin,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                      style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, letterSpacing: 2),
+                      decoration: InputDecoration(
+                        labelText: 'Your 4-6 Digit Wallet PIN',
+                        hintText: 'Enter PIN to confirm transfer',
+                        prefixIcon: const Icon(Icons.lock_rounded, color: _navy, size: 19),
+                        suffixIcon: IconButton(
+                          onPressed: () => setSheet(() => obscurePin = !obscurePin),
+                          icon: Icon(obscurePin ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 19, color: _muted),
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                      ),
+                    ),
+                    if (_transferFeePct > 0 && amt > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Fee: $fee coins ($_transferFeePct%) • Recipient gets: $receiveAmt coins',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFB45309)),
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FilledButton.icon(
+                        onPressed: submitting
+                            ? null
+                            : () async {
+                                final mobile = mobileCtrl.text.trim();
+                                final pin = pinCtrl.text.trim();
+                                if (mobile.length != 10) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Enter a valid 10-digit mobile number.'), backgroundColor: Color(0xFFDC2626)),
+                                  );
+                                  return;
+                                }
+                                if (recipient == null) {
+                                  await doLookup();
+                                  if (recipient == null) return;
+                                }
+                                if (amt < 1 || amt > 10000) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Enter a valid amount (1 to 10,000 coins).'), backgroundColor: Color(0xFFDC2626)),
+                                  );
+                                  return;
+                                }
+                                if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Enter your 4-6 digit Wallet PIN.'), backgroundColor: Color(0xFFDC2626)),
+                                  );
+                                  return;
+                                }
+                                setSheet(() => submitting = true);
+                                try {
+                                  final res = await _socket.transferCoins(
+                                    mobile: mobile,
+                                    amount: amt,
+                                    pin: pin,
+                                    note: noteCtrl.text.trim(),
+                                  );
+                                  if (!mounted) return;
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(res['message']?.toString() ?? 'Coins sent!'),
+                                      backgroundColor: _emerald,
+                                    ),
+                                  );
+                                  _loadWallet();
+                                } catch (e) {
+                                  setSheet(() => submitting = false);
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+                                  );
+                                }
+                              },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _emerald,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                        ),
+                        icon: const Icon(Icons.send_rounded, size: 19),
+                        label: Text(
+                          submitting
+                              ? 'SENDING...'
+                              : recipient != null
+                                  ? 'SEND $amt COINS TO ${(recipient!['name'] ?? '').toString().toUpperCase()}'
+                                  : 'VERIFY & SEND COINS',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   void _openAddCoinsSheet() {
@@ -440,19 +766,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ],
                           ),
                           const SizedBox(height: 14),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: FilledButton.icon(
-                              onPressed: _openAddCoinsSheet,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: _gold,
-                                foregroundColor: _navyDark,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 48,
+                                  child: FilledButton.icon(
+                                    onPressed: _openAddCoinsSheet,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _gold,
+                                      foregroundColor: _navyDark,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    ),
+                                    icon: const Icon(Icons.add_circle_rounded, size: 19),
+                                    label: const Text('ADD COINS', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
+                                  ),
+                                ),
                               ),
-                              icon: const Icon(Icons.add_circle_rounded, size: 20),
-                              label: const Text('ADD / PURCHASE COINS', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900)),
-                            ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: SizedBox(
+                                  height: 48,
+                                  child: FilledButton.icon(
+                                    onPressed: _openSendCoinsSheet,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _emerald,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    ),
+                                    icon: const Icon(Icons.send_rounded, size: 18),
+                                    label: const Text('SEND COINS', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           if (!isAdmin && _coins < _entryFee)
                             const Padding(
@@ -619,6 +966,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return _transactions.map((tx) {
       final amt = (tx['amount'] as num?)?.toInt() ?? 0;
       final isCredit = amt >= 0;
+      final type = (tx['type'] ?? '').toString();
+      final isTransfer = type == 'TRANSFER_OUT' || type == 'TRANSFER_IN';
       return Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
@@ -626,7 +975,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Row(
           children: [
             Icon(
-              isCredit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+              isTransfer
+                  ? (isCredit ? Icons.call_received_rounded : Icons.call_made_rounded)
+                  : (isCredit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded),
               color: isCredit ? _emerald : const Color(0xFFDC2626),
               size: 20,
             ),

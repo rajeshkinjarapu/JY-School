@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../config/app_config.dart';
 import '../services/socket_service.dart';
 
@@ -25,12 +26,17 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   final TextEditingController _payeeCtrl = TextEditingController();
   final TextEditingController _feeCtrl = TextEditingController(text: '10');
   final TextEditingController _commCtrl = TextEditingController(text: '5');
+  final TextEditingController _transferFeeCtrl = TextEditingController(text: '0');
 
-  int _tabIndex = 0; // 0 = Users & Coins, 1 = Top-Up Requests, 2 = UPI Settings
+  int _tabIndex = 0; // 0 = Users & Coins, 1 = Top-Up Requests, 2 = Fund & Setup
   List<Map<String, dynamic>> _users = [];
   List<Map<String, dynamic>> _requests = [];
   int _pendingRequests = 0;
   int _adminCommissionTotal = 0;
+  int _fundBalance = 0;
+  int _fundAdded = 0;
+  int _fundWithdrawn = 0;
+  List<Map<String, dynamic>> _fundTxs = [];
   int _total = 0;
   int _admins = 0;
   int _players = 0;
@@ -51,6 +57,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     _payeeCtrl.dispose();
     _feeCtrl.dispose();
     _commCtrl.dispose();
+    _transferFeeCtrl.dispose();
     super.dispose();
   }
 
@@ -64,6 +71,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       final reqRes = await _socket.fetchAdminCoinRequests();
       final settingsBody = await _socket.fetchAdminCoinSettings();
       final settings = Map<String, dynamic>.from((settingsBody['settings'] as Map?) ?? {});
+      final fund = Map<String, dynamic>.from((settingsBody['adminFund'] as Map?) ?? {});
       final counts = Map<String, dynamic>.from((usersRes['counts'] as Map?) ?? {});
       if (!mounted) return;
       setState(() {
@@ -74,10 +82,15 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         _requests = ((reqRes['requests'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _pendingRequests = (reqRes['pendingCount'] as num?)?.toInt() ?? 0;
         _adminCommissionTotal = (settingsBody['adminCommissionTotal'] as num?)?.toInt() ?? 0;
+        _fundBalance = (fund['balance'] as num?)?.toInt() ?? _adminCommissionTotal;
+        _fundAdded = (fund['added'] as num?)?.toInt() ?? 0;
+        _fundWithdrawn = (fund['withdrawn'] as num?)?.toInt() ?? 0;
+        _fundTxs = ((fund['transactions'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _upiCtrl.text = (settings['upiId'] ?? '').toString();
         _payeeCtrl.text = (settings['payeeName'] ?? 'Cricket Auction Live').toString();
         _feeCtrl.text = '${(settings['entryFee'] as num?)?.toInt() ?? 10}';
         _commCtrl.text = '${(settings['adminCommissionPct'] as num?)?.toInt() ?? 5}';
+        _transferFeeCtrl.text = '${(settings['transferFeePct'] as num?)?.toInt() ?? 0}';
         _loading = false;
       });
     } catch (e) {
@@ -225,6 +238,225 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     }
   }
 
+  Future<void> _openAdjustFundDialog({bool initialAdd = true}) async {
+    final amtCtrl = TextEditingController(text: '500');
+    final noteCtrl = TextEditingController();
+    bool isAdd = initialAdd;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: StatefulBuilder(
+          builder: (ctx, setDlg) => AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            title: Text(
+              isAdd ? 'Add Admin Fund' : 'Withdraw Admin Fund',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Current Treasury: $_fundBalance coins', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _muted)),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('+ Add Fund', style: TextStyle(fontWeight: FontWeight.w800)),
+                        selected: isAdd,
+                        selectedColor: const Color(0xFFDCFCE7),
+                        onSelected: (_) => setDlg(() => isAdd = true),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('- Withdraw', style: TextStyle(fontWeight: FontWeight.w800)),
+                        selected: !isAdd,
+                        selectedColor: const Color(0xFFFEE2E2),
+                        onSelected: (_) => setDlg(() => isAdd = false),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  children: ['100', '500', '1000', '5000'].map((v) => ActionChip(
+                    label: Text(v, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                    onPressed: () => setDlg(() => amtCtrl.text = v),
+                  )).toList(),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: amtCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    labelText: 'Fund Coins',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: noteCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Note (Optional)',
+                    hintText: isAdd ? 'e.g. Initial treasury fund' : 'e.g. Settlement payout',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: isAdd ? _emerald : const Color(0xFFDC2626), foregroundColor: Colors.white),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(isAdd ? 'Add Fund' : 'Withdraw', style: const TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (saved != true) return;
+    final raw = int.tryParse(amtCtrl.text.trim()) ?? 0;
+    if (raw <= 0) return;
+    final delta = isAdd ? raw : -raw;
+    try {
+      await _socket.adjustAdminFund(delta, note: noteCtrl.text.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Admin Fund updated: ${delta > 0 ? '+' : ''}$delta coins!'), backgroundColor: _emerald),
+      );
+      _loadAll();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
+  Future<void> _openQuickCoinsByMobileDialog() async {
+    final mobileCtrl = TextEditingController();
+    final amtCtrl = TextEditingController(text: '50');
+    final noteCtrl = TextEditingController();
+    bool isAdd = true;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: StatefulBuilder(
+          builder: (ctx, setDlg) => AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            title: const Text('Quick Coins by Mobile', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: mobileCtrl,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                  decoration: InputDecoration(
+                    labelText: 'Player Mobile Number',
+                    hintText: '10-digit mobile',
+                    prefixIcon: const Icon(Icons.phone_android_rounded, size: 19),
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('+ Add', style: TextStyle(fontWeight: FontWeight.w800)),
+                        selected: isAdd,
+                        selectedColor: const Color(0xFFDCFCE7),
+                        onSelected: (_) => setDlg(() => isAdd = true),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('- Deduct', style: TextStyle(fontWeight: FontWeight.w800)),
+                        selected: !isAdd,
+                        selectedColor: const Color(0xFFFEE2E2),
+                        onSelected: (_) => setDlg(() => isAdd = false),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: amtCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    labelText: 'Coins Amount',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: noteCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Note (Optional)',
+                    hintText: 'e.g. Direct deposit',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: isAdd ? _emerald : const Color(0xFFDC2626), foregroundColor: Colors.white),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(isAdd ? 'Add Coins' : 'Deduct', style: const TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (saved != true) return;
+    final mobile = mobileCtrl.text.trim();
+    final raw = int.tryParse(amtCtrl.text.trim()) ?? 0;
+    if (mobile.length != 10 || raw <= 0) return;
+    final delta = isAdd ? raw : -raw;
+    try {
+      final res = await _socket.adminAdjustUserCoinsByMobile(mobile: mobile, delta: delta, note: noteCtrl.text.trim());
+      if (!mounted) return;
+      final userObj = Map<String, dynamic>.from((res['user'] as Map?) ?? {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${userObj['name'] ?? mobile}: ${delta > 0 ? '+' : ''}$delta coins updated!'), backgroundColor: _emerald),
+      );
+      _loadAll();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
   Future<void> _saveSettings() async {
     setState(() => _savingSettings = true);
     try {
@@ -233,10 +465,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         payeeName: _payeeCtrl.text.trim().isEmpty ? 'Cricket Auction Live' : _payeeCtrl.text.trim(),
         entryFee: int.tryParse(_feeCtrl.text.trim()) ?? 10,
         adminCommissionPct: int.tryParse(_commCtrl.text.trim()) ?? 5,
+        transferFeePct: int.tryParse(_transferFeeCtrl.text.trim()) ?? 0,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('UPI & Coin Settings saved!'), backgroundColor: _emerald),
+        const SnackBar(content: Text('Coin & Transfer Settings saved!'), backgroundColor: _emerald),
       );
     } catch (e) {
       if (!mounted) return;
@@ -389,7 +622,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   children: [
                     _AdminTabBtn(label: 'Users ($_total)', active: _tabIndex == 0, onTap: () => setState(() => _tabIndex = 0)),
                     _AdminTabBtn(label: 'Requests${_pendingRequests > 0 ? ' ($_pendingRequests)' : ''}', active: _tabIndex == 1, onTap: () => setState(() => _tabIndex = 1)),
-                    _AdminTabBtn(label: 'UPI Setup', active: _tabIndex == 2, onTap: () => setState(() => _tabIndex = 2)),
+                    _AdminTabBtn(label: 'Fund & Setup', active: _tabIndex == 2, onTap: () => setState(() => _tabIndex = 2)),
                   ],
                 ),
               ),
@@ -631,6 +864,133 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // 1. Admin Fund & Platform Treasury Card
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [_navyDark, _navy]),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _gold.withOpacity(0.8), width: 1.6),
+            boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.2), blurRadius: 16, offset: const Offset(0, 6))],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('ADMIN FUND & TREASURY', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFFCBD5E1), letterSpacing: 1)),
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Icon(Icons.account_balance_wallet_rounded, color: _gold, size: 32),
+                  const SizedBox(width: 8),
+                  Text('$_fundBalance', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white, height: 1)),
+                  const SizedBox(width: 6),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 4),
+                    child: Text('Coins', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFFFDE68A))),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                      decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+                      child: Column(
+                        children: [
+                          Text('$_fundAdded', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF6EE7B7))),
+                          const Text('ADDED', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Colors.white70)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                      decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+                      child: Column(
+                        children: [
+                          Text('$_adminCommissionTotal', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _gold)),
+                          const Text('COMMISSION', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Colors.white70)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                      decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+                      child: Column(
+                        children: [
+                          Text('$_fundWithdrawn', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFFCA5A5))),
+                          const Text('WITHDRAWN', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Colors.white70)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: FilledButton.icon(
+                        onPressed: () => _openAdjustFundDialog(initialAdd: true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _gold,
+                          foregroundColor: _navyDark,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: const Icon(Icons.add_circle_rounded, size: 18),
+                        label: const Text('ADD FUND', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openAdjustFundDialog(initialAdd: false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white54),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: const Icon(Icons.remove_circle_outline_rounded, size: 18),
+                        label: const Text('WITHDRAW', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: FilledButton.icon(
+                  onPressed: _openQuickCoinsByMobileDialog,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _emerald,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.phone_android_rounded, size: 18),
+                  label: const Text('QUICK ADD / DEDUCT BY MOBILE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // 2. Payment & Coin Rules
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _border)),
@@ -639,7 +999,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             children: [
               const Text('Payment & Coin Rules', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _ink)),
               const SizedBox(height: 4),
-              const Text('Shown inside every player\'s Add Coins sheet.', style: TextStyle(fontSize: 11.5, color: _muted)),
+              const Text('Shown inside every player\'s Add Coins & Room setup.', style: TextStyle(fontSize: 11.5, color: _muted)),
               const SizedBox(height: 14),
               TextField(
                 controller: _upiCtrl,
@@ -666,7 +1026,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 controller: _feeCtrl,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText: 'Online Match Entry Fee (Coins)',
+                  labelText: 'Minimum Room Entry Fee (Coins)',
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -685,20 +1045,15 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFFCD34D)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Total Commission Earned', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF92400E))),
-                    Text('$_adminCommissionTotal Coins', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF78350F))),
-                  ],
+              TextField(
+                controller: _transferFeeCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'P2P Transfer Fee (%)',
+                  hintText: 'Default: 0% (Free)',
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),
               ),
               const SizedBox(height: 16),
@@ -715,6 +1070,38 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             ],
           ),
         ),
+
+        // 3. Recent Treasury Ledger
+        if (_fundTxs.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          const Text('Recent Treasury Ledger', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink)),
+          const SizedBox(height: 8),
+          ..._fundTxs.take(10).map((tx) {
+            final amt = (tx['amount'] as num?)?.toInt() ?? 0;
+            final isPos = amt >= 0;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: _border)),
+              child: Row(
+                children: [
+                  Icon(isPos ? Icons.add_circle_outline_rounded : Icons.remove_circle_outline_rounded, color: isPos ? _emerald : const Color(0xFFDC2626), size: 19),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text((tx['note'] ?? tx['type'] ?? '').toString(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _ink)),
+                        Text('Fund Balance: ${tx['balanceAfter']} coins', style: const TextStyle(fontSize: 10, color: _muted)),
+                      ],
+                    ),
+                  ),
+                  Text('${isPos ? '+' : ''}$amt', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: isPos ? _emerald : const Color(0xFFDC2626))),
+                ],
+              ),
+            );
+          }),
+        ],
       ],
     );
   }
