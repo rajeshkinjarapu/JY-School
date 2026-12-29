@@ -42,6 +42,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
       setState(() => _room = snap);
       if (!_navigatedToArena && snap.status != 'LOBBY') {
         _navigatedToArena = true;
+        // Release lobby socket BEFORE opening AuctionRoomScreen to avoid any transition race
+        _socket.onConnectionChange = null;
+        _socket.onRoomState = null;
+        _socket.onRoomDeleted = null;
+        _socket.onError = null;
+        _socket.disconnect();
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(

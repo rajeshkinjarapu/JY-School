@@ -496,8 +496,11 @@ class SocketService {
       io.OptionBuilder()
           .setTransports(['websocket', 'polling'])
           .setAuth({'token': AppConfig.authToken})
+          .enableForceNew()
           .disableAutoConnect()
           .enableReconnection()
+          .setReconnectionAttempts(999)
+          .setReconnectionDelay(1000)
           .build(),
     );
     _socket = sock;
@@ -607,7 +610,8 @@ class SocketService {
   void placeBid(String code, String teamId, {void Function(String? err)? onDone}) {
     final sock = _socket;
     if (sock == null || !sock.connected) {
-      onDone?.call('Disconnected from server.');
+      sock?.connect();
+      onDone?.call('Reconnecting to server... please tap again.');
       return;
     }
     sock.emitWithAck(
@@ -634,7 +638,8 @@ class SocketService {
   void passLot(String code, {void Function(String? err)? onDone}) {
     final sock = _socket;
     if (sock == null || !sock.connected) {
-      onDone?.call('Disconnected.');
+      sock?.connect();
+      onDone?.call('Reconnecting to server...');
       return;
     }
     sock.emitWithAck('room:pass', {'code': code}, ack: (res) {
