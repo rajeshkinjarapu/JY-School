@@ -181,19 +181,7 @@ export async function renderRoyalStudyCertCanvas(
 
   ctx.textBaseline = 'alphabetic';
 
-  // ── 0. Optional logo override only when a different custom logo is explicitly configured ──
-  // Template v2 already embeds the crisp official SJY HIGH SCHOOL logo!
-  // ── 0b. Subtle Real JY School Logo Watermark centered cleanly in the blank lower zone ──
-  if (logoImg) {
-    ctx.save();
-    ctx.globalAlpha = 0.09;
-    const maxSize = Math.min(px(23.0), py(12.6));
-    const ratio = Math.min(maxSize / logoImg.width, maxSize / logoImg.height);
-    const dw = logoImg.width * ratio;
-    const dh = logoImg.height * ratio;
-    ctx.drawImage(logoImg, px(48.0) - dw / 2, ty(78.8) - dh / 2, dw, dh);
-    ctx.restore();
-  }
+  // ── 0. Template v2 already embeds the crisp official SJY HIGH SCHOOL logo! ──
 
   // ── 1. Admission No. pill value (left — matching bold SERIF label baseline & size!) ──
   if (data.admissionNo) {
@@ -230,6 +218,18 @@ export async function renderRoyalStudyCertCanvas(
     // (Template v2 has blank body + clean white margins!)
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(px(5.1), ty(32.9), px(89.8), py(26.2));
+
+    // Centered ultra-light security watermark behind ALL body text & table rows!
+    if (logoImg) {
+      ctx.save();
+      ctx.globalAlpha = 0.045;
+      const wmSize = Math.min(px(46.0), py(32.5));
+      const wmRatio = Math.min(wmSize / logoImg.width, wmSize / logoImg.height);
+      const wmw = logoImg.width * wmRatio;
+      const wmh = logoImg.height * wmRatio;
+      ctx.drawImage(logoImg, px(50.0) - wmw / 2, ty(53.0) - wmh / 2, wmw, wmh);
+      ctx.restore();
+    }
 
     const relRaw = String(data.relationPhrase || '').toUpperCase();
     const gRaw = String(data.gender || '').toUpperCase();
@@ -417,11 +417,25 @@ export async function renderRoyalStudyCertCanvas(
     const bodyRowH = Math.min(idealRowH, Math.max(py(1.75), (availableH - headerH) / displayRows.length));
     const th = headerH + bodyRowH * displayRows.length;
 
-    // Mask the full printed blank 3-row table slot so zero old border line peeks out!
+    // Mask the full printed blank 3-row table slot so zero old border line peeks out,
+    // then re-draw the subtle centered watermark inside so it flows seamlessly behind rows!
     const tblMaskTop = Math.min(tableTop - 6, ty(59.8));
     const tblMaskBot = Math.max(tableTop + th + 6, ty(72.1));
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(tx - 6, tblMaskTop, tw + 12, tblMaskBot - tblMaskTop);
+    if (logoImg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(tx - 6, tblMaskTop, tw + 12, tblMaskBot - tblMaskTop);
+      ctx.clip();
+      ctx.globalAlpha = 0.045;
+      const wmSize = Math.min(px(46.0), py(32.5));
+      const wmRatio = Math.min(wmSize / logoImg.width, wmSize / logoImg.height);
+      const wmw = logoImg.width * wmRatio;
+      const wmh = logoImg.height * wmRatio;
+      ctx.drawImage(logoImg, px(50.0) - wmw / 2, ty(53.0) - wmh / 2, wmw, wmh);
+      ctx.restore();
+    }
 
     const cols = [0, px(10.2), px(39.0), px(59.0), tw];
     const headers = ['SL. NO.', 'ACADEMIC YEAR', 'CLASS', 'REMARKS'];
@@ -450,11 +464,11 @@ export async function renderRoyalStudyCertCanvas(
       ctx.fillText(h, cx, tableTop + headerH / 2 - 2);
     });
 
-    // Body rows (exact matching SERIF heading font!)
+    // Body rows (subtle translucent fill so the whisper-light center watermark flows through!)
     const rowFontBase = Math.min(42, Math.max(26, Math.round(bodyRowH * 0.44)));
     displayRows.forEach((row, rIdx) => {
       const ry = tableTop + headerH + rIdx * bodyRowH;
-      ctx.fillStyle = rIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+      ctx.fillStyle = rIdx % 2 === 1 ? 'rgba(248, 250, 252, 0.72)' : 'rgba(255, 255, 255, 0.72)';
       ctx.fillRect(tx, ry, tw, bodyRowH);
 
       if (rIdx > 0) {

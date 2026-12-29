@@ -1,5 +1,9 @@
 # JY School Project State
 
+> ✅ **DONE (Micro Polish — December 29, 2026): Centered Ultra-Light `4.5%` Background Watermark (`studyCertificateRoyalCanvas.ts`)**
+> - QR పైన ఉన్న చిన్న వాటర్‌మార్క్‌ను తొలగించి, పారాగ్రాఫ్‌లు & టేబుల్ వెనుక సెంటర్‌లో (`cx=50%, cy=53%`) పెద్ద **`4.5%` opacity** SJY Logo వాటర్‌మార్క్ అమర్చాము (టేబుల్ రోలకు `72%` ట్రాన్స్‌లూసెన్సీతో వాటర్‌మార్క్ చాలా నేచురల్‌గా కనిపిస్తుంది!).
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (Bug Fix — December 29, 2026): Royal Study Certificate Missing QR Code Fixed (`<QRCodeCanvas />` Direct Blit)**
 > - **కారణం (`media_1798538369255_41f3cf83.jpg`):** React 19 / Vite 8 లో `renderToStaticMarkup` + SVG data-URI నిశ్శబ్దంగా ఫెయిల్ కావడంతో `SCAN TO VERIFY` పైన QR కనిపించలేదు.
 > - **ఫిక్స్ ([StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx), [studyCertificateRoyalCanvas.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/studyCertificateRoyalCanvas.ts)):** నేరుగా నేటివ్ **`<QRCodeCanvas />`** (`0ms` direct blit!) జతచేసి, Bulk ZIP కోసం SVG Blob URL + raster fallback కూడా ఉంచాము (`cx=46.6%, y=83.2%, side=7.8%`).
