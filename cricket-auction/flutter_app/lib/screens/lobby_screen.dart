@@ -49,6 +49,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
       );
       Navigator.pop(context);
     };
+    _socket.onError = (msg) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: Colors.redAccent),
+      );
+    };
     _socket.connectAndJoin(widget.roomCode);
   }
 
@@ -86,6 +92,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _socket.onConnectionChange = null;
     _socket.onRoomState = null;
     _socket.onRoomDeleted = null;
+    _socket.onError = null;
     _socket.disconnect();
     super.dispose();
   }
@@ -94,7 +101,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   Widget build(BuildContext context) {
     final r = _room;
     final myTeam = r?.teams.cast<AuctionTeam?>().firstWhere((t) => t?.ownerClientId == AppConfig.clientId, orElse: () => null);
-    final isHost = r != null && (r.hostClientId == null || r.hostClientId == AppConfig.clientId);
+    final isHost = AppConfig.isAdmin;
 
     return Scaffold(
       appBar: AppBar(
@@ -251,7 +258,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: const Text(
-                              'Waiting for Host to start the auction...',
+                              'Waiting for Admin to start the auction...',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white70),
                             ),

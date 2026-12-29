@@ -7,6 +7,7 @@ import '../utils/formatters.dart';
 import 'auction_room_screen.dart';
 import 'create_room_screen.dart';
 import 'lobby_screen.dart';
+import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -25,7 +26,49 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _checkSessionAndRefresh();
+  }
+
+  Future<void> _checkSessionAndRefresh() async {
+    final valid = await _socketService.verifySession();
+    if (!valid && mounted) {
+      await AppConfig.clearSession();
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (_) => false,
+      );
+      return;
+    }
     _refreshStatus();
+  }
+
+  Future<void> _confirmLogout() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F1A36),
+        title: const Text('Logout?', style: TextStyle(fontWeight: FontWeight.w900)),
+        content: Text('Sign out from ${AppConfig.userName} (${AppConfig.userRole})?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await AppConfig.clearSession();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
   }
 
   @override
@@ -245,6 +288,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.settings_rounded),
             tooltip: 'Server & Name Settings',
           ),
+          IconButton(
+            onPressed: _confirmLogout,
+            icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+            tooltip: 'Logout',
+          ),
         ],
       ),
       body: SafeArea(
@@ -272,17 +320,41 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0x33F5B700),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: const Color(0xFFF5B700)),
-                          ),
-                          child: const Text(
-                            'STADIUM EDITION',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A), letterSpacing: 1.2),
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0x33F5B700),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: const Color(0xFFF5B700)),
+                              ),
+                              child: const Text(
+                                'STADIUM EDITION',
+                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A), letterSpacing: 1.2),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppConfig.isAdmin ? const Color(0x33F5B700) : const Color(0x3310B981),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: AppConfig.isAdmin ? const Color(0xFFF5B700) : const Color(0xFF10B981),
+                                ),
+                              ),
+                              child: Text(
+                                AppConfig.isAdmin ? 'ADMIN' : 'PLAYER',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppConfig.isAdmin ? const Color(0xFFFDE68A) : const Color(0xFF6EE7B7),
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         Row(
                           children: [
@@ -318,7 +390,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Welcome, ${AppConfig.userName} • Play offline vs AI bots or host live multiplayer rooms on your VPS.',
+                      'Welcome, ${AppConfig.userName}${AppConfig.userMobile.isNotEmpty ? ' (${AppConfig.userMobile})' : ''} • ${AppConfig.isAdmin ? 'Host & control live auctions' : 'Join live rooms & place winning bids'}.',
                       style: const TextStyle(fontSize: 12, color: Colors.white70),
                     ),
                   ],
@@ -326,7 +398,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Primary Mode Cards
+              // Primary Mode Cards (Role-based!)
               Row(
                 children: [
                   Expanded(
@@ -338,22 +410,24 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: _openSoloTeamPicker,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _ModeCard(
-                      icon: Icons.add_circle_outline_rounded,
-                      title: 'Host Room',
-                      subtitle: 'IPL or Custom',
-                      gradient: const [Color(0xFFF5B700), Color(0xFFB45309)],
-                      darkText: true,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const CreateRoomScreen()),
-                        ).then((_) => _refreshStatus());
-                      },
+                  if (AppConfig.isAdmin) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _ModeCard(
+                        icon: Icons.add_circle_outline_rounded,
+                        title: 'Host Room',
+                        subtitle: 'IPL or Custom',
+                        gradient: const [Color(0xFFF5B700), Color(0xFFB45309)],
+                        darkText: true,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const CreateRoomScreen()),
+                          ).then((_) => _refreshStatus());
+                        },
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
               const SizedBox(height: 16),
@@ -450,12 +524,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             onPressed: () => _joinByCode(r.code),
                             child: const Text('OPEN'),
                           ),
-                          const SizedBox(width: 4),
-                          IconButton(
-                            onPressed: () => _confirmDeleteRoom(r),
-                            icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
-                            tooltip: 'Delete Room',
-                          ),
+                          if (AppConfig.isAdmin) ...[
+                            const SizedBox(width: 4),
+                            IconButton(
+                              onPressed: () => _confirmDeleteRoom(r),
+                              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                              tooltip: 'Delete Room',
+                            ),
+                          ],
                         ],
                       ),
                     ),

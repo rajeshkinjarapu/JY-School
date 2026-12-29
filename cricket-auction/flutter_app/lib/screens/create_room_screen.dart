@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/socket_service.dart';
+import '../utils/formatters.dart';
 import 'lobby_screen.dart';
 
 class CreateRoomScreen extends StatefulWidget {
@@ -10,6 +11,15 @@ class CreateRoomScreen extends StatefulWidget {
 }
 
 class _CreateRoomScreenState extends State<CreateRoomScreen> {
+  static const _bgCanvas = Color(0xFFF3F6FB);
+  static const _navyDark = Color(0xFF0A1638);
+  static const _navy = Color(0xFF0E2666);
+  static const _ink = Color(0xFF0F172A);
+  static const _muted = Color(0xFF64748B);
+  static const _border = Color(0xFFE2E8F0);
+  static const _gold = Color(0xFFF5B700);
+  static const _emerald = Color(0xFF059669);
+
   final _socket = SocketService();
   final _nameCtrl = TextEditingController(text: 'IPL Mega Auction');
   final _purseCtrl = TextEditingController(text: '10000');
@@ -27,7 +37,22 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   bool _creating = false;
 
   @override
+  void initState() {
+    super.initState();
+    _purseCtrl.addListener(_refreshUi);
+    _timerCtrl.addListener(_refreshUi);
+    _customPlayersCtrl.addListener(_refreshUi);
+  }
+
+  void _refreshUi() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _purseCtrl.removeListener(_refreshUi);
+    _timerCtrl.removeListener(_refreshUi);
+    _customPlayersCtrl.removeListener(_refreshUi);
     _nameCtrl.dispose();
     _purseCtrl.dispose();
     _timerCtrl.dispose();
@@ -47,7 +72,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         .toList();
     final out = <Map<String, dynamic>>[];
     for (final line in lines) {
-      // Format: Name, Role(BAT/BOWL/AR/WK), BasePrice
       final parts = line.split(',').map((e) => e.trim()).toList();
       if (parts.isEmpty || parts[0].isEmpty) continue;
       out.add({
@@ -61,6 +85,27 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       });
     }
     return out;
+  }
+
+  void _switchMode(String next) {
+    setState(() {
+      _mode = next;
+      if (next == 'IPL') {
+        _nameCtrl.text = 'IPL Mega Auction';
+        _currencyMode = 'LAKHS';
+        _purseCtrl.text = '10000';
+        _minSquadCtrl.text = '11';
+        _maxSquadCtrl.text = '25';
+        _maxOsCtrl.text = '8';
+      } else {
+        _nameCtrl.text = 'Village Cricket Cup';
+        _currencyMode = 'POINTS';
+        _purseCtrl.text = '5000';
+        _minSquadCtrl.text = '6';
+        _maxSquadCtrl.text = '15';
+        _maxOsCtrl.text = '15';
+      }
+    });
   }
 
   Future<void> _submit() async {
@@ -96,160 +141,712 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     }
   }
 
+  InputDecoration _lightInput({
+    required String label,
+    String? hint,
+    IconData? icon,
+    Widget? suffix,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      labelStyle: const TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700),
+      floatingLabelStyle: const TextStyle(color: _navy, fontSize: 12, fontWeight: FontWeight.w800),
+      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+      prefixIcon: icon != null ? Icon(icon, size: 18, color: _navy) : null,
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: const Color(0xFFF8FAFC),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _border, width: 1.2),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _navy, width: 1.8),
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _border),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Host Auction Room', style: TextStyle(fontWeight: FontWeight.w900)),
+    final purseVal = int.tryParse(_purseCtrl.text) ?? 0;
+    final timerVal = int.tryParse(_timerCtrl.text) ?? 15;
+    final pursePreview = AuctionFormatters.formatMoney(purseVal, _currencyMode);
+    final customCount = _mode == 'CUSTOM' ? _parseCustomPlayers().length : 0;
+
+    return Theme(
+      data: Theme.of(context).copyWith(
+        brightness: Brightness.light,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _navy,
+          brightness: Brightness.light,
+          primary: _navy,
+          surface: Colors.white,
+        ),
+        textTheme: ThemeData.light().textTheme,
       ),
-      body: SafeArea(
-        bottom: true,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'IPL', label: Text('IPL Preset'), icon: Icon(Icons.star_rounded)),
-                ButtonSegment(value: 'CUSTOM', label: Text('Local Tournament'), icon: Icon(Icons.groups_rounded)),
-              ],
-              selected: {_mode},
-              onSelectionChanged: (s) {
-                final next = s.first;
-                setState(() {
-                  _mode = next;
-                  if (next == 'IPL') {
-                    _nameCtrl.text = 'IPL Mega Auction';
-                    _currencyMode = 'LAKHS';
-                    _purseCtrl.text = '10000';
-                    _minSquadCtrl.text = '11';
-                    _maxSquadCtrl.text = '25';
-                    _maxOsCtrl.text = '8';
-                  } else {
-                    _nameCtrl.text = 'Village Cricket Cup';
-                    _currencyMode = 'POINTS';
-                    _purseCtrl.text = '5000';
-                    _minSquadCtrl.text = '6';
-                    _maxSquadCtrl.text = '15';
-                    _maxOsCtrl.text = '15';
-                  }
-                });
-              },
+      child: Scaffold(
+        backgroundColor: _bgCanvas,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(68),
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [_navyDark, _navy],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: Border(bottom: BorderSide(color: _gold, width: 2)),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _nameCtrl,
-              decoration: const InputDecoration(labelText: 'Room / Tournament Name', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _purseCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: _currencyMode == 'LAKHS' ? 'Purse (Lakhs, 10000=100Cr)' : 'Total Purse',
-                      border: const OutlineInputBorder(),
+            child: SafeArea(
+              bottom: false,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: _gold.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _gold.withOpacity(0.6)),
+                    ),
+                    child: const Icon(Icons.gavel_rounded, color: _gold, size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Host Auction Room',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        Text(
+                          'Configure format, budget, squad rules & bots',
+                          style: TextStyle(
+                            color: Color(0xFFCBD5E1),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _timerCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Timer (Seconds)', border: OutlineInputBorder()),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _minSquadCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Min Squad', border: OutlineInputBorder()),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _maxSquadCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Max Squad', border: OutlineInputBorder()),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _maxOsCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Max OS', border: OutlineInputBorder()),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _currencyMode,
-              decoration: const InputDecoration(labelText: 'Currency Unit', border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: 'LAKHS', child: Text('IPL Format (₹ L / Cr)')),
-                DropdownMenuItem(value: 'POINTS', child: Text('Tournament Points (Pts)')),
-                DropdownMenuItem(value: 'INR', child: Text('Rupees (₹)')),
-              ],
-              onChanged: (v) => setState(() => _currencyMode = v ?? 'LAKHS'),
-            ),
-            if (_currencyMode != 'LAKHS') ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _customIncCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Bid Increment Step', border: OutlineInputBorder()),
+                  const SizedBox(width: 12),
+                ],
               ),
-            ],
-            if (_mode == 'CUSTOM') ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _customPlayersCtrl,
-                maxLines: 5,
-                decoration: const InputDecoration(
-                  labelText: 'Custom Players (optional — one per line)',
-                  hintText: 'Ravi, BAT, 200\nSuresh, BOWL, 150\nKiran, AR, 300',
-                  border: OutlineInputBorder(),
-                ),
+            ),
+          ),
+        ),
+        body: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                children: [
+                  // 1. Format Selector Card
+                  _SectionCard(
+                    icon: Icons.style_rounded,
+                    iconBg: const Color(0xFFFEF3C7),
+                    iconColor: const Color(0xFFB45309),
+                    title: 'Auction Format',
+                    subtitle: 'Pick a ready IPL setup or custom local tournament',
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _FormatTile(
+                            selected: _mode == 'IPL',
+                            icon: Icons.emoji_events_rounded,
+                            title: 'IPL Mega Preset',
+                            desc: '10 Franchises • 60 Stars',
+                            accent: const Color(0xFFD97706),
+                            softBg: const Color(0xFFFFFBEB),
+                            onTap: () => _switchMode('IPL'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _FormatTile(
+                            selected: _mode == 'CUSTOM',
+                            icon: Icons.groups_rounded,
+                            title: 'Local Tournament',
+                            desc: 'Custom Teams & Players',
+                            accent: _emerald,
+                            softBg: const Color(0xFFECFDF5),
+                            onTap: () => _switchMode('CUSTOM'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 2. Room Details & Budget Card
+                  _SectionCard(
+                    icon: Icons.account_balance_wallet_rounded,
+                    iconBg: const Color(0xFFEEF2FF),
+                    iconColor: _navy,
+                    title: 'Room & Budget Setup',
+                    subtitle: 'Name your auction and choose purse & bid timer',
+                    trailingBadge: pursePreview,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          controller: _nameCtrl,
+                          style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
+                          decoration: _lightInput(
+                            label: 'Room / Tournament Name',
+                            hint: 'e.g. Summer Cricket Cup 2026',
+                            icon: Icons.stadium_rounded,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: TextField(
+                                controller: _purseCtrl,
+                                keyboardType: TextInputType.number,
+                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
+                                decoration: _lightInput(
+                                  label: _currencyMode == 'LAKHS' ? 'Team Purse (in Lakhs)' : 'Total Team Purse',
+                                  icon: Icons.currency_rupee_rounded,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: _timerCtrl,
+                                keyboardType: TextInputType.number,
+                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
+                                decoration: _lightInput(
+                                  label: 'Timer (Sec)',
+                                  icon: Icons.timer_rounded,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        // Quick Purse Chips
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text('Quick Purse:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _muted)),
+                            ...(_currencyMode == 'LAKHS'
+                                    ? [
+                                        ('₹80 Cr', '8000'),
+                                        ('₹100 Cr', '10000'),
+                                        ('₹120 Cr', '12000'),
+                                      ]
+                                    : [
+                                        ('2,000', '2000'),
+                                        ('5,000', '5000'),
+                                        ('10,000', '10000'),
+                                      ])
+                                .map(
+                              (chip) => _QuickChip(
+                                label: chip.$1,
+                                active: _purseCtrl.text.trim() == chip.$2,
+                                onTap: () => setState(() => _purseCtrl.text = chip.$2),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        // Quick Timer Chips
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text('Quick Timer:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _muted)),
+                            ...['10', '15', '20', '30'].map(
+                              (sec) => _QuickChip(
+                                label: '${sec}s',
+                                active: _timerCtrl.text.trim() == sec,
+                                onTap: () => setState(() => _timerCtrl.text = sec),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 3. Squad Rules Card
+                  _SectionCard(
+                    icon: Icons.rule_rounded,
+                    iconBg: const Color(0xFFECFDF5),
+                    iconColor: _emerald,
+                    title: 'Squad Limits & Currency',
+                    subtitle: 'Enforced automatically during every live bid',
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _minSquadCtrl,
+                                keyboardType: TextInputType.number,
+                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
+                                decoration: _lightInput(label: 'Min Squad'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: _maxSquadCtrl,
+                                keyboardType: TextInputType.number,
+                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
+                                decoration: _lightInput(label: 'Max Squad'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: _maxOsCtrl,
+                                keyboardType: TextInputType.number,
+                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
+                                decoration: _lightInput(label: 'Max OS'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          value: _currencyMode,
+                          dropdownColor: Colors.white,
+                          style: const TextStyle(color: _ink, fontSize: 13, fontWeight: FontWeight.w800),
+                          decoration: _lightInput(
+                            label: 'Currency Display Format',
+                            icon: Icons.payments_rounded,
+                          ),
+                          items: const [
+                            DropdownMenuItem(value: 'LAKHS', child: Text('IPL Format (₹ L / Cr)')),
+                            DropdownMenuItem(value: 'POINTS', child: Text('Tournament Points (Pts)')),
+                            DropdownMenuItem(value: 'INR', child: Text('Rupees (₹)')),
+                          ],
+                          onChanged: (v) => setState(() => _currencyMode = v ?? 'LAKHS'),
+                        ),
+                        if (_currencyMode != 'LAKHS') ...[
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _customIncCtrl,
+                            keyboardType: TextInputType.number,
+                            style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
+                            decoration: _lightInput(
+                              label: 'Bid Increment Step',
+                              hint: 'e.g. 50',
+                              icon: Icons.trending_up_rounded,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                  // 4. Custom Players Card (Only in Local Tournament mode)
+                  if (_mode == 'CUSTOM') ...[
+                    const SizedBox(height: 14),
+                    _SectionCard(
+                      icon: Icons.person_add_alt_1_rounded,
+                      iconBg: const Color(0xFFFFF1F2),
+                      iconColor: const Color(0xFFE11D48),
+                      title: 'Custom Players List',
+                      subtitle: 'Format: Name, Role (BAT/BOWL/AR/WK), Base Price',
+                      trailingBadge: customCount > 0 ? '$customCount Added' : 'Optional',
+                      child: TextField(
+                        controller: _customPlayersCtrl,
+                        maxLines: 5,
+                        style: const TextStyle(color: _ink, fontSize: 13, fontWeight: FontWeight.w600),
+                        decoration: _lightInput(
+                          label: 'One player per line',
+                          hint: 'Ravi, BAT, 200\nSuresh, BOWL, 150\nKiran, AR, 300',
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+
+                  // 5. Smart Options Card
+                  _SectionCard(
+                    icon: Icons.tune_rounded,
+                    iconBg: const Color(0xFFF5F3FF),
+                    iconColor: const Color(0xFF6D28D9),
+                    title: 'Smart Room Settings',
+                    subtitle: 'Control AI opponents and public room discovery',
+                    child: Column(
+                      children: [
+                        _ToggleRow(
+                          icon: Icons.smart_toy_rounded,
+                          iconBg: const Color(0xFFFEF3C7),
+                          iconColor: const Color(0xFFB45309),
+                          title: 'Fill empty teams with AI Bots',
+                          subtitle: '4 smart bidding styles keep auctions exciting',
+                          value: _enableBots,
+                          onChanged: (v) => setState(() => _enableBots = v),
+                        ),
+                        const Divider(height: 18, color: Color(0xFFF1F5F9)),
+                        _ToggleRow(
+                          icon: Icons.public_rounded,
+                          iconBg: const Color(0xFFE0F2FE),
+                          iconColor: const Color(0xFF0284C7),
+                          title: 'List in Public Live Rooms',
+                          subtitle: 'Allow anyone to discover and open this room',
+                          value: _isPublic,
+                          onChanged: (v) => setState(() => _isPublic = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-            const SizedBox(height: 8),
-            SwitchListTile(
-              title: const Text('Fill empty teams with AI Bots', style: TextStyle(fontWeight: FontWeight.w700)),
-              value: _enableBots,
-              onChanged: (v) => setState(() => _enableBots = v),
             ),
-            SwitchListTile(
-              title: const Text('List in Public Live Rooms', style: TextStyle(fontWeight: FontWeight.w700)),
-              value: _isPublic,
-              onChanged: (v) => setState(() => _isPublic = v),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 52,
-              child: FilledButton.icon(
-                onPressed: _creating ? null : _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFF5B700),
-                  foregroundColor: Colors.black,
+
+            // Sticky Clean Bottom Action Bar (wrapped in SafeArea!)
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: const Border(top: BorderSide(color: _border)),
+                boxShadow: [
+                  BoxShadow(
+                    color: _navyDark.withOpacity(0.08),
+                    blurRadius: 18,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                bottom: true,
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '${_mode == 'IPL' ? 'IPL Preset' : 'Local Cup'}  •  Purse: $pursePreview  •  ${timerVal}s Timer',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _muted),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [_navyDark, _navy],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _navy.withOpacity(0.32),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton.icon(
+                            onPressed: _creating ? null : _submit,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor: Colors.transparent,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            ),
+                            icon: _creating
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2.2, color: _gold),
+                                  )
+                                : const Icon(Icons.rocket_launch_rounded, color: _gold, size: 20),
+                            label: Text(
+                              _creating ? 'CREATING AUCTION ROOM...' : 'CREATE AUCTION ROOM',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.7,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                icon: _creating
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.rocket_launch_rounded),
-                label: Text(_creating ? 'CREATING ROOM...' : 'CREATE ROOM', style: const TextStyle(fontWeight: FontWeight.w900)),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final String? trailingBadge;
+  final Widget child;
+
+  const _SectionCard({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.child,
+    this.trailingBadge,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withOpacity(0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 18, color: iconColor),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                    Text(subtitle, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                  ],
+                ),
+              ),
+              if (trailingBadge != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: const Color(0xFFFCD34D)),
+                  ),
+                  child: Text(
+                    trailingBadge!,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF92400E)),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _FormatTile extends StatelessWidget {
+  final bool selected;
+  final IconData icon;
+  final String title;
+  final String desc;
+  final Color accent;
+  final Color softBg;
+  final VoidCallback onTap;
+
+  const _FormatTile({
+    required this.selected,
+    required this.icon,
+    required this.title,
+    required this.desc,
+    required this.accent,
+    required this.softBg,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: selected ? softBg : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? accent : const Color(0xFFE2E8F0),
+            width: selected ? 2 : 1.2,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(icon, size: 22, color: selected ? accent : const Color(0xFF94A3B8)),
+                if (selected)
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                    child: const Icon(Icons.check_rounded, size: 12, color: Colors.white),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w900,
+                color: selected ? const Color(0xFF0F172A) : const Color(0xFF475569),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              desc,
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickChip extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _QuickChip({required this.label, required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFF0E2666) : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: active ? const Color(0xFF0E2666) : const Color(0xFFE2E8F0)),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: active ? const Color(0xFFFDE68A) : const Color(0xFF334155),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToggleRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _ToggleRow({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => onChanged(!value),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, size: 18, color: iconColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                Text(subtitle, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            activeColor: Colors.white,
+            activeTrackColor: const Color(0xFF0E2666),
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

@@ -77,6 +77,10 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         );
         Navigator.pop(context);
       };
+      _socket!.onError = (msg) {
+        if (!mounted) return;
+        _showMsg(msg);
+      };
       _socket!.connectAndJoin(widget.roomCode!);
     }
 
@@ -143,6 +147,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       _socket!.onRoomState = null;
       _socket!.onConnectionChange = null;
       _socket!.onRoomDeleted = null;
+      _socket!.onError = null;
       _socket!.disconnect();
     }
     _voice.dispose();
@@ -266,7 +271,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
     final myTeam = _myTeam;
     final secs = _secondsLeft;
-    final isHost = widget.isSolo || r.hostClientId == null || r.hostClientId == AppConfig.clientId;
+    final isHost = widget.isSolo || AppConfig.isAdmin;
     final hiTeam = r.teams.cast<AuctionTeam?>().firstWhere((t) => t?.id == r.currentHighestTeamId, orElse: () => null);
     final iAmHighest = myTeam != null && myTeam.id == r.currentHighestTeamId;
     final timerColor = secs <= 5

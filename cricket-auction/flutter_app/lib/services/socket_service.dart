@@ -11,8 +11,109 @@ class SocketService {
   void Function(AuctionRoomSnapshot snapshot)? onRoomState;
   void Function(bool connected)? onConnectionChange;
   void Function(String code)? onRoomDeleted;
+  void Function(String message)? onError;
 
   bool get isConnected => _socket?.connected == true;
+
+  Map<String, String> _jsonHeaders({bool withAuth = false}) => {
+        'Content-Type': 'application/json',
+        if (withAuth && AppConfig.authToken.isNotEmpty)
+          'Authorization': 'Bearer ${AppConfig.authToken}',
+      };
+
+  Future<Map<String, dynamic>> register({
+    required String name,
+    required String mobile,
+    required String pin,
+    required String role,
+    String adminPasscode = '',
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/register');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(),
+          body: jsonEncode({
+            'name': name.trim(),
+            'mobile': mobile.trim(),
+            'pin': pin.trim(),
+            'role': role.toUpperCase(),
+            if (role.toUpperCase() == 'ADMIN') 'adminPasscode': adminPasscode.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Registration failed');
+    }
+    final user = Map<String, dynamic>.from(body['user'] as Map);
+    await AppConfig.saveSession(
+      token: body['token'].toString(),
+      id: user['id'].toString(),
+      name: user['name'].toString(),
+      mobile: user['mobile'].toString(),
+      role: user['role'].toString(),
+    );
+    return user;
+  }
+
+  Future<Map<String, dynamic>> login({
+    required String mobile,
+    required String pin,
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/login');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(),
+          body: jsonEncode({
+            'mobile': mobile.trim(),
+            'pin': pin.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Login failed');
+    }
+    final user = Map<String, dynamic>.from(body['user'] as Map);
+    await AppConfig.saveSession(
+      token: body['token'].toString(),
+      id: user['id'].toString(),
+      name: user['name'].toString(),
+      mobile: user['mobile'].toString(),
+      role: user['role'].toString(),
+    );
+    return user;
+  }
+
+  Future<bool> verifySession() async {
+    if (!AppConfig.isLoggedIn) return false;
+    try {
+      final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/me');
+      final res = await http
+          .get(uri, headers: _jsonHeaders(withAuth: true))
+          .timeout(const Duration(seconds: 5));
+      if (res.statusCode == 401) {
+        return false;
+      }
+      if (res.statusCode == 200) {
+        final body = jsonDecode(res.body) as Map<String, dynamic>;
+        final user = Map<String, dynamic>.from(body['user'] as Map);
+        await AppConfig.saveSession(
+          token: AppConfig.authToken,
+          id: user['id'].toString(),
+          name: user['name'].toString(),
+          mobile: user['mobile'].toString(),
+          role: user['role'].toString(),
+        );
+      }
+      return true;
+    } catch (_) {
+      // Keep offline session intact if server is temporarily unreachable
+      return true;
+    }
+  }
 
   Future<List<PublicRoomSummary>> fetchPublicRooms() async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/rooms');
@@ -54,7 +155,7 @@ class SocketService {
     final res = await http
         .post(
           uri,
-          headers: {'Content-Type': 'application/json'},
+          headers: _jsonHeaders(withAuth: true),
           body: jsonEncode({
             'name': name,
             'mode': mode,
@@ -83,7 +184,9 @@ class SocketService {
 
   Future<void> deleteRoom(String code) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/rooms/${Uri.encodeComponent(code.toUpperCase())}');
-    final res = await http.delete(uri).timeout(const Duration(seconds: 6));
+    final res = await http
+        .delete(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 6));
     if (res.statusCode >= 400) {
       String msg = 'Could not delete room';
       try {
@@ -100,6 +203,7 @@ class SocketService {
       AppConfig.serverUrl,
       io.OptionBuilder()
           .setTransports(['websocket', 'polling'])
+          .setAuth({'token': AppConfig.authToken})
           .disableAutoConnect()
           .enableReconnection()
           .build(),
@@ -112,6 +216,7 @@ class SocketService {
         'code': code.toUpperCase(),
         'name': AppConfig.userName,
         'clientId': AppConfig.clientId,
+        'token': AppConfig.authToken,
       });
     });
 
@@ -134,6 +239,11 @@ class SocketService {
     sock.on('room:deleted', (data) {
       final delCode = data is Map ? (data['code']?.toString() ?? code) : code;
       onRoomDeleted?.call(delCode);
+    });
+
+    sock.on('room:error', (data) {
+      final msg = data is Map ? (data['message']?.toString() ?? 'Action rejected') : 'Action rejected';
+      onError?.call(msg);
     });
 
     sock.connect();

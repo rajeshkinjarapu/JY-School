@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'config/app_config.dart';
 import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +35,7 @@ class CricketAuctionApp extends StatelessWidget {
         ),
         cardColor: const Color(0xFF0F1A36),
       ),
-      home: const HomeScreen(),
+      home: AppConfig.isLoggedIn ? const HomeScreen() : const LoginScreen(),
     );
   }
 }

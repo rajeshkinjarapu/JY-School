@@ -7,6 +7,7 @@ const { v4: uuidv4 } = require('uuid');
 
 const store = require('./store');
 const engine = require('./auctionEngine');
+const auth = require('./auth');
 const { IPL_TEAMS, IPL_PLAYERS, CUSTOM_TOURNAMENT_TEAMS } = require('./data/iplPreset');
 
 const PORT = parseInt(process.env.PORT || '20100', 10);
@@ -76,8 +77,81 @@ app.get('/api/health', (_req, res) => {
     service: 'cricket-auction-server',
     port: PORT,
     roomsActive: store.listRooms().length,
+    usersCount: store.listUsers().length,
     serverTime: Date.now(),
   });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AUTHENTICATION API (Role-based: ADMIN / PLAYER)
+// ─────────────────────────────────────────────────────────────────────────────
+
+app.post('/api/auth/register', (req, res) => {
+  const rawName = String(req.body?.name || '').trim();
+  const mobile = auth.normalizeMobile(req.body?.mobile);
+  const pin = String(req.body?.pin || '').trim();
+  const role = String(req.body?.role || 'PLAYER').trim().toUpperCase();
+  const adminPasscode = String(req.body?.adminPasscode || '').trim();
+
+  if (rawName.length < 2) {
+    return res.status(400).json({ ok: false, message: 'Please enter your full name (min 2 characters).' });
+  }
+  if (!auth.isValidMobile(mobile)) {
+    return res.status(400).json({ ok: false, message: 'Please enter a valid 10-digit mobile number.' });
+  }
+  if (!auth.isValidPin(pin)) {
+    return res.status(400).json({ ok: false, message: 'Please enter a 4 to 6 digit numeric PIN.' });
+  }
+  if (role !== 'ADMIN' && role !== 'PLAYER') {
+    return res.status(400).json({ ok: false, message: 'Invalid role. Choose Admin or Player.' });
+  }
+  if (role === 'ADMIN' && adminPasscode !== auth.ADMIN_SECRET_CODE) {
+    return res.status(403).json({ ok: false, message: 'Invalid Admin Passcode.' });
+  }
+  if (store.getUserByMobile(mobile)) {
+    return res.status(409).json({ ok: false, message: 'This mobile number is already registered. Please login.' });
+  }
+
+  const user = {
+    id: `u-${uuidv4()}`,
+    name: rawName,
+    mobile,
+    role,
+    pinHash: auth.hashPin(pin),
+    createdAt: Date.now(),
+  };
+  store.createUser(user);
+
+  const token = auth.signToken(user);
+  return res.status(201).json({ ok: true, token, user: auth.sanitizeUser(user) });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const mobile = auth.normalizeMobile(req.body?.mobile);
+  const pin = String(req.body?.pin || '').trim();
+
+  if (!auth.isValidMobile(mobile)) {
+    return res.status(400).json({ ok: false, message: 'Please enter a valid 10-digit mobile number.' });
+  }
+  if (!pin) {
+    return res.status(400).json({ ok: false, message: 'Please enter your PIN.' });
+  }
+
+  const user = store.getUserByMobile(mobile);
+  if (!user || !auth.verifyPin(pin, user.pinHash)) {
+    return res.status(401).json({ ok: false, message: 'Invalid mobile number or PIN.' });
+  }
+
+  const token = auth.signToken(user);
+  return res.json({ ok: true, token, user: auth.sanitizeUser(user) });
+});
+
+app.get('/api/auth/me', auth.requireAuth, (req, res) => {
+  const user = store.getUserById(req.user.uid);
+  if (!user) {
+    return res.status(401).json({ ok: false, message: 'Account not found. Please register again.' });
+  }
+  return res.json({ ok: true, user: auth.sanitizeUser(user) });
 });
 
 app.get('/api/presets', (_req, res) => {
@@ -155,9 +229,14 @@ app.get('/api/rooms', (_req, res) => {
   res.json({ ok: true, rooms: list });
 });
 
-app.post('/api/rooms', (req, res) => {
+app.post('/api/rooms', auth.requireAdmin, (req, res) => {
   try {
-    const room = engine.createRoom(req.body || {});
+    const payload = {
+      ...(req.body || {}),
+      hostName: req.user.name,
+      hostClientId: req.user.uid,
+    };
+    const room = engine.createRoom(payload);
     res.status(201).json({ ok: true, room: engine.getRoomSnapshot(room) });
   } catch (err) {
     res.status(400).json({ ok: false, message: err.message || 'Failed to create room' });
@@ -170,7 +249,7 @@ app.get('/api/rooms/:code', (req, res) => {
   res.json({ ok: true, room: engine.getRoomSnapshot(room) });
 });
 
-app.delete('/api/rooms/:code', (req, res) => {
+app.delete('/api/rooms/:code', auth.requireAdmin, (req, res) => {
   const room = store.getRoom(req.params.code);
   if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
   const code = room.code;
@@ -180,7 +259,7 @@ app.delete('/api/rooms/:code', (req, res) => {
   res.json({ ok: true, code, message: `Room ${code} deleted.` });
 });
 
-app.post('/api/rooms/:code/import-players', (req, res) => {
+app.post('/api/rooms/:code/import-players', auth.requireAdmin, (req, res) => {
   const room = store.getRoom(req.params.code);
   if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
   const incoming = Array.isArray(req.body?.players) ? req.body.players : [];
@@ -240,12 +319,38 @@ app.get('/api/rooms/:code/export', (req, res) => {
 // SOCKET.IO REAL-TIME EVENTS
 // ─────────────────────────────────────────────────────────────────────────────
 
+function isSocketAdmin(socket) {
+  return socket.data.user?.role === 'ADMIN';
+}
+
+function rejectNonAdmin(socket, cb) {
+  const msg = 'Admin permission required for this action.';
+  socket.emit('room:error', { message: msg });
+  if (typeof cb === 'function') cb({ ok: false, message: msg });
+}
+
 io.on('connection', (socket) => {
+  const handshakeToken = socket.handshake?.auth?.token;
+  if (handshakeToken) {
+    const decoded = auth.verifyToken(handshakeToken);
+    if (decoded) {
+      socket.data.user = decoded;
+      socket.data.clientId = decoded.uid;
+      socket.data.name = decoded.name;
+    }
+  }
+
   socket.on('time:ping', (cb) => {
     if (typeof cb === 'function') cb({ serverTime: Date.now() });
   });
 
-  socket.on('room:join', ({ code, name, clientId } = {}, cb) => {
+  socket.on('room:join', ({ code, name, clientId, token } = {}, cb) => {
+    if (token) {
+      const decoded = auth.verifyToken(token);
+      if (decoded) {
+        socket.data.user = decoded;
+      }
+    }
     const room = store.getRoom(code);
     if (!room) {
       if (typeof cb === 'function') cb({ ok: false, message: 'Room not found.' });
@@ -254,12 +359,11 @@ io.on('connection', (socket) => {
     const cleanCode = room.code;
     socket.join(cleanCode);
     socket.data.roomCode = cleanCode;
-    socket.data.clientId = clientId || socket.id;
-    socket.data.name = name || 'Guest';
+    socket.data.clientId = socket.data.user?.uid || clientId || socket.id;
+    socket.data.name = socket.data.user?.name || name || 'Guest';
 
-    // Claim host automatically if hostClientId matches or unset
-    if (!room.hostClientId && clientId) {
-      room.hostClientId = clientId;
+    if (!room.hostClientId && isSocketAdmin(socket)) {
+      room.hostClientId = socket.data.user.uid;
       store.setRoom(room);
     }
 
@@ -274,7 +378,7 @@ io.on('connection', (socket) => {
     const team = room.teams.find((t) => t.id === teamId);
     if (!team) return typeof cb === 'function' && cb({ ok: false, message: 'Team not found.' });
 
-    const cId = clientId || socket.data.clientId || socket.id;
+    const cId = socket.data.user?.uid || clientId || socket.data.clientId || socket.id;
     if (!team.isBot && team.ownerClientId && team.ownerClientId !== cId) {
       return typeof cb === 'function' && cb({ ok: false, message: 'Team already claimed by another owner.' });
     }
@@ -289,7 +393,7 @@ io.on('connection', (socket) => {
     }
 
     team.ownerClientId = cId;
-    team.ownerName = String(ownerName || socket.data.name || 'Owner').trim();
+    team.ownerName = String(socket.data.user?.name || ownerName || socket.data.name || 'Owner').trim();
     team.isBot = false;
     engine.pushSystemChat(room, `${team.ownerName} claimed ${team.name} (${team.code})!`);
     store.setRoom(room);
@@ -298,6 +402,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:start', ({ code } = {}, cb) => {
+    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
     if (room.status === 'LOBBY') {
@@ -308,23 +413,25 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:bid', ({ code, teamId, bidderName } = {}, cb) => {
-    const res = engine.placeBid(code || socket.data.roomCode, teamId, bidderName || socket.data.name, emitRoom, false);
+    const res = engine.placeBid(code || socket.data.roomCode, teamId, socket.data.user?.name || bidderName || socket.data.name, emitRoom, false);
     if (typeof cb === 'function') cb(res);
   });
 
   socket.on('room:pause', ({ code } = {}, cb) => {
+    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room || room.status !== 'LIVE') return;
     engine.clearTimers(room.code);
     room.status = 'PAUSED';
     room.endsAt = null;
-    engine.pushSystemChat(room, 'Auction paused by Host.');
+    engine.pushSystemChat(room, 'Auction paused by Admin.');
     store.setRoom(room);
     emitRoom(room);
     if (typeof cb === 'function') cb({ ok: true });
   });
 
   socket.on('room:resume', ({ code } = {}, cb) => {
+    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room || room.status !== 'PAUSED') return;
     room.status = 'LIVE';
@@ -338,6 +445,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:force_sold', ({ code } = {}, cb) => {
+    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room || !room.currentPlayer) return;
     engine.finalizeCurrentPlayer(room, emitRoom, false);
@@ -345,6 +453,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:mark_unsold', ({ code } = {}, cb) => {
+    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room || !room.currentPlayer) return;
     engine.finalizeCurrentPlayer(room, emitRoom, true);
@@ -352,6 +461,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:next', ({ code } = {}, cb) => {
+    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return;
     engine.startNextPlayer(room, emitRoom);
@@ -359,6 +469,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:undo_bid', ({ code } = {}, cb) => {
+    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return;
     const res = engine.undoLastBid(room, emitRoom);
@@ -366,6 +477,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:restart_unsold', ({ code } = {}, cb) => {
+    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return;
     const res = engine.restartUnsoldRound(room, emitRoom);
@@ -373,6 +485,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:delete', ({ code } = {}, cb) => {
+    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
     const targetCode = room.code;
@@ -388,7 +501,7 @@ io.on('connection', (socket) => {
     if (!room || !cleanText) return;
     room.chat.push({
       id: uuidv4(),
-      sender: String(sender || socket.data.name || 'Owner').trim(),
+      sender: String(socket.data.user?.name || sender || socket.data.name || 'Owner').trim(),
       text: cleanText,
       at: Date.now(),
       isSystem: false,
