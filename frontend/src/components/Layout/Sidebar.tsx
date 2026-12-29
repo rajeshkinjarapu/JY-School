@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Sliders, Grid3x3, Building2, Package, ScanLine
+  Shield, FileText, UserCheck, X, ChevronDown, MapPin, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Building2, Package, ScanLine
 } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import {
@@ -251,18 +251,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       items.push(
         ...(role === 'SUPER_ADMIN' ? [{ to: '/office-tools', label: 'Office Tools', icon: Briefcase }] : []),
         { to: '/id-cards', label: 'ID Cards', icon: IdCard },
-        { to: '/staff-management', label: 'Staff Roles', icon: Shield },
-        { to: '/settings/app-permissions', label: 'App Controls', icon: Shield },
-        ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
-          ? [{ to: '/settings/ui-controls', label: 'Dashboard Controls', icon: Sliders }]
-          : []),
-        ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
-          ? [{ to: '/settings/app-module-icons', label: 'App Module Icons', icon: Grid3x3 }]
-          : []),
-        ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
-          ? [{ to: '/app-installs', label: 'Mobile App Monitoring', icon: Smartphone }]
-          : []),
-        { to: '/settings/website', label: 'Website Admin', icon: Target },
         { to: '/settings', label: 'Settings', icon: Settings },
       );
     }

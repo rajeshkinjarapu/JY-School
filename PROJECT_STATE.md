@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Sidebar Cleanup — Removed 6 Duplicate Settings Links (`Sidebar.tsx`)**
+> - **తొలగించిన 6 డూప్లికేట్ సైడ్‌బార్ లింకులు ([Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx)):** `Staff Roles` (`/staff-management`), `App Controls` (`/settings/app-permissions`), `Dashboard Controls` (`/settings/ui-controls`), `App Module Icons` (`/settings/app-module-icons`), `Mobile App Monitoring` (`/app-installs`), మరియు `Website Admin` (`/settings/website`) — అన్నీ ఇప్పటికే **`/settings`** కార్డ్స్ లోపల ఉన్నాయి!
+> - **ఉంచినవి:** `Office Tools`, `ID Cards`, `Settings` (+ అన్ని పాత రూట్‌లు 100% పనిచేస్తూనే ఉంటాయి!). వాడని ఐకాన్ imports (`Smartphone`, `Target`, `Sliders`, `Grid3x3`) క్లీన్ చేశాము.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Settings Hub — Compact 5×2 Minimal Card Redesign (`SettingsPage.tsx`)**
 > - **యూజర్ అభ్యర్థన:** కార్డ్స్ సైజు తగ్గించి అందంగా డిజైన్ చేయడం, లోపలి ఎక్స్‌ట్రా టెక్స్ట్, `Quick Jump`, మరియు `Search` తొలగించడం.
 > - **మార్పు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):**
