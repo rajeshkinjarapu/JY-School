@@ -482,30 +482,36 @@ export async function renderRoyalStudyCertCanvas(
     ctx.fillText(data.date, px(24.3), ty(91.22));
   }
 
-  // ── 9. Footer Center: Real Local Scannable QR Code (masks dummy QR cleanly) ──
+  // ── 9. Footer Center: Erase template QR completely & draw real API-linked QR Code ──
   if (qrImg) {
-    const qx = px(41.1);
-    const qy = ty(85.0);
-    const qw = px(13.0);
-    const qh = py(7.2);
+    const qx = px(39.8);
+    const qy = ty(83.8);
+    const qw = px(15.2);
+    const qh = py(8.6);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(qx, qy, qw, qh);
-    const side = Math.min(qw, qh) * 0.94;
-    ctx.drawImage(qrImg, qx + (qw - side) / 2, qy + (qh - side) / 2, side, side);
+    const side = Math.min(qw * 0.88, qh * 0.94);
+    ctx.drawImage(qrImg, qx + (qw - side) / 2, qy + (qh - side) / 2 + 4, side, side);
   }
 
-  // ── 10. Optional ERP Principal Signature Override (full original crisp size!) ──
-  if (sigImg) {
-    const sx = px(67.5);
-    const sy = ty(77.2);
-    const sw = px(24.0);
-    const sh = py(7.7);
+  // ── 10. Remove template green signature + blue stamp & place REAL Settings Signature at SAME full size ──
+  if (data.useErpSignature) {
+    const sx = px(58.5);
+    const sy = ty(77.4);
+    const sw = px(35.0);
+    const sh = py(13.15); // Stops cleanly right ABOVE the gold horizontal rule!
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(sx, sy, sw, sh);
-    const ratio = Math.min(sw / sigImg.width, sh / sigImg.height);
-    const dw = sigImg.width * ratio;
-    const dh = sigImg.height * ratio;
-    ctx.drawImage(sigImg, sx + (sw - dw) / 2, sy + (sh - dh) / 2, dw, dh);
+
+    if (sigImg) {
+      const maxW = sw * 0.94;
+      const maxH = sh * 0.96;
+      const ratio = Math.min(maxW / sigImg.width, maxH / sigImg.height);
+      const dw = sigImg.width * ratio;
+      const dh = sigImg.height * ratio;
+      // Centered horizontally, resting nicely just above the gold rule
+      ctx.drawImage(sigImg, sx + (sw - dw) / 2, sy + sh - dh - 4, dw, dh);
+    }
   }
 
   // Atomic single-frame blit to visible canvas

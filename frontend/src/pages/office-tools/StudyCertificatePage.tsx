@@ -198,7 +198,7 @@ export const StudyCertificatePage: React.FC = () => {
   const royalCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const [useRoyalTemplate, setUseRoyalTemplate] = useState(true);
-  const [useErpSignature, setUseErpSignature] = useState(false);
+  const [useErpSignature, setUseErpSignature] = useState(true);
   const [royalOffsetY, setRoyalOffsetY] = useState(0);
   const [royalTemplateMissing, setRoyalTemplateMissing] = useState(false);
   const [issuedMeta, setIssuedMeta] = useState<{ serialNo: string; verifyToken: string } | null>(null);
@@ -1286,7 +1286,7 @@ export const StudyCertificatePage: React.FC = () => {
                           onChange={(e) => setUseErpSignature(e.target.checked)}
                           className="rounded border-slate-300 text-indigo-600"
                         />
-                        <span>Use Settings Signature</span>
+                        <span>Use Settings Stamp &amp; Signature</span>
                       </label>
                       <div className="flex items-center gap-1">
                         <span>Y:</span>

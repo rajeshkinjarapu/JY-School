@@ -1,5 +1,11 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Remove Template Stamp/Signature → Real Settings Signature (Same Full Size) + Clean API QR**
+> - [studyCertificateRoyalCanvas.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/studyCertificateRoyalCanvas.ts) & [StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx):
+>   1. **`useErpSignature` డీఫాల్ట్ `true`!** టెంప్లేట్‌లోని గ్రీన్ సంతకం + బ్లూ `HEAD MASTER / JY SCHOOL / NARASANNAPETA` స్టాంప్ రెండింటినీ క్లీన్‌గా తొలగించి (`y=77.4%..90.55%`, గోల్డ్ గీత & `HEADMASTER / PRINCIPAL` సురక్షితంగా!), **`Settings → Branding`** లో అప్‌లోడ్ చేసిన **ఒరిజినల్ Principal Stamp/Signature** ను అదే పూర్తి పెద్ద సైజులో గీస్తుంది.
+>   2. **Clean QR Mask:** టెంప్లేట్ పాత QR పిక్సెల్స్ ఒక్కటీ మిగలకుండా వైట్ మాస్క్ (`x=39.8%..55.0%, y=83.8%..92.4%`) పెంచి, రియల్ **`/verify/certificate/:token`** QR కోడ్‌ను స్కాన్-రెడీగా గీస్తుంది.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (Micro Polish — December 29, 2026): Admission No & UDISE Exact Baseline & +1pt Size (`studyCertificateRoyalCanvas.ts`)**
 > - `JY26-9040` మరియు `28117101190` బేస్‌లైన్లను **`y=30.42%`** కు దించి (`Admission No. :` / `UDISE :` తో 100% ఒకే లైన్!), ఫాంట్ సైజును +1pt (`45→50px`, `44→49px`) పెంచాము.
 > - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
