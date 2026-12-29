@@ -8,6 +8,7 @@ import '../models/auction_models.dart';
 import '../services/local_auction_engine.dart';
 import '../services/socket_service.dart';
 import '../services/sound_service.dart';
+import '../services/voice_chat_service.dart';
 import '../services/voice_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/team_logo_badge.dart';
@@ -64,6 +65,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   final TextEditingController _poolSearchCtrl = TextEditingController();
   final AuctionVoiceService _voice = AuctionVoiceService();
   final AuctionSoundService _sound = AuctionSoundService();
+  final VoiceChatService _voiceChat = VoiceChatService();
+  bool _sendingVoice = false;
   late TabController _tabCtrl;
   int _navIndex = 2; // Center tab = Bids!
   String? _expandedTeamId;
@@ -81,6 +84,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 5, vsync: this, initialIndex: 2);
+    _voiceChat.init();
+    _voiceChat.onStateChanged = () {
+      if (mounted) setState(() {});
+    };
+    _voiceChat.onAutoStopLimit = () => _finishAndSendVoiceNote();
     _tabCtrl.addListener(() {
       if (!_tabCtrl.indexIsChanging && _navIndex != _tabCtrl.index && mounted) {
         setState(() => _navIndex = _tabCtrl.index);
@@ -120,6 +128,15 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         _reactionTimer = Timer(const Duration(milliseconds: 2200), () {
           if (mounted) setState(() => _floatingReaction = null);
         });
+      };
+      _socket!.onVoiceNote = (data) {
+        if (!mounted) return;
+        final senderId = data['senderId']?.toString() ?? '';
+        final msgMap = data['message'] is Map ? Map<String, dynamic>.from(data['message'] as Map) : null;
+        final clipId = msgMap?['voiceClipId']?.toString() ?? '';
+        if (clipId.isNotEmpty && senderId != AppConfig.clientId) {
+          _voiceChat.autoPlayIncoming(clipId);
+        }
       };
       _socket!.connectAndJoin(widget.roomCode!);
     }
@@ -349,6 +366,46 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
+  Future<void> _toggleVoiceRecord() async {
+    if (widget.isSolo || _sendingVoice) return;
+    if (_voiceChat.isRecording) {
+      await _finishAndSendVoiceNote();
+      return;
+    }
+    final ok = await _voiceChat.startRecording();
+    if (!ok && mounted) {
+      _showMsg('Microphone permission required to send voice notes.');
+    }
+  }
+
+  Future<void> _cancelVoiceRecord() async {
+    await _voiceChat.cancelRecording();
+  }
+
+  Future<void> _finishAndSendVoiceNote() async {
+    final r = _room;
+    if (r == null || widget.isSolo || _sendingVoice) return;
+    setState(() => _sendingVoice = true);
+    try {
+      final note = await _voiceChat.stopAndEncode();
+      if (note == null) {
+        if (mounted) _showMsg('Voice clip too short or could not record. Try again.');
+        return;
+      }
+      _socket?.sendVoiceNote(
+        code: r.code,
+        audioBase64: note.audioBase64,
+        mimeType: note.mimeType,
+        durationMs: note.durationMs,
+        onDone: (err) {
+          if (err != null && mounted) _showMsg(err);
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _sendingVoice = false);
+    }
+  }
+
   @override
   void dispose() {
     _uiTick?.cancel();
@@ -363,8 +420,12 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       _socket!.onRoomDeleted = null;
       _socket!.onError = null;
       _socket!.onReaction = null;
+      _socket!.onVoiceNote = null;
       _socket!.disconnect();
     }
+    _voiceChat.onStateChanged = null;
+    _voiceChat.onAutoStopLimit = null;
+    _voiceChat.dispose();
     _voice.dispose();
     _sound.dispose();
     _chatCtrl.dispose();
@@ -581,7 +642,23 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ? const Color(0xFFD97706)
             : _emerald;
 
-    return Theme(
+    final pageTitle = switch (_navIndex) {
+      0 => 'Players Pool (${r.totalCount})',
+      1 => 'All Teams (${r.teams.length})',
+      3 => myTeam != null ? 'My Squad • ${myTeam.code}' : 'My Squad',
+      4 => 'Live Room Chat',
+      _ => r.name,
+    };
+
+    return PopScope(
+      canPop: _navIndex == 2,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _navIndex != 2) {
+          setState(() => _navIndex = 2);
+          _tabCtrl.animateTo(2);
+        }
+      },
+      child: Theme(
       data: Theme.of(context).copyWith(
         brightness: Brightness.light,
         colorScheme: ColorScheme.fromSeed(
@@ -615,16 +692,57 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                   children: [
                     IconButton(
                       icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () {
+                        if (_navIndex != 2) {
+                          setState(() => _navIndex = 2);
+                          _tabCtrl.animateTo(2);
+                        } else {
+                          Navigator.pop(context);
+                        }
+                      },
                     ),
                     Expanded(
                       child: Text(
-                        r.name,
+                        pageTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white),
+                        style: AppFonts.display(size: 19, color: Colors.white, tabular: false),
                       ),
                     ),
+                    if (!widget.isSolo)
+                      GestureDetector(
+                        onTap: _toggleVoiceRecord,
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: _voiceChat.isRecording
+                                ? const Color(0xFFDC2626)
+                                : Colors.white.withOpacity(0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: _voiceChat.isRecording ? Colors.white : _gold.withOpacity(0.6),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _voiceChat.isRecording ? Icons.stop_rounded : Icons.mic_rounded,
+                                color: Colors.white,
+                                size: 17,
+                              ),
+                              if (_voiceChat.isRecording) ...[
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${_voiceChat.recordElapsedSeconds}s',
+                                  style: AppFonts.display(size: 11, color: Colors.white),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
                     GestureDetector(
                       onLongPress: _openVoiceSheet,
                       child: IconButton(
@@ -656,7 +774,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         ),
         body: Column(
           children: [
-            // Premium Franchise Purse & Progress Strip (NO room code!)
+            // Premium Franchise Purse & Progress Strip (Shown on BIDS & SQUAD; hidden on Pool/Teams/Chat for true full-page view!)
+            if (_navIndex == 2 || _navIndex == 3)
             Container(
               width: double.infinity,
               margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
@@ -1258,11 +1377,12 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                   ),
                 ),
               ),
-            ),
+            ), // End Bottom Nav
           ],
         ),
       ),
-    );
+    ),
+    ); // End PopScope
   }
 
   Widget _buildCompletedStage(AuctionRoomSnapshot r) {
@@ -2181,66 +2301,339 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   Widget _buildChatTab(AuctionRoomSnapshot r) {
     return Column(
       children: [
+        // Compact Voice Chat status bar (Online rooms only)
+        if (!widget.isSolo)
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _border),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _voiceChat.isMuted ? Icons.voice_over_off_rounded : Icons.record_voice_over_rounded,
+                  size: 18,
+                  color: _voiceChat.isMuted ? _muted : _emerald,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _voiceChat.isMuted
+                        ? 'Friends voice auto-play muted'
+                        : 'Push-to-Talk Voice Chat ON (Tap mic to speak)',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _ink),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => _voiceChat.toggleMute(),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _voiceChat.isMuted ? const Color(0xFFF1F5F9) : const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      _voiceChat.isMuted ? 'UNMUTE' : 'AUTO-PLAY',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                        color: _voiceChat.isMuted ? _muted : _emerald,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+        // Full-Screen Chat & Voice Bubbles
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(10),
-            itemCount: r.chat.length,
-            itemBuilder: (_, idx) {
-              final m = r.chat[idx];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 5),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: m.isSystem ? const Color(0xFFFEF3C7) : Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: m.isSystem ? const Color(0xFFFCD34D) : _border),
-                ),
-                child: Text(
-                  '${m.sender}: ${m.text}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: m.isSystem ? FontWeight.w800 : FontWeight.w600,
-                    color: m.isSystem ? const Color(0xFF92400E) : _ink,
+          child: r.chat.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.chat_bubble_outline_rounded, size: 42, color: Color(0xFFCBD5E1)),
+                      const SizedBox(height: 8),
+                      const Text('No messages yet', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink)),
+                      const SizedBox(height: 3),
+                      Text(
+                        widget.isSolo ? 'Drop a reaction or message!' : 'Type a message or tap the mic to send a live voice note!',
+                        style: const TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w600),
+                      ),
+                    ],
                   ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  itemCount: r.chat.length,
+                  itemBuilder: (_, idx) {
+                    final m = r.chat[idx];
+                    if (m.isSystem) {
+                      return Center(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 5),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: const Color(0xFFFCD34D)),
+                          ),
+                          child: Text(
+                            m.text,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF92400E)),
+                          ),
+                        ),
+                      );
+                    }
+
+                    final isMe = m.senderId.isNotEmpty
+                        ? m.senderId == AppConfig.clientId
+                        : m.sender.toLowerCase() == AppConfig.userName.toLowerCase();
+                    final isPlaying = m.isVoiceNote && _voiceChat.playingClipId == m.voiceClipId;
+                    final secs = (m.voiceDurationMs / 1000).round().clamp(1, 15);
+
+                    return Align(
+                      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
+                        decoration: BoxDecoration(
+                          color: isMe ? _navy : Colors.white,
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(16),
+                            topRight: const Radius.circular(16),
+                            bottomLeft: Radius.circular(isMe ? 16 : 4),
+                            bottomRight: Radius.circular(isMe ? 4 : 16),
+                          ),
+                          border: isMe ? null : Border.all(color: _border),
+                          boxShadow: [
+                            BoxShadow(color: _navyDark.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2)),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (!isMe)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 3),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      m.sender,
+                                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: _navy),
+                                    ),
+                                    if (m.teamCode.isNotEmpty) ...[
+                                      const SizedBox(width: 5),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEEF2FF),
+                                          borderRadius: BorderRadius.circular(5),
+                                        ),
+                                        child: Text(
+                                          m.teamCode,
+                                          style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: _navy),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            if (m.isVoiceNote)
+                              InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => _voiceChat.togglePlayClip(m.voiceClipId!),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        color: isMe ? _gold : _emerald,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                                        color: isMe ? _navyDark : Colors.white,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 9),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: List.generate(
+                                            10,
+                                            (bi) => Container(
+                                              width: 3,
+                                              height: (bi.isEven ? 14 : 8) + ((bi * 3) % 6).toDouble(),
+                                              margin: const EdgeInsets.only(right: 2.5),
+                                              decoration: BoxDecoration(
+                                                color: isMe
+                                                    ? (isPlaying ? _gold : Colors.white70)
+                                                    : (isPlaying ? _emerald : const Color(0xFF94A3B8)),
+                                                borderRadius: BorderRadius.circular(999),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          isPlaying ? 'Playing...' : 'Voice • 0:${secs.toString().padLeft(2, '0')}',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: isMe ? Colors.white70 : _muted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else
+                              Text(
+                                m.text,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: isMe ? Colors.white : _ink,
+                                  height: 1.32,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         ),
+
+        // Bottom Input Bar: Recording Bar OR Text + Mic + Send
         Container(
-          color: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _chatCtrl,
-                  style: const TextStyle(color: _ink, fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: 'Say something...',
-                    isDense: true,
-                    filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: () {
-                  final txt = _chatCtrl.text.trim();
-                  if (txt.isEmpty) return;
-                  if (widget.isSolo) {
-                    _local?.sendChat(txt);
-                  } else {
-                    _socket?.sendChat(r.code, txt);
-                  }
-                  _chatCtrl.clear();
-                },
-                icon: const Icon(Icons.send_rounded, color: _navy),
-              ),
-            ],
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: const Border(top: BorderSide(color: _border)),
           ),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+          child: _voiceChat.isRecording
+              ? Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFFCA5A5)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.fiber_manual_record_rounded, color: Color(0xFFDC2626), size: 16),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Recording 0:${_voiceChat.recordElapsedSeconds.toString().padLeft(2, '0')} / 0:${VoiceChatService.maxSeconds}',
+                          style: AppFonts.display(size: 13, color: const Color(0xFF991B1B)),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _cancelVoiceRecord,
+                        child: const Text('Cancel', style: TextStyle(color: _muted, fontWeight: FontWeight.w800)),
+                      ),
+                      FilledButton.icon(
+                        onPressed: _finishAndSendVoiceNote,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _emerald,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.send_rounded, size: 16),
+                        label: const Text('SEND', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                      ),
+                    ],
+                  ),
+                )
+              : Row(
+                  children: [
+                    if (!widget.isSolo) ...[
+                      GestureDetector(
+                        onTap: _toggleVoiceRecord,
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF059669)]),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(color: _emerald.withOpacity(0.28), blurRadius: 8, offset: const Offset(0, 3)),
+                            ],
+                          ),
+                          child: _sendingVoice
+                              ? const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.mic_rounded, color: Colors.white, size: 22),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: TextField(
+                        controller: _chatCtrl,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) {
+                          final txt = _chatCtrl.text.trim();
+                          if (txt.isEmpty) return;
+                          if (widget.isSolo) {
+                            _local?.sendChat(txt);
+                          } else {
+                            _socket?.sendChat(r.code, txt);
+                          }
+                          _chatCtrl.clear();
+                        },
+                        style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w600),
+                        decoration: InputDecoration(
+                          hintText: widget.isSolo ? 'Say something...' : 'Message or tap mic to speak...',
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          filled: true,
+                          fillColor: const Color(0xFFF8FAFC),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(14)),
+                      child: IconButton(
+                        onPressed: () {
+                          final txt = _chatCtrl.text.trim();
+                          if (txt.isEmpty) return;
+                          if (widget.isSolo) {
+                            _local?.sendChat(txt);
+                          } else {
+                            _socket?.sendChat(r.code, txt);
+                          }
+                          _chatCtrl.clear();
+                        },
+                        icon: const Icon(Icons.send_rounded, color: _gold, size: 20),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ],
     );

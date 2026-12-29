@@ -13,6 +13,7 @@ class SocketService {
   void Function(String code)? onRoomDeleted;
   void Function(String message)? onError;
   void Function(Map<String, dynamic> reaction)? onReaction;
+  void Function(Map<String, dynamic> voiceNote)? onVoiceNote;
 
   bool get isConnected => _socket?.connected == true;
 
@@ -543,6 +544,12 @@ class SocketService {
       }
     });
 
+    sock.on('room:voice_note', (data) {
+      if (data is Map) {
+        onVoiceNote?.call(Map<String, dynamic>.from(data));
+      }
+    });
+
     sock.connect();
   }
 
@@ -638,6 +645,32 @@ class SocketService {
       'sender': AppConfig.userName,
       'text': text,
     });
+  }
+
+  void sendVoiceNote({
+    required String code,
+    required String audioBase64,
+    required String mimeType,
+    required int durationMs,
+    void Function(String? error)? onDone,
+  }) {
+    _socket?.emitWithAck(
+      'room:voice_note',
+      {
+        'code': code,
+        'audioBase64': audioBase64,
+        'mimeType': mimeType,
+        'durationMs': durationMs,
+      },
+      ack: (res) {
+        if (onDone == null) return;
+        if (res is Map && res['ok'] == true) {
+          onDone(null);
+        } else {
+          onDone(res is Map ? (res['message']?.toString() ?? 'Voice send failed') : 'Voice send failed');
+        }
+      },
+    );
   }
 
   void disconnect() {

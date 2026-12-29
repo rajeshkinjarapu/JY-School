@@ -214,22 +214,36 @@ class BidEntry {
 class ChatMessage {
   final String id;
   final String sender;
+  final String senderId;
+  final String teamCode;
   final String text;
+  final String? voiceClipId;
+  final int voiceDurationMs;
   final int at;
   final bool isSystem;
 
   const ChatMessage({
     required this.id,
     required this.sender,
+    this.senderId = '',
+    this.teamCode = '',
     required this.text,
+    this.voiceClipId,
+    this.voiceDurationMs = 0,
     required this.at,
     required this.isSystem,
   });
 
+  bool get isVoiceNote => voiceClipId != null && voiceClipId!.isNotEmpty;
+
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
         id: j['id']?.toString() ?? '',
         sender: j['sender']?.toString() ?? '',
+        senderId: j['senderId']?.toString() ?? '',
+        teamCode: j['teamCode']?.toString() ?? '',
         text: j['text']?.toString() ?? '',
+        voiceClipId: j['voiceClipId']?.toString(),
+        voiceDurationMs: (j['voiceDurationMs'] as num?)?.toInt() ?? 0,
         at: (j['at'] as num?)?.toInt() ?? 0,
         isSystem: j['isSystem'] == true,
       );

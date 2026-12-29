@@ -56,11 +56,17 @@ jobs:
           with open(manifest_path, "r", encoding="utf-8") as f:
               text = f.read()
 
-          # Ensure INTERNET permission for live Socket.io bidding
+          # Ensure INTERNET & RECORD_AUDIO permissions for live bidding & push-to-talk voice chat
           if "android.permission.INTERNET" not in text:
               text = text.replace(
                   "<application",
                   '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application',
+                  1,
+              )
+          if "android.permission.RECORD_AUDIO" not in text:
+              text = text.replace(
+                  "<application",
+                  '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application',
                   1,
               )
 
@@ -89,6 +95,16 @@ jobs:
         working-directory: ./cricket-auction/flutter_app
         run: flutter pub get
 
+      - name: Generate Android Launcher Icons from app_logo.png
+        working-directory: ./cricket-auction/flutter_app
+        run: |
+          if [ -f "assets/images/app_logo.png" ]; then
+            echo "Generating Android launcher icons from assets/images/app_logo.png..."
+            dart run flutter_launcher_icons
+          else
+            echo "assets/images/app_logo.png not found — skipping launcher icon generation."
+          fi
+
       - name: Check Shorebird App ID availability
         id: sb_check
         working-directory: ./cricket-auction/flutter_app
@@ -109,7 +125,13 @@ jobs:
           with open("pubspec.yaml", "r", encoding="utf-8") as f:
               txt = f.read()
           if "shorebird.yaml" not in txt:
-              if "  uses-material-design: true" in txt:
+              if "  assets:\n" in txt:
+                  txt = txt.replace(
+                      "  assets:\n",
+                      "  assets:\n    - shorebird.yaml\n",
+                      1,
+                  )
+              elif "  uses-material-design: true" in txt:
                   txt = txt.replace(
                       "  uses-material-design: true",
                       "  uses-material-design: true\n  assets:\n    - shorebird.yaml",

@@ -58,10 +58,42 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 
 const server = http.createServer(app);
 const io = new Server(server, {
+  maxHttpBufferSize: 1e6, // 1 MB max for lightweight push-to-talk voice notes
   cors: {
     origin: '*',
     methods: ['GET', 'POST'],
   },
+});
+
+// Bounded in-memory voice clip cache (NEVER written to auction_db.json!)
+const voiceClips = new Map(); // id -> { buf, contentType, ts }
+const MAX_VOICE_CLIPS = 200;
+const MAX_VOICE_BYTES = 350 * 1024; // 350 KB cap (~15s opus/aac)
+const VOICE_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+function pruneVoiceClips() {
+  const now = Date.now();
+  for (const [id, entry] of voiceClips.entries()) {
+    if (now - entry.ts > VOICE_TTL_MS) voiceClips.delete(id);
+  }
+  while (voiceClips.size > MAX_VOICE_CLIPS) {
+    const oldest = voiceClips.keys().next().value;
+    if (!oldest) break;
+    voiceClips.delete(oldest);
+  }
+}
+
+app.get('/api/voice-clips/:id', (req, res) => {
+  pruneVoiceClips();
+  const id = String(req.params.id || '').trim();
+  const entry = voiceClips.get(id);
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (!entry) {
+    return res.status(404).json({ ok: false, message: 'Voice clip expired or not found.' });
+  }
+  res.setHeader('Content-Type', entry.contentType || 'audio/mp4');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  return res.send(entry.buf);
 });
 
 const emitRoom = (room) => {
@@ -1214,9 +1246,12 @@ io.on('connection', (socket) => {
     const room = store.getRoom(code || socket.data.roomCode);
     const cleanText = String(text || '').trim().slice(0, 280);
     if (!room || !cleanText) return;
+    const uid = socket.data.user?.uid || socket.data.clientId;
+    const team = room.teams.find((t) => t.ownerClientId === uid);
     room.chat.push({
       id: uuidv4(),
       sender: String(socket.data.user?.name || sender || socket.data.name || 'Owner').trim(),
+      teamCode: team ? team.code : '',
       text: cleanText,
       at: Date.now(),
       isSystem: false,
@@ -1225,6 +1260,60 @@ io.on('connection', (socket) => {
     store.setRoom(room);
     emitRoom(room);
     if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('room:voice_note', ({ code, audioBase64, mimeType, durationMs } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
+    const raw = String(audioBase64 || '').trim();
+    if (!raw) return typeof cb === 'function' && cb({ ok: false, message: 'Empty audio clip.' });
+
+    let buf;
+    try {
+      buf = Buffer.from(raw, 'base64');
+    } catch (_) {
+      return typeof cb === 'function' && cb({ ok: false, message: 'Invalid audio data.' });
+    }
+    if (!buf || buf.length < 100 || buf.length > MAX_VOICE_BYTES) {
+      return typeof cb === 'function' && cb({ ok: false, message: 'Voice note must be under 15 seconds (350 KB).' });
+    }
+
+    const allowedTypes = new Set(['audio/webm', 'audio/mp4', 'audio/m4a', 'audio/aac', 'audio/ogg', 'audio/wav']);
+    const cleanMime = String(mimeType || 'audio/mp4').split(';')[0].trim().toLowerCase();
+    const contentType = allowedTypes.has(cleanMime) ? cleanMime : 'audio/mp4';
+
+    const clipId = `vc-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    pruneVoiceClips();
+    voiceClips.set(clipId, { buf, contentType, ts: Date.now() });
+
+    const uid = socket.data.user?.uid || socket.data.clientId;
+    const team = room.teams.find((t) => t.ownerClientId === uid);
+    const secs = Math.max(1, Math.min(15, Math.round((Number(durationMs) || 1000) / 1000)));
+    const senderName = String(socket.data.user?.name || socket.data.name || 'Owner').trim();
+    const msg = {
+      id: uuidv4(),
+      sender: senderName,
+      senderId: uid || '',
+      teamCode: team ? team.code : '',
+      text: `Voice note (${secs}s)`,
+      voiceClipId: clipId,
+      voiceDurationMs: Math.max(500, Math.min(15000, Math.round(Number(durationMs) || secs * 1000))),
+      at: Date.now(),
+      isSystem: false,
+    };
+
+    room.chat.push(msg);
+    if (room.chat.length > 80) room.chat = room.chat.slice(-80);
+    store.setRoom(room);
+    emitRoom(room);
+
+    io.to(room.code).emit('room:voice_note', {
+      code: room.code,
+      senderId: uid || '',
+      message: msg,
+      clipUrl: `/api/voice-clips/${clipId}`,
+    });
+    if (typeof cb === 'function') cb({ ok: true, clipId });
   });
 });
 
