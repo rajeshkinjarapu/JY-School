@@ -29,6 +29,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   AuctionRoomSnapshot? _room;
   bool _connected = false;
   bool _navigatedToArena = false;
+  int _tabIndex = 0; // 0 = Franchises, 1 = Joined Players
 
   @override
   void initState() {
@@ -116,6 +117,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final r = _room;
     final myTeam = r?.teams.cast<AuctionTeam?>().firstWhere((t) => t?.ownerClientId == AppConfig.clientId, orElse: () => null);
     final isHost = AppConfig.isAdmin || (r != null && r.hostClientId == AppConfig.userId);
+    final joinedTeams = (r?.teams ?? const <AuctionTeam>[]).where((t) => t.ownerClientId != null && t.ownerClientId!.isNotEmpty).toList();
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -199,8 +201,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 children: [
                   Container(
                     width: double.infinity,
-                    margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                    padding: const EdgeInsets.all(18),
+                    margin: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(colors: [_navyDark, Color(0xFF153482)]),
                       borderRadius: BorderRadius.circular(22),
@@ -218,9 +220,32 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('ROOM CODE', style: TextStyle(fontSize: 10, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w800, letterSpacing: 1)),
+                            Row(
+                              children: [
+                                const Text('ROOM CODE', style: TextStyle(fontSize: 10, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w800, letterSpacing: 1)),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: joinedTeams.length >= 2 ? const Color(0xFF10B981).withOpacity(0.22) : _gold.withOpacity(0.22),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: joinedTeams.length >= 2 ? const Color(0xFF34D399) : _gold,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${joinedTeams.length}/${r.teams.length} JOINED',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: joinedTeams.length >= 2 ? const Color(0xFF6EE7B7) : const Color(0xFFFDE68A),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                             Text(r.code, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: _gold, letterSpacing: 2.5)),
-                            Text('${r.totalCount} Players • ${r.teams.length} Teams • ${r.mode}', style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
+                            Text('${r.totalCount} Players • ${r.mode}', style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
                           ],
                         ),
                         FilledButton.icon(
@@ -241,16 +266,122 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       ],
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 18),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text('Claim Your Franchise', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink)),
+
+                  // Live Joined Players Quick Strip (Visible on BOTH tabs!)
+                  if (joinedTeams.isNotEmpty)
+                    SizedBox(
+                      height: 40,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: joinedTeams.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (_, idx) {
+                          final jt = joinedTeams[idx];
+                          final isMe = jt.ownerClientId == AppConfig.clientId;
+                          return GestureDetector(
+                            onTap: () => setState(() => _tabIndex = 1),
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(5, 4, 10, 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: isMe ? AuctionFormatters.hexToColor(jt.color) : _border,
+                                  width: isMe ? 1.6 : 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TeamLogoBadge(
+                                    code: jt.code,
+                                    hexColor: jt.color,
+                                    textHexColor: jt.textColor,
+                                    size: 26,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${jt.code} • ${jt.ownerName ?? 'Player'}${isMe ? ' (You)' : ''}',
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _ink),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+
+                  // 2-Tab Segmented Switcher: Franchises | Joined (N)
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _tabIndex = 0),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: BoxDecoration(
+                                color: _tabIndex == 0 ? _navy : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.shield_rounded, size: 15, color: _tabIndex == 0 ? _gold : _muted),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Franchises (${r.teams.length})',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _tabIndex == 0 ? Colors.white : _muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _tabIndex = 1),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: BoxDecoration(
+                                color: _tabIndex == 1 ? _navy : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.groups_rounded, size: 16, color: _tabIndex == 1 ? _gold : _muted),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Joined (${joinedTeams.length})',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _tabIndex == 1 ? Colors.white : _muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 8),
                   Expanded(
-                    child: GridView.builder(
+                    child: _tabIndex == 1
+                        ? _buildJoinedPlayersTab(r, joinedTeams)
+                        : GridView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                       itemCount: r.teams.length,
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -418,19 +549,35 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                         child: isHost
-                            ? SizedBox(
-                                width: double.infinity,
-                                height: 52,
-                                child: FilledButton.icon(
-                                  onPressed: () => _socket.startAuction(r.code),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: _emerald,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            ? Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    joinedTeams.length >= 2
+                                        ? '${joinedTeams.length}/${r.teams.length} teams joined • Ready to start!'
+                                        : 'Share code ${r.code} with friends (${joinedTeams.length}/${r.teams.length} joined)',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: joinedTeams.length >= 2 ? _emerald : const Color(0xFFB45309),
+                                    ),
                                   ),
-                                  icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                                  label: const Text('START AUCTION', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
-                                ),
+                                  const SizedBox(height: 8),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 52,
+                                    child: FilledButton.icon(
+                                      onPressed: () => _socket.startAuction(r.code),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: _emerald,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                      ),
+                                      icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                                      label: const Text('START AUCTION', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
+                                    ),
+                                  ),
+                                ],
                               )
                             : Container(
                                 width: double.infinity,
@@ -439,10 +586,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                   color: const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: const Text(
-                                  'Waiting for Host to start the auction...',
+                                child: Text(
+                                  'Waiting for Host to start... (${joinedTeams.length}/${r.teams.length} joined)',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(fontWeight: FontWeight.w800, color: _muted),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, color: _muted),
                                 ),
                               ),
                       ),
@@ -451,6 +598,150 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 ],
               ),
       ),
+    );
+  }
+
+  Widget _buildJoinedPlayersTab(AuctionRoomSnapshot r, List<AuctionTeam> joinedTeams) {
+    if (joinedTeams.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _border),
+                ),
+                child: const Icon(Icons.groups_rounded, size: 30, color: _navy),
+              ),
+              const SizedBox(height: 12),
+              const Text('No players joined yet', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _ink)),
+              const SizedBox(height: 4),
+              Text(
+                'Share room code ${r.code} and tap a franchise card to claim your team.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, color: _muted, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      itemCount: joinedTeams.length,
+      itemBuilder: (_, idx) {
+        final t = joinedTeams[idx];
+        final isMe = t.ownerClientId == AppConfig.clientId;
+        final isTeamHost = r.hostClientId != null && t.ownerClientId == r.hostClientId;
+        final accent = AuctionFormatters.hexToColor(t.color, fallback: _navy);
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 9),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: isMe ? accent.withOpacity(0.55) : _border, width: isMe ? 1.6 : 1),
+            boxShadow: [
+              BoxShadow(color: _navyDark.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 3)),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: IntrinsicHeight(
+            child: Row(
+              children: [
+                Container(width: 5, color: accent),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    child: Row(
+                      children: [
+                        TeamLogoBadge(
+                          code: t.code,
+                          hexColor: t.color,
+                          textHexColor: t.textColor,
+                          size: 44,
+                          roundedCard: true,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      t.ownerName ?? 'Player',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink),
+                                    ),
+                                  ),
+                                  if (isTeamHost) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF3C7),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: const Color(0xFFFCD34D)),
+                                      ),
+                                      child: const Text('HOST', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E))),
+                                    ),
+                                  ],
+                                  if (isMe) ...[
+                                    const SizedBox(width: 5),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(6)),
+                                      child: const Text('YOU', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: _gold)),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '${t.name} (${t.code})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: _emerald.withOpacity(0.35)),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.circle, size: 7, color: _emerald),
+                              SizedBox(width: 5),
+                              Text('Ready', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: _emerald)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

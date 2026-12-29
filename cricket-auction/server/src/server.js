@@ -691,7 +691,34 @@ io.on('connection', (socket) => {
     if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
     if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     if (room.status === 'LOBBY') {
-      engine.pushSystemChat(room, 'The Mega Auction is LIVE! Best of luck to all franchises!');
+      const claimedTeams = room.teams.filter((t) => t.ownerClientId && !t.isBot);
+      if (claimedTeams.length < 2) {
+        const msg = 'At least 2 players must claim a team before starting the auction.';
+        socket.emit('room:error', { message: msg });
+        if (typeof cb === 'function') cb({ ok: false, message: msg });
+        return;
+      }
+
+      // Remove all unclaimed teams so ONLY joined players' franchises enter the auction
+      const removedIds = new Set(room.teams.filter((t) => !t.ownerClientId || t.isBot).map((t) => t.id));
+      if (removedIds.size > 0) {
+        for (const p of room.players) {
+          if (p.isRetained && removedIds.has(p.soldToTeamId)) {
+            p.status = 'PENDING';
+            p.isRetained = false;
+            p.retentionPrice = null;
+            p.soldToTeamId = null;
+            p.soldToTeamCode = null;
+            p.soldPrice = null;
+          }
+        }
+        room.teams = claimedTeams;
+      }
+
+      engine.pushSystemChat(
+        room,
+        `Auction is LIVE with ${claimedTeams.length} teams (${claimedTeams.map((t) => t.code).join(', ')})!`
+      );
       engine.startNextPlayer(room, emitRoom);
     }
     if (typeof cb === 'function') cb({ ok: true });
