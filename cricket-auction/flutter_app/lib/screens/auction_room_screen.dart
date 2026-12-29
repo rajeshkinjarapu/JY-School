@@ -1841,15 +1841,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ink),
                                       ),
                                     ),
-                                    const SizedBox(width: 5),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFEF3C7),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text('★ ${p.rating}', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF92400E))),
-                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 2),
@@ -2230,10 +2221,15 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                           ),
                                         ),
                                         const SizedBox(height: 4),
-                                        Text(
-                                          AuctionFormatters.formatMoney(t.purse, r.rules.currencyMode),
-                                          style: AppFonts.display(size: 12.5, color: _emerald),
-                                        ),
+                                    Text(
+                                      AuctionFormatters.formatMoney(t.purse, r.rules.currencyMode),
+                                      style: AppFonts.display(size: 12.5, color: _emerald),
+                                    ),
+                                    if ((ev?.purseBonus ?? 0) > 0)
+                                      Text(
+                                        '+${ev!.purseBonus} Purse Bonus',
+                                        style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF059669)),
+                                      ),
                                       ],
                                     ),
                                   ],
@@ -2884,28 +2880,7 @@ class _PlayerPortraitAvatar extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
-          bottom: -10,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFF5B700), Color(0xFFD97706)]),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Text(
-              '★ $rating',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
-            ),
-          ),
-        ),
+        // Blind Mode: star rating hidden during live auction so real stats & strategy win!
       ],
     );
   }

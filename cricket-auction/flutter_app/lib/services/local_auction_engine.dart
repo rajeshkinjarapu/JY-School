@@ -500,6 +500,7 @@ class LocalAuctionEngine {
       final ar = t.players.where((p) => p.role == 'AR').length;
       final wk = t.players.where((p) => p.role == 'WK').length;
       final spent = t.players.fold<int>(0, (s, p) => s + (p.soldPrice ?? 0));
+      final indianCount = count - t.overseasCount;
       final avg = count > 0
           ? t.players.fold<int>(0, (s, p) => s + p.rating) / count
           : 0.0;
@@ -509,10 +510,46 @@ class LocalAuctionEngine {
       final top11Avg = top11.isNotEmpty
           ? top11.fold<int>(0, (s, p) => s + p.rating) / top11.length
           : 0.0;
+
+      // Hybrid Stats Performance Score (70% real stats + 30% hidden rating)
+      double statOf(AuctionPlayer p) {
+        final s = p.stats;
+        if (s == null || s.isEmpty) return p.rating.toDouble();
+        final m = (s['m'] as num?)?.toDouble() ?? 20;
+        final exp = min(12.0, m / 18.0);
+        double raw;
+        if (p.role == 'BOWL') {
+          final w = (s['w'] as num?)?.toDouble() ?? 20;
+          final econ = (s['econ'] as num?)?.toDouble() ?? 8.5;
+          raw = 50 + min(24.0, w / 6.5) + min(18.0, max(0.0, (10.5 - econ) * 5.2)) + exp;
+        } else if (p.role == 'AR') {
+          final r = (s['r'] as num?)?.toDouble() ?? 400;
+          final w = (s['w'] as num?)?.toDouble() ?? 15;
+          final sr = (s['sr'] as num?)?.toDouble() ?? 125;
+          raw = 52 + min(14.0, r / 200.0) + min(14.0, w / 6.0) + min(10.0, max(0.0, (sr - 110.0) * 0.25)) + exp;
+        } else {
+          final r = (s['r'] as num?)?.toDouble() ?? 800;
+          final sr = (s['sr'] as num?)?.toDouble() ?? 125;
+          raw = 50 + min(22.0, r / 260.0) + min(18.0, max(0.0, (sr - 105.0) * 0.35)) + exp;
+        }
+        final clamped = raw.clamp(52.0, 99.0).toDouble();
+        return clamped * 0.7 + p.rating * 0.3;
+      }
+
+      final statEntries = t.players.map((p) => (p, statOf(p))).toList();
+      final topStats = [...statEntries]..sort((a, b) => b.$2.compareTo(a.$2));
+      final topStatSlice = topStats.take(topCap).toList();
+      final statsScore = topStatSlice.isNotEmpty
+          ? topStatSlice.fold<double>(0.0, (s, x) => s + x.$2) / topStatSlice.length
+          : 0.0;
+
       final hasDeath = _hasTrait(t.players, 'death');
       final hasPowerplay = _hasTrait(t.players, 'powerplay bowler') || _hasTrait(t.players, 'swing');
       final hasSpinner = _hasTrait(t.players, 'spin');
       final hasFinisher = _hasTrait(t.players, 'finish') || _hasTrait(t.players, 'power hitter');
+      final hasCaptain = _hasTrait(t.players, 'captain');
+      final hasOpenerOrAnchor = _hasTrait(t.players, 'opener') || _hasTrait(t.players, 'anchor');
+
       int bal = 0;
       if (wk >= 1) bal += 20;
       bal += bat >= (mode == 'SPRINT_5' ? 1 : 3) ? 22 : bat * 6;
@@ -523,7 +560,40 @@ class LocalAuctionEngine {
       if (hasSpinner) bal += 5;
       if (hasFinisher) bal += 5;
       bal = min(100, bal);
-      final overall = count == 0 ? 0 : min(99, (top11Avg * 0.62 + bal * 0.38).round());
+
+      // Value-for-Money / Smart Buy Score (0-100, weight 15%)
+      int valueScore = 0;
+      if (count > 0) {
+        final fairPerSlot = rules.purse / max(1, rules.minSquad);
+        final valSum = statEntries.fold<double>(0.0, (sum, entry) {
+          final p = entry.$1;
+          final expected = max(50.0, fairPerSlot * (entry.$2 / 82.0));
+          final paid = max(1, p.soldPrice ?? p.basePrice).toDouble();
+          final ratio = paid / expected;
+          final v = ratio <= 1 ? min(100.0, 88.0 + (1 - ratio) * 12.0) : max(45.0, 88.0 - (ratio - 1) * 34.0);
+          return sum + v;
+        });
+        valueScore = (valSum / count).round();
+      }
+
+      // Chemistry & Leadership Depth (0-100, weight 10%)
+      int chemistryScore = 0;
+      if (hasCaptain) chemistryScore += 30;
+      if (hasOpenerOrAnchor) chemistryScore += 25;
+      if (count > 0 && (indianCount >= 4 || indianCount / count >= 0.5)) chemistryScore += 25;
+      chemistryScore += count >= rules.minSquad ? 20 : ((count / max(1, rules.minSquad)) * 20).round();
+      chemistryScore = min(100, chemistryScore);
+
+      final qualified = count >= rules.minSquad;
+      // Smart Purse Bonus (+0 to +8 PTS — QUALIFIED TEAMS ONLY!)
+      final purseBonus = qualified && rules.purse > 0
+          ? min(8, ((max(0, t.purse) / rules.purse) * 20.0).round())
+          : 0;
+
+      final baseScore = count == 0
+          ? 0
+          : (statsScore * 0.40 + bal * 0.35 + valueScore * 0.15 + chemistryScore * 0.10).round();
+      final overall = count == 0 ? 0 : min(99, baseScore + purseBonus);
       final grade = overall >= 90
           ? 'A+'
           : overall >= 82
@@ -533,7 +603,6 @@ class LocalAuctionEngine {
                   : overall >= 68
                       ? 'B'
                       : 'C';
-      final qualified = count >= rules.minSquad;
       String title = 'Balanced Contender';
       String verdict = 'Solid balance for ${preset.label}.';
       if (count == 0) {
@@ -577,6 +646,10 @@ class LocalAuctionEngine {
         overseas: t.overseasCount,
         avgRating: double.parse(avg.toStringAsFixed(1)),
         top11Rating: double.parse(top11Avg.toStringAsFixed(1)),
+        statsScore: statsScore.round(),
+        valueScore: valueScore,
+        chemistryScore: chemistryScore,
+        purseBonus: purseBonus,
         balanceScore: bal,
         overallScore: overall,
         grade: grade,
@@ -593,6 +666,7 @@ class LocalAuctionEngine {
     list.sort((a, b) {
       if (a.qualified != b.qualified) return a.qualified ? -1 : 1;
       if (b.overallScore != a.overallScore) return b.overallScore.compareTo(a.overallScore);
+      if (b.purseLeft != a.purseLeft) return b.purseLeft.compareTo(a.purseLeft);
       return b.avgRating.compareTo(a.avgRating);
     });
     return list;

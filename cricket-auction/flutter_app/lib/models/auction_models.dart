@@ -297,6 +297,10 @@ class SquadEvaluation {
   final int overseas;
   final double avgRating;
   final double top11Rating;
+  final int statsScore;
+  final int valueScore;
+  final int chemistryScore;
+  final int purseBonus;
   final int balanceScore;
   final int overallScore;
   final String grade;
@@ -327,6 +331,10 @@ class SquadEvaluation {
     required this.overseas,
     required this.avgRating,
     required this.top11Rating,
+    this.statsScore = 0,
+    this.valueScore = 0,
+    this.chemistryScore = 0,
+    this.purseBonus = 0,
     required this.balanceScore,
     required this.overallScore,
     this.grade = 'B',
@@ -358,6 +366,10 @@ class SquadEvaluation {
         overseas: (j['overseas'] as num?)?.toInt() ?? 0,
         avgRating: (j['avgRating'] as num?)?.toDouble() ?? 0,
         top11Rating: (j['top11Rating'] as num?)?.toDouble() ?? 0,
+        statsScore: (j['statsScore'] as num?)?.toInt() ?? 0,
+        valueScore: (j['valueScore'] as num?)?.toInt() ?? 0,
+        chemistryScore: (j['chemistryScore'] as num?)?.toInt() ?? 0,
+        purseBonus: (j['purseBonus'] as num?)?.toInt() ?? 0,
         balanceScore: (j['balanceScore'] as num?)?.toInt() ?? 0,
         overallScore: (j['overallScore'] as num?)?.toInt() ?? 0,
         grade: j['grade']?.toString() ?? 'B',

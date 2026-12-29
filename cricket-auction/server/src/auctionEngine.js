@@ -91,9 +91,35 @@ function hasTrait(players, keyword) {
   return players.some((p) => Array.isArray(p.traits) && p.traits.some((tr) => String(tr).toLowerCase().includes(k)));
 }
 
+function computePlayerStatScore(p) {
+  const baseRating = Number(p.rating) || 75;
+  const s = p.stats;
+  if (!s || typeof s !== 'object') return baseRating;
+  const m = Number(s.m) || 20;
+  const expBonus = Math.min(12, m / 18);
+  let raw = baseRating;
+  if (p.role === 'BOWL') {
+    const w = Number(s.w) || 20;
+    const econ = Number(s.econ) || 8.5;
+    raw = 50 + Math.min(24, w / 6.5) + Math.min(18, Math.max(0, (10.5 - econ) * 5.2)) + expBonus;
+  } else if (p.role === 'AR') {
+    const r = Number(s.r) || 400;
+    const w = Number(s.w) || 15;
+    const sr = Number(s.sr) || 125;
+    raw = 52 + Math.min(14, r / 200) + Math.min(14, w / 6) + Math.min(10, Math.max(0, (sr - 110) * 0.25)) + expBonus;
+  } else {
+    const r = Number(s.r) || 800;
+    const sr = Number(s.sr) || 125;
+    raw = 50 + Math.min(22, r / 260) + Math.min(18, Math.max(0, (sr - 105) * 0.35)) + expBonus;
+  }
+  const clamped = Math.max(52, Math.min(99, raw));
+  return clamped * 0.7 + baseRating * 0.3;
+}
+
 function computeEvaluations(room) {
   const mode = room.mode || 'MEGA';
   const minReq = Number(room.rules?.minSquad) || (mode === 'SPRINT_5' ? 5 : mode === 'CLASSIC_11' ? 11 : 15);
+  const totalPurse = Number(room.rules?.purse) || 12000;
   const modeLabel = MODE_CONFIGS[mode]?.label || 'IPL Auction';
 
   return room.teams
@@ -105,6 +131,7 @@ function computeEvaluations(room) {
       const ar = players.filter((p) => p.role === 'AR').length;
       const wk = players.filter((p) => p.role === 'WK').length;
       const overseas = players.filter((p) => p.overseas).length;
+      const indianCount = count - overseas;
       const spent = players.reduce((s, p) => s + (Number(p.soldPrice) || 0), 0);
 
       const avgRating =
@@ -112,6 +139,15 @@ function computeEvaluations(room) {
           ? players.reduce((s, p) => s + (Number(p.rating) || 75), 0) / count
           : 0;
       const topCap = mode === 'SPRINT_5' ? 5 : 11;
+      const playerStatScores = players.map((p) => ({ p, score: computePlayerStatScore(p) }));
+      const topStatSlice = [...playerStatScores]
+        .sort((a, b) => b.score - a.score)
+        .slice(0, topCap);
+      const statsScore =
+        topStatSlice.length > 0
+          ? topStatSlice.reduce((s, x) => s + x.score, 0) / topStatSlice.length
+          : 0;
+
       const topSlice = [...players]
         .sort((a, b) => (Number(b.rating) || 75) - (Number(a.rating) || 75))
         .slice(0, topCap);
@@ -124,8 +160,10 @@ function computeEvaluations(room) {
       const hasPowerplay = hasTrait(players, 'powerplay bowler') || hasTrait(players, 'swing');
       const hasSpinner = hasTrait(players, 'spin');
       const hasFinisher = hasTrait(players, 'finish') || hasTrait(players, 'power hitter');
+      const hasCaptain = hasTrait(players, 'captain');
+      const hasOpenerOrAnchor = hasTrait(players, 'opener') || hasTrait(players, 'anchor');
 
-      // Balance bonus out of 100
+      // 1. Balance & Phase Specialists (0-100, weight 35%)
       let balance = 0;
       if (wk >= 1) balance += 20;
       if (bat >= (mode === 'SPRINT_5' ? 1 : 3)) balance += 22;
@@ -140,8 +178,40 @@ function computeEvaluations(room) {
       if (hasFinisher) balance += 5;
       balance = Math.min(100, balance);
 
-      const overallScore =
-        count === 0 ? 0 : Math.min(99, Math.round(top11Rating * 0.62 + balance * 0.38));
+      // 2. Value-for-Money / Smart Buys (0-100, weight 15%)
+      let valueScore = 0;
+      if (count > 0) {
+        const fairPerSlot = totalPurse / Math.max(1, minReq);
+        const totalVal = playerStatScores.reduce((sum, { p, score }) => {
+          const expected = Math.max(50, fairPerSlot * (score / 82));
+          const paid = Math.max(1, Number(p.soldPrice) || p.basePrice || 50);
+          const ratio = paid / expected;
+          const v = ratio <= 1 ? Math.min(100, 88 + (1 - ratio) * 12) : Math.max(45, 88 - (ratio - 1) * 34);
+          return sum + v;
+        }, 0);
+        valueScore = Math.round(totalVal / count);
+      }
+
+      // 3. Chemistry & Leadership Depth (0-100, weight 10%)
+      let chemistryScore = 0;
+      if (hasCaptain) chemistryScore += 30;
+      if (hasOpenerOrAnchor) chemistryScore += 25;
+      if (count > 0 && (indianCount >= 4 || indianCount / count >= 0.5)) chemistryScore += 25;
+      chemistryScore += count >= minReq ? 20 : Math.round((count / Math.max(1, minReq)) * 20);
+      chemistryScore = Math.min(100, chemistryScore);
+
+      const qualified = count >= minReq;
+      // 4. Smart Purse Bonus (+0 to +8 PTS — QUALIFIED TEAMS ONLY!)
+      const purseBonus =
+        qualified && totalPurse > 0
+          ? Math.min(8, Math.round((Math.max(0, team.purse) / totalPurse) * 20))
+          : 0;
+
+      const baseScore =
+        count === 0
+          ? 0
+          : Math.round(statsScore * 0.4 + balance * 0.35 + valueScore * 0.15 + chemistryScore * 0.1);
+      const overallScore = count === 0 ? 0 : Math.min(99, baseScore + purseBonus);
 
       let grade = 'C';
       if (overallScore >= 90) grade = 'A+';
@@ -149,7 +219,6 @@ function computeEvaluations(room) {
       else if (overallScore >= 75) grade = 'B+';
       else if (overallScore >= 68) grade = 'B';
 
-      const qualified = count >= minReq;
       let title = 'Balanced Contender';
       let verdict = `Solid squad depth with dependable balance for ${modeLabel}.`;
       if (count === 0) {
@@ -196,6 +265,10 @@ function computeEvaluations(room) {
         overseas,
         avgRating: Number(avgRating.toFixed(1)),
         top11Rating: Number(top11Rating.toFixed(1)),
+        statsScore: Math.round(statsScore),
+        valueScore,
+        chemistryScore,
+        purseBonus,
         balanceScore: balance,
         overallScore,
         grade,
@@ -208,7 +281,12 @@ function computeEvaluations(room) {
         qualified,
       };
     })
-    .sort((a, b) => (Number(b.qualified) - Number(a.qualified)) || (b.overallScore - a.overallScore) || (b.avgRating - a.avgRating));
+    .sort((a, b) =>
+      (Number(b.qualified) - Number(a.qualified)) ||
+      (b.overallScore - a.overallScore) ||
+      (b.purseLeft - a.purseLeft) ||
+      (b.avgRating - a.avgRating)
+    );
 }
 
 function getRoomSnapshot(room) {

@@ -190,6 +190,10 @@ class _WinnerScreenState extends State<WinnerScreen> {
     final championStars = winnerTeam == null
         ? const <AuctionPlayer>[]
         : ([...winnerTeam.players]..sort((a, b) => b.rating.compareTo(a.rating))).take(6).toList();
+    final qualifiedEvals = evals.where((e) => e.qualified).toList();
+    final moneyball = qualifiedEvals.isEmpty
+        ? null
+        : ([...qualifiedEvals]..sort((a, b) => b.purseLeft.compareTo(a.purseLeft))).first;
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -359,6 +363,60 @@ class _WinnerScreenState extends State<WinnerScreen> {
                   ],
 
                   if (!_posterMode) ...[
+                    // Moneyball Master Award (Smartest Spender — Qualified team with highest purse left!)
+                    if (moneyball != null && moneyball.purseLeft > 0) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [Color(0xFFECFDF5), Colors.white]),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: _emerald.withOpacity(0.45), width: 1.3),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: _emerald.withOpacity(0.14),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.savings_rounded, color: _emerald, size: 22),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'MONEYBALL MASTER • SMARTEST SPENDER',
+                                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: _emerald, letterSpacing: 0.6),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${moneyball.name} (${moneyball.code})',
+                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink),
+                                  ),
+                                  Text(
+                                    'Saved ${AuctionFormatters.formatMoney(moneyball.purseLeft, mode)}${moneyball.purseBonus > 0 ? ' • +${moneyball.purseBonus} PTS Bonus' : ''}',
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TeamLogoBadge(
+                              code: moneyball.code,
+                              hexColor: moneyball.color,
+                              textHexColor: moneyball.textColor,
+                              size: 38,
+                              roundedCard: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+
                     // 3. Most Expensive Buys
                     if (r.topBuys.isNotEmpty) ...[
                       const Text(
