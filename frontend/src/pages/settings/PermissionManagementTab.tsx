@@ -9,8 +9,9 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import api from '../../api/axios';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { Badge, Button, Card, ConfirmDialog } from '../../components/shadcn';
 import AppPermissionsPage from './AppPermissionsPage';
 import {
   RBAC_MODULES,
@@ -54,6 +55,7 @@ export const PermissionManagementTab: React.FC<Props> = ({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
 
   useEffect(() => {
     setSubTab(initialSubTab);
@@ -116,10 +118,7 @@ export const PermissionManagementTab: React.FC<Props> = ({
     }
   };
 
-  const handleResetDefaults = async () => {
-    if (!window.confirm('Reset all Web ERP module permissions back to system defaults?')) {
-      return;
-    }
+  const handleConfirmResetDefaults = async () => {
     setSaving(true);
     try {
       const res: any = await api.post('/api/users/rbac-matrix/reset');
@@ -129,7 +128,7 @@ export const PermissionManagementTab: React.FC<Props> = ({
         saveRbacMatrixCache(payload.matrix);
       }
       setHasChanges(false);
-      toast.success('Permissions reset to defaults');
+      toast.success('Permissions reset to system defaults');
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to reset permissions');
     } finally {
@@ -171,32 +170,34 @@ export const PermissionManagementTab: React.FC<Props> = ({
         {subTab === 'web' && (
           <div className="flex flex-wrap items-center gap-2">
             {hasChanges ? (
-              <span className="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full ring-1 ring-amber-200">
+              <Badge variant="warning" className="py-1 px-2.5">
                 Unsaved changes
-              </span>
+              </Badge>
             ) : (
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full ring-1 ring-emerald-200">
+              <Badge variant="success" className="hidden sm:inline-flex py-1 px-2.5">
                 <CheckCircle2 className="w-3 h-3" /> Synced with DB
-              </span>
+              </Badge>
             )}
-            <button
+            <Button
               type="button"
-              onClick={handleResetDefaults}
+              variant="outline"
+              size="sm"
+              onClick={() => setResetOpen(true)}
               disabled={saving || loading}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 ring-1 ring-slate-200 text-xs font-extrabold cursor-pointer disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Defaults</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="gradient"
+              size="sm"
               onClick={handleSaveMatrix}
               disabled={saving || loading || !hasChanges}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white text-xs font-extrabold shadow-sm cursor-pointer disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'Saving...' : 'Save & Enforce'}</span>
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -311,10 +312,20 @@ export const PermissionManagementTab: React.FC<Props> = ({
           )}
         </div>
       ) : (
-        <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl">
+        <Card className="flex-1 min-h-0 overflow-y-auto p-1">
           <AppPermissionsPage />
-        </div>
+        </Card>
       )}
+
+      <ConfirmDialog
+        open={resetOpen}
+        onOpenChange={setResetOpen}
+        title="Reset Web Permissions?"
+        description="All Web ERP module permissions across all editable roles will be restored to system defaults."
+        confirmText="Reset to Defaults"
+        variant="destructive"
+        onConfirm={handleConfirmResetDefaults}
+      />
     </div>
   );
 };

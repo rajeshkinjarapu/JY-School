@@ -17,3 +17,11 @@ export {
   ConfirmDialog,
   type ConfirmDialogProps,
 } from './dialog';
+export {
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+  TooltipContent,
+  SimpleTooltip,
+  type SimpleTooltipProps,
+} from './tooltip';

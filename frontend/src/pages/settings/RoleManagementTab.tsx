@@ -15,8 +15,9 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import api from '../../api/axios';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { Badge, Button, Card } from '../../components/shadcn';
 import {
   RBAC_MODULES,
   DEFAULT_RBAC_MATRIX,
@@ -195,7 +196,7 @@ export const RoleManagementTab: React.FC<Props> = ({
   return (
     <div className="h-full overflow-y-auto space-y-4 pb-2">
       {/* Header Banner */}
-      <div className="bg-white/90 backdrop-blur rounded-2xl ring-1 ring-slate-200/70 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <Card className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-sm">
             <Shield className="w-5 h-5" />
@@ -208,19 +209,20 @@ export const RoleManagementTab: React.FC<Props> = ({
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 text-xs font-extrabold">
+          <Badge variant="default" className="py-1 px-3 text-[11px] tabular-nums">
             {SYSTEM_ROLES.length} Built-in Roles
-          </span>
-          <button
+          </Badge>
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={loadRoleStats}
-            className="p-2 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 ring-1 ring-slate-200 cursor-pointer transition-colors"
             title="Refresh role counts"
           >
             <RefreshCw className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* Role Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
