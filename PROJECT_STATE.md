@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Question Paper Studio — Single/N-Question AI Request Stops Generating Full Section (`QuestionPaperGeneratorPage.tsx`)**
+> - **సమస్య:** `"oka question generate cheyu"` / `"generate 1 question"` అని అడిగినా `runContinueFromExistingPaper()` `mode: 'active-section'` (`totalQuestions: 8`) పంపడంతో AI మొత్తం సెక్షన్ జనరేట్ చేసేది.
+> - **ఫిక్స్ ([QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx)):** `runContinueFromExistingPaper()` లో `detectTargetedQuestionRequest()` మరియు **English + Telugu/Tanglish count detector** (`1/one/oka/okati/single/another/2/rendu...` + `question/mcq/problem/sum`) జతచేసి, ఖచ్చితమైన `reqNums` తో **`runTargetedQuestionGeneration()` (`mode: 'targeted-questions'`)** కు రౌట్ చేశాము! *(Print CSS / `LiveLatexPreview.tsx` / API routes 100% యథాతథం!)*
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Question Paper Studio — AI Generates Into Currently Active Editor Section (`QuestionPaperGeneratorPage.tsx`)**
 > - **సమస్య:** `runContinueFromExistingPaper()` లో `sections[sections.length - 1]` హార్డ్‌కోడ్ ఉండటం వల్ల, ఎడిటర్ ఏ సెక్షన్‌లో ఉన్నా (`SECTION - I/II/III`) AI ఎప్పుడూ చివరి సెక్షన్‌లోనే ప్రశ్నలు జనరేట్ చేసేది.
 > - **ఫిక్స్ ([QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx)):**

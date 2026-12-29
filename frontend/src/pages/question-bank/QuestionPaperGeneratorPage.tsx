@@ -2871,6 +2871,59 @@ export const QuestionPaperGeneratorPage = () => {
     }
     const startNum = questionsUpToTarget + 1;
 
+    // 1. If the teacher names specific question number(s) (e.g. "4th question", "Q9"),
+    //    generate ONLY those question(s) — never the whole section!
+    if (promptVal) {
+      const targeted = detectTargetedQuestionRequest(promptVal, sections);
+      if (targeted) {
+        await runTargetedQuestionGeneration(targeted.sectionId, targeted.questionNumbers, promptVal);
+        return;
+      }
+
+      // 2. If the teacher requests an explicit count (e.g. "1 question", "one mcq",
+      //    "oka question", "another question", "2 questions"), use targeted-questions mode
+      //    so the backend generates EXACTLY that many question(s) instead of the full section!
+      const wordNumMap: Record<string, number> = {
+        a: 1,
+        an: 1,
+        one: 1,
+        oka: 1,
+        okati: 1,
+        single: 1,
+        another: 1,
+        two: 2,
+        rendu: 2,
+        three: 3,
+        moodu: 3,
+        four: 4,
+        nalugu: 4,
+        five: 5,
+        aidu: 5,
+        six: 6,
+        aaru: 6,
+      };
+      let requestedCount: number | null = null;
+      const digitCountMatch = promptVal.match(
+        /\b(?:only\s+|add\s+|generate\s+|create\s+)?(\d{1,2})\s+(?:more\s+|new\s+|extra\s+|another\s+|similar\s+|practice\s+|sample\s+)?(?:mcqs?|questions?(?!\s*paper\b)|ques|qn|q\.?s?|problems?|sums?)\b/i,
+      );
+      const wordCountMatch = promptVal.match(
+        /\b(?:only\s+|add\s+|generate\s+|create\s+)?(one|oka|okati|single|another|two|rendu|three|moodu|four|nalugu|five|aidu|six|aaru|a|an)\s+(?:more\s+|new\s+|extra\s+|similar\s+|practice\s+|sample\s+)?(?:mcqs?|questions?(?!\s*paper\b)|ques|qn|problems?|sums?)\b/i,
+      );
+      if (digitCountMatch) {
+        const n = Number(digitCountMatch[1]);
+        if (Number.isFinite(n) && n >= 1 && n <= 15) requestedCount = n;
+      } else if (wordCountMatch) {
+        const n = wordNumMap[wordCountMatch[1].toLowerCase()];
+        if (n >= 1 && n <= 15) requestedCount = n;
+      }
+
+      if (requestedCount !== null) {
+        const reqNums = Array.from({ length: requestedCount }, (_, i) => startNum + i);
+        await runTargetedQuestionGeneration(targetSec.id, reqNums, promptVal);
+        return;
+      }
+    }
+
     setIsGenerating(true);
     setGenerationStatus(`Generating into ${targetSec.name} (from Q#${startNum})...`);
     setGeneratingSectionIds([targetSec.id]);
