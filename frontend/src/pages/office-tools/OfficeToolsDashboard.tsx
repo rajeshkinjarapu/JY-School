@@ -1,9 +1,7 @@
 import React from 'react';
 import {
   Briefcase,
-  FileCheck2,
   ClipboardList,
-  FileOutput,
   Trophy,
   ArrowUpRight,
 } from 'lucide-react';
@@ -12,15 +10,11 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 
 type ToolKey =
-  | 'STUDY CERTIFICATE'
   | 'ACADEMIC PROGRESS CARD'
-  | 'TRANSFER CERTIFICATE'
   | 'SRINIVASA RAMANUJAN TALENT TEST';
 
 const routeMap: Record<ToolKey, string> = {
-  'STUDY CERTIFICATE': '/office-tools/study-certificate',
   'ACADEMIC PROGRESS CARD': '/office-tools/academic-progress-card',
-  'TRANSFER CERTIFICATE': '/office-tools/transfer-certificate',
   'SRINIVASA RAMANUJAN TALENT TEST': '/office-tools/ramanujan-talent-test',
 };
 
@@ -41,20 +35,6 @@ interface Tool {
 
 const tools: Tool[] = [
   {
-    title: 'STUDY CERTIFICATE',
-    displayTitle: 'Study Certificate',
-    badge: 'Certificate',
-    description: 'Generate bonafide & study certificates with instant A4 print preview.',
-    actionLabel: 'Generate Certificate',
-    icon: FileCheck2,
-    cardSurface: 'from-sky-50/95 via-white to-white border-sky-200/80 hover:border-sky-400',
-    topAccent: 'from-sky-400 via-blue-500 to-cyan-400',
-    iconBg: 'from-sky-500 to-blue-600 shadow-sky-500/30',
-    badgeClass: 'bg-sky-100/90 text-sky-700 border-sky-200/80',
-    actionClass: 'text-sky-700 group-hover:text-sky-800',
-    glowClass: 'bg-sky-400/15',
-  },
-  {
     title: 'ACADEMIC PROGRESS CARD',
     displayTitle: 'Academic Progress Card',
     badge: 'CCE Report',
@@ -67,20 +47,6 @@ const tools: Tool[] = [
     badgeClass: 'bg-violet-100/90 text-violet-700 border-violet-200/80',
     actionClass: 'text-violet-700 group-hover:text-violet-800',
     glowClass: 'bg-violet-400/15',
-  },
-  {
-    title: 'TRANSFER CERTIFICATE',
-    displayTitle: 'Transfer Certificate',
-    badge: 'Official TC',
-    description: 'Nursery–V A4 sheets and VI–X legal format transfer certificates.',
-    actionLabel: 'Issue Certificate',
-    icon: FileOutput,
-    cardSurface: 'from-amber-50/95 via-white to-white border-amber-200/80 hover:border-amber-400',
-    topAccent: 'from-amber-400 via-orange-500 to-rose-400',
-    iconBg: 'from-amber-500 to-orange-500 shadow-orange-500/30',
-    badgeClass: 'bg-amber-100/90 text-amber-800 border-amber-200/80',
-    actionClass: 'text-amber-700 group-hover:text-amber-800',
-    glowClass: 'bg-amber-400/20',
   },
   {
     title: 'SRINIVASA RAMANUJAN TALENT TEST',
@@ -99,9 +65,7 @@ const tools: Tool[] = [
 ];
 
 const visualKeyMap: Record<ToolKey, string> = {
-  'STUDY CERTIFICATE': 'study-certificate',
   'ACADEMIC PROGRESS CARD': 'academic-progress-card',
-  'TRANSFER CERTIFICATE': 'transfer-certificate',
   'SRINIVASA RAMANUJAN TALENT TEST': 'ramanujan-talent-test',
 };
 

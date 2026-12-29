@@ -1,5 +1,9 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Office Tools Duplicate Cleanup (`OfficeToolsDashboard.tsx`)**
+> - ఇప్పటికే **`Certificates`** హబ్‌లో ఉన్న **`Study Certificate`** మరియు **`Transfer Certificate`** డూప్లికేట్ కార్డ్స్‌ను `/office-tools` నుండి తొలగించాము (`Academic Progress Card`, `Ramanujan Talent Test` అలాగే ఉన్నాయి; పాత రూట్‌లు 100% పనిచేస్తాయి!).
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): QR Scan Now Shows the EXACT SAME Full Royal Certificate + Download PDF**
 > - **మార్పులు:**
 >   1. [certificates.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/certificates.controller.ts): `verifyCertificatePublic` ఇప్పుడు ఫ్రీజ్ అయిన **`snapshotJson`** + `principalSignatureUrl` కూడా పంపుతుంది.
