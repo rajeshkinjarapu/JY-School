@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Question Paper Studio — `15. (a) / [OR] / (b)` MS Word Grid Alignment Fix (`LiveLatexPreview.tsx`)**
+> - **సమస్య (`media_1798524226486_f923316b.png`):** `qChoiceMatch` regex లో `15. (a)` లోని డాట్ (`.`) సపోర్ట్ లేకపోవడంతో **`12., 15., 16., 17.`** లో `(b)` కుడివైపు జరిగి, మల్టీ-లైన్ హ్యాంగింగ్ ఇండెంట్ మిస్ అయింది.
+> - **ఫిక్స్ ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** `qChoiceMatch` ను **`^(\d+)\s*\.?\s*\(([A-Da-d])\)\s*\.?\s+`** (`qChoiceHasOr` సేఫ్టీ గార్డ్‌తో!) గా అప్‌గ్రేడ్ చేసి, `(a)/(b)` కేస్ & పారెన్థిసెస్ (`28px` కాలమ్) యథాతథంగా కాపాడాము — పాత `35(A)` ఫార్మాట్ 100% backward compatible! *(Print CSS / `printPaper` / KaTeX / API routes 100% యథాతథం!)*
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Question Paper Studio — Single/N-Question AI Request Stops Generating Full Section (`QuestionPaperGeneratorPage.tsx`)**
 > - **సమస్య:** `"oka question generate cheyu"` / `"generate 1 question"` అని అడిగినా `runContinueFromExistingPaper()` `mode: 'active-section'` (`totalQuestions: 8`) పంపడంతో AI మొత్తం సెక్షన్ జనరేట్ చేసేది.
 > - **ఫిక్స్ ([QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx)):** `runContinueFromExistingPaper()` లో `detectTargetedQuestionRequest()` మరియు **English + Telugu/Tanglish count detector** (`1/one/oka/okati/single/another/2/rendu...` + `question/mcq/problem/sum`) జతచేసి, ఖచ్చితమైన `reqNums` తో **`runTargetedQuestionGeneration()` (`mode: 'targeted-questions'`)** కు రౌట్ చేశాము! *(Print CSS / `LiveLatexPreview.tsx` / API routes 100% యథాతథం!)*

@@ -1728,11 +1728,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           ) : !hasOptions ? (
             (() => {
               const cleanBlockNoOpt = block.replace(layoutTagRegex, '');
-              // Handle internal-choice questions like "35(A). ... [OR] B) ..." with exact MS Word hanging alignment
-              const qChoiceMatch = cleanBlockNoOpt.match(/^(\d+)\s*\(([A-D])\)\s*\.?\s+([\s\S]+)$/i);
-              if (qChoiceMatch) {
+              // Handle internal-choice questions like "35(A). ... [OR] B) ..." AND "15. (a) ... [OR] (b) ..." with exact MS Word hanging alignment
+              const qChoiceMatch = cleanBlockNoOpt.match(/^(\d+)\s*\.?\s*\(([A-Da-d])\)\s*\.?\s+([\s\S]+)$/);
+              const qChoiceHasOr =
+                Boolean(qChoiceMatch) &&
+                /\n[ \t]*(?:\[OR\]|\(OR\)|---\s*OR\s*---|\(\u0C32\u0C47\u0C26\u0C3E\)|\(\u092F\u093E\))[ \t]*\n/i.test(
+                  qChoiceMatch ? qChoiceMatch[3] : '',
+                );
+              if (qChoiceMatch && (qChoiceHasOr || !/^\d+\s*\./.test(cleanBlockNoOpt))) {
                 const qNumLabel = qChoiceMatch[1];
-                const firstChoiceLetter = qChoiceMatch[2].toUpperCase();
+                const rawChoiceLetter = qChoiceMatch[2];
+                const useParensLower = rawChoiceLetter === rawChoiceLetter.toLowerCase();
+                const firstChoiceLetter = rawChoiceLetter;
                 const fullChoiceBody = qChoiceMatch[3].trim();
                 const orSplitMatches = Array.from(
                   fullChoiceBody.matchAll(/\n([ \t]*)(?:\[OR\]|\(OR\)|---\s*OR\s*---|\(\u0C32\u0C47\u0C26\u0C3E\)|\(\u092F\u093E\))[ \t]*\n/gi),
@@ -1763,6 +1770,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   return { cleaned, found };
                 };
 
+                const choiceColWidth = useParensLower ? '28px' : '22px';
                 const renderChoiceRow = (
                   numText: string | null,
                   choiceLetter: string,
@@ -1774,7 +1782,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                     key={keyStr}
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: rowMarks ? '28px 22px minmax(0, 1fr) auto' : '28px 22px minmax(0, 1fr)',
+                      gridTemplateColumns: rowMarks
+                        ? `28px ${choiceColWidth} minmax(0, 1fr) auto`
+                        : `28px ${choiceColWidth} minmax(0, 1fr)`,
                       alignItems: 'start',
                       lineHeight: 1.42,
                     }}
@@ -1783,7 +1793,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       {numText ? `${numText}.` : ''}
                     </strong>
                     <strong style={{ gridColumn: 2, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                      {choiceLetter})
+                      {useParensLower ? `(${choiceLetter.toLowerCase()})` : `${choiceLetter.toUpperCase()})`}
                     </strong>
                     <div style={{ gridColumn: 3, minWidth: 0, textAlign: 'justify', whiteSpace: 'pre-wrap' }}>
                       {renderRichQuestionBody(rawBody)}
@@ -1800,12 +1810,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   <div className={`question-item break-inside-avoid ${getFontSizeClass()} ${getSpacingClasses()}`}>
                     {orParts.map((part, pIdx) => {
                       const trimmedPart = part.trim();
-                      let letter = pIdx === 0 ? firstChoiceLetter : String.fromCharCode(firstChoiceLetter.charCodeAt(0) + pIdx);
+                      let letter = pIdx === 0
+                        ? firstChoiceLetter
+                        : String.fromCharCode(firstChoiceLetter.charCodeAt(0) + pIdx);
                       let bodyText = trimmedPart;
                       if (pIdx > 0) {
-                        const subLetterMatch = trimmedPart.match(/^\(?([A-D])[\)\.]\s*([\s\S]+)$/i);
+                        const subLetterMatch = trimmedPart.match(/^\(?([A-Da-d])[\)\.]\s*([\s\S]+)$/);
                         if (subLetterMatch) {
-                          letter = subLetterMatch[1].toUpperCase();
+                          letter = subLetterMatch[1];
                           bodyText = subLetterMatch[2].trim();
                         }
                       }
