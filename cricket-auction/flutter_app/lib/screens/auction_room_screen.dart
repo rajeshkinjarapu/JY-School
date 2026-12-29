@@ -374,7 +374,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     }
     final ok = await _voiceChat.startRecording();
     if (!ok && mounted) {
-      _showMsg('Microphone permission required to send voice notes.');
+      _showMsg(_voiceChat.lastError ?? 'Microphone permission required to send voice notes.');
     }
   }
 
@@ -389,11 +389,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     try {
       final note = await _voiceChat.stopAndEncode();
       if (note == null) {
-        if (mounted) _showMsg('Voice clip too short or could not record. Try again.');
+        if (mounted) _showMsg(_voiceChat.lastError ?? 'Voice clip too short or could not record.');
         return;
       }
       if (widget.isSolo) {
-        final localId = _voiceChat.storeLocalClip(note.bytes);
+        final localId = _voiceChat.storeLocalClip(note.bytes, localUrl: note.localUrl);
         final secs = (note.durationMs / 1000).round().clamp(1, 15);
         _local?.sendChat(
           'Voice note (${secs}s)',

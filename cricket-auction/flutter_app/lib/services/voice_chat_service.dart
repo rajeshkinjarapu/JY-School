@@ -8,12 +8,14 @@ import 'file_bytes_loader.dart';
 
 class RecordedVoiceNote {
   final Uint8List bytes;
+  final String? localUrl;
   final String audioBase64;
   final String mimeType;
   final int durationMs;
 
   const RecordedVoiceNote({
     required this.bytes,
+    this.localUrl,
     required this.audioBase64,
     required this.mimeType,
     required this.durationMs,
@@ -29,12 +31,14 @@ class VoiceChatService {
   bool isRecording = false;
   bool isMuted = false;
   String? playingClipId;
+  String? lastError;
   int recordElapsedSeconds = 0;
 
   DateTime? _recordStartedAt;
   Timer? _tickTimer;
   StreamSubscription<void>? _completeSub;
   final Map<String, Uint8List> _localClips = {};
+  final Map<String, String> _localClipUrls = {};
   VoidCallback? onStateChanged;
   VoidCallback? onAutoStopLimit;
 
@@ -47,31 +51,42 @@ class VoiceChatService {
 
   Future<bool> startRecording() async {
     init();
+    lastError = null;
     try {
       final permitted = await _recorder.hasPermission();
-      if (!permitted) return false;
+      if (!permitted) {
+        lastError = 'Microphone permission denied in browser/app.';
+        return false;
+      }
 
       // Stop playback while speaking so mic doesn't record echo
       await stopPlayback();
 
       final tempPath = await getVoiceTempPath();
-      if (tempPath == null) return false;
+      if (tempPath == null) {
+        lastError = 'Voice recorder not available on this platform.';
+        return false;
+      }
 
-      final config = kIsWeb
-          ? const RecordConfig(
-              encoder: AudioEncoder.opus,
-              bitRate: 32000,
-              sampleRate: 16000,
-              numChannels: 1,
-            )
-          : const RecordConfig(
-              encoder: AudioEncoder.aacLc,
-              bitRate: 32000,
-              sampleRate: 16000,
-              numChannels: 1,
-            );
+      if (kIsWeb) {
+        // Use clean Chrome-safe defaults without forcing unsupported sampleRate
+        try {
+          await _recorder.start(const RecordConfig(encoder: AudioEncoder.opus), path: tempPath);
+        } catch (_) {
+          await _recorder.start(const RecordConfig(encoder: AudioEncoder.wav), path: tempPath);
+        }
+      } else {
+        await _recorder.start(
+          const RecordConfig(
+            encoder: AudioEncoder.aacLc,
+            bitRate: 32000,
+            sampleRate: 16000,
+            numChannels: 1,
+          ),
+          path: tempPath,
+        );
+      }
 
-      await _recorder.start(config, path: tempPath);
       isRecording = true;
       recordElapsedSeconds = 0;
       _recordStartedAt = DateTime.now();
@@ -86,7 +101,8 @@ class VoiceChatService {
       });
       onStateChanged?.call();
       return true;
-    } catch (_) {
+    } catch (e) {
+      lastError = 'Mic start failed: $e';
       isRecording = false;
       onStateChanged?.call();
       return false;
@@ -114,6 +130,7 @@ class VoiceChatService {
   Future<RecordedVoiceNote?> stopAndEncode() async {
     _tickTimer?.cancel();
     _tickTimer = null;
+    lastError = null;
     if (!isRecording) return null;
 
     final elapsedMs = _recordStartedAt == null
@@ -126,18 +143,28 @@ class VoiceChatService {
 
     try {
       final path = await _recorder.stop();
-      if (path == null || path.isEmpty) return null;
+      if (path == null || path.isEmpty) {
+        lastError = 'No audio recorded. Speak for at least 1 second.';
+        return null;
+      }
       final bytes = await readRecordedBytes(path);
-      if (bytes == null || bytes.length < 100 || bytes.length > 350 * 1024) {
+      if (bytes == null || bytes.isEmpty) {
+        lastError = 'Could not read recorded audio bytes.';
+        return null;
+      }
+      if (bytes.length > 500 * 1024) {
+        lastError = 'Voice note too large (${(bytes.length / 1024).round()} KB). Keep it under 10s.';
         return null;
       }
       return RecordedVoiceNote(
         bytes: bytes,
+        localUrl: kIsWeb ? path : null,
         audioBase64: base64Encode(bytes),
         mimeType: kIsWeb ? 'audio/webm' : 'audio/mp4',
         durationMs: elapsedMs.clamp(500, 15000).toInt(),
       );
-    } catch (_) {
+    } catch (e) {
+      lastError = 'Recording error: $e';
       return null;
     }
   }
@@ -151,12 +178,17 @@ class VoiceChatService {
     await playClip(clipId);
   }
 
-  String storeLocalClip(Uint8List bytes) {
+  String storeLocalClip(Uint8List bytes, {String? localUrl}) {
     final id = 'local-${DateTime.now().microsecondsSinceEpoch}';
     if (_localClips.length >= 30) {
-      _localClips.remove(_localClips.keys.first);
+      final old = _localClips.keys.first;
+      _localClips.remove(old);
+      _localClipUrls.remove(old);
     }
     _localClips[id] = bytes;
+    if (localUrl != null && localUrl.isNotEmpty) {
+      _localClipUrls[id] = localUrl;
+    }
     return id;
   }
 
@@ -168,9 +200,14 @@ class VoiceChatService {
       onStateChanged?.call();
       await _player.setReleaseMode(ReleaseMode.stop);
       await _player.setVolume(1.0);
+      final localUrl = _localClipUrls[clipId];
+      if (localUrl != null && localUrl.isNotEmpty) {
+        await _player.play(UrlSource(localUrl));
+        return;
+      }
       final localBytes = _localClips[clipId];
       if (localBytes != null) {
-        await _player.play(BytesSource(localBytes));
+        await _player.play(BytesSource(localBytes, mimeType: kIsWeb ? 'audio/webm' : 'audio/mp4'));
         return;
       }
       final url = '${AppConfig.serverUrl}/api/voice-clips/${Uri.encodeComponent(clipId)}';
