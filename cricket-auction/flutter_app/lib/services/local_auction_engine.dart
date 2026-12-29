@@ -89,6 +89,7 @@ class LocalAuctionEngine {
         }
       }
     }
+    players.shuffle(_rng);
     _addSystem('Offline Solo (${preset.label}) ready vs 9 smart AI franchises.');
   }
 
@@ -354,6 +355,7 @@ class LocalAuctionEngine {
       }
     }
     if (count == 0) return;
+    players.shuffle(_rng);
     round += 1;
     _addSystem('Unsold Round $round started ($count players)!');
     nextPlayer();
@@ -469,11 +471,16 @@ class LocalAuctionEngine {
                   : overall >= 68
                       ? 'B'
                       : 'C';
+      final qualified = count >= rules.minSquad;
       String title = 'Balanced Contender';
       String verdict = 'Solid balance for ${preset.label}.';
       if (count == 0) {
         title = 'No Players Drafted';
         verdict = 'Draft players to see your grade.';
+      } else if (!qualified) {
+        title = 'Incomplete Squad';
+        final need = rules.minSquad - count;
+        verdict = 'Needs $need more player${need == 1 ? '' : 's'} (min ${rules.minSquad}) to qualify for the winner ranking.';
       } else if (hasDeath && hasPowerplay && hasFinisher && hasSpinner && overall >= 84) {
         title = 'Complete Phase XI';
         verdict = 'Powerplay, spin, finishers & death bowling all covered!';
@@ -518,9 +525,14 @@ class LocalAuctionEngine {
         hasPowerplay: hasPowerplay,
         hasSpinner: hasSpinner,
         hasFinisher: hasFinisher,
+        qualified: qualified,
       );
     }).toList();
-    list.sort((a, b) => b.overallScore.compareTo(a.overallScore));
+    list.sort((a, b) {
+      if (a.qualified != b.qualified) return a.qualified ? -1 : 1;
+      if (b.overallScore != a.overallScore) return b.overallScore.compareTo(a.overallScore);
+      return b.avgRating.compareTo(a.avgRating);
+    });
     return list;
   }
 

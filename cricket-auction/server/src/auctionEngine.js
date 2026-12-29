@@ -13,6 +13,16 @@ const store = require('./store');
 const roomTimers = new Map();
 const botTimers = new Map();
 
+function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
@@ -83,7 +93,7 @@ function hasTrait(players, keyword) {
 
 function computeEvaluations(room) {
   const mode = room.mode || 'MEGA';
-  const minReq = mode === 'SPRINT_5' ? 3 : mode === 'CLASSIC_11' ? 6 : 6;
+  const minReq = Number(room.rules?.minSquad) || (mode === 'SPRINT_5' ? 5 : mode === 'CLASSIC_11' ? 11 : 15);
   const modeLabel = MODE_CONFIGS[mode]?.label || 'IPL Auction';
 
   return room.teams
@@ -139,11 +149,15 @@ function computeEvaluations(room) {
       else if (overallScore >= 75) grade = 'B+';
       else if (overallScore >= 68) grade = 'B';
 
+      const qualified = count >= minReq;
       let title = 'Balanced Contender';
       let verdict = `Solid squad depth with dependable balance for ${modeLabel}.`;
       if (count === 0) {
         title = 'No Players Drafted';
         verdict = 'Draft players to receive a tactical squad grade.';
+      } else if (!qualified) {
+        title = 'Incomplete Squad';
+        verdict = `Needs ${minReq - count} more player${minReq - count === 1 ? '' : 's'} (min ${minReq}) to qualify for the winner ranking.`;
       } else if (hasDeath && hasPowerplay && hasFinisher && hasSpinner && overallScore >= 84) {
         title = 'Complete Phase XI';
         verdict = 'Covers powerplay strikes, middle-overs spin, finishers & death bowling.';
@@ -191,10 +205,10 @@ function computeEvaluations(room) {
         hasPowerplay,
         hasSpinner,
         hasFinisher,
-        qualified: count >= Math.min(minReq, room.rules.minSquad),
+        qualified,
       };
     })
-    .sort((a, b) => b.overallScore - a.overallScore || b.avgRating - a.avgRating);
+    .sort((a, b) => (Number(b.qualified) - Number(a.qualified)) || (b.overallScore - a.overallScore) || (b.avgRating - a.avgRating));
 }
 
 function getRoomSnapshot(room) {
@@ -348,7 +362,7 @@ function createRoom(options = {}) {
     }
   }
 
-  const players = formattedAll;
+  const players = shuffleInPlace(formattedAll);
 
   const code = generateRoomCode();
   const room = {
@@ -601,6 +615,7 @@ function restartUnsoldRound(room, emit) {
     }
   }
   if (count === 0) return { ok: false, reason: 'No unsold players available.' };
+  shuffleInPlace(room.players);
   room.round += 1;
   pushSystemChat(room, `Accelerated Unsold Round ${room.round} started (${count} players)!`);
   startNextPlayer(room, emit);

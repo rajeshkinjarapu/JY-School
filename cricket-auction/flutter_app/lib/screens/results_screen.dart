@@ -409,10 +409,15 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('TOURNAMENT FAVORITES', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.black54, letterSpacing: 0.8)),
+                      Text(
+                        evals.first.qualified ? 'TOURNAMENT FAVORITES' : 'NO QUALIFIED WINNER YET',
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.black54, letterSpacing: 0.8),
+                      ),
                       Text(evals.first.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.black)),
                       Text(
-                        'Grade ${evals.first.grade} • Score ${evals.first.overallScore}/100 • ${evals.first.title}',
+                        evals.first.qualified
+                            ? 'Grade ${evals.first.grade} • Score ${evals.first.overallScore}/100 • ${evals.first.title}'
+                            : 'Min ${_snap.rules.minSquad} players required • Current: ${evals.first.playerCount}',
                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.black87),
                       ),
                     ],
@@ -482,7 +487,28 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${e.name} (${e.code})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: _ink)),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text('${e.name} (${e.code})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: _ink)),
+                              ),
+                              if (!e.qualified) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFEF2F2),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: const Color(0xFFFCA5A5)),
+                                  ),
+                                  child: const Text(
+                                    'INCOMPLETE',
+                                    style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFFDC2626)),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                           Text('${e.title} • ${e.ownerName}', style: const TextStyle(fontSize: 10.5, color: _muted, fontWeight: FontWeight.w600)),
                         ],
                       ),

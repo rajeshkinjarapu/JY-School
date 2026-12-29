@@ -293,6 +293,7 @@ class SquadEvaluation {
   final bool hasPowerplay;
   final bool hasSpinner;
   final bool hasFinisher;
+  final bool qualified;
 
   const SquadEvaluation({
     required this.teamId,
@@ -322,6 +323,7 @@ class SquadEvaluation {
     this.hasPowerplay = false,
     this.hasSpinner = false,
     this.hasFinisher = false,
+    this.qualified = true,
   });
 
   factory SquadEvaluation.fromJson(Map<String, dynamic> j) => SquadEvaluation(
@@ -352,6 +354,7 @@ class SquadEvaluation {
         hasPowerplay: j['hasPowerplay'] == true,
         hasSpinner: j['hasSpinner'] == true,
         hasFinisher: j['hasFinisher'] == true,
+        qualified: j['qualified'] != false,
       );
 }
 
