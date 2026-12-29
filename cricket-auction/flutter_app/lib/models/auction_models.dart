@@ -40,6 +40,7 @@ class AuctionPlayer {
   final int basePrice;
   final String set;
   final int rating;
+  final String? photoUrl;
   String status; // PENDING | SOLD | UNSOLD
   String? soldToTeamId;
   String? soldToTeamCode;
@@ -54,6 +55,7 @@ class AuctionPlayer {
     required this.basePrice,
     required this.set,
     required this.rating,
+    this.photoUrl,
     this.status = 'PENDING',
     this.soldToTeamId,
     this.soldToTeamCode,
@@ -69,6 +71,7 @@ class AuctionPlayer {
         basePrice: (j['basePrice'] as num?)?.toInt() ?? 50,
         set: j['set']?.toString() ?? 'General',
         rating: (j['rating'] as num?)?.toInt() ?? 78,
+        photoUrl: j['photoUrl']?.toString(),
         status: j['status']?.toString() ?? 'PENDING',
         soldToTeamId: j['soldToTeamId']?.toString(),
         soldToTeamCode: j['soldToTeamCode']?.toString(),
@@ -84,6 +87,7 @@ class AuctionPlayer {
         basePrice: basePrice,
         set: set,
         rating: rating,
+        photoUrl: photoUrl,
         status: status,
         soldToTeamId: soldToTeamId,
         soldToTeamCode: soldToTeamCode,

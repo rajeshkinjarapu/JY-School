@@ -380,6 +380,10 @@
 > - **GitHub Actions & Shorebird OTA:**
 >   - [.github/workflows/cricket_auction_apk.yml](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.github/workflows/cricket_auction_apk.yml): `workflow_dispatch` (`shorebird_release` / `plain_apk`), auto-creates `android/`, patches `INTERNET` + `usesCleartextTraffic="true"` for VPS `http://66.116.252.191:20100`, uploads `app-release.apk` Artifact.
 >   - [.github/workflows/cricket_auction_shorebird_patch.yml](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.github/workflows/cricket_auction_shorebird_patch.yml): Auto-runs on `cricket-auction/flutter_app/lib/**` push (or manual), reuses existing `SHOREBIRD_TOKEN` + new secret **`CRICKET_AUCTION_SHOREBIRD_APP_ID`**, pushes `--release-version=latest` without version bump!
+> - **v1.0.1+2 Upgrade (December 29, 2026 — Player Portraits + Live Voice):**
+>   - Server: `GET /api/player-photo?name=...` CORS-free Wikipedia portrait proxy (bounded 200-item cache inside `200M` PM2 cap).
+>   - Web TV Client (`index.html`): Golden-ring player portrait + `window.speechSynthesis` Auctioneer Voice + `🔊 Voice ON / Muted` button.
+>   - Flutter (`1.0.1+2`, Shorebird Release required for `flutter_tts: ^4.2.0`): `lib/services/voice_service.dart` (Android/iOS/Web TTS), `_PlayerPortraitAvatar` (with offline/error initials fallback), `AppBar` Mute/Unmute toggle, announcements for Next Player / Bids / `Going once/twice/Last call` / `SOLD!/UNSOLD!`.
 > - **Deploy (VPS — `JY-School` సేఫ్!):** `ssh root@66.116.252.191` → `/root/cricket-auction` (`npm install --omit=dev && pm2 start ecosystem.config.js && pm2 save`).
 
 > ✅ **DONE (User Request — December 28, 2026): Exam Hall Allocation — Phase 1 & Phase 2 Complete (`schema.prisma`, `examHall.*`, `ExamHallAllocationPage.tsx`, `AdmitCardTemplate.tsx`)**

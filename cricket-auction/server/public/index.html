@@ -99,7 +99,31 @@
     .timer-badge.warn { border-color: var(--gold); color: var(--gold); }
     .timer-badge.hot { border-color: var(--red); color: var(--red); animation: pulse 0.6s infinite alternate; }
     @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
-    .player-name { font-size: clamp(28px, 4.5vw, 48px); font-weight: 900; margin: 10px 0 6px; letter-spacing: 0.4px; }
+    .player-photo-wrap {
+      width: 148px; height: 148px;
+      margin: 4px auto 12px;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(135deg, var(--gold), #b45309, var(--gold-2));
+      box-shadow: 0 10px 30px rgba(245, 183, 0, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .player-photo-wrap img {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: top center;
+      background: #0f1a36;
+    }
+    .player-photo-fallback {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1e3a8a, #0b1430);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 46px; font-weight: 900; color: var(--gold-2);
+    }
+    .player-name { font-size: clamp(28px, 4.5vw, 48px); font-weight: 900; margin: 6px 0 6px; letter-spacing: 0.4px; }
     .tags { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
     .tag { background: rgba(255,255,255,0.1); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
     .tag.gold { background: rgba(245, 183, 0, 0.2); color: var(--gold-2); border: 1px solid var(--gold); }
@@ -144,6 +168,7 @@
   <header>
     <div class="brand">🏏 CRICKET AUCTION LIVE <span style="font-size:12px;color:#94a3b8;font-weight:700">• TV / Projector &amp; Web Client</span></div>
     <div style="display:flex;gap:8px;align-items:center">
+      <button id="voiceToggleBtn" class="secondary" onclick="toggleVoice()">🔊 Voice ON</button>
       <span id="statusPill" class="pill">Ready</span>
       <button id="leaveBtn" class="secondary hidden" onclick="leaveRoom()">Leave Room</button>
     </div>
@@ -208,6 +233,10 @@
 
           <div id="stageBody">
             <div id="timerCircle" class="timer-badge">--</div>
+            <div id="playerPhotoWrap" class="player-photo-wrap hidden">
+              <img id="playerPhotoImg" alt="Player" onerror="this.classList.add('hidden');document.getElementById('playerPhotoFallback').classList.remove('hidden')" />
+              <div id="playerPhotoFallback" class="player-photo-fallback hidden">?</div>
+            </div>
             <div class="tags" id="playerTags"></div>
             <div id="playerName" class="player-name">Waiting for Host to Start...</div>
             <div id="basePriceText" style="color:#94a3b8;font-weight:700;margin-bottom:14px"></div>
@@ -257,6 +286,55 @@
     let currentRoom = null;
     let myTeamId = null;
     let serverOffsetMs = 0;
+    let voiceEnabled = true;
+    let lastSpokenPlayerId = null;
+    let lastSpokenBidId = null;
+    let lastSpokenResultKey = null;
+    let lastSpokenCountKey = null;
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById('voiceToggleBtn').textContent = voiceEnabled ? '🔊 Voice ON' : '🔇 Muted';
+      if (!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    }
+
+    function spokenMoney(amount, mode) {
+      const n = Number(amount) || 0;
+      if (mode === 'POINTS') return n + ' points';
+      if (mode === 'INR') return n + ' rupees';
+      if (n >= 100) {
+        const cr = (n / 100).toFixed(2).replace(/\.00$/, '');
+        return cr + ' crore';
+      }
+      return n + ' lakhs';
+    }
+
+    function spokenRole(role) {
+      if (role === 'BAT') return 'Batsman';
+      if (role === 'BOWL') return 'Bowler';
+      if (role === 'AR') return 'All-Rounder';
+      if (role === 'WK') return 'Wicketkeeper';
+      return role || 'Player';
+    }
+
+    function speakText(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-IN';
+        u.rate = 1.04;
+        u.pitch = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function playerInitials(name) {
+      const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return '?';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
 
     function esc(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -371,16 +449,50 @@
         stamp.className = 'stamp sold';
         document.getElementById('stampTitle').textContent = 'SOLD!';
         document.getElementById('stampSub').textContent = `${r.lastResult.playerName} → ${r.lastResult.teamName} (${fmtMoney(r.lastResult.price, r.rules.currencyMode)})`;
+        const rk = 'SOLD-' + r.lastResult.playerName + '-' + r.lastResult.price;
+        if (lastSpokenResultKey !== rk) {
+          lastSpokenResultKey = rk;
+          speakText(`Sold! ${r.lastResult.playerName} sold to ${r.lastResult.teamName} for ${spokenMoney(r.lastResult.price, r.rules.currencyMode)}!`);
+        }
       } else if (r.status === 'UNSOLD_FLASH' && r.lastResult) {
         stamp.className = 'stamp unsold';
         document.getElementById('stampTitle').textContent = 'UNSOLD';
         document.getElementById('stampSub').textContent = r.lastResult.playerName;
+        const rk = 'UNSOLD-' + r.lastResult.playerName + '-' + r.round;
+        if (lastSpokenResultKey !== rk) {
+          lastSpokenResultKey = rk;
+          speakText(`Unsold! ${r.lastResult.playerName} goes unsold.`);
+        }
       } else {
         stamp.className = 'stamp hidden';
       }
 
+      const photoWrap = document.getElementById('playerPhotoWrap');
+      const photoImg = document.getElementById('playerPhotoImg');
+      const photoFallback = document.getElementById('playerPhotoFallback');
+
       if (r.currentPlayer) {
         const p = r.currentPlayer;
+        photoWrap.classList.remove('hidden');
+        photoFallback.textContent = playerInitials(p.name);
+        const desiredSrc = p.photoUrl ? p.photoUrl : ('/api/player-photo?name=' + encodeURIComponent(p.name));
+        if (photoImg.dataset.src !== desiredSrc) {
+          photoImg.dataset.src = desiredSrc;
+          photoImg.classList.remove('hidden');
+          photoFallback.classList.add('hidden');
+          photoImg.src = desiredSrc;
+        }
+
+        if (r.status === 'LIVE' && lastSpokenPlayerId !== p.id) {
+          lastSpokenPlayerId = p.id;
+          lastSpokenBidId = null;
+          lastSpokenCountKey = null;
+          speakText(`Next player, ${p.name}. ${spokenRole(p.role)} from ${p.country}. Base price ${spokenMoney(p.basePrice, r.rules.currencyMode)}.`);
+        } else if (r.status === 'LIVE' && r.bidHistory.length > 0 && lastSpokenBidId !== r.bidHistory[0].id) {
+          lastSpokenBidId = r.bidHistory[0].id;
+          speakText(`${spokenMoney(r.bidHistory[0].amount, r.rules.currencyMode)} for ${r.bidHistory[0].teamName}!`);
+        }
+
         document.getElementById('playerName').textContent = p.name;
         document.getElementById('playerTags').innerHTML = `
           <span class="tag gold">${p.set}</span>
@@ -393,12 +505,14 @@
         const hi = r.teams.find(t => t.id === r.currentHighestTeamId);
         document.getElementById('highestTeam').textContent = hi ? `Highest: ${hi.name} (${hi.code})` : 'Opening Bid Pending';
       } else if (r.status === 'COMPLETED') {
+        photoWrap.classList.add('hidden');
         document.getElementById('playerName').textContent = 'AUCTION COMPLETED!';
         const winner = r.evaluations[0];
         document.getElementById('basePriceText').textContent = winner ? `🏆 Winner: ${winner.name} (Score ${winner.overallScore}/100)` : '';
         document.getElementById('currentBid').textContent = 'DONE';
         document.getElementById('highestTeam').textContent = '';
       } else {
+        photoWrap.classList.add('hidden');
         document.getElementById('playerName').textContent = 'Waiting for Host to Start...';
         document.getElementById('playerTags').innerHTML = '';
         document.getElementById('basePriceText').textContent = 'Claim a team on the right, then click START AUCTION.';
@@ -434,6 +548,13 @@
       const left = Math.max(0, Math.ceil((currentRoom.endsAt - (Date.now() + serverOffsetMs)) / 1000));
       el.textContent = left;
       el.className = 'timer-badge ' + (left <= 5 ? 'hot' : left <= 8 ? 'warn' : '');
+      if (currentRoom.currentPlayer && (left === 3 || left === 2 || left === 1)) {
+        const ck = `${currentRoom.currentPlayer.id}-${currentRoom.bidHistory.length}-${left}`;
+        if (lastSpokenCountKey !== ck) {
+          lastSpokenCountKey = ck;
+          speakText(left === 3 ? 'Going once!' : left === 2 ? 'Going twice!' : 'Last call!');
+        }
+      }
     }, 200);
 
     loadRooms();

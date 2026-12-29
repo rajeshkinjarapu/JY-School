@@ -13,6 +13,42 @@ const PORT = parseInt(process.env.PORT || '20100', 10);
 
 store.loadStore();
 
+// Cache player portrait URLs from Wikipedia to avoid repeated lookups (persisted in memory)
+const photoUrlCache = new Map();
+const photoBytesCache = new Map(); // nameKey -> { buf, contentType, ts }
+const PHOTO_HEADERS = {
+  'User-Agent': 'CricketAuctionLive/1.0 (https://github.com/rajeshkinjarapu/JY-School)',
+  Accept: 'application/json',
+};
+
+async function resolveWikiThumb(playerName) {
+  const key = String(playerName || '').trim().toLowerCase();
+  if (!key) return null;
+  if (photoUrlCache.has(key)) return photoUrlCache.get(key);
+
+  const candidates = [
+    playerName.trim(),
+    `${playerName.trim()} (cricketer)`,
+  ];
+
+  for (const title of candidates) {
+    try {
+      const apiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
+      const r = await fetch(apiUrl, { headers: PHOTO_HEADERS });
+      if (!r.ok) continue;
+      const data = await r.json();
+      const thumb = data?.thumbnail?.source || data?.originalimage?.source || null;
+      if (thumb) {
+        photoUrlCache.set(key, thumb);
+        return thumb;
+      }
+    } catch (_) {}
+  }
+
+  photoUrlCache.set(key, null);
+  return null;
+}
+
 const app = express();
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '5mb' }));
@@ -51,6 +87,49 @@ app.get('/api/presets', (_req, res) => {
     iplPlayers: IPL_PLAYERS,
     customTeams: CUSTOM_TOURNAMENT_TEAMS,
   });
+});
+
+// CORS-free player portrait proxy (Wikipedia + in-memory cache for Chrome & Android)
+app.get('/api/player-photo', async (req, res) => {
+  const name = String(req.query.name || '').trim();
+  if (!name) return res.status(400).json({ ok: false, message: 'name query param required' });
+  const key = name.toLowerCase();
+
+  try {
+    const cached = photoBytesCache.get(key);
+    if (cached && Date.now() - cached.ts < 24 * 60 * 60 * 1000) {
+      res.setHeader('Content-Type', cached.contentType);
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      return res.send(cached.buf);
+    }
+
+    const thumbUrl = await resolveWikiThumb(name);
+    if (!thumbUrl) return res.status(404).json({ ok: false, message: 'Photo not found' });
+
+    const imgRes = await fetch(thumbUrl, {
+      headers: { 'User-Agent': 'CricketAuctionLive/1.0' },
+    });
+    if (!imgRes.ok) return res.status(404).json({ ok: false, message: 'Image fetch failed' });
+
+    const contentType = imgRes.headers.get('content-type') || 'image/jpeg';
+    const arrBuf = await imgRes.arrayBuffer();
+    const buf = Buffer.from(arrBuf);
+
+    // Keep cache bounded (~200 players max to stay well inside 200M PM2 RAM cap!)
+    if (photoBytesCache.size >= 200) {
+      const oldestKey = photoBytesCache.keys().next().value;
+      if (oldestKey) photoBytesCache.delete(oldestKey);
+    }
+    photoBytesCache.set(key, { buf, contentType, ts: Date.now() });
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return res.send(buf);
+  } catch (err) {
+    return res.status(404).json({ ok: false, message: err?.message || 'Photo unavailable' });
+  }
 });
 
 app.get('/api/rooms', (_req, res) => {

@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../models/auction_models.dart';
 import '../services/local_auction_engine.dart';
 import '../services/socket_service.dart';
+import '../services/voice_service.dart';
 import '../utils/formatters.dart';
 import 'results_screen.dart';
 
@@ -44,8 +45,12 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   AuctionRoomSnapshot? _room;
   Timer? _uiTick;
   final TextEditingController _chatCtrl = TextEditingController();
+  final AuctionVoiceService _voice = AuctionVoiceService();
   late TabController _tabCtrl;
   int _lastStampAt = 0;
+  String? _lastSpokenPlayerId;
+  String? _lastSpokenBidId;
+  String? _lastCountdownKey;
 
   @override
   void initState() {
@@ -69,21 +74,52 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     }
 
     _uiTick = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (mounted && _room?.status == 'LIVE') setState(() {});
+      if (!mounted || _room?.status != 'LIVE') return;
+      final r = _room;
+      final secs = _secondsLeft;
+      if (r != null && r.currentPlayer != null && (secs == 3 || secs == 2 || secs == 1)) {
+        final ck = '${r.currentPlayer!.id}-${r.bidHistory.length}-$secs';
+        if (_lastCountdownKey != ck) {
+          _lastCountdownKey = ck;
+          _voice.speak(secs == 3 ? 'Going once!' : secs == 2 ? 'Going twice!' : 'Last call!');
+        }
+      }
+      setState(() {});
     });
   }
 
   void _handleSnapshot(AuctionRoomSnapshot snap) {
     if (!mounted) return;
     if ((snap.status == 'SOLD_FLASH' || snap.status == 'UNSOLD_FLASH') && snap.lastResult != null) {
-      final stampKey = snap.lastResult!.playerName.hashCode ^ snap.lastResult!.price;
+      final res = snap.lastResult!;
+      final stampKey = res.playerName.hashCode ^ res.price;
       if (_lastStampAt != stampKey) {
         _lastStampAt = stampKey;
         if (snap.status == 'SOLD_FLASH') {
           HapticFeedback.heavyImpact();
+          _voice.speak(
+            'Sold! ${res.playerName} sold to ${res.teamName ?? ''} for ${AuctionVoiceService.spokenMoney(res.price, snap.rules.currencyMode)}!',
+          );
         } else {
           HapticFeedback.mediumImpact();
+          _voice.speak('Unsold! ${res.playerName} goes unsold.');
         }
+      }
+    } else if (snap.status == 'LIVE' && snap.currentPlayer != null) {
+      final p = snap.currentPlayer!;
+      if (_lastSpokenPlayerId != p.id) {
+        _lastSpokenPlayerId = p.id;
+        _lastSpokenBidId = null;
+        _lastCountdownKey = null;
+        _voice.speak(
+          'Next player, ${p.name}. ${AuctionVoiceService.spokenRole(p.role)} from ${p.country}. Base price ${AuctionVoiceService.spokenMoney(p.basePrice, snap.rules.currencyMode)}.',
+        );
+      } else if (snap.bidHistory.isNotEmpty && _lastSpokenBidId != snap.bidHistory.first.id) {
+        _lastSpokenBidId = snap.bidHistory.first.id;
+        final b = snap.bidHistory.first;
+        _voice.speak(
+          '${AuctionVoiceService.spokenMoney(b.amount, snap.rules.currencyMode)} for ${b.teamName}!',
+        );
       }
     }
     setState(() => _room = snap);
@@ -94,6 +130,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     _uiTick?.cancel();
     _local?.dispose();
     _socket?.disconnect();
+    _voice.dispose();
     _chatCtrl.dispose();
     _tabCtrl.dispose();
     super.dispose();
@@ -209,6 +246,17 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: () async {
+              await _voice.toggleMute();
+              if (mounted) setState(() {});
+            },
+            icon: Icon(
+              _voice.isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+              color: _voice.isMuted ? Colors.white54 : const Color(0xFF34D399),
+            ),
+            tooltip: _voice.isMuted ? 'Unmute Voice' : 'Mute Voice',
+          ),
           IconButton(
             onPressed: _openResults,
             icon: const Icon(Icons.emoji_events_rounded, color: Color(0xFFF5B700)),
@@ -485,10 +533,18 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           ],
         ),
         const SizedBox(height: 8),
+        _PlayerPortraitAvatar(
+          name: p.name,
+          photoUrl: (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
+              ? p.photoUrl!.trim()
+              : '${AppConfig.serverUrl}/api/player-photo?name=${Uri.encodeComponent(p.name)}',
+          accentColor: roleCol,
+        ),
+        const SizedBox(height: 8),
         Text(
           p.name,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
         ),
         Text(
           '${p.country} • Rating ★ ${p.rating} • Base ${AuctionFormatters.formatMoney(p.basePrice, r.rules.currencyMode)}',
@@ -679,6 +735,83 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       ],
     );
   }
+}
+
+class _PlayerPortraitAvatar extends StatelessWidget {
+  final String name;
+  final String photoUrl;
+  final Color accentColor;
+
+  const _PlayerPortraitAvatar({
+    required this.name,
+    required this.photoUrl,
+    required this.accentColor,
+  });
+
+  String _initials(String raw) {
+    final parts = raw.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 96,
+      height: 96,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [const Color(0xFFF5B700), accentColor, const Color(0xFFFDE68A)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFF5B700).withOpacity(0.32),
+            blurRadius: 16,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: Container(
+          color: const Color(0xFF0F1A36),
+          child: Image.network(
+            photoUrl,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            loadingBuilder: (context, child, progress) {
+              if (progress == null) return child;
+              return _fallback();
+            },
+            errorBuilder: (_, __, ___) => _fallback(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _fallback() => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF1E3A8A), Color(0xFF0B1430)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          _initials(name),
+          style: const TextStyle(
+            fontSize: 30,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFFFDE68A),
+          ),
+        ),
+      );
 }
 
 class _Badge extends StatelessWidget {
