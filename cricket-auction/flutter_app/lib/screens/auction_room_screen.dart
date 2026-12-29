@@ -2007,163 +2007,337 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   }
 
   Widget _buildTeamsTab(AuctionRoomSnapshot r) {
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      itemCount: r.teams.length,
-      itemBuilder: (_, idx) {
-        final t = r.teams[idx];
-        final accent = AuctionFormatters.hexToColor(t.color, fallback: _navy);
-        final expanded = _expandedTeamId == t.id;
-        final purseRatio = r.rules.purse > 0 ? (t.purse / r.rules.purse).clamp(0.0, 1.0).toDouble() : 0.0;
-        return Container(
-          margin: const EdgeInsets.only(bottom: 9),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: expanded ? accent.withOpacity(0.55) : _border, width: expanded ? 1.5 : 1),
-            boxShadow: [
-              BoxShadow(
-                color: (expanded ? accent : _navyDark).withOpacity(expanded ? 0.12 : 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              InkWell(
-                onTap: () => setState(() => _expandedTeamId = expanded ? null : t.id),
-                child: IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      // Left Franchise Accent Strip
-                      Container(width: 5, color: accent),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
-                          child: Row(
-                            children: [
-                              TeamLogoBadge(
-                                code: t.code,
-                                hexColor: t.color,
-                                textHexColor: t.textColor,
-                                size: 42,
-                                roundedCard: true,
+    final evalByTeam = <String, SquadEvaluation>{
+      for (final e in r.evaluations) e.teamId: e,
+    };
+    final ranked = [...r.teams]..sort((a, b) {
+        final ea = evalByTeam[a.id];
+        final eb = evalByTeam[b.id];
+        final scoreDiff = (eb?.overallScore ?? 0).compareTo(ea?.overallScore ?? 0);
+        if (scoreDiff != 0) return scoreDiff;
+        final ratingDiff = (eb?.avgRating ?? 0).compareTo(ea?.avgRating ?? 0);
+        if (ratingDiff != 0) return ratingDiff;
+        return b.players.length.compareTo(a.players.length);
+      });
+    final hasAnyPoints = ranked.any((t) => (evalByTeam[t.id]?.overallScore ?? 0) > 0);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 36),
+      children: [
+        // Live Top Points Leaderboard Banner
+        if (hasAnyPoints)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFFFFBEB), Color(0xFFFFFFFF)]),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _gold.withOpacity(0.65), width: 1.3),
+              boxShadow: [
+                BoxShadow(color: _gold.withOpacity(0.10), blurRadius: 10, offset: const Offset(0, 3)),
+              ],
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.emoji_events_rounded, color: Color(0xFFD97706), size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        const Text(
+                          'TOP POINTS:  ',
+                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E), letterSpacing: 0.6),
+                        ),
+                        ...ranked.take(3).toList().asMap().entries.map((entry) {
+                          final rk = entry.key + 1;
+                          final tm = entry.value;
+                          final pts = evalByTeam[tm.id]?.overallScore ?? 0;
+                          if (pts <= 0) return const SizedBox.shrink();
+                          return Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: rk == 1 ? _gold.withOpacity(0.28) : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: rk == 1 ? _gold : _border),
+                            ),
+                            child: Text(
+                              '#$rk ${tm.code} • $pts',
+                              style: AppFonts.display(
+                                size: 10.5,
+                                color: rk == 1 ? const Color(0xFF78350F) : _ink,
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+        // Ranked Team Cards (Taller height + Players/OS on bottom row + Live Points!)
+        ...ranked.asMap().entries.map((entry) {
+          final idx = entry.key;
+          final rank = idx + 1;
+          final t = entry.value;
+          final ev = evalByTeam[t.id];
+          final pts = ev?.overallScore ?? 0;
+          final grade = ev?.grade ?? '-';
+          final isLeader = hasAnyPoints && rank == 1 && pts > 0;
+          final accent = AuctionFormatters.hexToColor(t.color, fallback: _navy);
+          final expanded = _expandedTeamId == t.id;
+          final purseRatio = r.rules.purse > 0 ? (t.purse / r.rules.purse).clamp(0.0, 1.0).toDouble() : 0.0;
+          final rankBg = !hasAnyPoints || pts == 0
+              ? const Color(0xFFF1F5F9)
+              : rank == 1
+                  ? _gold
+                  : rank == 2
+                      ? const Color(0xFFCBD5E1)
+                      : rank == 3
+                          ? const Color(0xFFF59E0B).withOpacity(0.35)
+                          : const Color(0xFFF1F5F9);
+          final rankFg = !hasAnyPoints || pts == 0
+              ? _muted
+              : rank == 1
+                  ? _navyDark
+                  : rank == 3
+                      ? const Color(0xFF92400E)
+                      : _ink;
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isLeader
+                    ? _gold
+                    : (expanded ? accent.withOpacity(0.55) : _border),
+                width: isLeader ? 1.9 : (expanded ? 1.5 : 1),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: (isLeader ? _gold : (expanded ? accent : _navyDark)).withOpacity(isLeader ? 0.18 : 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                InkWell(
+                  onTap: () => setState(() => _expandedTeamId = expanded ? null : t.id),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Container(width: 5.5, color: accent),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(11, 13, 12, 13),
+                            child: Column(
+                              children: [
+                                // ROW 1: Rank + Logo + Name + TOP badge | Live Points + Purse
+                                Row(
                                   children: [
-                                    Row(
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: rankBg,
+                                        borderRadius: BorderRadius.circular(9),
+                                      ),
+                                      child: Text(
+                                        '#$rank',
+                                        style: AppFonts.display(size: 11.5, color: rankFg),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 9),
+                                    TeamLogoBadge(
+                                      code: t.code,
+                                      hexColor: t.color,
+                                      textHexColor: t.textColor,
+                                      size: 46,
+                                      roundedCard: true,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  t.name,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1.5),
+                                                decoration: BoxDecoration(color: accent.withOpacity(0.14), borderRadius: BorderRadius.circular(5)),
+                                                child: Text(t.code, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: _ink)),
+                                              ),
+                                              if (isLeader) ...[
+                                                const SizedBox(width: 5),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                                  decoration: BoxDecoration(color: _gold, borderRadius: BorderRadius.circular(5)),
+                                                  child: const Text('TOP', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: _navyDark)),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                          const SizedBox(height: 5),
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(999),
+                                            child: LinearProgressIndicator(
+                                              value: purseRatio,
+                                              minHeight: 5.5,
+                                              backgroundColor: const Color(0xFFE2E8F0),
+                                              valueColor: AlwaysStoppedAnimation<Color>(accent),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.end,
                                       children: [
-                                        Flexible(
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: pts > 0 ? const Color(0xFFEEF2FF) : const Color(0xFFF1F5F9),
+                                            borderRadius: BorderRadius.circular(8),
+                                            border: Border.all(color: pts > 0 ? _navy.withOpacity(0.22) : _border),
+                                          ),
                                           child: Text(
-                                            t.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ink),
+                                            pts > 0 ? '$pts PTS • $grade' : '0 PTS',
+                                            style: AppFonts.display(
+                                              size: 11,
+                                              color: pts > 0 ? _navy : _muted,
+                                            ),
                                           ),
                                         ),
-                                        const SizedBox(width: 5),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                          decoration: BoxDecoration(color: accent.withOpacity(0.14), borderRadius: BorderRadius.circular(5)),
-                                          child: Text(t.code, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: _ink)),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          AuctionFormatters.formatMoney(t.purse, r.rules.currencyMode),
+                                          style: AppFonts.display(size: 12.5, color: _emerald),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      '${t.players.length}/${r.rules.maxSquad} Players  •  OS ${t.overseasCount}/${r.rules.maxOverseas}  •  ${t.ownerName ?? 'Open'}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 10, color: _muted, fontWeight: FontWeight.w700),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    // Purse Remaining Progress Bar
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(999),
-                                      child: LinearProgressIndicator(
-                                        value: purseRatio,
-                                        minHeight: 5,
-                                        backgroundColor: const Color(0xFFE2E8F0),
-                                        valueColor: AlwaysStoppedAnimation<Color>(accent),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 10),
+
+                                // ROW 2 (Clean Bottom Row): Players Pill • OS Pill • Owner • Chevron
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF8FAFC),
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(color: _border),
                                       ),
+                                      child: Text(
+                                        '${t.players.length}/${r.rules.maxSquad} Players',
+                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _ink),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFFF1F2),
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(color: const Color(0xFFFECDD3)),
+                                      ),
+                                      child: Text(
+                                        'OS ${t.overseasCount}/${r.rules.maxOverseas}',
+                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFBE123C)),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        t.ownerName ?? 'Open',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted),
+                                      ),
+                                    ),
+                                    Icon(
+                                      expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                      size: 20,
+                                      color: _muted,
                                     ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    AuctionFormatters.formatMoney(t.purse, r.rules.currencyMode),
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _emerald),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Icon(
-                                    expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                                    size: 18,
-                                    color: _muted,
-                                  ),
-                                ],
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (expanded)
-                Container(
-                  width: double.infinity,
-                  color: const Color(0xFFF8FAFC),
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-                  child: t.players.isEmpty
-                      ? const Text('No players bought yet.', style: TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w700))
-                      : Column(
-                          children: t.players.map((p) {
-                            final rc = AuctionFormatters.roleColor(p.role);
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 34,
-                                    padding: const EdgeInsets.symmetric(vertical: 2),
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(color: rc.withOpacity(0.14), borderRadius: BorderRadius.circular(6)),
-                                    child: Text(p.role, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: rc)),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      '${p.name}${p.isRetained ? ' (R)' : ''}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _ink),
+                if (expanded)
+                  Container(
+                    width: double.infinity,
+                    color: const Color(0xFFF8FAFC),
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+                    child: t.players.isEmpty
+                        ? const Text('No players bought yet.', style: TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w700))
+                        : Column(
+                            children: t.players.map((p) {
+                              final rc = AuctionFormatters.roleColor(p.role);
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 34,
+                                      padding: const EdgeInsets.symmetric(vertical: 2),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(color: rc.withOpacity(0.14), borderRadius: BorderRadius.circular(6)),
+                                      child: Text(p.role, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: rc)),
                                     ),
-                                  ),
-                                  Text(
-                                    AuctionFormatters.formatMoney(p.soldPrice ?? 0, r.rules.currencyMode),
-                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _navy),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                ),
-            ],
-          ),
-        );
-      },
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        '${p.name}${p.isRetained ? ' (R)' : ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _ink),
+                                      ),
+                                    ),
+                                    Text(
+                                      AuctionFormatters.formatMoney(p.soldPrice ?? 0, r.rules.currencyMode),
+                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _navy),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                  ),
+              ],
+            ),
+          );
+        }),
+      ],
     );
   }
 
