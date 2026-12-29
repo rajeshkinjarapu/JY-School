@@ -955,28 +955,52 @@ const SpotlightSettingsCard: React.FC<{
       {/* Crisp Top Gradient Accent Line */}
       <div className={cn('relative h-[3px] w-full bg-gradient-to-r', card.accentBar)} />
 
-      <div className="relative p-4 flex flex-col gap-3.5">
-        {/* Top Row: Gradient Squircle Icon + Live Badge / Corner Arrow */}
-        <div className="flex items-start justify-between gap-2">
-          <div
-            className={cn(
-              'w-10 h-10 rounded-xl bg-gradient-to-br text-white flex items-center justify-center shadow-md shrink-0 transition-transform duration-200 group-hover:scale-105',
-              card.iconGrad
-            )}
-          >
-            {card.icon}
+      <div className="relative p-4 flex flex-col gap-3">
+        {/* Top Row: Large 3D Glossy Squircle Icon + Live Badge / Corner Arrow */}
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="relative shrink-0">
+            {/* Soft Color-Matched Ambient Glow Under Icon */}
+            <div
+              aria-hidden
+              className="absolute -inset-1 rounded-[18px] opacity-55 blur-md transition-opacity duration-300 group-hover:opacity-90"
+              style={{
+                background: card.spotlightColor.replace('0.14', '0.45'),
+              }}
+            />
+            {/* 3D Glass Squircle Body */}
+            <div
+              className={cn(
+                'relative w-14 h-14 rounded-2xl bg-gradient-to-br text-white flex items-center justify-center ring-1 ring-inset ring-white/35 shadow-[0_10px_22px_-8px_rgba(15,23,42,0.35),inset_0_-3px_6px_rgba(0,0,0,0.16)] overflow-hidden transition-all duration-300 ease-out group-hover:scale-110 group-hover:-rotate-2',
+                card.iconGrad
+              )}
+            >
+              {/* Glossy Top Specular Sheen */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 via-white/10 to-transparent"
+              />
+              {/* Bottom Inner Soft Reflection */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-white/30"
+              />
+              {React.cloneElement(card.icon as React.ReactElement<any>, {
+                className: 'relative z-10 w-7 h-7 drop-shadow-[0_2px_4px_rgba(15,23,42,0.28)]',
+                strokeWidth: 2,
+              })}
+            </div>
           </div>
 
           {card.badge ? (
             <Badge
               variant={card.badgeVariant || 'default'}
-              className="tabular-nums px-2 py-0.5 text-[10px]"
+              className="tabular-nums px-2 py-0.5 text-[10px] mt-0.5"
             >
               {card.isDanger && <AlertTriangle className="w-2.5 h-2.5" />}
               {card.badge}
             </Badge>
           ) : (
-            <span className="w-6 h-6 rounded-lg bg-slate-50 border border-slate-100 text-slate-400 group-hover:bg-indigo-50 group-hover:border-indigo-200 group-hover:text-indigo-600 flex items-center justify-center transition-all duration-200">
+            <span className="mt-0.5 w-6 h-6 rounded-lg bg-slate-50 border border-slate-100 text-slate-400 group-hover:bg-indigo-50 group-hover:border-indigo-200 group-hover:text-indigo-600 flex items-center justify-center transition-all duration-200">
               {card.isExternal ? (
                 <ArrowUpRight className="w-3.5 h-3.5" />
               ) : (

@@ -1,5 +1,9 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Settings Hub — Larger 3D Glossy Premium Icons (`SettingsPage.tsx`)**
+> - **మార్పు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):** అన్ని 16 కార్డ్ ఐకాన్‌లను `w-10 h-10` (`18px`) నుండి **`w-14 h-14` (`28px` glyph)** **3D గ్లాసీ స్క్విర్కిల్** డిజైన్‌లోకి అప్‌గ్రేడ్ చేశాము — టాప్ స్పెక్యులర్ షీన్, ఇన్నర్ వైట్ బెవెల్ రిమ్, కలర్-మ్యాచ్‌డ్ యాంబియంట్ గ్లో, మరియు స్మూత్ `scale-110 -rotate-2` హోవర్ బౌన్స్!
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): 7 New Settings Modules Built End-to-End (Backend + Frontend, Zero New npm Packages)**
 > - **Backend (5 కొత్తవి + 3 అప్‌డేట్):**
 >   1. [secretCrypto.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/secretCrypto.ts): API సీక్రెట్‌ల కోసం AES-256-GCM encryption/decryption & masking.
