@@ -1,0 +1,164 @@
+name: Cricket Auction - Build APK & Shorebird Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Build mode (shorebird_release for OTA-ready APK, or plain_apk)'
+        required: true
+        default: 'shorebird_release'
+        type: choice
+        options:
+          - shorebird_release
+          - plain_apk
+      artifact_name:
+        description: 'Artifact name in GitHub Actions'
+        required: false
+        default: 'cricket-auction-release-apk'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build_android:
+    name: Build Cricket Auction APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Setup Android platform & Manifest (INTERNET + HTTP cleartext)
+        working-directory: ./cricket-auction/flutter_app
+        run: |
+          if [ ! -d "android" ]; then
+            echo "Generating Android platform files..."
+            flutter create --org com.cricketauction --project-name cricket_auction_app --platforms=android .
+          fi
+
+          python3 - <<'PY'
+          import os, re
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              text = f.read()
+
+          # Ensure INTERNET permission for live Socket.io bidding
+          if "android.permission.INTERNET" not in text:
+              text = text.replace(
+                  "<application",
+                  '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application',
+                  1,
+              )
+
+          # Ensure HTTP cleartext traffic allowed for VPS http://66.116.252.191:20100
+          if "usesCleartextTraffic" not in text:
+              text = text.replace(
+                  "<application",
+                  '<application\n        android:usesCleartextTraffic="true"',
+                  1,
+              )
+
+          # Set friendly app label
+          text = re.sub(
+              r'android:label="[^"]*"',
+              'android:label="Cricket Auction Live"',
+              text,
+              count=1,
+          )
+
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(text)
+          print("AndroidManifest.xml updated cleanly.")
+          PY
+
+      - name: Install Dart dependencies
+        working-directory: ./cricket-auction/flutter_app
+        run: flutter pub get
+
+      - name: Check Shorebird App ID availability
+        id: sb_check
+        working-directory: ./cricket-auction/flutter_app
+        env:
+          CRICKET_AUCTION_SHOREBIRD_APP_ID: ${{ secrets.CRICKET_AUCTION_SHOREBIRD_APP_ID }}
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          HAS_FILE="false"
+          if [ -f "shorebird.yaml" ] && grep -qE "^app_id:[[:space:]]*[a-zA-Z0-9-]+" shorebird.yaml; then
+            HAS_FILE="true"
+          fi
+
+          if [ "${{ github.event.inputs.mode }}" = "shorebird_release" ] && [ -n "$SHOREBIRD_TOKEN" ] && { [ -n "$CRICKET_AUCTION_SHOREBIRD_APP_ID" ] || [ "$HAS_FILE" = "true" ]; }; then
+            echo "use_shorebird=true" >> "$GITHUB_OUTPUT"
+            if [ "$HAS_FILE" = "false" ]; then
+              printf "app_id: %s\nauto_update: true\n" "$CRICKET_AUCTION_SHOREBIRD_APP_ID" > shorebird.yaml
+              python3 - <<'PY'
+          with open("pubspec.yaml", "r", encoding="utf-8") as f:
+              txt = f.read()
+          if "shorebird.yaml" not in txt:
+              if "  uses-material-design: true" in txt:
+                  txt = txt.replace(
+                      "  uses-material-design: true",
+                      "  uses-material-design: true\n  assets:\n    - shorebird.yaml",
+                      1,
+                  )
+              with open("pubspec.yaml", "w", encoding="utf-8") as f:
+                  f.write(txt)
+          PY
+              flutter pub get
+            fi
+          else
+            echo "use_shorebird=false" >> "$GITHUB_OUTPUT"
+            if [ "${{ github.event.inputs.mode }}" = "shorebird_release" ]; then
+              echo "::warning::SHOREBIRD_TOKEN or CRICKET_AUCTION_SHOREBIRD_APP_ID not configured yet — falling back to plain Flutter Release APK."
+            fi
+          fi
+
+      - name: Setup Shorebird CLI
+        if: steps.sb_check.outputs.use_shorebird == 'true'
+        uses: shorebirdtech/setup-shorebird@v1
+
+      - name: Build Shorebird Release APK (OTA-enabled)
+        if: steps.sb_check.outputs.use_shorebird == 'true'
+        working-directory: ./cricket-auction/flutter_app
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          shorebird release android --artifact apk --no-confirm
+
+      - name: Build Plain Flutter Release APK
+        if: steps.sb_check.outputs.use_shorebird != 'true'
+        working-directory: ./cricket-auction/flutter_app
+        run: |
+          flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.inputs.artifact_name || 'cricket-auction-release-apk' }}
+          path: cricket-auction/flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build Summary
+        run: |
+          if [ "${{ steps.sb_check.outputs.use_shorebird }}" = "true" ]; then
+            echo "### Cricket Auction Shorebird Release APK Built" >> "$GITHUB_STEP_SUMMARY"
+            echo "Download the APK from Artifacts. Future Dart changes under \`cricket-auction/flutter_app/lib/**\` will auto-patch via Shorebird!" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Cricket Auction Plain Flutter APK Built" >> "$GITHUB_STEP_SUMMARY"
+            echo "Download the APK from Artifacts. To enable Shorebird OTA patches, add GitHub Secret \`CRICKET_AUCTION_SHOREBIRD_APP_ID\` (alongside your existing \`SHOREBIRD_TOKEN\`) and re-run with mode \`shorebird_release\`." >> "$GITHUB_STEP_SUMMARY"
+          fi

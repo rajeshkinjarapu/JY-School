@@ -1,0 +1,177 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:socket_io_client/socket_io_client.dart' as io;
+import '../config/app_config.dart';
+import '../models/auction_models.dart';
+
+class SocketService {
+  io.Socket? _socket;
+  int serverOffsetMs = 0;
+
+  void Function(AuctionRoomSnapshot snapshot)? onRoomState;
+  void Function(bool connected)? onConnectionChange;
+
+  bool get isConnected => _socket?.connected == true;
+
+  Future<List<PublicRoomSummary>> fetchPublicRooms() async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/rooms');
+    final res = await http.get(uri).timeout(const Duration(seconds: 6));
+    if (res.statusCode != 200) throw Exception('Server error ${res.statusCode}');
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final list = (body['rooms'] as List?) ?? [];
+    return list
+        .map((e) => PublicRoomSummary.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<bool> checkHealth() async {
+    try {
+      final uri = Uri.parse('${AppConfig.serverUrl}/api/health');
+      final res = await http.get(uri).timeout(const Duration(seconds: 4));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<AuctionRoomSnapshot> createRoom({
+    required String name,
+    required String mode,
+    required bool isPublic,
+    required bool enableBots,
+    required int timerSeconds,
+    required int purse,
+    required int minSquad,
+    required int maxSquad,
+    required int maxOverseas,
+    required String currencyMode,
+    required int customIncrement,
+    List<Map<String, dynamic>>? teams,
+    List<Map<String, dynamic>>? players,
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/rooms');
+    final res = await http
+        .post(
+          uri,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'name': name,
+            'mode': mode,
+            'isPublic': isPublic,
+            'hostName': AppConfig.userName,
+            'hostClientId': AppConfig.clientId,
+            'enableBots': enableBots,
+            'timerSeconds': timerSeconds,
+            'purse': purse,
+            'minSquad': minSquad,
+            'maxSquad': maxSquad,
+            'maxOverseas': maxOverseas,
+            'currencyMode': currencyMode,
+            'customIncrement': customIncrement,
+            if (teams != null && teams.isNotEmpty) 'teams': teams,
+            if (players != null && players.isNotEmpty) 'players': players,
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Could not create room');
+    }
+    return AuctionRoomSnapshot.fromJson(Map<String, dynamic>.from(body['room'] as Map));
+  }
+
+  void connectAndJoin(String code) {
+    disconnect();
+    final sock = io.io(
+      AppConfig.serverUrl,
+      io.OptionBuilder()
+          .setTransports(['websocket', 'polling'])
+          .disableAutoConnect()
+          .enableReconnection()
+          .build(),
+    );
+    _socket = sock;
+
+    sock.onConnect((_) {
+      onConnectionChange?.call(true);
+      sock.emit('room:join', {
+        'code': code.toUpperCase(),
+        'name': AppConfig.userName,
+        'clientId': AppConfig.clientId,
+      });
+    });
+
+    sock.onDisconnect((_) {
+      onConnectionChange?.call(false);
+    });
+
+    sock.onConnectError((_) {
+      onConnectionChange?.call(false);
+    });
+
+    sock.on('room:state', (data) {
+      if (data is Map) {
+        final snap = AuctionRoomSnapshot.fromJson(Map<String, dynamic>.from(data));
+        serverOffsetMs = snap.serverTime - DateTime.now().millisecondsSinceEpoch;
+        onRoomState?.call(snap);
+      }
+    });
+
+    sock.connect();
+  }
+
+  void claimTeam(String code, String teamId) {
+    _socket?.emit('room:claim_team', {
+      'code': code,
+      'teamId': teamId,
+      'ownerName': AppConfig.userName,
+      'clientId': AppConfig.clientId,
+    });
+  }
+
+  void startAuction(String code) {
+    _socket?.emit('room:start', {'code': code});
+  }
+
+  void placeBid(String code, String teamId, {void Function(String? err)? onDone}) {
+    final sock = _socket;
+    if (sock == null || !sock.connected) {
+      onDone?.call('Disconnected from server.');
+      return;
+    }
+    sock.emitWithAck(
+      'room:bid',
+      {
+        'code': code,
+        'teamId': teamId,
+        'bidderName': AppConfig.userName,
+      },
+      ack: (res) {
+        if (res is Map && res['ok'] != true) {
+          onDone?.call(res['reason']?.toString() ?? 'Bid rejected');
+        } else {
+          onDone?.call(null);
+        }
+      },
+    );
+  }
+
+  void hostAction(String code, String event) {
+    _socket?.emit(event, {'code': code});
+  }
+
+  void sendChat(String code, String text) {
+    _socket?.emit('room:chat', {
+      'code': code,
+      'sender': AppConfig.userName,
+      'text': text,
+    });
+  }
+
+  void disconnect() {
+    if (_socket != null) {
+      _socket!.dispose();
+      _socket = null;
+    }
+  }
+}

@@ -1,0 +1,320 @@
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const cors = require('cors');
+const { Server } = require('socket.io');
+const { v4: uuidv4 } = require('uuid');
+
+const store = require('./store');
+const engine = require('./auctionEngine');
+const { IPL_TEAMS, IPL_PLAYERS, CUSTOM_TOURNAMENT_TEAMS } = require('./data/iplPreset');
+
+const PORT = parseInt(process.env.PORT || '20100', 10);
+
+store.loadStore();
+
+const app = express();
+app.use(cors({ origin: true, credentials: true }));
+app.use(express.json({ limit: '5mb' }));
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+  },
+});
+
+const emitRoom = (room) => {
+  io.to(room.code).emit('room:state', engine.getRoomSnapshot(room));
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REST API
+// ─────────────────────────────────────────────────────────────────────────────
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'cricket-auction-server',
+    port: PORT,
+    roomsActive: store.listRooms().length,
+    serverTime: Date.now(),
+  });
+});
+
+app.get('/api/presets', (_req, res) => {
+  res.json({
+    ok: true,
+    iplTeams: IPL_TEAMS,
+    iplPlayers: IPL_PLAYERS,
+    customTeams: CUSTOM_TOURNAMENT_TEAMS,
+  });
+});
+
+app.get('/api/rooms', (_req, res) => {
+  const list = store
+    .listRooms()
+    .filter((r) => r.isPublic || r.status === 'LIVE' || r.status === 'LOBBY')
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 40)
+    .map((r) => ({
+      code: r.code,
+      name: r.name,
+      mode: r.mode,
+      isPublic: r.isPublic,
+      hostName: r.hostName,
+      status: r.status,
+      teamsCount: r.teams.length,
+      humanTeams: r.teams.filter((t) => !t.isBot && t.ownerClientId).length,
+      totalPlayers: r.players.length,
+      soldPlayers: r.players.filter((p) => p.status === 'SOLD').length,
+      currencyMode: r.rules.currencyMode,
+      createdAt: r.createdAt,
+    }));
+  res.json({ ok: true, rooms: list });
+});
+
+app.post('/api/rooms', (req, res) => {
+  try {
+    const room = engine.createRoom(req.body || {});
+    res.status(201).json({ ok: true, room: engine.getRoomSnapshot(room) });
+  } catch (err) {
+    res.status(400).json({ ok: false, message: err.message || 'Failed to create room' });
+  }
+});
+
+app.get('/api/rooms/:code', (req, res) => {
+  const room = store.getRoom(req.params.code);
+  if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
+  res.json({ ok: true, room: engine.getRoomSnapshot(room) });
+});
+
+app.post('/api/rooms/:code/import-players', (req, res) => {
+  const room = store.getRoom(req.params.code);
+  if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
+  const incoming = Array.isArray(req.body?.players) ? req.body.players : [];
+  if (incoming.length === 0) {
+    return res.status(400).json({ ok: false, message: 'Provide a non-empty players array.' });
+  }
+  const replace = Boolean(req.body?.replace);
+  const formatted = incoming.map((p, idx) => ({
+    id: `imp-${Date.now()}-${idx}-${uuidv4().slice(0, 5)}`,
+    name: String(p.name || `Player ${idx + 1}`).trim(),
+    role: ['BAT', 'BOWL', 'AR', 'WK'].includes(String(p.role || '').toUpperCase())
+      ? String(p.role).toUpperCase()
+      : 'BAT',
+    country: String(p.country || 'Local').trim(),
+    overseas: Boolean(p.overseas),
+    basePrice: Math.max(1, Number(p.basePrice) || 100),
+    set: String(p.set || 'Custom').trim(),
+    rating: Math.max(50, Math.min(99, Number(p.rating) || 78)),
+    photoUrl: p.photoUrl || null,
+    status: 'PENDING',
+    soldToTeamId: null,
+    soldToTeamCode: null,
+    soldPrice: null,
+  }));
+
+  if (replace) {
+    room.players = formatted;
+  } else {
+    room.players.push(...formatted);
+  }
+  engine.pushSystemChat(room, `${formatted.length} custom player(s) imported!`);
+  store.setRoom(room);
+  emitRoom(room);
+  res.json({ ok: true, added: formatted.length, total: room.players.length });
+});
+
+app.get('/api/rooms/:code/export', (req, res) => {
+  const room = store.getRoom(req.params.code);
+  if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
+  res.json({
+    ok: true,
+    code: room.code,
+    name: room.name,
+    rules: room.rules,
+    evaluations: engine.computeEvaluations(room),
+    teams: room.teams.map((t) => ({
+      code: t.code,
+      name: t.name,
+      ownerName: t.ownerName,
+      purseLeft: t.purse,
+      players: t.players,
+    })),
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SOCKET.IO REAL-TIME EVENTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+io.on('connection', (socket) => {
+  socket.on('time:ping', (cb) => {
+    if (typeof cb === 'function') cb({ serverTime: Date.now() });
+  });
+
+  socket.on('room:join', ({ code, name, clientId } = {}, cb) => {
+    const room = store.getRoom(code);
+    if (!room) {
+      if (typeof cb === 'function') cb({ ok: false, message: 'Room not found.' });
+      return;
+    }
+    const cleanCode = room.code;
+    socket.join(cleanCode);
+    socket.data.roomCode = cleanCode;
+    socket.data.clientId = clientId || socket.id;
+    socket.data.name = name || 'Guest';
+
+    // Claim host automatically if hostClientId matches or unset
+    if (!room.hostClientId && clientId) {
+      room.hostClientId = clientId;
+      store.setRoom(room);
+    }
+
+    const snap = engine.getRoomSnapshot(room);
+    socket.emit('room:state', snap);
+    if (typeof cb === 'function') cb({ ok: true, room: snap });
+  });
+
+  socket.on('room:claim_team', ({ code, teamId, ownerName, clientId } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
+    const team = room.teams.find((t) => t.id === teamId);
+    if (!team) return typeof cb === 'function' && cb({ ok: false, message: 'Team not found.' });
+
+    const cId = clientId || socket.data.clientId || socket.id;
+    if (!team.isBot && team.ownerClientId && team.ownerClientId !== cId) {
+      return typeof cb === 'function' && cb({ ok: false, message: 'Team already claimed by another owner.' });
+    }
+
+    // Release any previous team held by this client in this room
+    for (const t of room.teams) {
+      if (t.ownerClientId === cId && t.id !== teamId) {
+        t.ownerClientId = null;
+        t.ownerName = null;
+        t.isBot = Boolean(room.rules.enableBots);
+      }
+    }
+
+    team.ownerClientId = cId;
+    team.ownerName = String(ownerName || socket.data.name || 'Owner').trim();
+    team.isBot = false;
+    engine.pushSystemChat(room, `${team.ownerName} claimed ${team.name} (${team.code})!`);
+    store.setRoom(room);
+    emitRoom(room);
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('room:start', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
+    if (room.status === 'LOBBY') {
+      engine.pushSystemChat(room, 'The Mega Auction is LIVE! Best of luck to all franchises!');
+      engine.startNextPlayer(room, emitRoom);
+    }
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('room:bid', ({ code, teamId, bidderName } = {}, cb) => {
+    const res = engine.placeBid(code || socket.data.roomCode, teamId, bidderName || socket.data.name, emitRoom, false);
+    if (typeof cb === 'function') cb(res);
+  });
+
+  socket.on('room:pause', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room || room.status !== 'LIVE') return;
+    engine.clearTimers(room.code);
+    room.status = 'PAUSED';
+    room.endsAt = null;
+    engine.pushSystemChat(room, 'Auction paused by Host.');
+    store.setRoom(room);
+    emitRoom(room);
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('room:resume', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room || room.status !== 'PAUSED') return;
+    room.status = 'LIVE';
+    room.endsAt = Date.now() + room.rules.timerSeconds * 1000;
+    engine.pushSystemChat(room, 'Auction resumed!');
+    store.setRoom(room);
+    emitRoom(room);
+    engine.scheduleCountdownEnd(room, emitRoom);
+    engine.scheduleBotBid(room, emitRoom);
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('room:force_sold', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room || !room.currentPlayer) return;
+    engine.finalizeCurrentPlayer(room, emitRoom, false);
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('room:mark_unsold', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room || !room.currentPlayer) return;
+    engine.finalizeCurrentPlayer(room, emitRoom, true);
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('room:next', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room) return;
+    engine.startNextPlayer(room, emitRoom);
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('room:undo_bid', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room) return;
+    const res = engine.undoLastBid(room, emitRoom);
+    if (typeof cb === 'function') cb(res);
+  });
+
+  socket.on('room:restart_unsold', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room) return;
+    const res = engine.restartUnsoldRound(room, emitRoom);
+    if (typeof cb === 'function') cb(res);
+  });
+
+  socket.on('room:chat', ({ code, sender, text } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    const cleanText = String(text || '').trim().slice(0, 280);
+    if (!room || !cleanText) return;
+    room.chat.push({
+      id: uuidv4(),
+      sender: String(sender || socket.data.name || 'Owner').trim(),
+      text: cleanText,
+      at: Date.now(),
+      isSystem: false,
+    });
+    if (room.chat.length > 80) room.chat = room.chat.slice(-80);
+    store.setRoom(room);
+    emitRoom(room);
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+});
+
+// Fallback SPA
+app.get('*', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
+process.on('SIGINT', () => {
+  store.flushStoreSync();
+  process.exit(0);
+});
+process.on('SIGTERM', () => {
+  store.flushStoreSync();
+  process.exit(0);
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`🏏 Cricket Auction Server running on http://0.0.0.0:${PORT}`);
+});

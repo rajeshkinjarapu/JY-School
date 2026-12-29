@@ -1,0 +1,119 @@
+name: Cricket Auction - Shorebird OTA Patch
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'cricket-auction/flutter_app/lib/**'
+      - '.github/workflows/cricket_auction_shorebird_patch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  patch_android:
+    name: Push Shorebird Patch (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Shorebird configuration
+        id: check
+        working-directory: ./cricket-auction/flutter_app
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          CRICKET_AUCTION_SHOREBIRD_APP_ID: ${{ secrets.CRICKET_AUCTION_SHOREBIRD_APP_ID }}
+        run: |
+          HAS_FILE="false"
+          if [ -f "shorebird.yaml" ] && grep -qE "^app_id:[[:space:]]*[a-zA-Z0-9-]+" shorebird.yaml; then
+            HAS_FILE="true"
+          fi
+          if [ -n "$SHOREBIRD_TOKEN" ] && { [ -n "$CRICKET_AUCTION_SHOREBIRD_APP_ID" ] || [ "$HAS_FILE" = "true" ]; }; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "has_file=$HAS_FILE" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Cricket Auction Shorebird patch — add GitHub Secret CRICKET_AUCTION_SHOREBIRD_APP_ID (or commit cricket-auction/flutter_app/shorebird.yaml) to enable OTA patches."
+          fi
+
+      - name: Setup Java 17
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter (stable)
+        if: steps.check.outputs.ready == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Setup Shorebird CLI
+        if: steps.check.outputs.ready == 'true'
+        uses: shorebirdtech/setup-shorebird@v1
+
+      - name: Prepare Android platform & Shorebird config
+        if: steps.check.outputs.ready == 'true'
+        working-directory: ./cricket-auction/flutter_app
+        env:
+          CRICKET_AUCTION_SHOREBIRD_APP_ID: ${{ secrets.CRICKET_AUCTION_SHOREBIRD_APP_ID }}
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create --org com.cricketauction --project-name cricket_auction_app --platforms=android .
+          fi
+
+          python3 - <<'PY'
+          import re
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              text = f.read()
+          if "android.permission.INTERNET" not in text:
+              text = text.replace(
+                  "<application",
+                  '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application',
+                  1,
+              )
+          if "usesCleartextTraffic" not in text:
+              text = text.replace(
+                  "<application",
+                  '<application\n        android:usesCleartextTraffic="true"',
+                  1,
+              )
+          text = re.sub(r'android:label="[^"]*"', 'android:label="Cricket Auction Live"', text, count=1)
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(text)
+          PY
+
+          if [ "${{ steps.check.outputs.has_file }}" = "false" ]; then
+            printf "app_id: %s\nauto_update: true\n" "$CRICKET_AUCTION_SHOREBIRD_APP_ID" > shorebird.yaml
+            python3 - <<'PY'
+          with open("pubspec.yaml", "r", encoding="utf-8") as f:
+              txt = f.read()
+          if "shorebird.yaml" not in txt:
+              if "  uses-material-design: true" in txt:
+                  txt = txt.replace(
+                      "  uses-material-design: true",
+                      "  uses-material-design: true\n  assets:\n    - shorebird.yaml",
+                      1,
+                  )
+              with open("pubspec.yaml", "w", encoding="utf-8") as f:
+                  f.write(txt)
+          PY
+          fi
+
+          flutter pub get
+
+      - name: Push Shorebird Android Patch (No version bump required!)
+        if: steps.check.outputs.ready == 'true'
+        working-directory: ./cricket-auction/flutter_app
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          shorebird patch android --release-version=latest --allow-asset-diffs --allow-native-diffs --no-confirm

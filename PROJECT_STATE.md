@@ -372,6 +372,16 @@
 >   - ప్రతి టేబుల్‌కు `tableLayout: 'fixed'`, **`textAlign: 'center'` + `verticalAlign: 'middle'`**, మరియు `DATE` కు `whiteSpace: 'nowrap'`.
 >   - **Double Royal Border Frame** (`Navy` + `Antique Gold`) మరియు Page 1 Signatures & `CUT HERE` మధ్య సరైన గ్యాప్.
 
+> ✅ **DONE (User Request — December 29, 2026): Cricket Auction Live — Standalone Server, TV Big Screen & Flutter App (`cricket-auction/`)**
+> - **యూజర్ అభ్యర్థన:** `Shaurya01836/crickauction` స్ఫూర్తితో సొంత **Flutter App + Isolated VPS Backend** (`JY-School` కి 0% ఎఫెక్ట్!).
+> - **పూర్తి ఐసోలేషన్:** ప్రత్యేక ఫోల్డర్ **`cricket-auction/`** (`JY-School` code/DB/ports ముట్టలేదు!), Port **`20100`**, PM2 **`cricket-auction`** (`max_memory_restart: 200M`), atomic JSON store `./data/auction_db.json` (zero PostgreSQL load, zero native C++ deps!).
+> - **Server (`cricket-auction/server/`):** `package.json`, `ecosystem.config.js`, `src/data/iplPreset.js` (10 IPL teams + 60 star players + custom tournament preset), `src/store.js`, `src/auctionEngine.js` (clock-drift timer, dynamic slabs, purse/OS/squad-reserve guards, 4 AI bot styles, Host controls, Undo, Unsold Round, Winner Evaluator), `src/server.js` (Express + Socket.io), `public/index.html` (Stadium TV / Projector Big Screen Web Client!).
+> - **Flutter App (`cricket-auction/flutter_app/`):** `pubspec.yaml`, `lib/config/app_config.dart`, `lib/utils/formatters.dart`, `lib/models/auction_models.dart`, `lib/data/ipl_preset.dart` (50 offline players), `lib/services/local_auction_engine.dart` (100% offline Solo vs 9 AI Bots!), `lib/services/socket_service.dart`, `lib/main.dart`, మరియు 5 Stadium screens (`home_screen`, `create_room_screen`, `lobby_screen`, `auction_room_screen`, `results_screen`) — `SafeArea(bottom: true)`, `withOpacity`, & Dart 3.0 safe!
+> - **GitHub Actions & Shorebird OTA:**
+>   - [.github/workflows/cricket_auction_apk.yml](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.github/workflows/cricket_auction_apk.yml): `workflow_dispatch` (`shorebird_release` / `plain_apk`), auto-creates `android/`, patches `INTERNET` + `usesCleartextTraffic="true"` for VPS `http://66.116.252.191:20100`, uploads `app-release.apk` Artifact.
+>   - [.github/workflows/cricket_auction_shorebird_patch.yml](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.github/workflows/cricket_auction_shorebird_patch.yml): Auto-runs on `cricket-auction/flutter_app/lib/**` push (or manual), reuses existing `SHOREBIRD_TOKEN` + new secret **`CRICKET_AUCTION_SHOREBIRD_APP_ID`**, pushes `--release-version=latest` without version bump!
+> - **Deploy (VPS — `JY-School` సేఫ్!):** `ssh root@66.116.252.191` → `/root/cricket-auction` (`npm install --omit=dev && pm2 start ecosystem.config.js && pm2 save`).
+
 > ✅ **DONE (User Request — December 28, 2026): Exam Hall Allocation — Phase 1 & Phase 2 Complete (`schema.prisma`, `examHall.*`, `ExamHallAllocationPage.tsx`, `AdmitCardTemplate.tsx`)**
 > - **యూజర్ అభ్యర్థన:** `"start phase 1 and 2"` (Examination section లో కొత్త **Exam Hall Allocation** మాడ్యూల్ + Admit Card sync!).
 > - **Database & Backend:**

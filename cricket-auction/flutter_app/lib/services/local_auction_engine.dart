@@ -1,0 +1,420 @@
+import 'dart:async';
+import 'dart:math';
+import '../config/app_config.dart';
+import '../data/ipl_preset.dart';
+import '../models/auction_models.dart';
+
+class LocalAuctionEngine {
+  final Random _rng = Random();
+  late AuctionRules rules;
+  late List<AuctionTeam> teams;
+  late List<AuctionPlayer> players;
+
+  String status = 'LOBBY';
+  int round = 1;
+  AuctionPlayer? currentPlayer;
+  int currentBid = 0;
+  String? currentHighestTeamId;
+  int? endsAt;
+  LastResult? lastResult;
+  final List<BidEntry> bidHistory = [];
+  final List<ChatMessage> chat = [];
+
+  Timer? _countdownTimer;
+  Timer? _botTimer;
+  void Function(AuctionRoomSnapshot snapshot)? onUpdate;
+  bool _disposed = false;
+
+  LocalAuctionEngine({
+    required String userTeamId,
+    int timerSeconds = 15,
+    int purse = 10000,
+    this.onUpdate,
+  }) {
+    rules = AuctionRules(
+      purse: purse,
+      minSquad: 11,
+      maxSquad: 25,
+      maxOverseas: 8,
+      timerSeconds: timerSeconds,
+      currencyMode: 'LAKHS',
+      customIncrement: 5,
+      enableBots: true,
+    );
+    teams = IplPreset.buildTeams(purse: purse);
+    for (final t in teams) {
+      if (t.id == userTeamId) {
+        t.isBot = false;
+        t.ownerName = AppConfig.userName;
+        t.ownerClientId = AppConfig.clientId;
+      }
+    }
+    players = IplPreset.buildPlayers();
+    _addSystem('Offline Solo Mode ready! You are bidding against 9 smart AI franchises.');
+  }
+
+  int _incrementFor(int bid) {
+    if (bid < 100) return 5;
+    if (bid < 200) return 10;
+    if (bid < 500) return 20;
+    return 25;
+  }
+
+  int get nextBidAmount {
+    if (currentPlayer == null) return 0;
+    if (currentHighestTeamId == null) return currentPlayer!.basePrice;
+    return currentBid + _incrementFor(currentBid);
+  }
+
+  String? canBidError(String teamId, int amount) {
+    if (status != 'LIVE' || currentPlayer == null) return 'Auction is not live.';
+    final team = teams.cast<AuctionTeam?>().firstWhere((t) => t?.id == teamId, orElse: () => null);
+    if (team == null) return 'Team not found.';
+    if (currentHighestTeamId == teamId) return 'You are the highest bidder.';
+    if (team.players.length >= rules.maxSquad) return 'Squad is full.';
+    if (currentPlayer!.overseas && team.overseasCount >= rules.maxOverseas) {
+      return 'Overseas quota full (${rules.maxOverseas}).';
+    }
+    if (amount > team.purse) return 'Insufficient purse.';
+    final needed = max(0, rules.minSquad - (team.players.length + 1));
+    if (team.purse - amount < needed * 50) {
+      return 'Reserve budget for minimum squad.';
+    }
+    return null;
+  }
+
+  void start() {
+    if (status == 'LOBBY') {
+      _addSystem('Solo Mega Auction started!');
+      nextPlayer();
+    }
+  }
+
+  void nextPlayer() {
+    _cancelTimers();
+    if (_disposed) return;
+    final pending = players.where((p) => p.status == 'PENDING').toList();
+    if (pending.isEmpty) {
+      currentPlayer = null;
+      currentBid = 0;
+      currentHighestTeamId = null;
+      endsAt = null;
+      bidHistory.clear();
+      status = 'COMPLETED';
+      _addSystem('Auction Completed! Check Final Squads & Leaderboard.');
+      _emit();
+      return;
+    }
+    currentPlayer = pending.first;
+    currentBid = currentPlayer!.basePrice;
+    currentHighestTeamId = null;
+    bidHistory.clear();
+    lastResult = null;
+    status = 'LIVE';
+    endsAt = DateTime.now().millisecondsSinceEpoch + rules.timerSeconds * 1000;
+    _emit();
+    _scheduleEnd();
+    _scheduleBot();
+  }
+
+  String? placeBid(String teamId, {bool isBot = false}) {
+    final amount = nextBidAmount;
+    final err = canBidError(teamId, amount);
+    if (err != null) return err;
+    final team = teams.firstWhere((t) => t.id == teamId);
+    currentBid = amount;
+    currentHighestTeamId = team.id;
+    bidHistory.insert(
+      0,
+      BidEntry(
+        id: 'b-${DateTime.now().microsecondsSinceEpoch}',
+        teamId: team.id,
+        teamCode: team.code,
+        teamName: team.name,
+        teamColor: team.color,
+        amount: amount,
+        bidderName: isBot ? team.name : AppConfig.userName,
+        isBot: isBot,
+        at: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+    if (bidHistory.length > 40) bidHistory.removeLast();
+    final resetSecs = max(8, min(rules.timerSeconds, 12));
+    endsAt = DateTime.now().millisecondsSinceEpoch + resetSecs * 1000;
+    _emit();
+    _scheduleEnd();
+    _scheduleBot();
+    return null;
+  }
+
+  void pause() {
+    if (status != 'LIVE') return;
+    _cancelTimers();
+    status = 'PAUSED';
+    endsAt = null;
+    _addSystem('Auction paused.');
+    _emit();
+  }
+
+  void resume() {
+    if (status != 'PAUSED') return;
+    status = 'LIVE';
+    endsAt = DateTime.now().millisecondsSinceEpoch + rules.timerSeconds * 1000;
+    _addSystem('Auction resumed!');
+    _emit();
+    _scheduleEnd();
+    _scheduleBot();
+  }
+
+  void undoBid() {
+    if (status != 'LIVE' || bidHistory.isEmpty) return;
+    bidHistory.removeAt(0);
+    if (bidHistory.isNotEmpty) {
+      currentBid = bidHistory.first.amount;
+      currentHighestTeamId = bidHistory.first.teamId;
+    } else {
+      currentBid = currentPlayer?.basePrice ?? 0;
+      currentHighestTeamId = null;
+    }
+    endsAt = DateTime.now().millisecondsSinceEpoch + rules.timerSeconds * 1000;
+    _addSystem('Last bid reverted.');
+    _emit();
+    _scheduleEnd();
+  }
+
+  void finalize({bool forcedUnsold = false}) {
+    _cancelTimers();
+    if (_disposed || currentPlayer == null) return;
+    final p = currentPlayer!;
+    if (!forcedUnsold && currentHighestTeamId != null) {
+      final t = teams.firstWhere((tm) => tm.id == currentHighestTeamId);
+      t.purse = max(0, t.purse - currentBid);
+      final sold = p.copy()
+        ..status = 'SOLD'
+        ..soldToTeamId = t.id
+        ..soldToTeamCode = t.code
+        ..soldPrice = currentBid;
+      t.players.add(sold);
+      p.status = 'SOLD';
+      p.soldToTeamId = t.id;
+      p.soldToTeamCode = t.code;
+      p.soldPrice = currentBid;
+      lastResult = LastResult(
+        type: 'SOLD',
+        playerName: p.name,
+        role: p.role,
+        teamCode: t.code,
+        teamName: t.name,
+        teamColor: t.color,
+        price: currentBid,
+      );
+      status = 'SOLD_FLASH';
+      _addSystem('SOLD! ${p.name} to ${t.name}!');
+    } else {
+      p.status = 'UNSOLD';
+      lastResult = LastResult(
+        type: 'UNSOLD',
+        playerName: p.name,
+        role: p.role,
+        price: p.basePrice,
+      );
+      status = 'UNSOLD_FLASH';
+      _addSystem('UNSOLD — ${p.name}');
+    }
+    endsAt = null;
+    _emit();
+    _countdownTimer = Timer(const Duration(milliseconds: 2200), () {
+      if (!_disposed && (status == 'SOLD_FLASH' || status == 'UNSOLD_FLASH')) {
+        nextPlayer();
+      }
+    });
+  }
+
+  void restartUnsoldRound() {
+    int count = 0;
+    for (final p in players) {
+      if (p.status == 'UNSOLD') {
+        p.status = 'PENDING';
+        count++;
+      }
+    }
+    if (count == 0) return;
+    round += 1;
+    _addSystem('Unsold Round $round started ($count players)!');
+    nextPlayer();
+  }
+
+  void sendChat(String text) {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    chat.add(
+      ChatMessage(
+        id: 'c-${DateTime.now().microsecondsSinceEpoch}',
+        sender: AppConfig.userName,
+        text: clean,
+        at: DateTime.now().millisecondsSinceEpoch,
+        isSystem: false,
+      ),
+    );
+    _emit();
+  }
+
+  void _scheduleEnd() {
+    _countdownTimer?.cancel();
+    if (status != 'LIVE' || endsAt == null) return;
+    final ms = max(120, endsAt! - DateTime.now().millisecondsSinceEpoch);
+    _countdownTimer = Timer(Duration(milliseconds: ms), () {
+      if (!_disposed && status == 'LIVE') finalize();
+    });
+  }
+
+  void _scheduleBot() {
+    _botTimer?.cancel();
+    if (status != 'LIVE' || currentPlayer == null) return;
+    final delay = 1200 + _rng.nextInt(2200);
+    _botTimer = Timer(Duration(milliseconds: delay), () {
+      if (_disposed || status != 'LIVE' || currentPlayer == null) return;
+      final amt = nextBidAmount;
+      final p = currentPlayer!;
+      final interested = <AuctionTeam>[];
+      for (final t in teams) {
+        if (!t.isBot || currentHighestTeamId == t.id) continue;
+        if (canBidError(t.id, amt) != null) continue;
+        final roleCount = t.players.where((pl) => pl.role == p.role).length;
+        double roleBoost = 1.0;
+        if (p.role == 'WK' && roleCount < 1) roleBoost = 1.35;
+        if (p.role == 'AR' && roleCount < 3) roleBoost = 1.22;
+        if ((p.role == 'BAT' || p.role == 'BOWL') && roleCount < 4) roleBoost = 1.15;
+        if (roleCount >= 5) roleBoost = 0.6;
+        final style = t.botStyle == 'AGGRESSIVE'
+            ? 1.2
+            : t.botStyle == 'SNIPER'
+                ? 1.08
+                : t.botStyle == 'VALUE_HUNTER'
+                    ? 0.88
+                    : 1.0;
+        final rNorm = max(0.45, (p.rating - 60) / 40.0);
+        final maxWilling = max(
+          p.basePrice * 1.1,
+          rules.purse * (0.04 + rNorm * 0.14) * roleBoost * style * (0.85 + _rng.nextDouble() * 0.3),
+        );
+        if (amt <= maxWilling) interested.add(t);
+      }
+      if (interested.isNotEmpty) {
+        final pick = interested[_rng.nextInt(interested.length)];
+        placeBid(pick.id, isBot: true);
+      }
+    });
+  }
+
+  List<SquadEvaluation> _evaluations() {
+    final list = teams.map((t) {
+      final count = t.players.length;
+      final bat = t.players.where((p) => p.role == 'BAT').length;
+      final bowl = t.players.where((p) => p.role == 'BOWL').length;
+      final ar = t.players.where((p) => p.role == 'AR').length;
+      final wk = t.players.where((p) => p.role == 'WK').length;
+      final spent = t.players.fold<int>(0, (s, p) => s + (p.soldPrice ?? 0));
+      final avg = count > 0
+          ? t.players.fold<int>(0, (s, p) => s + p.rating) / count
+          : 0.0;
+      final sorted = [...t.players]..sort((a, b) => b.rating.compareTo(a.rating));
+      final top11 = sorted.take(11).toList();
+      final top11Avg = top11.isNotEmpty
+          ? top11.fold<int>(0, (s, p) => s + p.rating) / top11.length
+          : 0.0;
+      int bal = 0;
+      if (wk >= 1) bal += 20;
+      bal += bat >= 3 ? 25 : bat * 7;
+      bal += bowl >= 3 ? 25 : bowl * 7;
+      bal += ar >= 2 ? 20 : ar * 8;
+      if (count >= 11) bal += 10;
+      bal = min(100, bal);
+      final overall = count == 0 ? 0 : (top11Avg * 0.65 + bal * 0.35).round();
+      return SquadEvaluation(
+        teamId: t.id,
+        code: t.code,
+        name: t.name,
+        color: t.color,
+        textColor: t.textColor,
+        ownerName: t.ownerName ?? 'AI Bot',
+        isBot: t.isBot,
+        playerCount: count,
+        spent: spent,
+        purseLeft: t.purse,
+        bat: bat,
+        bowl: bowl,
+        ar: ar,
+        wk: wk,
+        overseas: t.overseasCount,
+        avgRating: double.parse(avg.toStringAsFixed(1)),
+        top11Rating: double.parse(top11Avg.toStringAsFixed(1)),
+        balanceScore: bal,
+        overallScore: overall,
+      );
+    }).toList();
+    list.sort((a, b) => b.overallScore.compareTo(a.overallScore));
+    return list;
+  }
+
+  AuctionRoomSnapshot snapshot() {
+    final sold = players.where((p) => p.status == 'SOLD').toList();
+    final unsold = players.where((p) => p.status == 'UNSOLD').toList();
+    final pending = players.where((p) => p.status == 'PENDING').toList();
+    final topBuys = [...sold]..sort((a, b) => (b.soldPrice ?? 0).compareTo(a.soldPrice ?? 0));
+    return AuctionRoomSnapshot(
+      code: 'SOLO',
+      name: 'Solo IPL Mega Auction',
+      mode: 'IPL',
+      isPublic: false,
+      hostName: AppConfig.userName,
+      hostClientId: AppConfig.clientId,
+      status: status,
+      round: round,
+      rules: rules,
+      teams: teams,
+      currentPlayer: currentPlayer,
+      currentBid: currentBid,
+      currentHighestTeamId: currentHighestTeamId,
+      nextBidAmount: nextBidAmount,
+      bidHistory: List.unmodifiable(bidHistory),
+      totalCount: players.length,
+      soldCount: sold.length,
+      unsoldCount: unsold.length,
+      upcomingCount: pending.length,
+      upcomingPlayers: pending.take(20).toList(),
+      topBuys: topBuys.take(5).toList(),
+      lastResult: lastResult,
+      chat: List.unmodifiable(chat.length > 40 ? chat.sublist(chat.length - 40) : chat),
+      endsAt: endsAt,
+      serverTime: DateTime.now().millisecondsSinceEpoch,
+      evaluations: _evaluations(),
+    );
+  }
+
+  void _addSystem(String text) {
+    chat.add(
+      ChatMessage(
+        id: 'sys-${DateTime.now().microsecondsSinceEpoch}',
+        sender: 'Auctioneer',
+        text: text,
+        at: DateTime.now().millisecondsSinceEpoch,
+        isSystem: true,
+      ),
+    );
+  }
+
+  void _emit() {
+    if (!_disposed) onUpdate?.call(snapshot());
+  }
+
+  void _cancelTimers() {
+    _countdownTimer?.cancel();
+    _botTimer?.cancel();
+  }
+
+  void dispose() {
+    _disposed = true;
+    _cancelTimers();
+  }
+}
