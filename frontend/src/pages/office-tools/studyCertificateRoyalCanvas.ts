@@ -131,17 +131,25 @@ export async function renderRoyalStudyCertCanvas(
   canvas: HTMLCanvasElement,
   data: RoyalStudyCertData
 ): Promise<boolean> {
-  canvas.width = STUDY_CERT_CW;
-  canvas.height = STUDY_CERT_CH;
-  const ctx = canvas.getContext('2d');
+  // Pre-load all async assets FIRST so we never partially draw or race on the visible canvas!
+  const [template, qrImg, sigImg] = await Promise.all([
+    getTemplateImage(),
+    renderQrToImage(data.qrValue, 320),
+    data.useErpSignature && data.principalSignatureUrl
+      ? loadImage(getPhotoUrl(data.principalSignatureUrl), true)
+      : Promise.resolve(null),
+  ]);
+  if (!template) return false;
+
+  // Render onto an offscreen canvas and blit atomically (zero ghost/double text!)
+  const work = document.createElement('canvas');
+  work.width = STUDY_CERT_CW;
+  work.height = STUDY_CERT_CH;
+  const ctx = work.getContext('2d');
   if (!ctx) return false;
 
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, STUDY_CERT_CW, STUDY_CERT_CH);
-
-  const template = await getTemplateImage();
-  if (!template) return false;
-
   ctx.drawImage(template, 0, 0, STUDY_CERT_CW, STUDY_CERT_CH);
 
   const dy = data.offsetY || 0;
@@ -149,23 +157,23 @@ export async function renderRoyalStudyCertCanvas(
 
   ctx.textBaseline = 'alphabetic';
 
-  // ── 1. Admission No. pill value (left) ──
+  // ── 1. Admission No. pill value (left — matching bold SERIF label font!) ──
   if (data.admissionNo) {
     const admMaxW = px(18.6);
-    fitText(ctx, data.admissionNo, admMaxW, (s) => `700 ${s}px ${SANS}`, 44, 26);
+    fitText(ctx, data.admissionNo, admMaxW, (s) => `700 ${s}px ${SERIF}`, 45, 26);
     ctx.fillStyle = NAVY;
     ctx.textAlign = 'center';
-    ctx.fillText(data.admissionNo, px(30.6), ty(30.25));
+    ctx.fillText(data.admissionNo, px(30.6), ty(30.28));
   }
 
-  // ── 2. UDISE pill value override (right) ──
+  // ── 2. UDISE pill value override (right — preserves ":" and matches bold SERIF!) ──
   if (data.udiseCode && data.udiseCode.trim() && data.udiseCode.trim() !== '2811700190') {
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(px(80.6), ty(28.9), px(12.8), py(2.0));
-    fitText(ctx, data.udiseCode.trim(), px(12.2), (s) => `700 ${s}px ${SANS}`, 42, 24);
+    ctx.fillRect(px(81.5), ty(28.9), px(12.0), py(2.0));
+    fitText(ctx, data.udiseCode.trim(), px(11.6), (s) => `700 ${s}px ${SERIF}`, 44, 24);
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
-    ctx.fillText(data.udiseCode.trim(), px(87.0), ty(30.25));
+    ctx.fillText(data.udiseCode.trim(), px(87.3), ty(30.28));
   }
 
   // ── 3–7. Unified Full-Body Serif Word-Wrap Engine + Dynamic Royal Navy/Gold Table ──
@@ -462,25 +470,25 @@ export async function renderRoyalStudyCertCanvas(
 
   ctx.textBaseline = 'alphabetic';
 
-  // ── 8. Footer Left: Place override & Date ──
+  // ── 8. Footer Left: Place & Date (exact matching heading font, perfectly centered!) ──
   if (data.place && data.place.trim() && data.place.trim().toLowerCase() !== 'narasannapeta') {
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(px(15.2), ty(86.9), px(20.0), py(2.6));
-    fitText(ctx, data.place.trim(), px(19.0), (s) => `700 ${s}px ${SANS}`, 42, 26);
+    ctx.fillRect(px(15.2), ty(86.8), px(20.5), py(2.8));
+    fitText(ctx, data.place.trim(), px(19.5), (s) => `700 ${s}px ${SANS}`, 44, 26);
     ctx.fillStyle = INK;
     ctx.textAlign = 'left';
-    ctx.fillText(data.place.trim(), px(15.8), ty(88.9));
+    ctx.fillText(data.place.trim(), px(15.7), ty(88.85));
   }
 
   if (data.date) {
-    fitText(ctx, data.date, px(16.5), (s) => `700 ${s}px ${SANS}`, 42, 26);
+    // Cleanly center Date directly above the underline in exact matching heading font
+    fitText(ctx, data.date, px(16.8), (s) => `700 ${s}px ${SANS}`, 44, 26);
     ctx.fillStyle = NAVY;
     ctx.textAlign = 'center';
-    ctx.fillText(data.date, px(24.3), ty(90.85));
+    ctx.fillText(data.date, px(24.3), ty(91.22));
   }
 
   // ── 9. Footer Center: Real Local Scannable QR Code (masks dummy QR cleanly) ──
-  const qrImg = await renderQrToImage(data.qrValue, 320);
   if (qrImg) {
     const qx = px(41.1);
     const qy = ty(85.0);
@@ -492,22 +500,27 @@ export async function renderRoyalStudyCertCanvas(
     ctx.drawImage(qrImg, qx + (qw - side) / 2, qy + (qh - side) / 2, side, side);
   }
 
-  // ── 10. Optional ERP Principal Signature Override ──
-  if (data.useErpSignature && data.principalSignatureUrl) {
-    const sigImg = await loadImage(getPhotoUrl(data.principalSignatureUrl), true);
-    if (sigImg) {
-      const sx = px(68.0);
-      const sy = ty(78.0);
-      const sw = px(22.0);
-      const sh = py(6.8);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(sx, sy, sw, sh);
-      const ratio = Math.min(sw / sigImg.width, sh / sigImg.height);
-      const dw = sigImg.width * ratio;
-      const dh = sigImg.height * ratio;
-      ctx.drawImage(sigImg, sx + (sw - dw) / 2, sy + (sh - dh) / 2, dw, dh);
-    }
+  // ── 10. Optional ERP Principal Signature Override (full original crisp size!) ──
+  if (sigImg) {
+    const sx = px(67.5);
+    const sy = ty(77.2);
+    const sw = px(24.0);
+    const sh = py(7.7);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(sx, sy, sw, sh);
+    const ratio = Math.min(sw / sigImg.width, sh / sigImg.height);
+    const dw = sigImg.width * ratio;
+    const dh = sigImg.height * ratio;
+    ctx.drawImage(sigImg, sx + (sw - dw) / 2, sy + (sh - dh) / 2, dw, dh);
   }
+
+  // Atomic single-frame blit to visible canvas
+  canvas.width = STUDY_CERT_CW;
+  canvas.height = STUDY_CERT_CH;
+  const outCtx = canvas.getContext('2d');
+  if (!outCtx) return false;
+  outCtx.clearRect(0, 0, STUDY_CERT_CW, STUDY_CERT_CH);
+  outCtx.drawImage(work, 0, 0);
 
   return true;
 }

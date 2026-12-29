@@ -1,5 +1,17 @@
 # JY School Project State
 
+> ✅ **DONE (Micro Polish — December 29, 2026): Admission No & UDISE Matching Serif Font + Colon Fix (`studyCertificateRoyalCanvas.ts`)**
+> - `Admission No` (`JY26-9001`) మరియు `UDISE` (`28117101190`) రెండూ వాటి లేబుల్ ఫాంట్ అయిన **`SERIF` (`Georgia / Times New Roman`)** లోకి మార్చాము, మరియు `UDISE :` లోని **`:` (కోలన్)** కట్ కాకుండా మాస్క్‌ను `x=81.5%` కు జరిపాము.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
+> ✅ **DONE (Print Polish — December 29, 2026): Royal Study Certificate Atomic Blit, Matching Place/Date, Auto-Registered Live QR & Full-Size Signature**
+> - **మార్పులు ([studyCertificateRoyalCanvas.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/studyCertificateRoyalCanvas.ts), [StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx)):**
+>   1. **Atomic Offscreen Blit:** Async రేస్/డబుల్-డ్రాయింగ్ (టేబుల్‌లో ఓవర్‌ల్యాప్ ఘోస్ట్ టెక్స్ట్) పూర్తిగా తొలగింపు.
+>   2. **Place & Date:** `Narasannapeta` హెడింగ్ ఫాంట్‌తో (`700 44px`) సరిగ్గా గీత మధ్యలో (`x=24.3%, y=91.22%`).
+>   3. **100% Real Auto-QR:** **`Print A4` / `Download PDF`** నొక్కిన వెంటనే ఆటోమేటిక్‌గా DB లో రిజిస్టర్ అయి లైవ్ **`/verify/certificate/:token`** స్కానబుల్ QR గీస్తుంది (స్టూడెంట్ మారితే `issuedMeta` ఆటో-రీసెట్!).
+>   4. **Full-Size Signature:** `Use Settings Signature` ఆన్ చేస్తే ఒరిజినల్ గ్రీన్ సంతకం సైజులోనే (`sw=24%, sh=7.7%`) క్లీన్‌గా రీప్లేస్ చేస్తుంది.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Royal Study Certificate — Full-Body Matching `52px` Serif + Dynamic Expandable Table (`studyCertificateRoyalCanvas.ts`)**
 > - **మార్పు:**
 >   1. **3 పారాగ్రాఫ్‌లూ ఒకే లాక్డ్ `52px` Serif (`Georgia / Times New Roman`):** `This is to certify...`, `During the period of study...`, `He / She studied...` — పొడవైన పేర్లకూ **1px తగ్గదు**, జెండర్-స్మార్ట్ `Mr./Ms.`, `S/o/D/o`, `He/She`, మరియు హైలైట్ చేసిన `Conduct` పదం.

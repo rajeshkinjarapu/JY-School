@@ -282,6 +282,7 @@ export const StudyCertificatePage: React.FC = () => {
   };
 
   const applyStudentToSingleForm = (s: StudentItem) => {
+    setIssuedMeta(null);
     setSelectedStudentId(s.id);
     setManualStudentName(s.user?.name || s.name || '');
     setManualFatherName(s.fatherName || '');
@@ -672,10 +673,46 @@ export const StudyCertificatePage: React.FC = () => {
     }, 450);
   };
 
+  const ensureIssuedMetaForPayload = async (
+    payload: CertPayload,
+    studentId: string | null
+  ): Promise<{ serialNo: string; verifyToken: string } | null> => {
+    const cleanName = payload.studentName.replace(/_/g, '').trim();
+    if (!cleanName) return null;
+    try {
+      const res: any = await api.post('/api/certificates/issue', {
+        certType: 'STUDY_CONDUCT',
+        studentId,
+        studentName: cleanName,
+        rollNo: payload.admissionNo.replace(/_/g, '').trim() || null,
+        className: payload.currentClass,
+        remarks: `Conduct: ${conduct}`,
+        snapshot: { ...payload, academicRows, udiseCode: udiseCode || '2811700190' },
+      });
+      const d = res.data?.data || res.data;
+      if (d?.verifyToken) return { serialNo: d.serialNo, verifyToken: d.verifyToken };
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
   const handlePrintCurrent = async () => {
     if (isRoyalActive) {
       if (!royalCanvasRef.current) return;
-      const ok = await renderRoyalStudyCertCanvas(royalCanvasRef.current, buildRoyalData(currentPreviewData));
+      let activeMeta = issuedMeta;
+      if (!activeMeta) {
+        const sId = mode === 'single' ? selectedStudentId || null : bulkSelectedIds[bulkPreviewIndex] || null;
+        activeMeta = await ensureIssuedMetaForPayload(currentPreviewData, sId);
+        if (activeMeta) setIssuedMeta(activeMeta);
+      }
+      const liveQr = activeMeta
+        ? `${window.location.origin}/verify/certificate/${activeMeta.verifyToken}`
+        : undefined;
+      const ok = await renderRoyalStudyCertCanvas(
+        royalCanvasRef.current,
+        buildRoyalData(currentPreviewData, liveQr)
+      );
       if (!ok) {
         toast.error('Royal template image missing at /study-cert-royal-template.jpg');
         return;
@@ -783,20 +820,32 @@ export const StudyCertificatePage: React.FC = () => {
     useErpSignature, royalOffsetY, issuedMeta, schoolSettings.principalSignatureUrl,
   ]);
 
-  // Unscaled 1:1 A4 PDF Export
+  // Unscaled 1:1 A4 PDF Export (Auto-registers live QR in DB before export!)
   const handleExportSinglePDF = async () => {
     setIsExporting(true);
-    const toastId = toast.loading('Generating 300 DPI A4 PDF...');
+    const toastId = toast.loading('Generating 300 DPI A4 PDF with live QR...');
     try {
       const cleanName = currentPreviewData.studentName.replace(/[^a-zA-Z0-9]/g, '_') || 'Student';
       if (isRoyalActive) {
-        const blob = await generateRoyalStudyCertPdfBlob(buildRoyalData(currentPreviewData));
+        let activeMeta = issuedMeta;
+        if (!activeMeta) {
+          const sId = mode === 'single' ? selectedStudentId || null : bulkSelectedIds[bulkPreviewIndex] || null;
+          activeMeta = await ensureIssuedMetaForPayload(currentPreviewData, sId);
+          if (activeMeta) setIssuedMeta(activeMeta);
+        }
+        const liveQr = activeMeta
+          ? `${window.location.origin}/verify/certificate/${activeMeta.verifyToken}`
+          : undefined;
+        const blob = await generateRoyalStudyCertPdfBlob(buildRoyalData(currentPreviewData, liveQr));
         if (!blob) {
           toast.error('Royal template image missing at /study-cert-royal-template.jpg', { id: toastId });
           return;
         }
         saveAs(blob, `STUDY_CONDUCT_${cleanName}.pdf`);
-        toast.success('300 DPI Royal PDF downloaded!', { id: toastId });
+        toast.success(
+          activeMeta ? `300 DPI PDF downloaded (${activeMeta.serialNo})` : '300 DPI Royal PDF downloaded!',
+          { id: toastId }
+        );
         return;
       }
       if (!pdfCaptureRef.current) return;
