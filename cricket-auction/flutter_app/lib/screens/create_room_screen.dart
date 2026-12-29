@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/ipl_preset.dart';
 import '../services/socket_service.dart';
 import '../utils/formatters.dart';
 import 'lobby_screen.dart';
@@ -22,15 +23,15 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   final _socket = SocketService();
   final _nameCtrl = TextEditingController(text: 'IPL Mega Auction');
-  final _purseCtrl = TextEditingController(text: '10000');
+  final _purseCtrl = TextEditingController(text: '12000');
   final _timerCtrl = TextEditingController(text: '15');
-  final _minSquadCtrl = TextEditingController(text: '11');
+  final _minSquadCtrl = TextEditingController(text: '18');
   final _maxSquadCtrl = TextEditingController(text: '25');
   final _maxOsCtrl = TextEditingController(text: '8');
   final _customIncCtrl = TextEditingController(text: '50');
   final _customPlayersCtrl = TextEditingController();
 
-  String _mode = 'IPL';
+  String _mode = 'MEGA';
   String _currencyMode = 'LAKHS';
   bool _isPublic = true;
   bool _creating = false;
@@ -87,23 +88,15 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   }
 
   void _switchMode(String next) {
+    final preset = IplPreset.modeById(next);
     setState(() {
-      _mode = next;
-      if (next == 'IPL') {
-        _nameCtrl.text = 'IPL Mega Auction';
-        _currencyMode = 'LAKHS';
-        _purseCtrl.text = '10000';
-        _minSquadCtrl.text = '11';
-        _maxSquadCtrl.text = '25';
-        _maxOsCtrl.text = '8';
-      } else {
-        _nameCtrl.text = 'Village Cricket Cup';
-        _currencyMode = 'POINTS';
-        _purseCtrl.text = '5000';
-        _minSquadCtrl.text = '6';
-        _maxSquadCtrl.text = '15';
-        _maxOsCtrl.text = '15';
-      }
+      _mode = preset.id;
+      _nameCtrl.text = preset.label;
+      _currencyMode = preset.currencyMode;
+      _purseCtrl.text = '${preset.purse}';
+      _minSquadCtrl.text = '${preset.minSquad}';
+      _maxSquadCtrl.text = '${preset.maxSquad}';
+      _maxOsCtrl.text = '${preset.maxOverseas}';
     });
   }
 
@@ -254,39 +247,58 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
                 children: [
-                  // 1. Format Selector Card
+                  // 1. Format Selector Card (5 Official Modes — No The Hundred!)
                   _SectionCard(
                     icon: Icons.style_rounded,
                     iconBg: const Color(0xFFFEF3C7),
                     iconColor: const Color(0xFFB45309),
                     title: 'Auction Format',
-                    subtitle: 'Pick a ready IPL setup or custom local tournament',
-                    child: Row(
-                      children: [
-                        Expanded(
+                    subtitle: 'Official IPL modes or custom local tournament',
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: IplPreset.modes.map((m) {
+                        final selected = _mode == m.id;
+                        final accent = m.id == 'MINI'
+                            ? const Color(0xFF2563EB)
+                            : m.id == 'CLASSIC_11'
+                                ? const Color(0xFF7C3AED)
+                                : m.id == 'SPRINT_5'
+                                    ? const Color(0xFFDC2626)
+                                    : m.id == 'CUSTOM'
+                                        ? _emerald
+                                        : const Color(0xFFD97706);
+                        final softBg = m.id == 'MINI'
+                            ? const Color(0xFFEFF6FF)
+                            : m.id == 'CLASSIC_11'
+                                ? const Color(0xFFF5F3FF)
+                                : m.id == 'SPRINT_5'
+                                    ? const Color(0xFFFEF2F2)
+                                    : m.id == 'CUSTOM'
+                                        ? const Color(0xFFECFDF5)
+                                        : const Color(0xFFFFFBEB);
+                        final icon = m.id == 'MINI'
+                            ? Icons.shield_rounded
+                            : m.id == 'CLASSIC_11'
+                                ? Icons.star_rounded
+                                : m.id == 'SPRINT_5'
+                                    ? Icons.bolt_rounded
+                                    : m.id == 'CUSTOM'
+                                        ? Icons.groups_rounded
+                                        : Icons.emoji_events_rounded;
+                        return SizedBox(
+                          width: (MediaQuery.of(context).size.width - 78) / 2,
                           child: _FormatTile(
-                            selected: _mode == 'IPL',
-                            icon: Icons.emoji_events_rounded,
-                            title: 'IPL Mega Preset',
-                            desc: '10 Franchises • 60 Stars',
-                            accent: const Color(0xFFD97706),
-                            softBg: const Color(0xFFFFFBEB),
-                            onTap: () => _switchMode('IPL'),
+                            selected: selected,
+                            icon: icon,
+                            title: m.label,
+                            desc: m.shortDesc,
+                            accent: accent,
+                            softBg: softBg,
+                            onTap: () => _switchMode(m.id),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _FormatTile(
-                            selected: _mode == 'CUSTOM',
-                            icon: Icons.groups_rounded,
-                            title: 'Local Tournament',
-                            desc: 'Custom Teams & Players',
-                            accent: _emerald,
-                            softBg: const Color(0xFFECFDF5),
-                            onTap: () => _switchMode('CUSTOM'),
-                          ),
-                        ),
-                      ],
+                        );
+                      }).toList(),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -558,7 +570,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            '${_mode == 'IPL' ? 'IPL Preset' : 'Local Cup'}  •  Purse: $pursePreview  •  ${timerVal}s Timer',
+                            '${IplPreset.modeById(_mode).label}  •  Purse: $pursePreview  •  ${timerVal}s Timer',
                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _muted),
                           ),
                         ],

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../config/app_config.dart';
+import '../data/ipl_preset.dart';
 import '../models/auction_models.dart';
 import '../services/local_auction_engine.dart';
 import '../services/socket_service.dart';
@@ -12,18 +13,20 @@ import 'results_screen.dart';
 class AuctionRoomScreen extends StatefulWidget {
   final bool isSolo;
   final String? userTeamId;
+  final String mode;
   final String? roomCode;
   final AuctionRoomSnapshot? initialSnapshot;
 
   const AuctionRoomScreen._({
     required this.isSolo,
     this.userTeamId,
+    this.mode = 'MEGA',
     this.roomCode,
     this.initialSnapshot,
   });
 
-  factory AuctionRoomScreen.solo({required String userTeamId}) =>
-      AuctionRoomScreen._(isSolo: true, userTeamId: userTeamId);
+  factory AuctionRoomScreen.solo({required String userTeamId, String mode = 'MEGA'}) =>
+      AuctionRoomScreen._(isSolo: true, userTeamId: userTeamId, mode: mode);
 
   factory AuctionRoomScreen.online({
     required String roomCode,
@@ -51,16 +54,21 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   String? _lastSpokenPlayerId;
   String? _lastSpokenBidId;
   String? _lastCountdownKey;
+  String _poolFilter = 'UPCOMING'; // UPCOMING | SOLD | UNSOLD
+  String _poolQuery = '';
+  String? _floatingReaction;
+  Timer? _reactionTimer;
 
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 4, vsync: this);
+    _tabCtrl = TabController(length: 5, vsync: this);
     _room = widget.initialSnapshot;
 
     if (widget.isSolo) {
       _local = LocalAuctionEngine(
         userTeamId: widget.userTeamId ?? 'csk',
+        mode: widget.mode,
         onUpdate: _handleSnapshot,
       );
       _room = _local!.snapshot();
@@ -80,6 +88,15 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       _socket!.onError = (msg) {
         if (!mounted) return;
         _showMsg(msg);
+      };
+      _socket!.onReaction = (data) {
+        if (!mounted) return;
+        final txt = '${data['emoji'] ?? '🔥'} ${data['teamCode'] ?? data['sender'] ?? ''}';
+        _reactionTimer?.cancel();
+        setState(() => _floatingReaction = txt.trim());
+        _reactionTimer = Timer(const Duration(milliseconds: 2200), () {
+          if (mounted) setState(() => _floatingReaction = null);
+        });
       };
       _socket!.connectAndJoin(widget.roomCode!);
     }
@@ -139,6 +156,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   @override
   void dispose() {
     _uiTick?.cancel();
+    _reactionTimer?.cancel();
     if (_local != null) {
       _local!.onUpdate = null;
       _local!.dispose();
@@ -148,6 +166,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       _socket!.onConnectionChange = null;
       _socket!.onRoomDeleted = null;
       _socket!.onError = null;
+      _socket!.onReaction = null;
       _socket!.disconnect();
     }
     _voice.dispose();
@@ -258,8 +277,59 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     if (r == null) return;
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => ResultsScreen(snapshot: r)),
+      MaterialPageRoute(
+        builder: (_) => ResultsScreen(
+          snapshot: r,
+          userTeamId: _myTeam?.id,
+          onExecuteTrade: ({required fromTeamId, required toTeamId, required offerIds, required requestIds}) async {
+            if (widget.isSolo) {
+              final err = _local?.executeTrade(
+                fromTeamId: fromTeamId,
+                toTeamId: toTeamId,
+                offerIds: offerIds,
+                requestIds: requestIds,
+              );
+              if (err != null) throw Exception(err);
+              return _local!.snapshot();
+            }
+            return _socket!.proposeTrade(
+              code: r.code,
+              fromTeamId: fromTeamId,
+              toTeamId: toTeamId,
+              offerPlayerIds: offerIds,
+              requestPlayerIds: requestIds,
+            );
+          },
+        ),
+      ),
     );
+  }
+
+  void _passLot() {
+    final r = _room;
+    if (r == null) return;
+    HapticFeedback.lightImpact();
+    if (widget.isSolo) {
+      _local?.passLot();
+    } else {
+      _socket?.passLot(r.code, onDone: (err) {
+        if (err != null && mounted) _showMsg(err);
+      });
+    }
+  }
+
+  void _sendReaction(String emoji) {
+    final r = _room;
+    if (r == null) return;
+    if (widget.isSolo) {
+      _reactionTimer?.cancel();
+      setState(() => _floatingReaction = '$emoji ${_myTeam?.code ?? ''}');
+      _reactionTimer = Timer(const Duration(milliseconds: 2000), () {
+        if (mounted) setState(() => _floatingReaction = null);
+      });
+    } else {
+      _socket?.sendReaction(r.code, emoji);
+    }
   }
 
   @override
@@ -439,12 +509,40 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                             r.lastResult!.playerName,
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                           ),
-                          if (r.status == 'SOLD_FLASH')
+                          if (r.status == 'SOLD_FLASH') ...[
                             Text(
                               '${r.lastResult!.teamName ?? ''} • ${AuctionFormatters.formatMoney(r.lastResult!.price, r.rules.currencyMode)}',
                               style: const TextStyle(fontSize: 14, color: Color(0xFFFDE68A), fontWeight: FontWeight.w800),
                             ),
+                            if ((IplPreset.teamSlogans[r.lastResult!.teamCode] ?? '').isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  IplPreset.teamSlogans[r.lastResult!.teamCode]!,
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFF6EE7B7), fontWeight: FontWeight.w900, letterSpacing: 0.6),
+                                ),
+                              ),
+                          ],
                         ],
+                      ),
+                    ),
+                  ),
+
+                // Floating Live Emoji Reaction
+                if (_floatingReaction != null)
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xDD0F172A),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0xFFF5B700)),
+                      ),
+                      child: Text(
+                        _floatingReaction!,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white),
                       ),
                     ),
                   ),
@@ -468,6 +566,13 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                   _MiniHostBtn(label: 'Unsold', icon: Icons.close_rounded, color: const Color(0xFFEF4444), onTap: () => _host('room:mark_unsold')),
                   _MiniHostBtn(label: 'Undo', icon: Icons.undo_rounded, onTap: () => _host('room:undo_bid')),
                   _MiniHostBtn(label: 'Next', icon: Icons.skip_next_rounded, onTap: () => _host('room:next')),
+                  if (widget.isSolo)
+                    _MiniHostBtn(
+                      label: 'Finish',
+                      icon: Icons.fast_forward_rounded,
+                      color: const Color(0xFFF5B700),
+                      onTap: () => _local?.finishAuctionFast(),
+                    ),
                 ],
               ),
             ),
@@ -475,12 +580,15 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           const SizedBox(height: 6),
           TabBar(
             controller: _tabCtrl,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             indicatorColor: const Color(0xFFF5B700),
             labelColor: const Color(0xFFFDE68A),
             unselectedLabelColor: Colors.white54,
             labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
             tabs: const [
               Tab(text: 'Bids'),
+              Tab(text: 'Pool'),
               Tab(text: 'Teams'),
               Tab(text: 'My Squad'),
               Tab(text: 'Chat'),
@@ -491,6 +599,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               controller: _tabCtrl,
               children: [
                 _buildBidsTab(r),
+                _buildPoolTab(r),
                 _buildTeamsTab(r),
                 _buildMySquadTab(r, myTeam),
                 _buildChatTab(r),
@@ -498,36 +607,77 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ),
           ),
 
-          // Sticky Big Bid Button wrapped in SafeArea!
+          // Sticky Big Bid + Pass + Reactions Bar wrapped in SafeArea!
           if (myTeam != null && r.status != 'COMPLETED')
             SafeArea(
               bottom: true,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
                 decoration: const BoxDecoration(
                   color: Color(0xFF0B1430),
                   border: Border(top: BorderSide(color: Color(0x33F5B700))),
                 ),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: FilledButton.icon(
-                    onPressed: (r.status == 'LIVE' && !iAmHighest) ? _bid : null,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: iAmHighest ? const Color(0xFF10B981) : const Color(0xFFF5B700),
-                      foregroundColor: Colors.black,
-                      disabledBackgroundColor: iAmHighest ? const Color(0x5510B981) : Colors.white12,
-                      disabledForegroundColor: Colors.white70,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: ['🔥', '🔨', '👏', '💰', '😱', '👑'].map((e) => InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => _sendReaction(e),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          child: Text(e, style: const TextStyle(fontSize: 17)),
+                        ),
+                      )).toList(),
                     ),
-                    icon: Icon(iAmHighest ? Icons.verified_rounded : Icons.gavel_rounded),
-                    label: Text(
-                      iAmHighest
-                          ? 'HIGHEST BIDDER (${AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode)})'
-                          : 'BID  ${AuctionFormatters.formatMoney(r.nextBidAmount, r.rules.currencyMode)}',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 0.6),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        SizedBox(
+                          height: 52,
+                          child: OutlinedButton(
+                            onPressed: (r.status == 'LIVE' && !iAmHighest) ? _passLot : null,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Colors.white30),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                            ),
+                            child: Text(
+                              widget.isSolo
+                                  ? 'PASS'
+                                  : 'PASS${r.passedBy.isNotEmpty ? ' (${r.passedBy.length}/${r.passRequired})' : ''}',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: SizedBox(
+                            height: 52,
+                            child: FilledButton.icon(
+                              onPressed: (r.status == 'LIVE' && !iAmHighest) ? _bid : null,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: iAmHighest ? const Color(0xFF10B981) : const Color(0xFFF5B700),
+                                foregroundColor: Colors.black,
+                                disabledBackgroundColor: iAmHighest ? const Color(0x5510B981) : Colors.white12,
+                                disabledForegroundColor: Colors.white70,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                              icon: Icon(iAmHighest ? Icons.verified_rounded : Icons.gavel_rounded, size: 19),
+                              label: Text(
+                                iAmHighest
+                                    ? 'HIGHEST (${AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode)})'
+                                    : 'BID  ${AuctionFormatters.formatMoney(r.nextBidAmount, r.rules.currencyMode)}',
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 0.4),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -619,6 +769,37 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           '${p.country} • Rating ★ ${p.rating} • Base ${AuctionFormatters.formatMoney(p.basePrice, r.rules.currencyMode)}',
           style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w700),
         ),
+        if (p.statsSummary.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              p.statsSummary,
+              style: const TextStyle(fontSize: 11, color: Color(0xFF7DD3FC), fontWeight: FontWeight.w800),
+            ),
+          ),
+        if (p.traits.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 5,
+              runSpacing: 4,
+              children: p.traits
+                  .take(3)
+                  .map(
+                    (tr) => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0x2238BDF8),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0x5538BDF8)),
+                      ),
+                      child: Text(tr, style: const TextStyle(fontSize: 9, color: Color(0xFFBAE6FD), fontWeight: FontWeight.w800)),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
         const SizedBox(height: 10),
         Container(
           width: double.infinity,
@@ -657,6 +838,87 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPoolTab(AuctionRoomSnapshot r) {
+    final source = _poolFilter == 'SOLD'
+        ? r.soldPlayers
+        : _poolFilter == 'UNSOLD'
+            ? r.unsoldPlayers
+            : r.upcomingPlayers;
+    final q = _poolQuery.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? source
+        : source.where((p) => p.name.toLowerCase().contains(q) || p.set.toLowerCase().contains(q) || p.role.toLowerCase().contains(q)).toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+          child: Row(
+            children: [
+              for (final f in [
+                ('UPCOMING', 'Upcoming (${r.upcomingCount})'),
+                ('SOLD', 'Sold (${r.soldCount})'),
+                ('UNSOLD', 'Unsold (${r.unsoldCount})'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(f.$2, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: _poolFilter == f.$1 ? Colors.black : Colors.white)),
+                    selected: _poolFilter == f.$1,
+                    selectedColor: const Color(0xFFF5B700),
+                    backgroundColor: const Color(0xFF0F1A36),
+                    onSelected: (_) => setState(() => _poolFilter = f.$1),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: TextField(
+            onChanged: (v) => setState(() => _poolQuery = v),
+            decoration: InputDecoration(
+              hintText: 'Search player, role or set...',
+              isDense: true,
+              prefixIcon: const Icon(Icons.search_rounded, size: 17),
+              filled: true,
+              fillColor: const Color(0xFF0F1A36),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ),
+        Expanded(
+          child: filtered.isEmpty
+              ? const Center(child: Text('No players in this list.', style: TextStyle(color: Colors.white54)))
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  itemCount: filtered.length,
+                  itemBuilder: (_, idx) {
+                    final p = filtered[idx];
+                    return ListTile(
+                      dense: true,
+                      leading: CircleAvatar(
+                        radius: 15,
+                        backgroundColor: AuctionFormatters.roleColor(p.role).withOpacity(0.2),
+                        child: Text(p.role, style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: AuctionFormatters.roleColor(p.role))),
+                      ),
+                      title: Text(p.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                      subtitle: Text('${p.set} • ★ ${p.rating}${p.statsSummary.isNotEmpty ? ' • ${p.statsSummary}' : ''}', style: const TextStyle(fontSize: 10)),
+                      trailing: Text(
+                        _poolFilter == 'SOLD'
+                            ? '${p.soldToTeamCode ?? ''}\n${AuctionFormatters.formatMoney(p.soldPrice ?? 0, r.rules.currencyMode)}'
+                            : AuctionFormatters.formatMoney(p.basePrice, r.rules.currencyMode),
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A)),
+                      ),
+                    );
+                  },
+                ),
         ),
       ],
     );

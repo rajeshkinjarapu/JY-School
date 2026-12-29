@@ -12,6 +12,7 @@ class SocketService {
   void Function(bool connected)? onConnectionChange;
   void Function(String code)? onRoomDeleted;
   void Function(String message)? onError;
+  void Function(Map<String, dynamic> reaction)? onReaction;
 
   bool get isConnected => _socket?.connected == true;
 
@@ -292,6 +293,12 @@ class SocketService {
       onError?.call(msg);
     });
 
+    sock.on('room:reaction', (data) {
+      if (data is Map) {
+        onReaction?.call(Map<String, dynamic>.from(data));
+      }
+    });
+
     sock.connect();
   }
 
@@ -333,6 +340,52 @@ class SocketService {
 
   void hostAction(String code, String event) {
     _socket?.emit(event, {'code': code});
+  }
+
+  void passLot(String code, {void Function(String? err)? onDone}) {
+    final sock = _socket;
+    if (sock == null || !sock.connected) {
+      onDone?.call('Disconnected.');
+      return;
+    }
+    sock.emitWithAck('room:pass', {'code': code}, ack: (res) {
+      if (res is Map && res['ok'] != true) {
+        onDone?.call(res['reason']?.toString() ?? res['message']?.toString() ?? 'Cannot pass');
+      } else {
+        onDone?.call(null);
+      }
+    });
+  }
+
+  void sendReaction(String code, String emoji) {
+    _socket?.emit('room:reaction', {'code': code, 'emoji': emoji});
+  }
+
+  Future<AuctionRoomSnapshot> proposeTrade({
+    required String code,
+    required String fromTeamId,
+    required String toTeamId,
+    required List<String> offerPlayerIds,
+    required List<String> requestPlayerIds,
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/rooms/${Uri.encodeComponent(code.toUpperCase())}/trade');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({
+            'fromTeamId': fromTeamId,
+            'toTeamId': toTeamId,
+            'offerPlayerIds': offerPlayerIds,
+            'requestPlayerIds': requestPlayerIds,
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Trade failed');
+    }
+    return AuctionRoomSnapshot.fromJson(Map<String, dynamic>.from(body['room'] as Map));
   }
 
   void sendChat(String code, String text) {

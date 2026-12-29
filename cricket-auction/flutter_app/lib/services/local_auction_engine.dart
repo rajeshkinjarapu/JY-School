@@ -10,6 +10,7 @@ class LocalAuctionEngine {
   late List<AuctionTeam> teams;
   late List<AuctionPlayer> players;
 
+  final String mode;
   String status = 'LOBBY';
   int round = 1;
   AuctionPlayer? currentPlayer;
@@ -27,21 +28,22 @@ class LocalAuctionEngine {
 
   LocalAuctionEngine({
     required String userTeamId,
-    int timerSeconds = 15,
-    int purse = 10000,
+    this.mode = 'MEGA',
+    int timerSeconds = 12,
     this.onUpdate,
   }) {
+    final preset = IplPreset.modeById(mode == 'IPL' ? 'MEGA' : mode);
     rules = AuctionRules(
-      purse: purse,
-      minSquad: 11,
-      maxSquad: 25,
-      maxOverseas: 8,
+      purse: preset.purse,
+      minSquad: preset.minSquad,
+      maxSquad: preset.maxSquad,
+      maxOverseas: preset.maxOverseas,
       timerSeconds: timerSeconds,
       currencyMode: 'LAKHS',
-      customIncrement: 5,
+      customIncrement: 20,
       enableBots: true,
     );
-    teams = IplPreset.buildTeams(purse: purse);
+    teams = IplPreset.buildTeams(purse: preset.purse);
     for (final t in teams) {
       if (t.id == userTeamId) {
         t.isBot = false;
@@ -50,12 +52,48 @@ class LocalAuctionEngine {
       }
     }
     players = IplPreset.buildPlayers();
-    _addSystem('Offline Solo Mode ready! You are bidding against 9 smart AI franchises.');
+    // Apply pre-retained cores for IPL Mini 2027 mode
+    if (mode == 'MINI') {
+      for (final t in teams) {
+        final retList = IplPreset.miniRetentions[t.code] ?? const [];
+        for (final r in retList) {
+          final match = players.cast<AuctionPlayer?>().firstWhere(
+                (p) => p != null && p.status == 'PENDING' && p.name.toLowerCase() == r.$1.toLowerCase(),
+                orElse: () => null,
+              );
+          if (match == null) continue;
+          match.status = 'SOLD';
+          match.soldToTeamId = t.id;
+          match.soldToTeamCode = t.code;
+          match.soldPrice = r.$2;
+          t.players.add(AuctionPlayer(
+            id: match.id,
+            name: match.name,
+            role: match.role,
+            country: match.country,
+            overseas: match.overseas,
+            basePrice: match.basePrice,
+            set: match.set,
+            rating: match.rating,
+            photoUrl: match.photoUrl,
+            stats: match.stats,
+            traits: match.traits,
+            isRetained: true,
+            retentionPrice: r.$2,
+            status: 'SOLD',
+            soldToTeamId: t.id,
+            soldToTeamCode: t.code,
+            soldPrice: r.$2,
+          ));
+          t.purse = max(0, t.purse - r.$2);
+        }
+      }
+    }
+    _addSystem('Offline Solo (${preset.label}) ready vs 9 smart AI franchises.');
   }
 
   int _incrementFor(int bid) {
-    if (bid < 100) return 5;
-    if (bid < 200) return 10;
+    // Official IPL increment slabs
     if (bid < 500) return 20;
     return 25;
   }
@@ -230,6 +268,82 @@ class LocalAuctionEngine {
     });
   }
 
+  void passLot() {
+    if (status != 'LIVE' || currentPlayer == null) return;
+    finalize(forcedUnsold: currentHighestTeamId == null);
+  }
+
+  void finishAuctionFast() {
+    _cancelTimers();
+    if (_disposed) return;
+    final pending = players.where((p) => p.status == 'PENDING').toList();
+    for (final p in pending) {
+      final eligible = teams.where((t) => t.isBot && t.players.length < rules.maxSquad && t.purse >= p.basePrice && (!p.overseas || t.overseasCount < rules.maxOverseas)).toList();
+      if (eligible.isEmpty) {
+        p.status = 'UNSOLD';
+        continue;
+      }
+      eligible.sort((a, b) => b.purse.compareTo(a.purse));
+      final pick = eligible[_rng.nextInt(min(3, eligible.length))];
+      final price = min(pick.purse, max(p.basePrice, (p.basePrice * (1.2 + _rng.nextDouble() * 2.2)).round()));
+      pick.purse = max(0, pick.purse - price);
+      final sold = p.copy()
+        ..status = 'SOLD'
+        ..soldToTeamId = pick.id
+        ..soldToTeamCode = pick.code
+        ..soldPrice = price;
+      pick.players.add(sold);
+      p.status = 'SOLD';
+      p.soldToTeamId = pick.id;
+      p.soldToTeamCode = pick.code;
+      p.soldPrice = price;
+    }
+    currentPlayer = null;
+    currentBid = 0;
+    currentHighestTeamId = null;
+    endsAt = null;
+    bidHistory.clear();
+    status = 'COMPLETED';
+    _addSystem('Auction fast-forwarded! View grades & Playing XI.');
+    _emit();
+  }
+
+  String? executeTrade({
+    required String fromTeamId,
+    required String toTeamId,
+    required List<String> offerIds,
+    required List<String> requestIds,
+  }) {
+    final from = teams.cast<AuctionTeam?>().firstWhere((t) => t?.id == fromTeamId, orElse: () => null);
+    final to = teams.cast<AuctionTeam?>().firstWhere((t) => t?.id == toTeamId, orElse: () => null);
+    if (from == null || to == null || from.id == to.id) return 'Select two different teams.';
+    final oSet = offerIds.toSet();
+    final rSet = requestIds.toSet();
+    final oList = from.players.where((p) => oSet.contains(p.id)).toList();
+    final rList = to.players.where((p) => rSet.contains(p.id)).toList();
+    if (oList.isEmpty && rList.isEmpty) return 'Select at least one player.';
+    final newFromSize = from.players.length - oList.length + rList.length;
+    final newToSize = to.players.length - rList.length + oList.length;
+    if (newFromSize > rules.maxSquad || newToSize > rules.maxSquad) return 'Trade exceeds squad limit.';
+    final newFromOs = from.players.where((p) => !oSet.contains(p.id) && p.overseas).length + rList.where((p) => p.overseas).length;
+    final newToOs = to.players.where((p) => !rSet.contains(p.id) && p.overseas).length + oList.where((p) => p.overseas).length;
+    if (newFromOs > rules.maxOverseas || newToOs > rules.maxOverseas) return 'Trade exceeds overseas limit.';
+    final oVal = oList.fold<int>(0, (s, p) => s + (p.soldPrice ?? 0));
+    final rVal = rList.fold<int>(0, (s, p) => s + (p.soldPrice ?? 0));
+    final diff = rVal - oVal;
+    if (diff > 0 && from.purse < diff) return '${from.code} has insufficient purse.';
+    if (diff < 0 && to.purse < diff.abs()) return '${to.code} has insufficient purse.';
+    from.players.removeWhere((p) => oSet.contains(p.id));
+    to.players.removeWhere((p) => rSet.contains(p.id));
+    from.players.addAll(rList.map((p) => p.copy()..soldToTeamId = from.id..soldToTeamCode = from.code));
+    to.players.addAll(oList.map((p) => p.copy()..soldToTeamId = to.id..soldToTeamCode = to.code));
+    from.purse = max(0, from.purse - diff);
+    to.purse = max(0, to.purse + diff);
+    _addSystem('TRADE: ${from.code} ↔ ${to.code} completed!');
+    _emit();
+    return null;
+  }
+
   void restartUnsoldRound() {
     int count = 0;
     for (final p in players) {
@@ -307,7 +421,13 @@ class LocalAuctionEngine {
     });
   }
 
+  bool _hasTrait(List<AuctionPlayer> list, String keyword) {
+    final k = keyword.toLowerCase();
+    return list.any((p) => p.traits.any((t) => t.toLowerCase().contains(k)));
+  }
+
   List<SquadEvaluation> _evaluations() {
+    final preset = IplPreset.modeById(mode == 'IPL' ? 'MEGA' : mode);
     final list = teams.map((t) {
       final count = t.players.length;
       final bat = t.players.where((p) => p.role == 'BAT').length;
@@ -319,18 +439,56 @@ class LocalAuctionEngine {
           ? t.players.fold<int>(0, (s, p) => s + p.rating) / count
           : 0.0;
       final sorted = [...t.players]..sort((a, b) => b.rating.compareTo(a.rating));
-      final top11 = sorted.take(11).toList();
+      final topCap = mode == 'SPRINT_5' ? 5 : 11;
+      final top11 = sorted.take(topCap).toList();
       final top11Avg = top11.isNotEmpty
           ? top11.fold<int>(0, (s, p) => s + p.rating) / top11.length
           : 0.0;
+      final hasDeath = _hasTrait(t.players, 'death');
+      final hasPowerplay = _hasTrait(t.players, 'powerplay bowler') || _hasTrait(t.players, 'swing');
+      final hasSpinner = _hasTrait(t.players, 'spin');
+      final hasFinisher = _hasTrait(t.players, 'finish') || _hasTrait(t.players, 'power hitter');
       int bal = 0;
       if (wk >= 1) bal += 20;
-      bal += bat >= 3 ? 25 : bat * 7;
-      bal += bowl >= 3 ? 25 : bowl * 7;
-      bal += ar >= 2 ? 20 : ar * 8;
-      if (count >= 11) bal += 10;
+      bal += bat >= (mode == 'SPRINT_5' ? 1 : 3) ? 22 : bat * 6;
+      bal += bowl >= (mode == 'SPRINT_5' ? 1 : 3) ? 22 : bowl * 6;
+      bal += ar >= (mode == 'SPRINT_5' ? 1 : 2) ? 16 : ar * 7;
+      if (hasDeath) bal += 5;
+      if (hasPowerplay) bal += 5;
+      if (hasSpinner) bal += 5;
+      if (hasFinisher) bal += 5;
       bal = min(100, bal);
-      final overall = count == 0 ? 0 : (top11Avg * 0.65 + bal * 0.35).round();
+      final overall = count == 0 ? 0 : min(99, (top11Avg * 0.62 + bal * 0.38).round());
+      final grade = overall >= 90
+          ? 'A+'
+          : overall >= 82
+              ? 'A'
+              : overall >= 75
+                  ? 'B+'
+                  : overall >= 68
+                      ? 'B'
+                      : 'C';
+      String title = 'Balanced Contender';
+      String verdict = 'Solid balance for ${preset.label}.';
+      if (count == 0) {
+        title = 'No Players Drafted';
+        verdict = 'Draft players to see your grade.';
+      } else if (hasDeath && hasPowerplay && hasFinisher && hasSpinner && overall >= 84) {
+        title = 'Complete Phase XI';
+        verdict = 'Powerplay, spin, finishers & death bowling all covered!';
+      } else if (bowl >= 4 && bowl > bat) {
+        title = 'Bowling Powerhouse';
+        verdict = hasDeath ? 'Strong attack with death specialists.' : 'Good bowling core; add death overs punch.';
+      } else if (bat >= 4 && bat > bowl) {
+        title = 'Batting Heavyweights';
+        verdict = hasFinisher ? 'Deep batting backed by finishers.' : 'Strong top order; add a finisher.';
+      } else if (ar >= 3) {
+        title = 'Dynamic All-Round XI';
+        verdict = 'Flexible lineup full of match-winners.';
+      } else if (overall >= 85) {
+        title = 'Tournament Favorites';
+        verdict = 'Complete roster across every department.';
+      }
       return SquadEvaluation(
         teamId: t.id,
         code: t.code,
@@ -351,6 +509,14 @@ class LocalAuctionEngine {
         top11Rating: double.parse(top11Avg.toStringAsFixed(1)),
         balanceScore: bal,
         overallScore: overall,
+        grade: grade,
+        title: title,
+        verdict: verdict,
+        slogan: IplPreset.teamSlogans[t.code] ?? '',
+        hasDeath: hasDeath,
+        hasPowerplay: hasPowerplay,
+        hasSpinner: hasSpinner,
+        hasFinisher: hasFinisher,
       );
     }).toList();
     list.sort((a, b) => b.overallScore.compareTo(a.overallScore));
@@ -358,14 +524,15 @@ class LocalAuctionEngine {
   }
 
   AuctionRoomSnapshot snapshot() {
+    final preset = IplPreset.modeById(mode == 'IPL' ? 'MEGA' : mode);
     final sold = players.where((p) => p.status == 'SOLD').toList();
     final unsold = players.where((p) => p.status == 'UNSOLD').toList();
     final pending = players.where((p) => p.status == 'PENDING').toList();
     final topBuys = [...sold]..sort((a, b) => (b.soldPrice ?? 0).compareTo(a.soldPrice ?? 0));
     return AuctionRoomSnapshot(
       code: 'SOLO',
-      name: 'Solo IPL Mega Auction',
-      mode: 'IPL',
+      name: 'Solo ${preset.label}',
+      mode: preset.id,
       isPublic: false,
       hostName: AppConfig.userName,
       hostClientId: AppConfig.clientId,
@@ -382,7 +549,9 @@ class LocalAuctionEngine {
       soldCount: sold.length,
       unsoldCount: unsold.length,
       upcomingCount: pending.length,
-      upcomingPlayers: pending.take(20).toList(),
+      upcomingPlayers: pending,
+      soldPlayers: sold,
+      unsoldPlayers: unsold,
       topBuys: topBuys.take(5).toList(),
       lastResult: lastResult,
       chat: List.unmodifiable(chat.length > 40 ? chat.sublist(chat.length - 40) : chat),

@@ -41,6 +41,10 @@ class AuctionPlayer {
   final String set;
   final int rating;
   final String? photoUrl;
+  final Map<String, dynamic>? stats;
+  final List<String> traits;
+  final bool isRetained;
+  final int? retentionPrice;
   String status; // PENDING | SOLD | UNSOLD
   String? soldToTeamId;
   String? soldToTeamCode;
@@ -56,6 +60,10 @@ class AuctionPlayer {
     required this.set,
     required this.rating,
     this.photoUrl,
+    this.stats,
+    this.traits = const [],
+    this.isRetained = false,
+    this.retentionPrice,
     this.status = 'PENDING',
     this.soldToTeamId,
     this.soldToTeamCode,
@@ -72,6 +80,10 @@ class AuctionPlayer {
         set: j['set']?.toString() ?? 'General',
         rating: (j['rating'] as num?)?.toInt() ?? 78,
         photoUrl: j['photoUrl']?.toString(),
+        stats: j['stats'] is Map ? Map<String, dynamic>.from(j['stats'] as Map) : null,
+        traits: ((j['traits'] as List?) ?? []).map((e) => e.toString()).toList(),
+        isRetained: j['isRetained'] == true,
+        retentionPrice: (j['retentionPrice'] as num?)?.toInt(),
         status: j['status']?.toString() ?? 'PENDING',
         soldToTeamId: j['soldToTeamId']?.toString(),
         soldToTeamCode: j['soldToTeamCode']?.toString(),
@@ -88,11 +100,33 @@ class AuctionPlayer {
         set: set,
         rating: rating,
         photoUrl: photoUrl,
+        stats: stats == null ? null : Map<String, dynamic>.from(stats!),
+        traits: List<String>.from(traits),
+        isRetained: isRetained,
+        retentionPrice: retentionPrice,
         status: status,
         soldToTeamId: soldToTeamId,
         soldToTeamCode: soldToTeamCode,
         soldPrice: soldPrice,
       );
+
+  String get statsSummary {
+    final s = stats;
+    if (s == null || s.isEmpty) return '';
+    final parts = <String>[];
+    if (s['m'] != null) parts.add('${s['m']}M');
+    if (role == 'BOWL') {
+      if (s['w'] != null) parts.add('${s['w']}W');
+      if (s['econ'] != null) parts.add('${s['econ']} EC');
+    } else if (role == 'AR') {
+      if (s['r'] != null) parts.add('${s['r']}R');
+      if (s['w'] != null) parts.add('${s['w']}W');
+    } else {
+      if (s['r'] != null) parts.add('${s['r']}R');
+      if (s['sr'] != null) parts.add('${s['sr']} SR');
+    }
+    return parts.join(' • ');
+  }
 }
 
 class AuctionTeam {
@@ -251,6 +285,14 @@ class SquadEvaluation {
   final double top11Rating;
   final int balanceScore;
   final int overallScore;
+  final String grade;
+  final String title;
+  final String verdict;
+  final String slogan;
+  final bool hasDeath;
+  final bool hasPowerplay;
+  final bool hasSpinner;
+  final bool hasFinisher;
 
   const SquadEvaluation({
     required this.teamId,
@@ -272,6 +314,14 @@ class SquadEvaluation {
     required this.top11Rating,
     required this.balanceScore,
     required this.overallScore,
+    this.grade = 'B',
+    this.title = 'Balanced Contender',
+    this.verdict = '',
+    this.slogan = '',
+    this.hasDeath = false,
+    this.hasPowerplay = false,
+    this.hasSpinner = false,
+    this.hasFinisher = false,
   });
 
   factory SquadEvaluation.fromJson(Map<String, dynamic> j) => SquadEvaluation(
@@ -294,6 +344,14 @@ class SquadEvaluation {
         top11Rating: (j['top11Rating'] as num?)?.toDouble() ?? 0,
         balanceScore: (j['balanceScore'] as num?)?.toInt() ?? 0,
         overallScore: (j['overallScore'] as num?)?.toInt() ?? 0,
+        grade: j['grade']?.toString() ?? 'B',
+        title: j['title']?.toString() ?? 'Balanced Contender',
+        verdict: j['verdict']?.toString() ?? '',
+        slogan: j['slogan']?.toString() ?? '',
+        hasDeath: j['hasDeath'] == true,
+        hasPowerplay: j['hasPowerplay'] == true,
+        hasSpinner: j['hasSpinner'] == true,
+        hasFinisher: j['hasFinisher'] == true,
       );
 }
 
@@ -313,11 +371,15 @@ class AuctionRoomSnapshot {
   final String? currentHighestTeamId;
   final int nextBidAmount;
   final List<BidEntry> bidHistory;
+  final List<String> passedBy;
+  final int passRequired;
   final int totalCount;
   final int soldCount;
   final int unsoldCount;
   final int upcomingCount;
   final List<AuctionPlayer> upcomingPlayers;
+  final List<AuctionPlayer> soldPlayers;
+  final List<AuctionPlayer> unsoldPlayers;
   final List<AuctionPlayer> topBuys;
   final LastResult? lastResult;
   final List<ChatMessage> chat;
@@ -341,11 +403,15 @@ class AuctionRoomSnapshot {
     this.currentHighestTeamId,
     required this.nextBidAmount,
     required this.bidHistory,
+    this.passedBy = const [],
+    this.passRequired = 1,
     required this.totalCount,
     required this.soldCount,
     required this.unsoldCount,
     required this.upcomingCount,
     required this.upcomingPlayers,
+    this.soldPlayers = const [],
+    this.unsoldPlayers = const [],
     required this.topBuys,
     this.lastResult,
     required this.chat,
@@ -359,7 +425,7 @@ class AuctionRoomSnapshot {
     return AuctionRoomSnapshot(
       code: j['code']?.toString() ?? '',
       name: j['name']?.toString() ?? 'Cricket Auction',
-      mode: j['mode']?.toString() ?? 'IPL',
+      mode: j['mode']?.toString() ?? 'MEGA',
       isPublic: j['isPublic'] == true,
       hostName: j['hostName']?.toString() ?? 'Host',
       hostClientId: j['hostClientId']?.toString(),
@@ -378,11 +444,19 @@ class AuctionRoomSnapshot {
       bidHistory: ((j['bidHistory'] as List?) ?? [])
           .map((b) => BidEntry.fromJson(Map<String, dynamic>.from(b as Map)))
           .toList(),
+      passedBy: ((j['passedBy'] as List?) ?? []).map((e) => e.toString()).toList(),
+      passRequired: (j['passRequired'] as num?)?.toInt() ?? 1,
       totalCount: (counts['total'] as num?)?.toInt() ?? 0,
       soldCount: (counts['sold'] as num?)?.toInt() ?? 0,
       unsoldCount: (counts['unsold'] as num?)?.toInt() ?? 0,
       upcomingCount: (counts['upcoming'] as num?)?.toInt() ?? 0,
       upcomingPlayers: ((j['upcomingPlayers'] as List?) ?? [])
+          .map((p) => AuctionPlayer.fromJson(Map<String, dynamic>.from(p as Map)))
+          .toList(),
+      soldPlayers: ((j['soldPlayers'] as List?) ?? [])
+          .map((p) => AuctionPlayer.fromJson(Map<String, dynamic>.from(p as Map)))
+          .toList(),
+      unsoldPlayers: ((j['unsoldPlayers'] as List?) ?? [])
           .map((p) => AuctionPlayer.fromJson(Map<String, dynamic>.from(p as Map)))
           .toList(),
       topBuys: ((j['topBuys'] as List?) ?? [])

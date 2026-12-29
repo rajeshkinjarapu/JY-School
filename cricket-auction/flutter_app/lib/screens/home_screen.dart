@@ -97,6 +97,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openSoloTeamPicker() {
     final teams = IplPreset.buildTeams();
+    String selectedMode = 'MEGA';
+    final soloModes = IplPreset.modes.where((m) => m.id != 'CUSTOM').toList();
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF0F1A36),
@@ -104,74 +106,91 @@ class _HomeScreenState extends State<HomeScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => SafeArea(
-        bottom: true,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Pick Your Franchise (Solo vs 9 AI Bots)',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFF5B700)),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Works 100% offline on your phone — zero server needed.',
-                style: TextStyle(fontSize: 12, color: Colors.white60),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 320,
-                child: GridView.builder(
-                  itemCount: teams.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 2.2,
-                  ),
-                  itemBuilder: (_, idx) {
-                    final t = teams[idx];
-                    final bg = AuctionFormatters.hexToColor(t.color);
-                    final fg = AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white);
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => AuctionRoomScreen.solo(userTeamId: t.id),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        padding: const EdgeInsets.all(10),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(t.code, style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w900)),
-                            Text(
-                              t.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: fg.withOpacity(0.9), fontSize: 10, fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          bottom: true,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Solo vs 9 AI Bots (Offline)',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFF5B700)),
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: soloModes.map((m) {
+                    final active = selectedMode == m.id;
+                    return ChoiceChip(
+                      label: Text(m.label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: active ? Colors.black : Colors.white)),
+                      selected: active,
+                      selectedColor: const Color(0xFFF5B700),
+                      backgroundColor: const Color(0xFF16244A),
+                      onSelected: (_) => setSheetState(() => selectedMode = m.id),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  IplPreset.modeById(selectedMode).shortDesc,
+                  style: const TextStyle(fontSize: 11, color: Colors.white60, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 300,
+                  child: GridView.builder(
+                    itemCount: teams.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 2.2,
+                    ),
+                    itemBuilder: (_, idx) {
+                      final t = teams[idx];
+                      final bg = AuctionFormatters.hexToColor(t.color);
+                      final fg = AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white);
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => AuctionRoomScreen.solo(userTeamId: t.id, mode: selectedMode),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: bg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(t.code, style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w900)),
+                              Text(
+                                t.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: fg.withOpacity(0.9), fontSize: 10, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

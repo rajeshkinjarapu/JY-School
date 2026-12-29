@@ -1,5 +1,12 @@
 const { v4: uuidv4 } = require('uuid');
-const { IPL_TEAMS, IPL_PLAYERS, CUSTOM_TOURNAMENT_TEAMS } = require('./data/iplPreset');
+const {
+  TEAM_SLOGANS,
+  MODE_CONFIGS,
+  MINI_RETENTIONS,
+  IPL_TEAMS,
+  IPL_PLAYERS,
+  CUSTOM_TOURNAMENT_TEAMS,
+} = require('./data/iplPreset');
 const store = require('./store');
 
 // Active timers per room code (in-memory, never persisted)
@@ -20,9 +27,7 @@ function getBidIncrement(currentBid, rules) {
     const inc = Number(rules.customIncrement) || 50;
     return inc;
   }
-  // IPL slabs (stored in Lakhs: 100 = 1 Cr)
-  if (currentBid < 100) return 5;
-  if (currentBid < 200) return 10;
+  // Official IPL slabs (stored in Lakhs: 100 = 1 Cr) — +20L below ₹5 Cr, +25L at/above ₹5 Cr
   if (currentBid < 500) return 20;
   return 25;
 }
@@ -71,7 +76,16 @@ function canTeamBid(room, teamId, bidAmount) {
   return { ok: true };
 }
 
+function hasTrait(players, keyword) {
+  const k = keyword.toLowerCase();
+  return players.some((p) => Array.isArray(p.traits) && p.traits.some((tr) => String(tr).toLowerCase().includes(k)));
+}
+
 function computeEvaluations(room) {
+  const mode = room.mode || 'MEGA';
+  const minReq = mode === 'SPRINT_5' ? 3 : mode === 'CLASSIC_11' ? 6 : 6;
+  const modeLabel = MODE_CONFIGS[mode]?.label || 'IPL Auction';
+
   return room.teams
     .map((team) => {
       const players = team.players || [];
@@ -87,28 +101,67 @@ function computeEvaluations(room) {
         count > 0
           ? players.reduce((s, p) => s + (Number(p.rating) || 75), 0) / count
           : 0;
-      const top11 = [...players]
+      const topCap = mode === 'SPRINT_5' ? 5 : 11;
+      const topSlice = [...players]
         .sort((a, b) => (Number(b.rating) || 75) - (Number(a.rating) || 75))
-        .slice(0, 11);
+        .slice(0, topCap);
       const top11Rating =
-        top11.length > 0
-          ? top11.reduce((s, p) => s + (Number(p.rating) || 75), 0) / top11.length
+        topSlice.length > 0
+          ? topSlice.reduce((s, p) => s + (Number(p.rating) || 75), 0) / topSlice.length
           : 0;
+
+      const hasDeath = hasTrait(players, 'death');
+      const hasPowerplay = hasTrait(players, 'powerplay bowler') || hasTrait(players, 'swing');
+      const hasSpinner = hasTrait(players, 'spin');
+      const hasFinisher = hasTrait(players, 'finish') || hasTrait(players, 'power hitter');
 
       // Balance bonus out of 100
       let balance = 0;
       if (wk >= 1) balance += 20;
-      if (bat >= 3) balance += 25;
-      else balance += bat * 7;
-      if (bowl >= 3) balance += 25;
-      else balance += bowl * 7;
-      if (ar >= 2) balance += 20;
-      else balance += ar * 8;
-      if (count >= Math.min(11, room.rules.minSquad)) balance += 10;
+      if (bat >= (mode === 'SPRINT_5' ? 1 : 3)) balance += 22;
+      else balance += bat * 6;
+      if (bowl >= (mode === 'SPRINT_5' ? 1 : 3)) balance += 22;
+      else balance += bowl * 6;
+      if (ar >= (mode === 'SPRINT_5' ? 1 : 2)) balance += 16;
+      else balance += ar * 7;
+      if (hasDeath) balance += 5;
+      if (hasPowerplay) balance += 5;
+      if (hasSpinner) balance += 5;
+      if (hasFinisher) balance += 5;
       balance = Math.min(100, balance);
 
       const overallScore =
-        count === 0 ? 0 : Math.round(top11Rating * 0.65 + balance * 0.35);
+        count === 0 ? 0 : Math.min(99, Math.round(top11Rating * 0.62 + balance * 0.38));
+
+      let grade = 'C';
+      if (overallScore >= 90) grade = 'A+';
+      else if (overallScore >= 82) grade = 'A';
+      else if (overallScore >= 75) grade = 'B+';
+      else if (overallScore >= 68) grade = 'B';
+
+      let title = 'Balanced Contender';
+      let verdict = `Solid squad depth with dependable balance for ${modeLabel}.`;
+      if (count === 0) {
+        title = 'No Players Drafted';
+        verdict = 'Draft players to receive a tactical squad grade.';
+      } else if (hasDeath && hasPowerplay && hasFinisher && hasSpinner && overallScore >= 84) {
+        title = 'Complete Phase XI';
+        verdict = 'Covers powerplay strikes, middle-overs spin, finishers & death bowling.';
+      } else if (bowl >= 4 && bowl > bat) {
+        title = 'Bowling Powerhouse';
+        verdict = hasDeath ? 'Formidable attack with genuine death-over specialists.' : 'Strong bowling group with room for a death specialist.';
+      } else if (bat >= 4 && bat > bowl) {
+        title = 'Batting Heavyweights';
+        verdict = hasFinisher ? 'Explosive batting lineup backed by proven finishers.' : 'Strong top order, slightly light on late-overs finishing.';
+      } else if (ar >= 3) {
+        title = 'Dynamic All-Round XI';
+        verdict = 'Great tactical flexibility with multi-dimensional match-winners.';
+      } else if (overallScore >= 85) {
+        title = 'Tournament Favorites';
+        verdict = 'Match-winners across batting, bowling and pressure overs.';
+      }
+
+      const sloganObj = TEAM_SLOGANS[team.code] || null;
 
       return {
         teamId: team.id,
@@ -118,6 +171,7 @@ function computeEvaluations(room) {
         textColor: team.textColor,
         ownerName: team.ownerName || 'Unclaimed',
         isBot: false,
+        slogan: sloganObj ? sloganObj.slogan : '',
         playerCount: count,
         spent,
         purseLeft: team.purse,
@@ -130,6 +184,14 @@ function computeEvaluations(room) {
         top11Rating: Number(top11Rating.toFixed(1)),
         balanceScore: balance,
         overallScore,
+        grade,
+        title,
+        verdict,
+        hasDeath,
+        hasPowerplay,
+        hasSpinner,
+        hasFinisher,
+        qualified: count >= Math.min(minReq, room.rules.minSquad),
       };
     })
     .sort((a, b) => b.overallScore - a.overallScore || b.avgRating - a.avgRating);
@@ -142,6 +204,11 @@ function getRoomSnapshot(room) {
   const topBuys = [...soldPlayers]
     .sort((a, b) => (b.soldPrice || 0) - (a.soldPrice || 0))
     .slice(0, 5);
+
+  const activeHumans = room.teams.filter(
+    (t) => t.ownerClientId && t.id !== room.currentHighestTeamId
+  );
+  const passedBy = Array.isArray(room.passedBy) ? room.passedBy : [];
 
   return {
     code: room.code,
@@ -159,34 +226,44 @@ function getRoomSnapshot(room) {
     currentHighestTeamId: room.currentHighestTeamId,
     nextBidAmount: getNextBidAmount(room),
     bidHistory: room.bidHistory.slice(0, 25),
+    passedBy,
+    passRequired: Math.max(1, activeHumans.length),
     counts: {
       total: room.players.length,
       sold: soldPlayers.length,
       unsold: unsoldPlayers.length,
       upcoming: upcomingPlayers.length,
     },
-    upcomingPlayers: upcomingPlayers.slice(0, 20),
-    unsoldPlayers: unsoldPlayers.slice(0, 30),
+    upcomingPlayers: upcomingPlayers.slice(0, 60),
+    soldPlayers: soldPlayers.slice(0, 60),
+    unsoldPlayers: unsoldPlayers.slice(0, 60),
     topBuys,
     lastResult: room.lastResult || null,
     chat: room.chat.slice(-40),
     endsAt: room.endsAt,
     serverTime: Date.now(),
     evaluations: computeEvaluations(room),
+    teamSlogans: TEAM_SLOGANS,
   };
 }
 
 function createRoom(options = {}) {
-  const mode = options.mode === 'CUSTOM' ? 'CUSTOM' : 'IPL';
-  const isIPL = mode === 'IPL';
+  const rawMode = String(options.mode || 'MEGA').toUpperCase();
+  const mode = rawMode === 'IPL'
+    ? 'MEGA'
+    : Object.prototype.hasOwnProperty.call(MODE_CONFIGS, rawMode)
+      ? rawMode
+      : 'MEGA';
+  const preset = MODE_CONFIGS[mode];
+  const isCustom = mode === 'CUSTOM';
 
   const rules = {
-    purse: Number(options.purse) || (isIPL ? 10000 : 10000), // 10000 Lakhs = 100 Cr
-    minSquad: Number(options.minSquad) || (isIPL ? 11 : 8),
-    maxSquad: Number(options.maxSquad) || (isIPL ? 25 : 15),
-    maxOverseas: options.maxOverseas !== undefined ? Number(options.maxOverseas) : (isIPL ? 8 : 15),
+    purse: Number(options.purse) || preset.purse,
+    minSquad: Number(options.minSquad) || preset.minSquad,
+    maxSquad: Number(options.maxSquad) || preset.maxSquad,
+    maxOverseas: options.maxOverseas !== undefined ? Number(options.maxOverseas) : preset.maxOverseas,
     timerSeconds: Math.max(8, Math.min(60, Number(options.timerSeconds) || 15)),
-    currencyMode: options.currencyMode || (isIPL ? 'LAKHS' : 'POINTS'),
+    currencyMode: options.currencyMode || preset.currencyMode,
     customIncrement: Number(options.customIncrement) || 50,
     enableBots: false,
   };
@@ -194,9 +271,9 @@ function createRoom(options = {}) {
   const baseTeams =
     Array.isArray(options.teams) && options.teams.length >= 2
       ? options.teams
-      : isIPL
-        ? IPL_TEAMS
-        : CUSTOM_TOURNAMENT_TEAMS;
+      : isCustom
+        ? CUSTOM_TOURNAMENT_TEAMS
+        : IPL_TEAMS;
 
   const teams = baseTeams.map((t, idx) => ({
     id: t.id || `team-${idx + 1}`,
@@ -215,11 +292,12 @@ function createRoom(options = {}) {
   const rawPlayers =
     Array.isArray(options.players) && options.players.length > 0
       ? options.players
-      : isIPL
-        ? IPL_PLAYERS
-        : IPL_PLAYERS.slice(0, 24);
+      : isCustom
+        ? IPL_PLAYERS.slice(0, 24)
+        : IPL_PLAYERS;
 
-  const players = rawPlayers.map((p, idx) => ({
+  const retainedNames = new Set();
+  const formattedAll = rawPlayers.map((p, idx) => ({
     id: p.id || `p-${idx + 1}-${uuidv4().slice(0, 6)}`,
     name: String(p.name || `Player ${idx + 1}`).trim(),
     role: ['BAT', 'BOWL', 'AR', 'WK'].includes(String(p.role || '').toUpperCase())
@@ -227,20 +305,55 @@ function createRoom(options = {}) {
       : 'BAT',
     country: String(p.country || 'India').trim(),
     overseas: Boolean(p.overseas),
-    basePrice: Math.max(1, Number(p.basePrice) || (isIPL ? 50 : 100)),
+    basePrice: Math.max(1, Number(p.basePrice) || (isCustom ? 100 : 50)),
     set: String(p.set || 'General').trim(),
     rating: Math.max(50, Math.min(99, Number(p.rating) || 78)),
     photoUrl: p.photoUrl || null,
+    stats: p.stats || null,
+    traits: Array.isArray(p.traits) ? p.traits : [],
+    isRetained: false,
+    retentionPrice: null,
     status: 'PENDING', // PENDING | SOLD | UNSOLD
     soldToTeamId: null,
     soldToTeamCode: null,
     soldPrice: null,
   }));
 
+  // Apply pre-retained cores for IPL Mini 2027 mode
+  if (mode === 'MINI') {
+    for (const team of teams) {
+      const retList = MINI_RETENTIONS[team.code] || [];
+      for (const r of retList) {
+        const match = formattedAll.find((p) => p.name.toLowerCase() === r.name.toLowerCase());
+        if (!match || retainedNames.has(match.name.toLowerCase())) continue;
+        retainedNames.add(match.name.toLowerCase());
+        const retRec = {
+          ...match,
+          status: 'SOLD',
+          isRetained: true,
+          retentionPrice: r.price,
+          soldToTeamId: team.id,
+          soldToTeamCode: team.code,
+          soldPrice: r.price,
+        };
+        match.status = 'SOLD';
+        match.isRetained = true;
+        match.retentionPrice = r.price;
+        match.soldToTeamId = team.id;
+        match.soldToTeamCode = team.code;
+        match.soldPrice = r.price;
+        team.players.push(retRec);
+        team.purse = Math.max(0, team.purse - r.price);
+      }
+    }
+  }
+
+  const players = formattedAll;
+
   const code = generateRoomCode();
   const room = {
     code,
-    name: String(options.name || (isIPL ? 'IPL Mega Auction' : 'Local Cricket Auction')).trim(),
+    name: String(options.name || preset.label).trim(),
     mode,
     isPublic: Boolean(options.isPublic),
     hostName: String(options.hostName || 'Host').trim(),
@@ -254,12 +367,13 @@ function createRoom(options = {}) {
     currentBid: 0,
     currentHighestTeamId: null,
     bidHistory: [],
+    passedBy: [],
     lastResult: null,
     chat: [
       {
         id: uuidv4(),
         sender: 'System',
-        text: `Room ${code} created! Share this code so owners can claim their franchise.`,
+        text: `Room ${code} (${preset.label}) created! Share this code so owners can claim their franchise.`,
         at: Date.now(),
         isSystem: true,
       },
@@ -343,6 +457,7 @@ function startNextPlayer(room, emit) {
   room.currentBid = next.basePrice;
   room.currentHighestTeamId = null;
   room.bidHistory = [];
+  room.passedBy = [];
   room.lastResult = null;
   room.status = 'LIVE';
   room.endsAt = Date.now() + room.rules.timerSeconds * 1000;
@@ -431,6 +546,7 @@ function placeBid(code, teamId, bidderName, emit, isBot = false) {
   }
   room.currentBid = amount;
   room.currentHighestTeamId = team.id;
+  room.passedBy = [];
   room.bidHistory.unshift({
     id: uuidv4(),
     teamId: team.id,
@@ -490,12 +606,102 @@ function restartUnsoldRound(room, emit) {
   return { ok: true, count };
 }
 
+function votePassLot(room, userId, emit) {
+  if (!room || room.status !== 'LIVE' || !room.currentPlayer) {
+    return { ok: false, reason: 'No active player lot right now.' };
+  }
+  const myTeam = room.teams.find((t) => t.ownerClientId === userId);
+  if (myTeam && myTeam.id === room.currentHighestTeamId) {
+    return { ok: false, reason: 'You are the highest bidder and cannot pass.' };
+  }
+  if (!Array.isArray(room.passedBy)) room.passedBy = [];
+  if (!room.passedBy.includes(userId)) {
+    room.passedBy.push(userId);
+  }
+  const eligibleHumans = room.teams.filter(
+    (t) => t.ownerClientId && t.id !== room.currentHighestTeamId
+  );
+  const required = Math.max(1, eligibleHumans.length);
+  const passedCount = eligibleHumans.filter((t) => room.passedBy.includes(t.ownerClientId)).length;
+
+  if (passedCount >= required) {
+    // Unanimous pass consensus reached — settle immediately (SOLD if bid exists, else UNSOLD)
+    finalizeCurrentPlayer(room, emit, !room.currentHighestTeamId);
+    return { ok: true, settled: true };
+  }
+  store.setRoom(room);
+  emit(room);
+  return { ok: true, settled: false, passedCount, required };
+}
+
+function executeTrade(room, { fromTeamId, toTeamId, offerPlayerIds = [], requestPlayerIds = [] }) {
+  const fromTeam = room.teams.find((t) => t.id === fromTeamId);
+  const toTeam = room.teams.find((t) => t.id === toTeamId);
+  if (!fromTeam || !toTeam || fromTeam.id === toTeam.id) {
+    return { ok: false, reason: 'Select two different franchises to trade.' };
+  }
+  const offerSet = new Set(offerPlayerIds);
+  const reqSet = new Set(requestPlayerIds);
+  if (offerSet.size === 0 && reqSet.size === 0) {
+    return { ok: false, reason: 'Select at least one player to trade.' };
+  }
+
+  const offerPlayers = fromTeam.players.filter((p) => offerSet.has(p.id));
+  const reqPlayers = toTeam.players.filter((p) => reqSet.has(p.id));
+  if (offerPlayers.length !== offerSet.size || reqPlayers.length !== reqSet.size) {
+    return { ok: false, reason: 'One or more selected players are not in those squads.' };
+  }
+
+  const newFromSize = fromTeam.players.length - offerPlayers.length + reqPlayers.length;
+  const newToSize = toTeam.players.length - reqPlayers.length + offerPlayers.length;
+  if (newFromSize > room.rules.maxSquad || newToSize > room.rules.maxSquad) {
+    return { ok: false, reason: `Trade exceeds squad limit (${room.rules.maxSquad}).` };
+  }
+
+  const newFromOs =
+    fromTeam.players.filter((p) => !offerSet.has(p.id) && p.overseas).length +
+    reqPlayers.filter((p) => p.overseas).length;
+  const newToOs =
+    toTeam.players.filter((p) => !reqSet.has(p.id) && p.overseas).length +
+    offerPlayers.filter((p) => p.overseas).length;
+  if (newFromOs > room.rules.maxOverseas || newToOs > room.rules.maxOverseas) {
+    return { ok: false, reason: `Trade exceeds overseas limit (${room.rules.maxOverseas}).` };
+  }
+
+  const offerVal = offerPlayers.reduce((s, p) => s + (Number(p.soldPrice) || 0), 0);
+  const reqVal = reqPlayers.reduce((s, p) => s + (Number(p.soldPrice) || 0), 0);
+  const diff = reqVal - offerVal; // positive => fromTeam pays toTeam
+  if (diff > 0 && fromTeam.purse < diff) {
+    return { ok: false, reason: `${fromTeam.code} does not have enough purse for this trade.` };
+  }
+  if (diff < 0 && toTeam.purse < Math.abs(diff)) {
+    return { ok: false, reason: `${toTeam.code} does not have enough purse for this trade.` };
+  }
+
+  fromTeam.players = [
+    ...fromTeam.players.filter((p) => !offerSet.has(p.id)),
+    ...reqPlayers.map((p) => ({ ...p, soldToTeamId: fromTeam.id, soldToTeamCode: fromTeam.code, isTraded: true })),
+  ];
+  toTeam.players = [
+    ...toTeam.players.filter((p) => !reqSet.has(p.id)),
+    ...offerPlayers.map((p) => ({ ...p, soldToTeamId: toTeam.id, soldToTeamCode: toTeam.code, isTraded: true })),
+  ];
+  fromTeam.purse = Math.max(0, fromTeam.purse - diff);
+  toTeam.purse = Math.max(0, toTeam.purse + diff);
+
+  pushSystemChat(room, `TRADE: ${fromTeam.code} swapped ${offerPlayers.map((p) => p.name).join(', ') || 'Purse'} with ${toTeam.code} for ${reqPlayers.map((p) => p.name).join(', ') || 'Purse'}!`);
+  store.setRoom(room);
+  return { ok: true };
+}
+
 module.exports = {
   createRoom,
   getRoomSnapshot,
   startNextPlayer,
   finalizeCurrentPlayer,
   placeBid,
+  votePassLot,
+  executeTrade,
   undoLastBid,
   restartUnsoldRound,
   clearTimers,

@@ -361,6 +361,23 @@ app.post('/api/rooms/:code/import-players', auth.requireAuth, (req, res) => {
   res.json({ ok: true, added: formatted.length, total: room.players.length });
 });
 
+app.post('/api/rooms/:code/trade', auth.requireAuth, (req, res) => {
+  const room = store.getRoom(req.params.code);
+  if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
+  const { fromTeamId, toTeamId, offerPlayerIds, requestPlayerIds } = req.body || {};
+  const fromTeam = room.teams.find((t) => t.id === fromTeamId);
+  const allowed = canManageRoom(room, req.user) || (fromTeam && fromTeam.ownerClientId === req.user.uid);
+  if (!allowed) {
+    return res.status(403).json({ ok: false, message: 'Only the team owner, Room Host, or Admin can execute this trade.' });
+  }
+  const result = engine.executeTrade(room, { fromTeamId, toTeamId, offerPlayerIds, requestPlayerIds });
+  if (!result.ok) {
+    return res.status(400).json({ ok: false, message: result.reason });
+  }
+  emitRoom(room);
+  res.json({ ok: true, room: engine.getRoomSnapshot(room) });
+});
+
 app.get('/api/rooms/:code/export', (req, res) => {
   const room = store.getRoom(req.params.code);
   if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
@@ -481,6 +498,29 @@ io.on('connection', (socket) => {
   socket.on('room:bid', ({ code, teamId, bidderName } = {}, cb) => {
     const res = engine.placeBid(code || socket.data.roomCode, teamId, socket.data.user?.name || bidderName || socket.data.name, emitRoom, false);
     if (typeof cb === 'function') cb(res);
+  });
+
+  socket.on('room:pass', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
+    const uid = socket.data.user?.uid || socket.data.clientId || socket.id;
+    const res = engine.votePassLot(room, uid, emitRoom);
+    if (typeof cb === 'function') cb(res);
+  });
+
+  socket.on('room:reaction', ({ code, emoji } = {}) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room) return;
+    const allowed = ['🔥', '🔨', '👏', '💰', '😱', '😂', '👑', '⚡'];
+    const clean = allowed.includes(emoji) ? emoji : '🔥';
+    const uid = socket.data.user?.uid || socket.data.clientId;
+    const team = room.teams.find((t) => t.ownerClientId === uid);
+    io.to(room.code).emit('room:reaction', {
+      emoji: clean,
+      sender: socket.data.user?.name || socket.data.name || 'Owner',
+      teamCode: team ? team.code : '',
+      at: Date.now(),
+    });
   });
 
   socket.on('room:pause', ({ code } = {}, cb) => {
