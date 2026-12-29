@@ -2422,7 +2422,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             </div>
           ));
 
-        const showMarksOnRomanRow = (!showSectionHeadings || !showSectionMarks) && Boolean(marksText);
+        const showMarksOnRomanRow =
+          (academicThemeVariant === 'ap-board' || !showSectionHeadings || !showSectionMarks) &&
+          Boolean(marksText);
         const hasRomanOrInstrBlock = Boolean(
           cleanSectionInstr || (sectionInstructionRoman && (marksText || showSectionHeadings || section.content))
         );
@@ -2447,21 +2449,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 )}
                 {showSectionHeadings && (
                   academicThemeVariant === 'ap-board' ? (
-                    <div className="relative flex items-center justify-center my-0 leading-tight">
+                    <div className="text-center my-0 leading-tight">
                       <h3
                         className="inline-block font-extrabold text-[#A51C30] leading-tight"
                         style={{ fontSize: `${sectionHeadingPt + 2}pt` }}
                       >
                         {displaySectionTitle}
                       </h3>
-                      {showSectionMarks && marksText && (
-                        <span
-                          className="font-bold whitespace-nowrap absolute right-0 text-black"
-                          style={{ fontSize: `${sectionInstrPt}pt` }}
-                        >
-                          {marksText}
-                        </span>
-                      )}
                     </div>
                   ) : sectionHeaderBoxed ? (
                     <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">

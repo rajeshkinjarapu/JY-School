@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): `ap-board` Marks Formula Placed Beside `Answer ALL the Questions` Row (`LiveLatexPreview.tsx`)**
+> - **యూజర్ అభ్యర్థన (`media_1798521329298_d3fed834.png`):** `8 × 1 = 8 Marks` అనేది `SECTION - I` ఎదురుగా కాకుండా **`Answer ALL the Questions` ఇన్‌స్ట్రక్షన్ లైన్ ఎదురుగా** (కుడివైపు) రావాలి.
+> - **ఫిక్స్:**
+>   1. [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx): `ap-board` హెడింగ్ రోను క్లీన్ సెంటర్డ్ టైటిల్‌గా ఉంచి, `showMarksOnRomanRow` లో `academicThemeVariant === 'ap-board'` జతచేశాము (ఇప్పటికే సేవ్ చేసిన పేపర్‌పై వెంటనే **`Answer ALL the Questions...    8 × 1 = 8 Marks`** కనిపిస్తుంది! `Telugu/Hindi` `marksMode: 'none'` కాబట్టి 0% మార్పు; ఇతర థీమ్స్ / Print CSS / KaTeX / `printPaper` 100% యథాతథం).
+>   2. [QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx): `builtin-ap-ssc-physical-science-50m` లో `showSectionMarks: false`.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): `ap-board` Section Heading — Right-Aligned Marks Formula Fix (`LiveLatexPreview.tsx`)**
 > - **సమస్య (`media_1798521128260_7f9d7407.png`):** `AP SSC Physical Science 50M` (`ap-board` + `showSectionMarks: true`) లో `SECTION - I` హెడింగ్ చివర **`8 × 1 = 8 Marks`** కనిపించలేదు — `ap-board` హెడింగ్ బ్లాక్ `marksText` రెండర్ చేయకపోవడం మరియు `showMarksOnRomanRow` కూడా `false` అవ్వడం కారణం.
 > - **ఫిక్స్ ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** `ap-board` హెడింగ్ రోలో `SECTION - I` మధ్యలో ఉండగానే **`right: 0`** వద్ద `{showSectionMarks && marksText}` ను బోల్డ్ బ్లాక్‌గా రెండర్ చేశాము (`Telugu / Hindi` `showSectionMarks: false` కాబట్టి 0% రిగ్రెషన్; Print CSS / KaTeX / `printPaper` / API routes 100% యథాతథం!).

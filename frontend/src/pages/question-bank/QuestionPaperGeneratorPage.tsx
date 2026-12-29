@@ -384,7 +384,7 @@ const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
       sectionHeadingStyle: 'custom',
       showSectionHeadings: true,
       sectionHeaderBoxed: false,
-      showSectionMarks: true,
+      showSectionMarks: false,
       sectionInstructionRoman: false,
       showHeader: true,
       showInstructionsBox: true,
