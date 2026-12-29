@@ -216,6 +216,62 @@ app.get('/api/presets', (_req, res) => {
   });
 });
 
+const TEAM_WIKI_TITLES = {
+  CSK: 'Chennai Super Kings',
+  MI: 'Mumbai Indians',
+  RCB: 'Royal Challengers Bengaluru',
+  KKR: 'Kolkata Knight Riders',
+  SRH: 'Sunrisers Hyderabad',
+  RR: 'Rajasthan Royals',
+  DC: 'Delhi Capitals',
+  PBKS: 'Punjab Kings',
+  LSG: 'Lucknow Super Giants',
+  GT: 'Gujarat Titans',
+};
+
+const logoBytesCache = new Map();
+
+// CORS-free official IPL team logo proxy (PNG thumbnail via Wikipedia + in-memory cache)
+app.get('/api/team-logo', async (req, res) => {
+  const code = String(req.query.code || '').trim().toUpperCase();
+  if (!code || !TEAM_WIKI_TITLES[code]) {
+    return res.status(404).json({ ok: false, message: 'Team logo not found' });
+  }
+
+  try {
+    const cached = logoBytesCache.get(code);
+    if (cached && Date.now() - cached.ts < 7 * 24 * 60 * 60 * 1000) {
+      res.setHeader('Content-Type', cached.contentType);
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      return res.send(cached.buf);
+    }
+
+    const title = TEAM_WIKI_TITLES[code];
+    const apiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
+    const metaRes = await fetch(apiUrl, { headers: PHOTO_HEADERS });
+    if (!metaRes.ok) return res.status(404).json({ ok: false, message: 'Logo lookup failed' });
+    const data = await metaRes.json();
+    const imgUrl = data?.thumbnail?.source || data?.originalimage?.source || null;
+    if (!imgUrl) return res.status(404).json({ ok: false, message: 'Logo URL unavailable' });
+
+    const imgRes = await fetch(imgUrl, { headers: { 'User-Agent': 'CricketAuctionLive/1.0' } });
+    if (!imgRes.ok) return res.status(404).json({ ok: false, message: 'Logo fetch failed' });
+
+    const contentType = imgRes.headers.get('content-type') || 'image/png';
+    const arrBuf = await imgRes.arrayBuffer();
+    const buf = Buffer.from(arrBuf);
+    logoBytesCache.set(code, { buf, contentType, ts: Date.now() });
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return res.send(buf);
+  } catch (err) {
+    return res.status(404).json({ ok: false, message: err?.message || 'Logo unavailable' });
+  }
+});
+
 // CORS-free player portrait proxy (Wikipedia + in-memory cache for Chrome & Android)
 app.get('/api/player-photo', async (req, res) => {
   const name = String(req.query.name || '').trim();

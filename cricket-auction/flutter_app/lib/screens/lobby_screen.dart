@@ -4,6 +4,7 @@ import '../config/app_config.dart';
 import '../models/auction_models.dart';
 import '../services/socket_service.dart';
 import '../utils/formatters.dart';
+import '../widgets/team_logo_badge.dart';
 import 'auction_room_screen.dart';
 
 class LobbyScreen extends StatefulWidget {
@@ -254,31 +255,30 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       itemCount: r.teams.length,
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        childAspectRatio: 1.7,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 1.18,
                       ),
                       itemBuilder: (_, idx) {
                         final t = r.teams[idx];
                         final isMine = myTeam?.id == t.id;
                         final bg = AuctionFormatters.hexToColor(t.color);
-                        final fg = AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white);
                         return InkWell(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(20),
                           onTap: () => _socket.claimTeam(r.code, t.id),
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: bg,
-                              borderRadius: BorderRadius.circular(18),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: isMine ? _gold : Colors.transparent,
-                                width: isMine ? 3 : 1,
+                                color: isMine ? bg : _border,
+                                width: isMine ? 2.5 : 1.2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: bg.withOpacity(0.28),
-                                  blurRadius: 10,
+                                  color: isMine ? bg.withOpacity(0.22) : _ink.withOpacity(0.04),
+                                  blurRadius: isMine ? 14 : 8,
                                   offset: const Offset(0, 4),
                                 ),
                               ],
@@ -286,23 +286,32 @@ class _LobbyScreenState extends State<LobbyScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(t.code, style: TextStyle(color: fg, fontSize: 19, fontWeight: FontWeight.w900)),
+                                TeamLogoBadge(code: t.code, hexColor: t.color, textHexColor: t.textColor, size: 54),
+                                const SizedBox(height: 6),
+                                Text(t.code, style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w900)),
                                 Text(
                                   t.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: fg.withOpacity(0.92), fontSize: 10, fontWeight: FontWeight.w700),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: _muted, fontSize: 9.5, fontWeight: FontWeight.w700),
                                 ),
                                 const SizedBox(height: 5),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.32),
+                                    color: isMine ? bg : const Color(0xFFF1F5F9),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
                                     isMine ? '✓ YOUR TEAM' : (t.ownerName ?? 'OPEN'),
-                                    style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900),
+                                    style: TextStyle(
+                                      color: isMine
+                                          ? AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white)
+                                          : _ink,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
                               ],

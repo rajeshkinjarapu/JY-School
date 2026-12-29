@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/auction_models.dart';
 import '../utils/formatters.dart';
+import '../widgets/team_logo_badge.dart';
 
 typedef TradeCallback = Future<AuctionRoomSnapshot> Function({
   required String fromTeamId,
@@ -475,18 +476,7 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
               children: [
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: AuctionFormatters.hexToColor(e.color),
-                      child: Text(
-                        '#${idx + 1}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          color: AuctionFormatters.hexToColor(e.textColor, fallback: Colors.white),
-                        ),
-                      ),
-                    ),
+                    TeamLogoBadge(code: e.code, hexColor: e.color, textHexColor: e.textColor, size: 42),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -649,17 +639,7 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
           child: Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
-              leading: CircleAvatar(
-                backgroundColor: AuctionFormatters.hexToColor(t.color),
-                child: Text(
-                  t.code,
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w900,
-                    color: AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white),
-                  ),
-                ),
-              ),
+              leading: TeamLogoBadge(code: t.code, hexColor: t.color, textHexColor: t.textColor, size: 42),
               title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: _ink)),
               subtitle: Text(
                 '${t.players.length} Players • OS ${t.overseasCount} • Left ${AuctionFormatters.formatMoney(t.purse, mode)}',

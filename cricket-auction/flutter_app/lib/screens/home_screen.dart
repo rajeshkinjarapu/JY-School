@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
-import '../data/ipl_preset.dart';
 import '../models/auction_models.dart';
 import '../services/socket_service.dart';
-import '../utils/formatters.dart';
 import 'admin_users_screen.dart';
-import 'auction_room_screen.dart';
 import 'create_room_screen.dart';
 import 'lobby_screen.dart';
 import 'login_screen.dart';
+import 'solo_setup_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -109,128 +107,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openSoloTeamPicker() {
-    final teams = IplPreset.buildTeams();
-    String selectedMode = 'MEGA';
-    final soloModes = IplPreset.modes.where((m) => m.id != 'CUSTOM').toList();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Theme(
-        data: ThemeData.light(useMaterial3: true),
-        child: StatefulBuilder(
-          builder: (ctx, setSheetState) => SafeArea(
-            bottom: true,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4,
-                      decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(999)),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Solo vs 9 AI Bots',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _ink),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: soloModes.map((m) {
-                      final active = selectedMode == m.id;
-                      return ChoiceChip(
-                        label: Text(
-                          m.label,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: active ? _gold : _ink,
-                          ),
-                        ),
-                        selected: active,
-                        selectedColor: _navy,
-                        backgroundColor: const Color(0xFFF1F5F9),
-                        onSelected: (_) => setSheetState(() => selectedMode = m.id),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    IplPreset.modeById(selectedMode).shortDesc,
-                    style: const TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 300,
-                    child: GridView.builder(
-                      itemCount: teams.length,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        childAspectRatio: 2.25,
-                      ),
-                      itemBuilder: (_, idx) {
-                        final t = teams[idx];
-                        final bg = AuctionFormatters.hexToColor(t.color);
-                        final fg = AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white);
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () {
-                            Navigator.pop(ctx);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => AuctionRoomScreen.solo(userTeamId: t.id, mode: selectedMode),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: bg,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: bg.withOpacity(0.28),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(10),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(t.code, style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w900)),
-                                Text(
-                                  t.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: fg.withOpacity(0.9), fontSize: 10, fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SoloSetupScreen()),
     );
   }
 
