@@ -562,6 +562,11 @@ io.on('connection', (socket) => {
   });
 });
 
+// Ensure unknown /api/* routes always return JSON (never HTML)
+app.all('/api/*', (_req, res) => {
+  res.status(404).json({ ok: false, message: 'API endpoint not found. Please update server.' });
+});
+
 // Fallback SPA
 app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));

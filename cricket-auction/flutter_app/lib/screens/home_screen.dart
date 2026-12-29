@@ -229,49 +229,58 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(62),
+        preferredSize: const Size.fromHeight(78),
         child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
               colors: [Color(0xFF0A1638), Color(0xFF0E2666)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            border: Border(bottom: BorderSide(color: Color(0xFFF5B700), width: 2.5)),
+            border: const Border(bottom: BorderSide(color: Color(0xFFF5B700), width: 3)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0A1638).withOpacity(0.28),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: SafeArea(
             bottom: false,
-            child: Row(
-              children: [
-                const SizedBox(width: 14),
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: const Color(0x33F5B700),
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: const Color(0xFFF5B700)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              child: Row(
+                children: [
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0x33F5B700),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFF5B700), width: 1.4),
+                    ),
+                    child: const Icon(Icons.gavel_rounded, color: Color(0xFFF5B700), size: 22),
                   ),
-                  child: const Icon(Icons.gavel_rounded, color: Color(0xFFF5B700), size: 18),
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Cricket Auction Live',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Text(
+                      'Cricket Auction Live',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20, letterSpacing: 0.3),
+                    ),
                   ),
-                ),
-                IconButton(
-                  onPressed: _refreshStatus,
-                  icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-                  tooltip: 'Refresh',
-                ),
-                IconButton(
-                  onPressed: _confirmLogout,
-                  icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-                  tooltip: 'Logout',
-                ),
-                const SizedBox(width: 4),
-              ],
+                  IconButton(
+                    onPressed: _refreshStatus,
+                    icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 24),
+                    tooltip: 'Refresh',
+                  ),
+                  IconButton(
+                    onPressed: _confirmLogout,
+                    icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 24),
+                    tooltip: 'Logout',
+                  ),
+                ],
+              ),
             ),
           ),
         ),

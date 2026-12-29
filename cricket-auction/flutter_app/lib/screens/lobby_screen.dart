@@ -105,7 +105,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(r?.name ?? 'Room ${widget.roomCode}', style: const TextStyle(fontWeight: FontWeight.w900)),
+        toolbarHeight: 72,
+        title: Text(r?.name ?? 'Room ${widget.roomCode}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
         actions: [
           if (isHost)
             IconButton(

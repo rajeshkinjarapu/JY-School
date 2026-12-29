@@ -282,11 +282,12 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 72,
         title: Text(
           r.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
         ),
         actions: [
           IconButton(

@@ -21,6 +21,16 @@ class SocketService {
           'Authorization': 'Bearer ${AppConfig.authToken}',
       };
 
+  Map<String, dynamic> _decodeJson(http.Response res) {
+    final raw = res.body.trim();
+    if (!raw.startsWith('{') && !raw.startsWith('[')) {
+      throw Exception('Server needs update or returned HTML (HTTP ${res.statusCode}).');
+    }
+    final decoded = jsonDecode(raw);
+    if (decoded is Map<String, dynamic>) return decoded;
+    return Map<String, dynamic>.from(decoded as Map);
+  }
+
   Future<Map<String, dynamic>> register({
     required String name,
     required String mobile,
@@ -42,7 +52,7 @@ class SocketService {
           }),
         )
         .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final body = _decodeJson(res);
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Registration failed');
     }
@@ -72,7 +82,7 @@ class SocketService {
           }),
         )
         .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final body = _decodeJson(res);
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Login failed');
     }
@@ -92,7 +102,7 @@ class SocketService {
     final res = await http
         .get(uri, headers: _jsonHeaders(withAuth: true))
         .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final body = _decodeJson(res);
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Failed to load users');
     }
@@ -108,7 +118,7 @@ class SocketService {
           body: jsonEncode({'role': role.toUpperCase()}),
         )
         .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final body = _decodeJson(res);
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Failed to update role');
     }
@@ -119,7 +129,7 @@ class SocketService {
     final res = await http
         .delete(uri, headers: _jsonHeaders(withAuth: true))
         .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final body = _decodeJson(res);
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Failed to delete user');
     }

@@ -153,42 +153,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Scaffold(
         backgroundColor: _bgCanvas,
         appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(62),
+          preferredSize: const Size.fromHeight(78),
           child: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
                 colors: [_navyDark, _navy],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              border: Border(bottom: BorderSide(color: _gold, width: 2.5)),
+              border: const Border(bottom: BorderSide(color: _gold, width: 3)),
+              boxShadow: [
+                BoxShadow(
+                  color: _navyDark.withOpacity(0.18),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: SafeArea(
               bottom: false,
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: _gold.withOpacity(0.18),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _gold.withOpacity(0.65)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                    child: const Icon(Icons.sports_cricket_rounded, color: _gold, size: 19),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Player Registration',
-                      style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.2),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: _gold.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: _gold.withOpacity(0.7), width: 1.4),
+                      ),
+                      child: const Icon(Icons.sports_cricket_rounded, color: _gold, size: 22),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                ],
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Text(
+                        'Player Registration',
+                        style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 0.3),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                ),
               ),
             ),
           ),

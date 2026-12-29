@@ -14,7 +14,8 @@ class ResultsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Squad Leaderboard & Summary', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+        toolbarHeight: 72,
+        title: const Text('Squad Leaderboard & Summary', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
       ),
       body: SafeArea(
         bottom: true,
