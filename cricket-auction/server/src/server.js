@@ -273,6 +273,59 @@ app.get('/api/team-logo', async (req, res) => {
 });
 
 // CORS-free player portrait proxy (Wikipedia + in-memory cache for Chrome & Android)
+const fs = require('fs');
+const TEAM_AUDIO_MAP = {
+  CSK: 'CSK.mp3',
+  MI: 'MI.mp3',
+  RCB: 'RCB.mp3',
+  KKR: 'KKR.mp3',
+  DC: 'DC.mp3',
+  PBKS: 'PBKS.mp3',
+  RR: 'RR.mp3',
+  SRH: 'SRH.mp3',
+  LSG: 'LSG.mp3',
+  GT: 'GT.mp3',
+  SOLD: 'sold-celebration.mp3',
+  UNSOLD: 'unsold1.mpeg',
+};
+
+// Stream team celebration songs & unsold sound from public/audio/ (fallback: public/)
+app.get('/api/team-song', (req, res) => {
+  const code = String(req.query.code || '').trim().toUpperCase();
+  const candidates = [];
+  if (code === 'UNSOLD') {
+    candidates.push(TEAM_AUDIO_MAP.UNSOLD);
+  } else if (TEAM_AUDIO_MAP[code]) {
+    candidates.push(TEAM_AUDIO_MAP[code], TEAM_AUDIO_MAP.SOLD);
+  } else {
+    candidates.push(TEAM_AUDIO_MAP.SOLD);
+  }
+
+  const publicRoot = path.join(__dirname, '..', 'public');
+  const audioDir = path.join(publicRoot, 'audio');
+  let foundPath = null;
+  for (const fileName of candidates) {
+    const p1 = path.join(audioDir, fileName);
+    if (fs.existsSync(p1)) {
+      foundPath = p1;
+      break;
+    }
+    const p2 = path.join(publicRoot, fileName);
+    if (fs.existsSync(p2)) {
+      foundPath = p2;
+      break;
+    }
+  }
+
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (!foundPath) {
+    return res.status(404).json({ ok: false, message: `Audio file not found for ${code || 'SOLD'}` });
+  }
+  res.setHeader('Content-Type', 'audio/mpeg');
+  res.setHeader('Cache-Control', 'public, max-age=604800');
+  return res.sendFile(foundPath);
+});
+
 app.get('/api/player-photo', async (req, res) => {
   const name = String(req.query.name || '').trim();
   if (!name) return res.status(400).json({ ok: false, message: 'name query param required' });

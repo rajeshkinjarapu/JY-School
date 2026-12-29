@@ -6,6 +6,7 @@ import '../data/ipl_preset.dart';
 import '../models/auction_models.dart';
 import '../services/local_auction_engine.dart';
 import '../services/socket_service.dart';
+import '../services/sound_service.dart';
 import '../services/voice_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/team_logo_badge.dart';
@@ -59,6 +60,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   Timer? _uiTick;
   final TextEditingController _chatCtrl = TextEditingController();
   final AuctionVoiceService _voice = AuctionVoiceService();
+  final AuctionSoundService _sound = AuctionSoundService();
   late TabController _tabCtrl;
   int _lastStampAt = 0;
   String? _lastSpokenPlayerId;
@@ -140,13 +142,16 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           _voice.speak(
             'Sold to $teamLabel, ${AuctionVoiceService.spokenMoney(res.price, snap.rules.currencyMode)}!',
           );
+          _sound.playTeamSoldSong(res.teamCode);
         } else {
           HapticFeedback.mediumImpact();
           _voice.speak('Unsold.');
+          _sound.playUnsoldSound();
         }
       }
     } else if (snap.status == 'PAUSED' && _room?.status != 'PAUSED') {
       _voice.cancelPendingBid();
+      _sound.stop();
       _voice.speak('Paused.');
     } else if (snap.status == 'LIVE' && _room?.status == 'PAUSED') {
       _voice.cancelPendingBid();
@@ -158,6 +163,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         _lastSpokenBidId = null;
         _lastCountdownKey = null;
         _voice.cancelPendingBid();
+        _sound.stop();
         _voice.speak(
           '${p.name}, base ${AuctionVoiceService.spokenMoney(p.basePrice, snap.rules.currencyMode)}.',
         );
@@ -208,6 +214,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                             activeTrackColor: _navy,
                             onChanged: (_) async {
                               await _voice.toggleMute();
+                              _sound.isMuted = _voice.isMuted;
+                              if (_sound.isMuted) await _sound.stop();
                               setSheet(() {});
                               if (mounted) setState(() {});
                             },
@@ -300,6 +308,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       _socket!.disconnect();
     }
     _voice.dispose();
+    _sound.dispose();
     _chatCtrl.dispose();
     _tabCtrl.dispose();
     super.dispose();
@@ -536,6 +545,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                       child: IconButton(
                         onPressed: () async {
                           await _voice.toggleMute();
+                          _sound.isMuted = _voice.isMuted;
+                          if (_sound.isMuted) await _sound.stop();
                           if (mounted) setState(() {});
                         },
                         icon: Icon(

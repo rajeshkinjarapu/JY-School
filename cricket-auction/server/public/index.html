@@ -478,7 +478,29 @@
     function toggleVoice() {
       voiceEnabled = !voiceEnabled;
       document.getElementById('voiceToggleBtn').textContent = voiceEnabled ? '🔊 Voice ON' : '🔇 Muted';
-      if (!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+      if (!voiceEnabled) {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        stopCelebrationAudio();
+      }
+    }
+
+    let celebrationAudio = null;
+    function stopCelebrationAudio() {
+      try {
+        if (celebrationAudio) {
+          celebrationAudio.pause();
+          celebrationAudio.currentTime = 0;
+        }
+      } catch (_) {}
+    }
+    function playCelebrationAudio(code, volume) {
+      if (!voiceEnabled) return;
+      try {
+        stopCelebrationAudio();
+        celebrationAudio = new Audio('/api/team-song?code=' + encodeURIComponent(String(code || 'SOLD').toUpperCase()));
+        celebrationAudio.volume = volume;
+        celebrationAudio.play().catch(() => {});
+      } catch (_) {}
     }
 
     let bidSpeechTimer = null;
@@ -757,6 +779,7 @@
           lastSpokenResultKey = rk;
           if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
           speakText(`Sold to ${r.lastResult.teamCode || r.lastResult.teamName}, ${spokenMoney(r.lastResult.price, r.rules.currencyMode)}!`);
+          playCelebrationAudio(r.lastResult.teamCode || 'SOLD', 0.5);
         }
       } else if (r.status === 'UNSOLD_FLASH' && r.lastResult) {
         stamp.className = 'stamp unsold';
@@ -767,9 +790,14 @@
           lastSpokenResultKey = rk;
           if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
           speakText('Unsold.');
+          playCelebrationAudio('UNSOLD', 0.7);
         }
       } else {
         stamp.className = 'stamp hidden';
+        if (lastSpokenResultKey !== null) {
+          lastSpokenResultKey = null;
+          stopCelebrationAudio();
+        }
       }
 
       const photoWrap = document.getElementById('playerPhotoWrap');
