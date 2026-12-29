@@ -345,6 +345,62 @@ const buildBuiltInTemplates = (): PaperDesignTemplate[] => {
     });
   }
 
+  const apPhySci = BLUEPRINT_STARTERS.find((x) => x.id === 'ap-ssc-physical-science-50m');
+  if (apPhySci) {
+    list.push({
+      id: 'builtin-ap-ssc-physical-science-50m',
+      name: 'AP SSC Physical Science 50M (Board Model)',
+      createdAt: 'Permanent',
+      examClass: '10th Class',
+      examSubject: 'General Science - Paper-I (Physical Science)',
+      maxMarks: apPhySci.maxMarks,
+      examName: apPhySci.examName,
+      time: apPhySci.time,
+      paperCode: 'MODEL PAPER - 3',
+      academicYear: '2026-27',
+      schoolName: b.schoolName,
+      schoolSubtitle: b.tagline,
+      schoolAddress: b.address,
+      instructions: apPhySci.instructions,
+      footerText: '*** ALL THE BEST ***',
+      selectedQuestionTypes: [
+        'MCQs (1M)',
+        'Fill in the Blanks (1M)',
+        'Very Short Answer (2M)',
+        'Short Answer (4M)',
+        'Long Answer with [OR] choices (8M)',
+      ],
+      difficultyLevel: 'AP SSC Board Standard',
+      paperLanguage: 'English',
+      academicThemeVariant: 'ap-board',
+      fontFamilyPreset: 'schola',
+      teluguFont: 'Mandali',
+      hindiFont: 'Tiro Devanagari Hindi',
+      fontSize: 'xlarge',
+      headerFontSize: 'xlarge',
+      instructionsFontSize: 'xlarge',
+      questionSpacing: 'compact',
+      contentPaddingMm: 'standard',
+      sectionHeadingStyle: 'custom',
+      showSectionHeadings: true,
+      sectionHeaderBoxed: false,
+      showSectionMarks: true,
+      sectionInstructionRoman: false,
+      showHeader: true,
+      showInstructionsBox: true,
+      showFooterMessage: true,
+      hideQuestionMarksBadge: true,
+      showPageBorder: false,
+      pageBorderPadding: 'medium',
+      pageBorderThickness: 'medium',
+      pageBorderStyle: 'solid',
+      watermarkText: '',
+      watermarkOpacity: 0.06,
+      showPageGuides: true,
+      sectionBlueprint: apPhySci.sections.map((s) => ({ ...s })),
+    });
+  }
+
   return list;
 };
 
@@ -3099,11 +3155,15 @@ export const QuestionPaperGeneratorPage = () => {
       return;
     }
 
+    const activePaperFontFamily = window.getComputedStyle(paperEl).fontFamily || '';
     const cloneEl = paperEl.cloneNode(true) as HTMLElement;
     cloneEl.classList.remove('shadow-2xl', 'min-h-[297mm]', 'w-[210mm]');
     cloneEl.style.boxShadow = 'none';
     cloneEl.style.minHeight = '0';
     cloneEl.style.width = '210mm';
+    if (activePaperFontFamily) {
+      cloneEl.style.fontFamily = activePaperFontFamily;
+    }
 
     // Strip all screen-only controls (Edit/Swap/Delete, +Type, Page-Break guides, Diagram placeholders) before printing
     cloneEl.querySelectorAll('.print\\:hidden').forEach((el) => el.remove());
@@ -3165,6 +3225,10 @@ export const QuestionPaperGeneratorPage = () => {
       min-height: 0 !important;
       margin: 0 auto !important;
       box-shadow: none !important;
+      font-synthesis: weight style !important;
+    }
+    #${elementId} * {
+      font-synthesis: weight style !important;
     }
     .print\\:hidden { display: none !important; }
     .question-block:not(.allow-print-break) { break-inside: avoid !important; page-break-inside: avoid !important; }
@@ -3240,6 +3304,30 @@ export const QuestionPaperGeneratorPage = () => {
         }),
     );
 
+    // Ensure Google Fonts stylesheet for Telugu/Hindi/Schola is always present inside the print iframe
+    const indicFontsHref =
+      'https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=Mandali&family=Ramabhadra&family=Suranna&family=Timmana&family=Tiro+Devanagari+Hindi:ital,wght@0,400;1,400&display=swap';
+    const hasIndicFontLink = stylesheetLinks.some((l) =>
+      String(l.href || '').includes('Mandali')
+    );
+    if (!hasIndicFontLink) {
+      linkLoadPromises.push(
+        new Promise<void>((resolve) => {
+          const fl = printDoc.createElement('link');
+          fl.rel = 'stylesheet';
+          fl.crossOrigin = 'anonymous';
+          fl.onload = () => resolve();
+          fl.onerror = () => resolve();
+          fl.href = indicFontsHref;
+          if (anchorEl && anchorEl.parentNode) {
+            anchorEl.parentNode.insertBefore(fl, anchorEl);
+          } else {
+            printDoc.head.appendChild(fl);
+          }
+        })
+      );
+    }
+
     await waitWithTimeout(Promise.all(linkLoadPromises), 6000);
     pendingFallbackInjections.forEach((fn) => fn());
 
@@ -3263,14 +3351,45 @@ export const QuestionPaperGeneratorPage = () => {
     );
     await waitWithTimeout(Promise.all(imgLoadPromises), 4000);
 
-    // Wait for web fonts (KaTeX, Schola, Telugu/Hindi) AFTER stylesheets finish loading
+    // Explicitly force-load Telugu, Hindi & body web fonts inside the print iframe
+    // (Chromium does NOT activate unicode-range subsets on fonts.ready alone!)
     if (printDoc.fonts) {
       try {
-        await waitWithTimeout(printDoc.fonts.ready, 3000);
+        const teluguSample = 'అఆఇఈఉఊఎఏఐఒఓఔకఖగఘచఛజఝటఠడఢణతథదధనపఫబభమయరలవశషసహళక్షఱ 0123456789';
+        const hindiSample = 'अआइईउऊएऐओऔकखगघचछजझटठडढणतथदधनपफबभमयरलवशषसह';
+        const activeTelugu = teluguFont || 'Mandali';
+        const fontFamiliesToForce = [
+          { fam: activeTelugu, sample: teluguSample },
+          { fam: 'Mandali', sample: teluguSample },
+          { fam: 'Timmana', sample: teluguSample },
+          { fam: 'Suranna', sample: teluguSample },
+          { fam: 'Ramabhadra', sample: teluguSample },
+          { fam: hindiFont || 'Tiro Devanagari Hindi', sample: hindiSample },
+          { fam: 'STIX Two Text', sample: 'ABCxyz0123456789' },
+        ];
+
+        const uniqueFams = new Map<string, string>();
+        fontFamiliesToForce.forEach(({ fam, sample }) => {
+          if (fam && !uniqueFams.has(fam)) uniqueFams.set(fam, sample);
+        });
+
+        await waitWithTimeout(
+          Promise.allSettled([
+            ...Array.from(uniqueFams.entries()).map(([fam, sample]) =>
+              printDoc.fonts.load(`400 16px "${fam}"`, sample)
+            ),
+            printDoc.fonts.load(`700 16px "${activeTelugu}"`, teluguSample),
+            printDoc.fonts.ready,
+          ]),
+          5000,
+        );
       } catch {
         // ignore
       }
     }
+
+    // Re-trigger font layout inside iframe before print dialog opens
+    void printDoc.body.offsetHeight;
 
     // Allow 2 animation frames for CSS layout and KaTeX equations to settle before printing
     await waitWithTimeout(

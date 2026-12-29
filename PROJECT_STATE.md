@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Question Paper Generator — New Built-in Template: `AP SSC Physical Science 50M (Board Model)`**
+> - **యూజర్ అభ్యర్థన:** అప్‌లోడ్ చేసిన 3-పేజీల PDF (`S.S.C. PUBLIC EXAMINATIONS (2026 - 2027) — CLASS - 10 (MODEL PAPER - 3) — GENERAL SCIENCE - PAPER-I (Physical Science)`, `Time: 2 Hours`, `Max. Marks: 50`, `4 Sections / 17 Questions`) ఆధారంగా కొత్త టెంప్లేట్ సృష్టించాలి.
+> - **మార్చిన 2 ఫైళ్లు (Zero Regression on Print CSS / `LiveLatexPreview.tsx` / API Routes):**
+>   1. [academicPaperPresets.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/academicPaperPresets.ts): కొత్త **`ap-ssc-physical-science-50m`** బ్లూప్రింట్ (`SECTION - I: 8×1=8M`, `SECTION - II: 3×2=6M`, `SECTION - III: 3×4=12M`, `SECTION - IV: 3×8=24M`, మొత్తం `50M`, KaTeX ఫార్ములాలు, `[1x4]` MCQ ఆప్షన్లు, `[OR]` అంతర్గత ఎంపికలు, శుభ్రమైన స్పెల్లింగ్ `Aluminium` & unmatched quotes తొలగింపు).
+>   2. [QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx): `buildBuiltInTemplates()` లో **`builtin-ap-ssc-physical-science-50m`** శాశ్వత built-in టెంప్లేట్ (`ap-board`, `schola` font, `showSectionMarks: true`, `hideQuestionMarksBadge: true`, `Academic Year 2026-27`, `MODEL PAPER - 3`).
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend` (లేదా `all`).
+
 > ✅ **DONE (User Request — December 28, 2026): Board Objective 125Q Only — Per-Row Y Peak & Tilt Lock (`omr_scanner.py`) — Zero Impact on `JEE_75`**
 > - **100% ప్రూఫ్ (`media_1798457106454_d72a9832.jpg`):** X అలైన్‌మెంట్ `20/20` కాలమ్స్‌లో `0.0px` డెడ్-సెంటర్ అయింది; కేవలం Row `01..05` లోనే `Y` కొద్దిగా కిందికి జరిగింది (`01`: ~12px → `10..20`: `0.0px`), అందుకే `Hindi 01 C`, `English 01 A`, `Social 01 C` మిస్ అయ్యాయి.
 > - **ఫిక్స్ (కేవలం `build_global_board_grids()` లోనే — `JEE_75` కోడ్ 100.00% ముట్టుకోలేదు!):**

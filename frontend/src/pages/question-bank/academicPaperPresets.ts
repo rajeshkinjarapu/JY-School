@@ -680,6 +680,123 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
     ],
   },
   {
+    id: 'ap-ssc-physical-science-50m',
+    name: 'AP SSC Physical Science 50M (Board Model)',
+    badge: '50M Phy Sci',
+    examName: 'S.S.C. PUBLIC EXAMINATIONS (2026 - 2027) — MODEL PAPER - 3',
+    maxMarks: '50',
+    time: '2 Hours',
+    instructions:
+      'Question paper consists of 4 sections and 17 Questions.\nInternal Choice is there only for Q.No. 12 in Section - III and for all the Questions in Section - IV.\nIn the duration of 2 hours, 15 minutes of time is allotted to read the Question paper.\nAll answers should be written in the answer booklet only.\nAnswers should be written neatly and legibly.',
+    sections: [
+      {
+        id: 'sec-ps-1',
+        name: 'SECTION - I',
+        sectionType: 'MIXED',
+        instructions: '1) Answer ALL the Questions.\n2) Each question carries 1 mark.',
+        totalQuestions: '8',
+        attemptCount: '8',
+        marksPerQuestion: '1',
+        layout: '1-col',
+        numberingMode: 'restart',
+        marksMode: 'uniform',
+        content:
+          '1. Anitha: A chemical equation should always be balanced.\nSowmya: Balancing a chemical equation is optional.\nWhose opinion is correct?\n\n' +
+          '2. A farmer finds that the soil in a field is too acidic for proper plant growth. What type of substance could be added to the soil to reduce its acidity?\n\n' +
+          '3. Ravi and his friend Sai disagree about which type of toothpaste should be used to help prevent tooth decay. What would you suggest?\n' +
+          '(A) Use a basic toothpaste to neutralise excess acid\n' +
+          '(B) Use an acidic toothpaste to increase mouth acidity\n' +
+          '(C) Use a neutral toothpaste with pH 7\n' +
+          '(D) Use only water to clean the teeth\n\n' +
+          '4. A group of students is discussing which material should be used for electrical wires. Different suggestions are given. Which material should the group agree upon? [1x4]\n' +
+          '(A) Copper\n' +
+          '(B) Mercury\n' +
+          '(C) Phosphorus\n' +
+          '(D) Iodine\n\n' +
+          '5. Write the formula of Propene?\n\n' +
+          '6. Aditya has the misconception that a virtual image can be obtained on a screen. What question would help Aditya identify the condition required for an image to be obtained on a screen?\n\n' +
+          '7. The power of a lens is measured in: _____ [1x4]\n' +
+          '(A) Metre\n' +
+          '(B) Watt\n' +
+          '(C) Dioptre\n' +
+          '(D) Pascal\n\n' +
+          '8. A student wants to verify Ohm’s law using a simple circuit. Suggest one method she can make in the circuit to obtain a different current while keeping the resistance constant.',
+      },
+      {
+        id: 'sec-ps-2',
+        name: 'SECTION - II',
+        sectionType: 'VSA_2M',
+        instructions: '1) Answer ALL the Questions.\n2) Each question carries 2 marks.',
+        totalQuestions: '3',
+        attemptCount: '3',
+        marksPerQuestion: '2',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'uniform',
+        content:
+          '9. Write the name and formula of the compounds formed when a $\\text{CH}_3$ group is attached to:\n' +
+          'i) OH group     ii) COOH group\n\n' +
+          '10. A group has two lenses of powers $+2\\text{ D}$ and $-2\\text{ D}$. They need a lens that converges light among them. Which lens should they select? Why?\n\n' +
+          '11. A student is using two wires made of the same material. The first wire is longer than the second wire. If the same potential difference is applied across both wires, which wire would you expect to have a lower electric current? Give a reason.',
+      },
+      {
+        id: 'sec-ps-3',
+        name: 'SECTION - III',
+        sectionType: 'SA_4M',
+        instructions: '1) Answer ALL the Questions.\n2) Each question carries 4 marks.',
+        totalQuestions: '3',
+        attemptCount: '3',
+        marksPerQuestion: '4',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'uniform',
+        content:
+          '12. (A) Draw the ray diagrams of image formed when the object is placed in front of a bi-convex lens in the following positions: a) beyond $2F_1$     b) At focus $F_1$\n' +
+          '[OR]\n' +
+          '(B) Draw a diagram to show the water of crystallization in salts?\n\n' +
+          '13. Arun observes that an acidic solution turns blue litmus red. His friend Ravi says that an acid will turn every indicator red.\n' +
+          '1) Whose statement is correct?\n' +
+          '2) What happens to blue litmus in $\\text{HCl}$ solution?\n' +
+          '3) What colour develops by phenolphthalein in $\\text{HCl}$ solution?\n' +
+          '4) Name one olfactory indicator.\n\n' +
+          '14. A student is given a spherical mirror. When parallel light rays are incident on it, the reflected rays meet at a point $15\\text{ cm}$ in front of the mirror.\n' +
+          'Answer the following questions:\n' +
+          'i) Identify the type of mirror.\n' +
+          'ii) What is the point at which the reflected rays meet called?\n' +
+          'iii) Find its focal length.\n' +
+          'iv) Calculate its radius of curvature.',
+      },
+      {
+        id: 'sec-ps-4',
+        name: 'SECTION - IV',
+        sectionType: 'LA_8M',
+        instructions: '1) Answer ALL the Questions.\n2) Each question carries 8 marks.\n3) Each question has an internal choice.',
+        totalQuestions: '3',
+        attemptCount: '3',
+        marksPerQuestion: '8',
+        layout: '1-col',
+        numberingMode: 'continue',
+        marksMode: 'uniform',
+        content:
+          '15. (A) Explain the following:\n' +
+          'i) Twinkling of stars     ii) Formation of rainbow\n' +
+          '[OR]\n' +
+          '(B) (i) Derive $H = i^2Rt$\n' +
+          '(ii) An electric iron of resistance $20\\,\\Omega$ takes a current of $5\\text{ A}$. Calculate the heat developed in $30\\text{ s}$.\n\n' +
+          '16. (A) Write the balanced chemical equations for the following reactions:\n' +
+          'a) Calcium hydroxide + Carbon dioxide $\\rightarrow$ Calcium carbonate + Water\n' +
+          'b) Zinc + Silver nitrate $\\rightarrow$ Zinc nitrate + Silver\n' +
+          'c) Aluminium + Copper chloride $\\rightarrow$ Aluminium chloride + Copper\n' +
+          'd) Barium chloride + Potassium sulphate $\\rightarrow$ Barium sulphate + Potassium chloride\n' +
+          '[OR]\n' +
+          '(B) Explain the cleansing action of soap with a neat labelled diagram.\n\n' +
+          '17. (A) Describe, with the help of an activity, how to draw the magnetic field lines around a bar magnet.\n' +
+          '[OR]\n' +
+          '(B) How do metals react with solutions of other metal salts? Describe an activity.',
+      },
+    ],
+  },
+  {
     id: 'sa-50m',
     name: '50 Marks Formative / Mid-Term',
     badge: '50M',
