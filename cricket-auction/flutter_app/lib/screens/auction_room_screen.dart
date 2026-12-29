@@ -1045,6 +1045,17 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               ),
             ),
 
+            // ADMIN-ONLY FAIR VALUE PRICE METER (Hidden from regular players!)
+            if (AppConfig.isAdmin && !isFlash && r.currentPlayer != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: _AdminFairValueMeter(
+                  player: r.currentPlayer!,
+                  currentBid: r.currentHighestTeamId != null ? r.currentBid : r.currentPlayer!.basePrice,
+                  rules: r.rules,
+                ),
+              ),
+
             // CENTER BID & PASS ACTION BAR (Right under Player Card!)
             if (myTeam != null && r.status != 'COMPLETED')
               Padding(
@@ -3171,6 +3182,199 @@ class _MiniHostBtn extends StatelessWidget {
         backgroundColor: Colors.white,
         side: BorderSide(color: color.withOpacity(0.35)),
         onPressed: onTap,
+      ),
+    );
+  }
+}
+
+class _AdminFairValueMeter extends StatelessWidget {
+  final AuctionPlayer player;
+  final int currentBid;
+  final AuctionRules rules;
+
+  const _AdminFairValueMeter({
+    required this.player,
+    required this.currentBid,
+    required this.rules,
+  });
+
+  (int, int) _calcFairRange() {
+    final basePurse = rules.purse > 0 ? rules.purse : 12000;
+    final purseScale = (basePurse / 12000.0).clamp(0.4, 2.0);
+    final rating = player.rating;
+    double mid;
+    if (rating >= 94) {
+      mid = 1400 + (rating - 94) * 165.0;
+    } else if (rating >= 89) {
+      mid = 920 + (rating - 89) * 95.0;
+    } else if (rating >= 84) {
+      mid = 500 + (rating - 84) * 84.0;
+    } else if (rating >= 79) {
+      mid = 220 + (rating - 79) * 56.0;
+    } else {
+      mid = 80 + (rating - 72).clamp(0, 10) * 20.0;
+    }
+
+    if (player.role == 'AR') mid *= 1.12;
+    if (player.role == 'WK') mid *= 1.08;
+    if (player.set == 'Marquee') mid *= 1.10;
+    if (!player.overseas) mid *= 1.07;
+    mid *= purseScale;
+
+    final step = rules.currencyMode == 'LAKHS' ? 25 : 10;
+    final rawLow = ((mid * 0.84) / step).round() * step;
+    final rawHigh = ((mid * 1.16) / step).round() * step;
+    final low = rawLow < player.basePrice ? player.basePrice : rawLow;
+    final high = rawHigh <= low ? low + (step * 2) : rawHigh;
+    return (low, high);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (fairLow, fairHigh) = _calcFairRange();
+    final fmt = AuctionFormatters.formatMoney;
+    final curMode = rules.currencyMode;
+
+    final bool isUnder = currentBid < fairLow;
+    final bool isOver = currentBid > fairHigh;
+    final Color statusColor = isUnder
+        ? const Color(0xFF059669)
+        : isOver
+            ? const Color(0xFFDC2626)
+            : const Color(0xFFD97706);
+    final Color statusBg = isUnder
+        ? const Color(0xFFECFDF5)
+        : isOver
+            ? const Color(0xFFFEF2F2)
+            : const Color(0xFFFFFBEB);
+    final String statusLabel = isUnder
+        ? 'UNDERVALUED'
+        : isOver
+            ? 'OVERPRICED'
+            : 'FAIR VALUE';
+
+    final gaugeMin = player.basePrice.toDouble();
+    final gaugeMax = (fairHigh * 1.25).clamp(gaugeMin + 50, 999999.0);
+    final span = gaugeMax - gaugeMin;
+    final lowFrac = ((fairLow - gaugeMin) / span).clamp(0.05, 0.70);
+    final highFrac = ((fairHigh - gaugeMin) / span).clamp(lowFrac + 0.12, 0.92);
+    final curFrac = ((currentBid - gaugeMin) / span).clamp(0.02, 0.98);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(11, 8, 11, 9),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: statusColor.withOpacity(0.45), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0A1638).withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A1638),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.admin_panel_settings_rounded, size: 11, color: Color(0xFFF5B700)),
+                    const SizedBox(width: 3),
+                    Text(
+                      'ADMIN • ★ ${player.rating}',
+                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A), letterSpacing: 0.3),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  '${fmt(fairLow, curMode)} – ${fmt(fairHigh, curMode)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.display(size: 12.5, color: const Color(0xFF0F172A)),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: statusColor.withOpacity(0.4)),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: statusColor, letterSpacing: 0.3),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          LayoutBuilder(
+            builder: (ctx, c) {
+              final w = c.maxWidth;
+              final dotLeft = (w * curFrac - 5).clamp(0.0, (w - 10).clamp(0.0, w));
+              return SizedBox(
+                height: 10,
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: SizedBox(
+                        height: 6,
+                        width: w,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: (lowFrac * 100).round().clamp(1, 100),
+                              child: const ColoredBox(color: Color(0xFF10B981)),
+                            ),
+                            Expanded(
+                              flex: ((highFrac - lowFrac) * 100).round().clamp(1, 100),
+                              child: const ColoredBox(color: Color(0xFFF5B700)),
+                            ),
+                            Expanded(
+                              flex: ((1 - highFrac) * 100).round().clamp(1, 100),
+                              child: const ColoredBox(color: Color(0xFFEF4444)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: dotLeft,
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0A1638),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.8),
+                          boxShadow: [
+                            BoxShadow(color: const Color(0xFF0A1638).withOpacity(0.35), blurRadius: 4),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

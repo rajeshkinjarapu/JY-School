@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
+import '../config/app_fonts.dart';
 import '../models/auction_models.dart';
 import '../services/socket_service.dart';
 import '../widgets/app_logo_badge.dart';
@@ -7,7 +8,9 @@ import 'admin_users_screen.dart';
 import 'create_room_screen.dart';
 import 'lobby_screen.dart';
 import 'login_screen.dart';
+import 'players_directory_screen.dart';
 import 'profile_screen.dart';
+import 'rules_screen.dart';
 import 'solo_setup_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -32,6 +35,8 @@ class _HomeScreenState extends State<HomeScreen> {
   List<PublicRoomSummary> _publicRooms = [];
   bool _loadingRooms = false;
   bool? _serverOnline;
+  int _navIndex = 0; // 0: Home, 1: Players, 2: Rules, 3: Wallet, 4: Profile
+  int _walletRefreshTick = 0;
 
   @override
   void initState() {
@@ -155,12 +160,41 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _openProfile() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ProfileScreen()),
-    );
+  void _openProfile() {
+    setState(() {
+      _navIndex = 3; // Wallet tab
+      _walletRefreshTick++;
+    });
+  }
+
+  String _appBarTitle() {
+    switch (_navIndex) {
+      case 1:
+        return 'Auction Players (200)';
+      case 2:
+        return 'Auction Rules';
+      case 3:
+        return 'My Wallet';
+      case 4:
+        return 'My Profile';
+      case 0:
+      default:
+        return 'Cricket Auction Live';
+    }
+  }
+
+  void _onRefreshTap() {
     _refreshStatus();
+    if (_navIndex == 3) {
+      setState(() => _walletRefreshTick++);
+    }
+  }
+
+  String _userInitials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    if (parts.isEmpty) return 'P';
+    if (parts.length == 1) return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
   bool _hasEnoughCoins([int? requiredFee]) {
@@ -241,99 +275,415 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: Theme.of(context).copyWith(
-        brightness: Brightness.light,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _navy,
+    return PopScope(
+      canPop: _navIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _navIndex != 0) {
+          setState(() => _navIndex = 0);
+        }
+      },
+      child: Theme(
+        data: Theme.of(context).copyWith(
           brightness: Brightness.light,
-          primary: _navy,
-          surface: Colors.white,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: _navy,
+            brightness: Brightness.light,
+            primary: _navy,
+            surface: Colors.white,
+          ),
         ),
-      ),
-      child: Scaffold(
-        backgroundColor: _bgCanvas,
-        appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(78),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [_navyDark, _navy],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              border: const Border(bottom: BorderSide(color: _gold, width: 3)),
-              boxShadow: [
-                BoxShadow(
-                  color: _navyDark.withOpacity(0.2),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+        child: Scaffold(
+          backgroundColor: _bgCanvas,
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(78),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [_navyDark, _navy],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-              ],
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 8),
-                    const AppLogoBadge(size: 50),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'Cricket Auction Live',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19, letterSpacing: 0.2),
-                      ),
-                    ),
-                    // Live Coin Wallet Pill -> Profile & Add Coins!
-                    GestureDetector(
-                      onTap: _openProfile,
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 4),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: _gold.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: _gold, width: 1.3),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.monetization_on_rounded, color: _gold, size: 15),
-                            const SizedBox(width: 4),
-                            Text(
-                              AppConfig.isAdmin ? '∞' : '${AppConfig.coins}',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A)),
-                            ),
-                          ],
+                border: const Border(bottom: BorderSide(color: _gold, width: 3)),
+                boxShadow: [
+                  BoxShadow(
+                    color: _navyDark.withOpacity(0.2),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 8),
+                      const AppLogoBadge(size: 50),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _appBarTitle(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.display(size: 19, color: Colors.white, letterSpacing: 0.2),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: _refreshStatus,
-                      icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
-                      tooltip: 'Refresh',
-                    ),
-                    IconButton(
-                      onPressed: _confirmLogout,
-                      icon: const Icon(Icons.logout_rounded, color: Color(0xFFFCA5A5), size: 22),
-                      tooltip: 'Logout',
-                    ),
-                  ],
+                      if (_navIndex == 0 || _navIndex == 3 || _navIndex == 4)
+                        IconButton(
+                          onPressed: _onRefreshTap,
+                          icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 23),
+                          tooltip: 'Refresh',
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
+          body: IndexedStack(
+            index: _navIndex,
+            children: [
+              _buildHomeTab(),
+              const PlayersDirectoryScreen(embedded: true),
+              const RulesScreen(embedded: true),
+              ProfileScreen(
+                embedded: true,
+                showUserHeader: false,
+                refreshTick: _walletRefreshTick,
+                onWalletChanged: () {
+                  if (mounted) setState(() {});
+                },
+              ),
+              _buildProfileTab(),
+            ],
+          ),
+          bottomNavigationBar: _buildBottomNav(),
         ),
-        body: SafeArea(
-          bottom: true,
-          top: false,
-          child: RefreshIndicator(
-            onRefresh: _refreshStatus,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      ),
+    );
+  }
+
+  Widget _buildBottomNav() {
+    final lowCoins = !AppConfig.isAdmin && AppConfig.coins < AppConfig.entryFee;
+    final items = <(IconData, IconData, String, bool)>[
+      (Icons.home_outlined, Icons.home_rounded, 'Home', false),
+      (Icons.groups_outlined, Icons.groups_rounded, 'Players', false),
+      (Icons.menu_book_outlined, Icons.menu_book_rounded, 'Rules', false),
+      (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Wallet', lowCoins),
+      (Icons.person_outline_rounded, Icons.person_rounded, 'Profile', false),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: const Border(top: BorderSide(color: _border, width: 1.1)),
+        boxShadow: [
+          BoxShadow(
+            color: _navyDark.withOpacity(0.08),
+            blurRadius: 18,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        bottom: true,
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          child: Row(
+            children: List.generate(items.length, (i) {
+              final item = items[i];
+              final active = _navIndex == i;
+              return Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    setState(() {
+                      _navIndex = i;
+                      if (i == 3) _walletRefreshTick++;
+                    });
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: active ? _navy : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Icon(
+                              active ? item.$2 : item.$1,
+                              size: 22,
+                              color: active ? _gold : _muted,
+                            ),
+                            if (item.$4 && !active)
+                              Positioned(
+                                right: -3,
+                                top: -2,
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF59E0B),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 1.3),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 2.5),
+                        Text(
+                          item.$3,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+                            color: active ? Colors.white : _muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileTab() {
+    final isAdmin = AppConfig.isAdmin;
+    return RefreshIndicator(
+      onRefresh: _refreshStatus,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          // User Hero Card
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [_navyDark, Color(0xFF153482)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: _gold.withOpacity(0.5), width: 1.3),
+              boxShadow: [
+                BoxShadow(
+                  color: _navyDark.withOpacity(0.18),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
               children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isAdmin
+                              ? const [Color(0xFFFDE047), Color(0xFFF59E0B)]
+                              : const [Color(0xFF34D399), Color(0xFF059669)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _userInitials(AppConfig.userName),
+                        style: AppFonts.display(
+                          size: 22,
+                          color: isAdmin ? _navyDark : Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppConfig.userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppFonts.display(size: 20, color: Colors.white),
+                          ),
+                          const SizedBox(height: 3),
+                          Row(
+                            children: [
+                              const Icon(Icons.phone_android_rounded, size: 13.5, color: Color(0xFFCBD5E1)),
+                              const SizedBox(width: 4),
+                              Text(
+                                AppConfig.userMobile.isNotEmpty ? '+91 ${AppConfig.userMobile}' : 'Account Active',
+                                style: const TextStyle(fontSize: 12.5, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: Colors.white.withOpacity(0.14)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _ProfileQuickStat(
+                          label: 'ROLE',
+                          value: AppConfig.userRole,
+                          color: isAdmin ? const Color(0xFFFDE68A) : const Color(0xFF6EE7B7),
+                        ),
+                      ),
+                      Container(width: 1, height: 24, color: Colors.white.withOpacity(0.16)),
+                      Expanded(
+                        child: _ProfileQuickStat(
+                          label: 'COINS',
+                          value: isAdmin ? '∞' : '${AppConfig.coins}',
+                          color: _gold,
+                        ),
+                      ),
+                      Container(width: 1, height: 24, color: Colors.white.withOpacity(0.16)),
+                      Expanded(
+                        child: _ProfileQuickStat(
+                          label: 'SERVER',
+                          value: _serverOnline == true ? 'Online' : _serverOnline == false ? 'Offline' : 'Sync...',
+                          color: _serverOnline == true ? const Color(0xFF6EE7B7) : const Color(0xFFFCA5A5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Quick Menu Card
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _border),
+              boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.04), blurRadius: 14, offset: const Offset(0, 5))],
+            ),
+            child: Column(
+              children: [
+                if (isAdmin) ...[
+                  _ProfileMenuTile(
+                    icon: Icons.manage_accounts_rounded,
+                    iconBg: const Color(0xFFFEF3C7),
+                    iconColor: const Color(0xFFB45309),
+                    title: 'Admin Panel & Fund Treasury',
+                    subtitle: 'Users, coin approvals, commission & fund',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AdminUsersScreen()),
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 60, color: _border),
+                ],
+                _ProfileMenuTile(
+                  icon: Icons.account_balance_wallet_rounded,
+                  iconBg: const Color(0xFFECFDF5),
+                  iconColor: _emerald,
+                  title: 'My Wallet & Transfers',
+                  subtitle: isAdmin ? 'Admin unlimited balance' : '${AppConfig.coins} Coins available • Add or Send',
+                  onTap: () => setState(() {
+                    _navIndex = 3;
+                    _walletRefreshTick++;
+                  }),
+                ),
+                const Divider(height: 1, indent: 60, color: _border),
+                _ProfileMenuTile(
+                  icon: Icons.groups_rounded,
+                  iconBg: const Color(0xFFEFF6FF),
+                  iconColor: const Color(0xFF2563EB),
+                  title: 'Auction Players List (200)',
+                  subtitle: 'Browse stats, roles & base prices',
+                  onTap: () => setState(() => _navIndex = 1),
+                ),
+                const Divider(height: 1, indent: 60, color: _border),
+                _ProfileMenuTile(
+                  icon: Icons.menu_book_rounded,
+                  iconBg: const Color(0xFFF5F3FF),
+                  iconColor: const Color(0xFF7C3AED),
+                  title: 'Auction Rules & Payouts',
+                  subtitle: 'Squad limits, points formula & rewards',
+                  onTap: () => setState(() => _navIndex = 2),
+                ),
+                const Divider(height: 1, indent: 60, color: _border),
+                _ProfileMenuTile(
+                  icon: Icons.refresh_rounded,
+                  iconBg: const Color(0xFFF1F5F9),
+                  iconColor: _navy,
+                  title: 'Refresh Account & Rooms',
+                  subtitle: 'Sync latest wallet balance and live lobbies',
+                  onTap: _onRefreshTap,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Prominent Logout Card
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: _confirmLogout,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFFEF2F2),
+                foregroundColor: const Color(0xFFDC2626),
+                elevation: 0,
+                side: const BorderSide(color: Color(0xFFFECACA), width: 1.4),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              icon: const Icon(Icons.logout_rounded, size: 20),
+              label: const Text('LOGOUT', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, letterSpacing: 0.7)),
+            ),
+          ),
+          const SizedBox(height: 18),
+          const Center(
+            child: Text(
+              'Cricket Auction Live • v1.0.2+3',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHomeTab() {
+    return RefreshIndicator(
+      onRefresh: _refreshStatus,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
                 // Elevated Royal Navy Hero Banner
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -696,8 +1046,74 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
               ],
+      ),
+    );
+  }
+}
+
+class _ProfileQuickStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+  const _ProfileQuickStat({required this.label, required this.value, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppFonts.display(size: 14, color: color)),
+        const SizedBox(height: 1),
+        Text(label, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Color(0xFFCBD5E1), letterSpacing: 0.5)),
+      ],
+    );
+  }
+}
+
+class _ProfileMenuTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  const _ProfileMenuTile({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: iconColor, size: 21),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                  const SizedBox(height: 1),
+                  Text(subtitle, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8), size: 22),
+          ],
         ),
       ),
     );

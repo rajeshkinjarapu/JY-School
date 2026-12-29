@@ -7,7 +7,18 @@ import 'home_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOnboarding;
-  const ProfileScreen({super.key, this.isOnboarding = false});
+  final bool embedded;
+  final bool showUserHeader;
+  final int refreshTick;
+  final VoidCallback? onWalletChanged;
+  const ProfileScreen({
+    super.key,
+    this.isOnboarding = false,
+    this.embedded = false,
+    this.showUserHeader = true,
+    this.refreshTick = 0,
+    this.onWalletChanged,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -41,6 +52,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadWallet();
   }
 
+  @override
+  void didUpdateWidget(covariant ProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshTick != oldWidget.refreshTick) {
+      _loadWallet();
+    }
+  }
+
   Future<void> _loadWallet() async {
     setState(() => _loading = true);
     try {
@@ -58,6 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _transactions = ((data['transactions'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _loading = false;
       });
+      widget.onWalletChanged?.call();
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -615,171 +635,119 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final isAdmin = AppConfig.isAdmin;
-    return Theme(
-      data: Theme.of(context).copyWith(
-        brightness: Brightness.light,
-        colorScheme: ColorScheme.fromSeed(seedColor: _navy, brightness: Brightness.light, primary: _navy, surface: Colors.white),
-      ),
-      child: Scaffold(
-        backgroundColor: _bgCanvas,
-        appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(78),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [_navyDark, _navy]),
-              border: const Border(bottom: BorderSide(color: _gold, width: 3)),
-              boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.18), blurRadius: 14, offset: const Offset(0, 4))],
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                child: Row(
-                  children: [
-                    if (!widget.isOnboarding)
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
-                        onPressed: () => Navigator.pop(context),
-                      )
-                    else
-                      const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: _gold.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: _gold.withOpacity(0.75), width: 1.4),
+    final listBody = RefreshIndicator(
+      onRefresh: _loadWallet,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, widget.embedded ? 28 : 16),
+        children: [
+          if (widget.showUserHeader) ...[
+            // 1. Clean Player Identity Card
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: _border),
+                boxShadow: [
+                  BoxShadow(
+                    color: _navyDark.withOpacity(0.045),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: isAdmin
+                            ? const [Color(0xFFFEF3C7), Color(0xFFFDE68A)]
+                            : const [Color(0xFFE0E7FF), Color(0xFFDBEAFE)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                      child: const Icon(Icons.person_rounded, color: _gold, size: 22),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isAdmin ? const Color(0xFFF59E0B).withOpacity(0.5) : _navy.withOpacity(0.18),
+                        width: 1.4,
+                      ),
                     ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Text('My Profile & Wallet', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _userInitials(AppConfig.userName),
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                        color: isAdmin ? const Color(0xFF92400E) : _navy,
+                        letterSpacing: 0.4,
+                      ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 23),
-                      onPressed: _loadWallet,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppConfig.userName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink, letterSpacing: -0.2),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const Icon(Icons.phone_android_rounded, size: 13, color: _muted),
+                            const SizedBox(width: 4),
+                            Text(
+                              AppConfig.userMobile.isNotEmpty ? '+91 ${AppConfig.userMobile}' : AppConfig.userRole,
+                              style: const TextStyle(fontSize: 12.5, color: _muted, fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: isAdmin ? const Color(0xFFFEF3C7) : const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: isAdmin ? const Color(0xFFFCD34D) : _emerald.withOpacity(0.35),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isAdmin ? Icons.verified_user_rounded : Icons.circle,
+                          size: isAdmin ? 12 : 7,
+                          color: isAdmin ? const Color(0xFFB45309) : _emerald,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          AppConfig.userRole,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.4,
+                            color: isAdmin ? const Color(0xFF92400E) : _emerald,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _loadWallet,
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    // 1. Clean Player Identity Card
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: _border),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _navyDark.withOpacity(0.045),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: isAdmin
-                                    ? const [Color(0xFFFEF3C7), Color(0xFFFDE68A)]
-                                    : const [Color(0xFFE0E7FF), Color(0xFFDBEAFE)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isAdmin ? const Color(0xFFF59E0B).withOpacity(0.5) : _navy.withOpacity(0.18),
-                                width: 1.4,
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              _userInitials(AppConfig.userName),
-                              style: TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
-                                color: isAdmin ? const Color(0xFF92400E) : _navy,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  AppConfig.userName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink, letterSpacing: -0.2),
-                                ),
-                                const SizedBox(height: 3),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.phone_android_rounded, size: 13, color: _muted),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      AppConfig.userMobile.isNotEmpty ? '+91 ${AppConfig.userMobile}' : AppConfig.userRole,
-                                      style: const TextStyle(fontSize: 12.5, color: _muted, fontWeight: FontWeight.w700),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: isAdmin ? const Color(0xFFFEF3C7) : const Color(0xFFECFDF5),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: isAdmin ? const Color(0xFFFCD34D) : _emerald.withOpacity(0.35),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  isAdmin ? Icons.verified_user_rounded : Icons.circle,
-                                  size: isAdmin ? 12 : 7,
-                                  color: isAdmin ? const Color(0xFFB45309) : _emerald,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  AppConfig.userRole,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.4,
-                                    color: isAdmin ? const Color(0xFF92400E) : _emerald,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
+            const SizedBox(height: 14),
+          ],
 
-                    // 2. Bright Pearl-Gold Premium Wallet Hero Card (NO dark background!)
+          // 2. Bright Pearl-Gold Premium Wallet Hero Card (NO dark background!)
                     Container(
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
@@ -1111,8 +1079,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ..._buildHistoryList(),
                   ],
                 ),
+              );
+
+    if (widget.embedded) return listBody;
+
+    return Theme(
+      data: Theme.of(context).copyWith(
+        brightness: Brightness.light,
+        colorScheme: ColorScheme.fromSeed(seedColor: _navy, brightness: Brightness.light, primary: _navy, surface: Colors.white),
+      ),
+      child: Scaffold(
+        backgroundColor: _bgCanvas,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(78),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [_navyDark, _navy]),
+              border: const Border(bottom: BorderSide(color: _gold, width: 3)),
+              boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.18), blurRadius: 14, offset: const Offset(0, 4))],
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                child: Row(
+                  children: [
+                    if (!widget.isOnboarding)
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
+                        onPressed: () => Navigator.pop(context),
+                      )
+                    else
+                      const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: _gold.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: _gold.withOpacity(0.75), width: 1.4),
+                      ),
+                      child: const Icon(Icons.person_rounded, color: _gold, size: 22),
+                    ),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Text('My Profile & Wallet', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 23),
+                      onPressed: _loadWallet,
+                    ),
+                  ],
+                ),
               ),
             ),
+          ),
+        ),
+        body: Column(
+          children: [
+            Expanded(child: listBody),
 
             // Sticky SafeArea Bottom Bar
             Container(
