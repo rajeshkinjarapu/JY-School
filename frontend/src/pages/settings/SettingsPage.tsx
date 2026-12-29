@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Command } from 'cmdk';
-import CountUp from 'react-countup';
 import { toast } from 'sonner';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
@@ -594,18 +593,18 @@ export const SettingsPage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Animated Live KPI Strip (CountUp) */}
+                  {/* Animated Live KPI Strip */}
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50/80 border border-indigo-100 text-xs">
                       <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
                       <span className="font-bold text-indigo-900 tabular-nums">
-                        <CountUp end={filteredCards.length} duration={0.6} /> Modules
+                        <AnimatedNumber value={filteredCards.length} duration={450} /> Modules
                       </span>
                     </div>
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50/80 border border-sky-100 text-xs">
                       <Users className="w-3.5 h-3.5 text-sky-600" />
                       <span className="font-bold text-sky-900 tabular-nums">
-                        <CountUp end={totalUsers} duration={0.8} separator="," /> Users
+                        <AnimatedNumber value={totalUsers} duration={650} separator="," /> Users
                       </span>
                     </div>
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-100 text-xs">
@@ -898,8 +897,8 @@ export const SettingsPage: React.FC = () => {
           open={cmdOpen}
           onOpenChange={setCmdOpen}
           label="Settings Quick Jump"
-          className="fixed left-1/2 top-[16%] z-[90] w-[92vw] max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-xl shadow-[0_32px_90px_-20px_rgba(15,23,42,0.45)]"
           overlayClassName="fixed inset-0 z-[85] bg-slate-900/40 backdrop-blur-xs"
+          contentClassName="fixed left-1/2 top-[16%] z-[90] w-[92vw] max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-xl shadow-[0_32px_90px_-20px_rgba(15,23,42,0.45)] focus:outline-none"
         >
           <div className="flex items-center border-b border-slate-100 px-4">
             <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2.5" />
@@ -948,6 +947,49 @@ export const SettingsPage: React.FC = () => {
       </div>
     </TooltipProvider>
   );
+};
+
+/* ───────────────────────── Lightweight Animated Counter (Vite 8 ESM-safe) ───────────────────────── */
+
+const AnimatedNumber: React.FC<{
+  value: number;
+  duration?: number;
+  separator?: string;
+}> = ({ value, duration = 500, separator = '' }) => {
+  const [display, setDisplay] = useState(0);
+  const prevRef = useRef(0);
+
+  useEffect(() => {
+    const startVal = prevRef.current;
+    const targetVal = Number.isFinite(value) ? value : 0;
+    if (startVal === targetVal) {
+      setDisplay(targetVal);
+      return;
+    }
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(startVal + (targetVal - startVal) * eased);
+      setDisplay(current);
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        prevRef.current = targetVal;
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, duration]);
+
+  const formatted = separator
+    ? display.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator)
+    : display.toString();
+
+  return <>{formatted}</>;
 };
 
 /* ───────────────────────── Spotlight Card (Magic UI / Linear style) ───────────────────────── */

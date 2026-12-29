@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (Bug Fix — December 29, 2026): `/settings` Minified React Error #130 Fixed (`SettingsPage.tsx`)**
+> - **మూల కారణం (`media_1798526928007_c599a1ff.png`):** `react-countup@6.5.3` కేవలం CommonJS (`exports.__esModule = true`, ESM `exports` లేదు) కావడంతో **Vite 8.1.1 (Rolldown)** ప్రొడక్షన్ బిల్డ్‌లో `import CountUp from 'react-countup'` ఫంక్షన్ బదులు **object** గా మారి `Minified React error #130; args[]=object` క్రాష్ ఇచ్చింది. (`sonner`, `cmdk`, `@radix-ui/react-tooltip`, `framer-motion` అన్నీ ప్యూర్ ESM అని ధృవీకరించాము!)
+> - **ఫిక్స్ ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):** `react-countup` తొలగించి జీరో-డిపెండెన్సీ, Vite-8 ESM-safe **`AnimatedNumber`** (`requestAnimationFrame` + ease-out cubic) అమర్చాము, మరియు `Command.Dialog` లో `contentClassName` ప్రాప్‌ను సరిగ్గా సెట్ చేశాము.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Settings Hub Full Premium Library Showcase (`shadcn/ui` + `Motion` + `Spotlight Cards` + `cmdk Ctrl+K` + `CountUp` + `Radix Tooltip` + `ConfirmDialog` + `Switch` + `Sonner`)**
 > - **కొత్తగా జోడించిన / అప్‌గ్రేడ్ చేసిన ఫైళ్లు:**
 >   1. [tooltip.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/shadcn/tooltip.tsx) + [index.ts](file:///d:/JY%20School/JY-School-main/frontend/src/components/shadcn/index.ts): `@radix-ui/react-tooltip` ఆధారిత `TooltipProvider`, `TooltipRoot`, `TooltipTrigger`, `TooltipContent`, `SimpleTooltip` ఎక్స్‌పోర్ట్‌లు.
