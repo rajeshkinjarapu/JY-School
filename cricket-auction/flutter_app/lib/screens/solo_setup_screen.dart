@@ -226,72 +226,105 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
                       crossAxisCount: 2,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
-                      childAspectRatio: 1.22,
+                      childAspectRatio: 1.06,
                     ),
                     itemBuilder: (_, idx) {
                       final t = _teams[idx];
                       final selected = _selectedTeamId == t.id;
                       final accent = AuctionFormatters.hexToColor(t.color);
                       return InkWell(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(22),
                         onTap: () => setState(() => _selectedTeamId = t.id),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
+                            gradient: LinearGradient(
+                              colors: [
+                                accent.withOpacity(selected ? 0.2 : 0.12),
+                                Colors.white,
+                                accent.withOpacity(0.06),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(22),
                             border: Border.all(
-                              color: selected ? accent : _border,
-                              width: selected ? 2.5 : 1.2,
+                              color: selected ? accent : accent.withOpacity(0.28),
+                              width: selected ? 2.6 : 1.3,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: selected ? accent.withOpacity(0.22) : _ink.withOpacity(0.04),
+                                color: selected ? accent.withOpacity(0.26) : _ink.withOpacity(0.05),
                                 blurRadius: selected ? 16 : 10,
                                 offset: const Offset(0, 5),
                               ),
                             ],
                           ),
-                          child: Stack(
-                            children: [
-                              if (selected)
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: Stack(
+                              children: [
                                 Positioned(
                                   top: 0,
+                                  left: 0,
                                   right: 0,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(3),
-                                    decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                                    child: Icon(
-                                      Icons.check_rounded,
-                                      size: 12,
-                                      color: AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white),
+                                  child: Container(height: 5, color: accent),
+                                ),
+                                Positioned(
+                                  right: -6,
+                                  bottom: -10,
+                                  child: Text(
+                                    t.code,
+                                    style: TextStyle(
+                                      fontSize: 44,
+                                      fontWeight: FontWeight.w900,
+                                      color: accent.withOpacity(0.07),
+                                      letterSpacing: 1,
                                     ),
                                   ),
                                 ),
-                              Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    TeamLogoBadge(
-                                      code: t.code,
-                                      hexColor: t.color,
-                                      textHexColor: t.textColor,
-                                      size: 62,
+                                if (selected)
+                                  Positioned(
+                                    top: 10,
+                                    right: 10,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                                      child: Icon(
+                                        Icons.check_rounded,
+                                        size: 13,
+                                        color: AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white),
+                                      ),
                                     ),
-                                    const SizedBox(height: 8),
-                                    Text(t.code, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _ink)),
-                                    Text(
-                                      t.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: _muted),
+                                  ),
+                                Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        TeamLogoBadge(
+                                          code: t.code,
+                                          hexColor: t.color,
+                                          textHexColor: t.textColor,
+                                          size: 78,
+                                          roundedCard: true,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(t.code, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink, letterSpacing: 0.4)),
+                                        Text(
+                                          t.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _muted),
+                                        ),
+                                      ],
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       );

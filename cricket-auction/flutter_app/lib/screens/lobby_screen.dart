@@ -251,70 +251,143 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   const SizedBox(height: 8),
                   Expanded(
                     child: GridView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                       itemCount: r.teams.length,
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.18,
+                        childAspectRatio: 1.08,
                       ),
                       itemBuilder: (_, idx) {
                         final t = r.teams[idx];
                         final isMine = myTeam?.id == t.id;
                         final bg = AuctionFormatters.hexToColor(t.color);
+                        final isLightText = AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white) == Colors.white;
                         return InkWell(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(22),
                           onTap: () => _socket.claimTeam(r.code, t.id),
-                          child: Container(
-                            padding: const EdgeInsets.all(12),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
+                              gradient: LinearGradient(
+                                colors: [
+                                  bg.withOpacity(isMine ? 0.2 : 0.12),
+                                  Colors.white,
+                                  bg.withOpacity(0.06),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(22),
                               border: Border.all(
-                                color: isMine ? bg : _border,
-                                width: isMine ? 2.5 : 1.2,
+                                color: isMine ? bg : bg.withOpacity(0.28),
+                                width: isMine ? 2.6 : 1.3,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: isMine ? bg.withOpacity(0.22) : _ink.withOpacity(0.04),
-                                  blurRadius: isMine ? 14 : 8,
-                                  offset: const Offset(0, 4),
+                                  color: isMine ? bg.withOpacity(0.26) : _ink.withOpacity(0.05),
+                                  blurRadius: isMine ? 16 : 10,
+                                  offset: const Offset(0, 5),
                                 ),
                               ],
                             ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                TeamLogoBadge(code: t.code, hexColor: t.color, textHexColor: t.textColor, size: 54),
-                                const SizedBox(height: 6),
-                                Text(t.code, style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w900)),
-                                Text(
-                                  t.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(color: _muted, fontSize: 9.5, fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: 5),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: isMine ? bg : const Color(0xFFF1F5F9),
-                                    borderRadius: BorderRadius.circular(999),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: Stack(
+                                children: [
+                                  // Top Franchise Color Accent Bar
+                                  Positioned(
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: Container(height: 5, color: bg),
                                   ),
-                                  child: Text(
-                                    isMine ? '✓ YOUR TEAM' : (t.ownerName ?? 'OPEN'),
-                                    style: TextStyle(
-                                      color: isMine
-                                          ? AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white)
-                                          : _ink,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w900,
+                                  // Subtle Watermark Code
+                                  Positioned(
+                                    right: -6,
+                                    bottom: -10,
+                                    child: Text(
+                                      t.code,
+                                      style: TextStyle(
+                                        fontSize: 44,
+                                        fontWeight: FontWeight.w900,
+                                        color: bg.withOpacity(0.07),
+                                        letterSpacing: 1,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                  // Check badge when claimed by user
+                                  if (isMine)
+                                    Positioned(
+                                      top: 10,
+                                      right: 10,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                                        child: Icon(
+                                          Icons.check_rounded,
+                                          size: 13,
+                                          color: isLightText ? Colors.white : const Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                    ),
+                                  // Main Logo & Team Info
+                                  Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          TeamLogoBadge(
+                                            code: t.code,
+                                            hexColor: t.color,
+                                            textHexColor: t.textColor,
+                                            size: 74,
+                                            roundedCard: true,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(t.code, style: const TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
+                                          Text(
+                                            t.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w700),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: isMine
+                                                  ? bg
+                                                  : t.ownerName != null
+                                                      ? const Color(0xFF0F172A)
+                                                      : bg.withOpacity(0.14),
+                                              borderRadius: BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              isMine ? '✓ YOUR TEAM' : (t.ownerName ?? 'OPEN'),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                color: isMine
+                                                    ? AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white)
+                                                    : t.ownerName != null
+                                                        ? Colors.white
+                                                        : _ink,
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w900,
+                                                letterSpacing: 0.3,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         );

@@ -486,14 +486,27 @@
     function pickBestIndianVoice() {
       if (!('speechSynthesis' in window)) return null;
       const voices = window.speechSynthesis.getVoices();
-      const order = ['prabhat', 'rishi', 'neerja', 'ravi', 'heera'];
+      const order = [
+        'neerja online',
+        'neerja',
+        'google uk english female',
+        'samantha',
+        'heera',
+        'veena',
+        'lekha',
+        'google us english',
+        'zira',
+        'aria',
+        'jenny',
+        'sonia',
+      ];
       for (const kw of order) {
         const match = voices.find(v => v.name.toLowerCase().includes(kw));
         if (match) return match;
       }
-      return voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en-in'))
-        || voices.find(v => v.name.toLowerCase().includes('daniel'))
-        || voices.find(v => v.name.toLowerCase().includes('david'))
+      return voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en-in') && v.name.toLowerCase().includes('female'))
+        || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en-in'))
+        || voices.find(v => v.name.toLowerCase().includes('female'))
         || voices.find(v => v.lang && v.lang.startsWith('en'))
         || null;
     }
@@ -505,9 +518,11 @@
       if (n >= 100) {
         const cr = Math.floor(n / 100);
         const rem = n % 100;
-        return rem === 0 ? (cr + ' crore') : (cr + ' crore ' + rem + ' lakhs');
+        const crLabel = cr === 1 ? 'crore' : 'crores';
+        if (rem === 0) return cr + ' ' + crLabel;
+        return cr + ' ' + crLabel + ' ' + rem + (rem === 1 ? ' lakh' : ' lakhs');
       }
-      return n + ' lakhs';
+      return n + (n === 1 ? ' lakh' : ' lakhs');
     }
 
     function speakText(text) {
@@ -518,8 +533,8 @@
         const v = pickBestIndianVoice();
         if (v) u.voice = v;
         u.lang = (v && v.lang) || 'en-IN';
-        u.rate = 1.02;
-        u.pitch = 0.98;
+        u.rate = 1.15;
+        u.pitch = 0.95;
         window.speechSynthesis.speak(u);
       } catch (_) {}
     }
