@@ -13,6 +13,7 @@ const { IPL_TEAMS, IPL_PLAYERS, CUSTOM_TOURNAMENT_TEAMS } = require('./data/iplP
 const PORT = parseInt(process.env.PORT || '20100', 10);
 
 store.loadStore();
+auth.seedDefaultAdmin(store);
 
 // Cache player portrait URLs from Wikipedia to avoid repeated lookups (persisted in memory)
 const photoUrlCache = new Map();
@@ -90,8 +91,8 @@ app.post('/api/auth/register', (req, res) => {
   const rawName = String(req.body?.name || '').trim();
   const mobile = auth.normalizeMobile(req.body?.mobile);
   const pin = String(req.body?.pin || '').trim();
-  const role = String(req.body?.role || 'PLAYER').trim().toUpperCase();
-  const adminPasscode = String(req.body?.adminPasscode || '').trim();
+  // Self-registration is strictly PLAYER-only; Admin accounts are seeded or promoted by Admin.
+  const role = 'PLAYER';
 
   if (rawName.length < 2) {
     return res.status(400).json({ ok: false, message: 'Please enter your full name (min 2 characters).' });
@@ -101,12 +102,6 @@ app.post('/api/auth/register', (req, res) => {
   }
   if (!auth.isValidPin(pin)) {
     return res.status(400).json({ ok: false, message: 'Please enter a 4 to 6 digit numeric PIN.' });
-  }
-  if (role !== 'ADMIN' && role !== 'PLAYER') {
-    return res.status(400).json({ ok: false, message: 'Invalid role. Choose Admin or Player.' });
-  }
-  if (role === 'ADMIN' && adminPasscode !== auth.ADMIN_SECRET_CODE) {
-    return res.status(403).json({ ok: false, message: 'Invalid Admin Passcode.' });
   }
   if (store.getUserByMobile(mobile)) {
     return res.status(409).json({ ok: false, message: 'This mobile number is already registered. Please login.' });
@@ -127,19 +122,19 @@ app.post('/api/auth/register', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
-  const mobile = auth.normalizeMobile(req.body?.mobile);
+  const identifier = String(req.body?.identifier || req.body?.mobile || req.body?.username || '').trim();
   const pin = String(req.body?.pin || '').trim();
 
-  if (!auth.isValidMobile(mobile)) {
-    return res.status(400).json({ ok: false, message: 'Please enter a valid 10-digit mobile number.' });
+  if (!identifier) {
+    return res.status(400).json({ ok: false, message: 'Please enter your mobile number or admin username.' });
   }
   if (!pin) {
     return res.status(400).json({ ok: false, message: 'Please enter your PIN.' });
   }
 
-  const user = store.getUserByMobile(mobile);
+  const user = store.getUserByIdentifier(identifier);
   if (!user || !auth.verifyPin(pin, user.pinHash)) {
-    return res.status(401).json({ ok: false, message: 'Invalid mobile number or PIN.' });
+    return res.status(401).json({ ok: false, message: 'Invalid login ID or PIN.' });
   }
 
   const token = auth.signToken(user);
@@ -152,6 +147,60 @@ app.get('/api/auth/me', auth.requireAuth, (req, res) => {
     return res.status(401).json({ ok: false, message: 'Account not found. Please register again.' });
   }
   return res.json({ ok: true, user: auth.sanitizeUser(user) });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADMIN USER MANAGEMENT API
+// ─────────────────────────────────────────────────────────────────────────────
+
+app.get('/api/admin/users', auth.requireAdmin, (_req, res) => {
+  const users = store
+    .listUsers()
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .map((u) => auth.sanitizeUser(u));
+  const admins = users.filter((u) => u.role === 'ADMIN').length;
+  const players = users.filter((u) => u.role === 'PLAYER').length;
+  res.json({
+    ok: true,
+    counts: { total: users.length, admins, players },
+    users,
+  });
+});
+
+app.patch('/api/admin/users/:id/role', auth.requireAdmin, (req, res) => {
+  const targetId = String(req.params.id || '').trim();
+  const nextRole = String(req.body?.role || '').trim().toUpperCase();
+  if (nextRole !== 'ADMIN' && nextRole !== 'PLAYER') {
+    return res.status(400).json({ ok: false, message: 'Invalid role. Choose ADMIN or PLAYER.' });
+  }
+  const target = store.getUserById(targetId);
+  if (!target) {
+    return res.status(404).json({ ok: false, message: 'User not found.' });
+  }
+  if (target.isDefaultAdmin && nextRole !== 'ADMIN') {
+    return res.status(403).json({ ok: false, message: 'Default Admin role cannot be downgraded.' });
+  }
+  if (target.id === req.user.uid && nextRole !== 'ADMIN') {
+    return res.status(400).json({ ok: false, message: 'You cannot remove your own Admin role.' });
+  }
+  const updated = store.updateUserRole(targetId, nextRole);
+  res.json({ ok: true, user: auth.sanitizeUser(updated) });
+});
+
+app.delete('/api/admin/users/:id', auth.requireAdmin, (req, res) => {
+  const targetId = String(req.params.id || '').trim();
+  const target = store.getUserById(targetId);
+  if (!target) {
+    return res.status(404).json({ ok: false, message: 'User not found.' });
+  }
+  if (target.isDefaultAdmin) {
+    return res.status(403).json({ ok: false, message: 'Default Admin account cannot be deleted.' });
+  }
+  if (target.id === req.user.uid) {
+    return res.status(400).json({ ok: false, message: 'You cannot delete your own logged-in account.' });
+  }
+  store.deleteUserById(targetId);
+  res.json({ ok: true, id: targetId, message: `User ${target.name} deleted.` });
 });
 
 app.get('/api/presets', (_req, res) => {
@@ -388,7 +437,7 @@ io.on('connection', (socket) => {
       if (t.ownerClientId === cId && t.id !== teamId) {
         t.ownerClientId = null;
         t.ownerName = null;
-        t.isBot = Boolean(room.rules.enableBots);
+        t.isBot = false;
       }
     }
 

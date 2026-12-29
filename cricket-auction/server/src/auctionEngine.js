@@ -46,6 +46,9 @@ function canTeamBid(room, teamId, bidAmount) {
   }
   const team = room.teams.find((t) => t.id === teamId);
   if (!team) return { ok: false, reason: 'Team not found.' };
+  if (!team.ownerClientId) {
+    return { ok: false, reason: 'This team is unclaimed. Only real members who claimed a team can bid.' };
+  }
   if (room.currentHighestTeamId === teamId) {
     return { ok: false, reason: 'You are already the highest bidder.' };
   }
@@ -113,8 +116,8 @@ function computeEvaluations(room) {
         name: team.name,
         color: team.color,
         textColor: team.textColor,
-        ownerName: team.ownerName || (team.isBot ? 'AI Bot' : 'Unclaimed'),
-        isBot: team.isBot,
+        ownerName: team.ownerName || 'Unclaimed',
+        isBot: false,
         playerCount: count,
         spent,
         purseLeft: team.purse,
@@ -185,7 +188,7 @@ function createRoom(options = {}) {
     timerSeconds: Math.max(8, Math.min(60, Number(options.timerSeconds) || 15)),
     currencyMode: options.currencyMode || (isIPL ? 'LAKHS' : 'POINTS'),
     customIncrement: Number(options.customIncrement) || 50,
-    enableBots: options.enableBots !== false,
+    enableBots: false,
   };
 
   const baseTeams =
@@ -204,7 +207,7 @@ function createRoom(options = {}) {
     botStyle: t.botStyle || ['BALANCED', 'AGGRESSIVE', 'SNIPER', 'VALUE_HUNTER'][idx % 4],
     ownerName: null,
     ownerClientId: null,
-    isBot: Boolean(rules.enableBots),
+    isBot: false,
     purse: rules.purse,
     players: [],
   }));
@@ -293,62 +296,9 @@ function pushSystemChat(room, text) {
   if (room.chat.length > 80) room.chat = room.chat.slice(-80);
 }
 
-function scheduleBotBid(room, emit) {
-  if (!room.rules.enableBots || room.status !== 'LIVE' || !room.currentPlayer) return;
-  const existing = botTimers.get(room.code);
-  if (existing) clearTimeout(existing);
-
-  const delay = 1400 + Math.floor(Math.random() * 2400);
-  const timer = setTimeout(() => {
-    botTimers.delete(room.code);
-    const liveRoom = store.getRoom(room.code);
-    if (!liveRoom || liveRoom.status !== 'LIVE' || !liveRoom.currentPlayer) return;
-
-    const nextBid = getNextBidAmount(liveRoom);
-    const player = liveRoom.currentPlayer;
-
-    // Evaluate all AI bot teams willing to bid
-    const interested = [];
-    for (const team of liveRoom.teams) {
-      if (!team.isBot) continue;
-      if (liveRoom.currentHighestTeamId === team.id) continue;
-      const check = canTeamBid(liveRoom, team.id, nextBid);
-      if (!check.ok) continue;
-
-      const roleNeedCount = team.players.filter((p) => p.role === player.role).length;
-      let roleBoost = 1;
-      if (player.role === 'WK' && roleNeedCount < 1) roleBoost = 1.35;
-      if (player.role === 'AR' && roleNeedCount < 3) roleBoost = 1.25;
-      if (player.role === 'BAT' && roleNeedCount < 4) roleBoost = 1.18;
-      if (player.role === 'BOWL' && roleNeedCount < 4) roleBoost = 1.18;
-      if (roleNeedCount >= 5) roleBoost = 0.65;
-
-      const styleFactor =
-        team.botStyle === 'AGGRESSIVE'
-          ? 1.2
-          : team.botStyle === 'SNIPER'
-            ? 1.08
-            : team.botStyle === 'VALUE_HUNTER'
-              ? 0.88
-              : 1.0;
-
-      const ratingNorm = Math.max(0.45, ((Number(player.rating) || 75) - 60) / 40);
-      const baseMax = liveRoom.rules.purse * (0.04 + ratingNorm * 0.14);
-      const randomJitter = 0.85 + Math.random() * 0.35;
-      const maxWilling = Math.max(player.basePrice * 1.1, baseMax * roleBoost * styleFactor * randomJitter);
-
-      if (nextBid <= maxWilling) {
-        interested.push(team);
-      }
-    }
-
-    if (interested.length > 0) {
-      const bot = interested[Math.floor(Math.random() * interested.length)];
-      placeBid(liveRoom.code, bot.id, bot.name, emit, true);
-    }
-  }, delay);
-
-  botTimers.set(room.code, timer);
+function scheduleBotBid(_room, _emit) {
+  // Bots are permanently disabled for online rooms — real members only.
+  return;
 }
 
 function scheduleCountdownEnd(room, emit) {
@@ -475,6 +425,10 @@ function placeBid(code, teamId, bidderName, emit, isBot = false) {
   if (!check.ok) return check;
 
   const team = room.teams.find((t) => t.id === teamId);
+  if (!team) return { ok: false, reason: 'Team not found.' };
+  if (!team.ownerClientId) {
+    return { ok: false, reason: 'This team is unclaimed. Only real members who claimed a team can bid.' };
+  }
   room.currentBid = amount;
   room.currentHighestTeamId = team.id;
   room.bidHistory.unshift({
@@ -485,7 +439,7 @@ function placeBid(code, teamId, bidderName, emit, isBot = false) {
     teamColor: team.color,
     amount,
     bidderName: bidderName || team.ownerName || team.name,
-    isBot,
+    isBot: false,
     at: Date.now(),
   });
   if (room.bidHistory.length > 40) room.bidHistory = room.bidHistory.slice(0, 40);

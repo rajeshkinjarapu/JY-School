@@ -4,6 +4,7 @@ import '../data/ipl_preset.dart';
 import '../models/auction_models.dart';
 import '../services/socket_service.dart';
 import '../utils/formatters.dart';
+import 'admin_users_screen.dart';
 import 'auction_room_screen.dart';
 import 'create_room_screen.dart';
 import 'lobby_screen.dart';
@@ -92,48 +93,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _publicRooms = list;
       _loadingRooms = false;
     });
-  }
-
-  void _openSettingsDialog() {
-    final nameCtrl = TextEditingController(text: AppConfig.userName);
-    final urlCtrl = TextEditingController(text: AppConfig.serverUrl);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF0F1A36),
-        title: const Text('Auction Settings', style: TextStyle(fontWeight: FontWeight.w900)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Your Display Name', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: urlCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Server URL (VPS)',
-                hintText: 'http://66.116.252.191:20100',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () async {
-              await AppConfig.saveUserName(nameCtrl.text);
-              await AppConfig.saveServerUrl(urlCtrl.text);
-              if (ctx.mounted) Navigator.pop(ctx);
-              _refreshStatus();
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
   }
 
   void _openSoloTeamPicker() {
@@ -269,31 +228,53 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            Icon(Icons.gavel_rounded, color: Color(0xFFF5B700)),
-            SizedBox(width: 8),
-            Text('Cricket Auction Live', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-          ],
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(62),
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF0A1638), Color(0xFF0E2666)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border(bottom: BorderSide(color: Color(0xFFF5B700), width: 2.5)),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Row(
+              children: [
+                const SizedBox(width: 14),
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: const Color(0x33F5B700),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: const Color(0xFFF5B700)),
+                  ),
+                  child: const Icon(Icons.gavel_rounded, color: Color(0xFFF5B700), size: 18),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Cricket Auction Live',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _refreshStatus,
+                  icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                  tooltip: 'Refresh',
+                ),
+                IconButton(
+                  onPressed: _confirmLogout,
+                  icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+                  tooltip: 'Logout',
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
+          ),
         ),
-        actions: [
-          IconButton(
-            onPressed: _refreshStatus,
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh Server Status',
-          ),
-          IconButton(
-            onPressed: _openSettingsDialog,
-            icon: const Icon(Icons.settings_rounded),
-            tooltip: 'Server & Name Settings',
-          ),
-          IconButton(
-            onPressed: _confirmLogout,
-            icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-            tooltip: 'Logout',
-          ),
-        ],
       ),
       body: SafeArea(
         bottom: true,
@@ -373,10 +354,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(width: 6),
                             Text(
                               _serverOnline == true
-                                  ? 'VPS Online'
+                                  ? 'Online'
                                   : _serverOnline == false
                                       ? 'Offline'
-                                      : 'Checking...',
+                                      : 'Connecting...',
                               style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white70),
                             ),
                           ],
@@ -416,7 +397,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: _ModeCard(
                         icon: Icons.add_circle_outline_rounded,
                         title: 'Host Room',
-                        subtitle: 'IPL or Custom',
+                        subtitle: 'Real Members Only',
                         gradient: const [Color(0xFFF5B700), Color(0xFFB45309)],
                         darkText: true,
                         onTap: () {
@@ -430,6 +411,46 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ],
               ),
+              if (AppConfig.isAdmin) ...[
+                const SizedBox(height: 12),
+                InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AdminUsersScreen()),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F1A36),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0x55F5B700)),
+                    ),
+                    child: const Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 19,
+                          backgroundColor: Color(0x33F5B700),
+                          child: Icon(Icons.manage_accounts_rounded, color: Color(0xFFF5B700), size: 20),
+                        ),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Manage Registered Users', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
+                              Text('View players, change roles & remove accounts', style: TextStyle(fontSize: 11, color: Colors.white60)),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Color(0xFFF5B700)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
 
               // Join Room Card
@@ -494,8 +515,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   child: Text(
                     _serverOnline == false
-                        ? 'VPS server unreachable. Check Settings or play Solo vs Bots offline!'
-                        : 'No active public rooms right now. Tap "Host Room" to start one!',
+                        ? 'Unable to connect right now. Pull to refresh or play Solo offline.'
+                        : 'No active public rooms right now.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white60, fontSize: 12),
                   ),

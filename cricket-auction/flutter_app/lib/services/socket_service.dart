@@ -58,7 +58,7 @@ class SocketService {
   }
 
   Future<Map<String, dynamic>> login({
-    required String mobile,
+    required String identifier,
     required String pin,
   }) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/login');
@@ -67,7 +67,7 @@ class SocketService {
           uri,
           headers: _jsonHeaders(),
           body: jsonEncode({
-            'mobile': mobile.trim(),
+            'identifier': identifier.trim(),
             'pin': pin.trim(),
           }),
         )
@@ -81,10 +81,48 @@ class SocketService {
       token: body['token'].toString(),
       id: user['id'].toString(),
       name: user['name'].toString(),
-      mobile: user['mobile'].toString(),
+      mobile: (user['mobile'] ?? '').toString(),
       role: user['role'].toString(),
     );
     return user;
+  }
+
+  Future<Map<String, dynamic>> fetchAdminUsers() async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/users');
+    final res = await http
+        .get(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to load users');
+    }
+    return body;
+  }
+
+  Future<void> updateUserRole(String userId, String role) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/users/${Uri.encodeComponent(userId)}/role');
+    final res = await http
+        .patch(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({'role': role.toUpperCase()}),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to update role');
+    }
+  }
+
+  Future<void> deleteUser(String userId) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/users/${Uri.encodeComponent(userId)}');
+    final res = await http
+        .delete(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 8));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to delete user');
+    }
   }
 
   Future<bool> verifySession() async {

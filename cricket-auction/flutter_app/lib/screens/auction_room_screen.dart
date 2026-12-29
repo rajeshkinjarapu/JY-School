@@ -282,15 +282,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(r.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
-            Text(
-              'Code: ${r.code} • Sold ${r.soldCount}/${r.totalCount} • R${r.round}',
-              style: const TextStyle(fontSize: 10, color: Colors.white60),
-            ),
-          ],
+        title: Text(
+          r.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
         ),
         actions: [
           IconButton(
@@ -319,6 +315,25 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       ),
       body: Column(
         children: [
+          // Slim Live Match Info Strip
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            color: const Color(0xFF0A1638),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'CODE: ${r.code}',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFF5B700), letterSpacing: 1),
+                ),
+                Text(
+                  'Sold ${r.soldCount}/${r.totalCount}  •  Round ${r.round}',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
           // Top Purse Bar
           if (myTeam != null)
             Container(
@@ -693,7 +708,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ),
           ),
           title: Text(t.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-          subtitle: Text('${t.players.length} players • OS ${t.overseasCount} • ${t.isBot ? 'AI Bot' : (t.ownerName ?? 'Open')}', style: const TextStyle(fontSize: 10)),
+          subtitle: Text('${t.players.length} players • OS ${t.overseasCount} • ${t.ownerName ?? 'Open'}', style: const TextStyle(fontSize: 10)),
           trailing: Text(
             AuctionFormatters.formatMoney(t.purse, r.rules.currencyMode),
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF34D399)),

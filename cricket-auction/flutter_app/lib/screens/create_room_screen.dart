@@ -32,7 +32,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   String _mode = 'IPL';
   String _currencyMode = 'LAKHS';
-  bool _enableBots = true;
   bool _isPublic = true;
   bool _creating = false;
 
@@ -116,7 +115,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         name: _nameCtrl.text.trim().isEmpty ? 'Cricket Auction' : _nameCtrl.text.trim(),
         mode: _mode,
         isPublic: _isPublic,
-        enableBots: _enableBots,
+        enableBots: false,
         timerSeconds: int.tryParse(_timerCtrl.text) ?? 15,
         purse: int.tryParse(_purseCtrl.text) ?? 10000,
         minSquad: int.tryParse(_minSquadCtrl.text) ?? 8,
@@ -194,7 +193,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       child: Scaffold(
         backgroundColor: _bgCanvas,
         appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(68),
+          preferredSize: const Size.fromHeight(62),
           child: Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -202,7 +201,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              border: Border(bottom: BorderSide(color: _gold, width: 2)),
+              border: Border(bottom: BorderSide(color: _gold, width: 2.5)),
             ),
             child: SafeArea(
               bottom: false,
@@ -223,28 +222,14 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                   ),
                   const SizedBox(width: 10),
                   const Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Host Auction Room',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        Text(
-                          'Configure format, budget, squad rules & bots',
-                          style: TextStyle(
-                            color: Color(0xFFCBD5E1),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      'Host Auction Room',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.2,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -491,23 +476,35 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                   ],
                   const SizedBox(height: 14),
 
-                  // 5. Smart Options Card
+                  // 5. Smart Options Card (Real Members Only)
                   _SectionCard(
                     icon: Icons.tune_rounded,
                     iconBg: const Color(0xFFF5F3FF),
                     iconColor: const Color(0xFF6D28D9),
-                    title: 'Smart Room Settings',
-                    subtitle: 'Control AI opponents and public room discovery',
+                    title: 'Room Visibility',
+                    subtitle: 'Real registered members only — no AI bots',
                     child: Column(
                       children: [
-                        _ToggleRow(
-                          icon: Icons.smart_toy_rounded,
-                          iconBg: const Color(0xFFFEF3C7),
-                          iconColor: const Color(0xFFB45309),
-                          title: 'Fill empty teams with AI Bots',
-                          subtitle: '4 smart bidding styles keep auctions exciting',
-                          value: _enableBots,
-                          onChanged: (v) => setState(() => _enableBots = v),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFA7F3D0)),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.verified_user_rounded, size: 18, color: _emerald),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Real Members Only — only joined players can claim teams & bid.',
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF065F46)),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const Divider(height: 18, color: Color(0xFFF1F5F9)),
                         _ToggleRow(
@@ -515,7 +512,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           iconBg: const Color(0xFFE0F2FE),
                           iconColor: const Color(0xFF0284C7),
                           title: 'List in Public Live Rooms',
-                          subtitle: 'Allow anyone to discover and open this room',
+                          subtitle: 'Allow players to discover and join this room',
                           value: _isPublic,
                           onChanged: (v) => setState(() => _isPublic = v),
                         ),

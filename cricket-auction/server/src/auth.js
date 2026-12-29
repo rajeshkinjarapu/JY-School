@@ -5,6 +5,9 @@ const path = require('path');
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const SECRET_FILE = path.join(DATA_DIR, 'secret.key');
 const ADMIN_SECRET_CODE = String(process.env.ADMIN_SECRET_CODE || '2026').trim();
+const DEFAULT_ADMIN_USERNAME = String(process.env.DEFAULT_ADMIN_USERNAME || 'rajeshkinjarapu').trim().toLowerCase();
+const DEFAULT_ADMIN_PIN = String(process.env.DEFAULT_ADMIN_PIN || '2026').trim();
+const DEFAULT_ADMIN_NAME = 'Rajesh Kinjarapu';
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 let cachedSecret = null;
@@ -124,11 +127,48 @@ function verifyToken(token) {
 function sanitizeUser(user) {
   return {
     id: user.id,
+    username: user.username || null,
     name: user.name,
     mobile: user.mobile,
     role: user.role,
+    isDefaultAdmin: Boolean(user.isDefaultAdmin),
     createdAt: user.createdAt,
   };
+}
+
+function seedDefaultAdmin(store) {
+  const existing = store.getUserByIdentifier(DEFAULT_ADMIN_USERNAME);
+  if (existing) {
+    let changed = false;
+    if (existing.role !== 'ADMIN') {
+      existing.role = 'ADMIN';
+      changed = true;
+    }
+    if (!existing.isDefaultAdmin) {
+      existing.isDefaultAdmin = true;
+      changed = true;
+    }
+    if (!existing.username) {
+      existing.username = DEFAULT_ADMIN_USERNAME;
+      changed = true;
+    }
+    if (changed) store.flushStoreSync();
+    return existing;
+  }
+
+  const adminUser = {
+    id: 'u-admin-rajeshkinjarapu',
+    username: DEFAULT_ADMIN_USERNAME,
+    name: DEFAULT_ADMIN_NAME,
+    mobile: '',
+    role: 'ADMIN',
+    isDefaultAdmin: true,
+    pinHash: hashPin(DEFAULT_ADMIN_PIN),
+    createdAt: Date.now(),
+  };
+  store.createUser(adminUser);
+  console.log(`[Auth] Seeded default Admin account: ${DEFAULT_ADMIN_USERNAME}`);
+  return adminUser;
 }
 
 function getBearerToken(req) {
@@ -168,6 +208,8 @@ function requireAdmin(req, res, next) {
 
 module.exports = {
   ADMIN_SECRET_CODE,
+  DEFAULT_ADMIN_USERNAME,
+  DEFAULT_ADMIN_PIN,
   normalizeMobile,
   isValidMobile,
   isValidPin,
@@ -176,6 +218,7 @@ module.exports = {
   signToken,
   verifyToken,
   sanitizeUser,
+  seedDefaultAdmin,
   getAuthUserFromReq,
   requireAuth,
   requireAdmin,

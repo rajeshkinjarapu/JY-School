@@ -5,7 +5,7 @@ const DATA_DIR = path.join(__dirname, '..', 'data');
 const DB_FILE = path.join(DATA_DIR, 'auction_db.json');
 
 let roomsMap = new Map();
-let usersMap = new Map(); // mobile -> user
+let usersMap = new Map(); // id -> user
 let saveTimer = null;
 
 function ensureDataDir() {
@@ -35,12 +35,21 @@ function loadStore() {
           r.status = 'PAUSED';
           r.endsAt = null;
         }
+        // Online rooms are strictly real-members only (disable any legacy bots)
+        if (r.rules) {
+          r.rules.enableBots = false;
+        }
+        if (Array.isArray(r.teams)) {
+          for (const t of r.teams) {
+            t.isBot = false;
+          }
+        }
         roomsMap.set(r.code, r);
       }
     }
     for (const u of users) {
-      if (u && u.mobile && u.id) {
-        usersMap.set(String(u.mobile), u);
+      if (u && u.id) {
+        usersMap.set(String(u.id), u);
       }
     }
     console.log(`[Store] Loaded ${roomsMap.size} room(s) and ${usersMap.size} user(s) from ${DB_FILE}`);
@@ -95,20 +104,50 @@ function listRooms() {
 }
 
 function getUserByMobile(mobile) {
-  return usersMap.get(String(mobile || '')) || null;
-}
-
-function getUserById(id) {
+  const clean = String(mobile || '').trim();
+  if (!clean) return null;
   for (const u of usersMap.values()) {
-    if (u.id === id) return u;
+    if (u.mobile && String(u.mobile) === clean) return u;
   }
   return null;
 }
 
+function getUserByIdentifier(identifier) {
+  const raw = String(identifier || '').trim();
+  if (!raw) return null;
+  const lower = raw.toLowerCase();
+  const digits = raw.replace(/\D/g, '');
+  const normalizedMobile = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+
+  for (const u of usersMap.values()) {
+    if (u.username && String(u.username).toLowerCase() === lower) return u;
+    if (normalizedMobile.length === 10 && u.mobile && String(u.mobile) === normalizedMobile) return u;
+  }
+  return null;
+}
+
+function getUserById(id) {
+  return usersMap.get(String(id || '')) || null;
+}
+
 function createUser(user) {
-  usersMap.set(String(user.mobile), user);
+  usersMap.set(String(user.id), user);
   flushStoreSync();
   return user;
+}
+
+function updateUserRole(id, role) {
+  const u = usersMap.get(String(id || ''));
+  if (!u) return null;
+  u.role = role;
+  flushStoreSync();
+  return u;
+}
+
+function deleteUserById(id) {
+  const ok = usersMap.delete(String(id || ''));
+  if (ok) flushStoreSync();
+  return ok;
 }
 
 function listUsers() {
@@ -124,7 +163,10 @@ module.exports = {
   deleteRoom,
   listRooms,
   getUserByMobile,
+  getUserByIdentifier,
   getUserById,
   createUser,
+  updateUserRole,
+  deleteUserById,
   listUsers,
 };

@@ -1,8 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppConfig {
-  static const String defaultServerUrl = 'http://66.116.252.191:20100';
-  static const String _serverUrlKey = 'ca_server_url';
+  static const String serverUrl = 'http://66.116.252.191:20100';
   static const String _userNameKey = 'ca_user_name';
   static const String _clientIdKey = 'ca_client_id';
   static const String _authTokenKey = 'ca_auth_token';
@@ -10,7 +9,6 @@ class AppConfig {
   static const String _userMobileKey = 'ca_user_mobile';
   static const String _userRoleKey = 'ca_user_role';
 
-  static String serverUrl = defaultServerUrl;
   static String userName = 'Auction Owner';
   static String clientId = 'm-guest';
   static String authToken = '';
@@ -23,9 +21,7 @@ class AppConfig {
 
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    serverUrl = prefs.getString(_serverUrlKey)?.trim().isNotEmpty == true
-        ? prefs.getString(_serverUrlKey)!.trim()
-        : defaultServerUrl;
+    await prefs.remove('ca_server_url');
     userName = prefs.getString(_userNameKey)?.trim().isNotEmpty == true
         ? prefs.getString(_userNameKey)!.trim()
         : 'Auction Owner';
@@ -79,13 +75,6 @@ class AppConfig {
     await prefs.remove(_userIdKey);
     await prefs.remove(_userMobileKey);
     await prefs.remove(_userRoleKey);
-  }
-
-  static Future<void> saveServerUrl(String url) async {
-    final clean = url.trim().replaceAll(RegExp(r'/+$'), '');
-    serverUrl = clean.isEmpty ? defaultServerUrl : clean;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_serverUrlKey, serverUrl);
   }
 
   static Future<void> saveUserName(String name) async {

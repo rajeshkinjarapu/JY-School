@@ -188,22 +188,17 @@
 
         <div id="loginForm">
           <h2>Account Login</h2>
-          <input id="loginMobile" placeholder="10-Digit Mobile Number" maxlength="10" inputmode="numeric" />
+          <input id="loginMobile" placeholder="Mobile Number or Username (e.g. rajeshkinjarapu)" />
           <input id="loginPin" type="password" placeholder="4–6 Digit PIN" maxlength="6" inputmode="numeric" />
           <button style="width:100%" onclick="doLogin()">LOGIN</button>
         </div>
 
         <div id="registerForm" class="hidden">
-          <h2>Create Account (Admin / Player)</h2>
-          <select id="regRole" onchange="onRegRoleChange()">
-            <option value="PLAYER">Player (Join &amp; Bid)</option>
-            <option value="ADMIN">Admin (Host &amp; Control)</option>
-          </select>
+          <h2>Create Player Account</h2>
           <input id="regName" placeholder="Full Name" />
           <input id="regMobile" placeholder="10-Digit Mobile Number" maxlength="10" inputmode="numeric" />
           <input id="regPin" type="password" placeholder="Create 4–6 Digit PIN" maxlength="6" inputmode="numeric" />
-          <input id="regAdminCode" class="hidden" type="password" placeholder="Admin Passcode (Ask Organizer)" />
-          <button style="width:100%" onclick="doRegister()">REGISTER</button>
+          <button style="width:100%" onclick="doRegister()">CREATE PLAYER ACCOUNT</button>
         </div>
         <p id="authErr" style="color:#f87171;font-size:12px;font-weight:700;margin-top:10px;text-align:center"></p>
       </div>
@@ -225,9 +220,7 @@
             <option value="30">Timer: 30 Seconds</option>
             <option value="10">Timer: 10 Seconds</option>
           </select>
-          <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:12px;color:#cbd5e1;font-weight:700">
-            <input type="checkbox" id="createBots" checked style="width:auto;margin:0" /> Fill empty teams with Smart AI Bots
-          </label>
+          <p style="font-size:12px;color:#6ee7b7;margin-bottom:12px;font-weight:700">✓ Real members only — no AI bots in online rooms.</p>
           <button style="width:100%" onclick="createRoom()">Create &amp; Host Room</button>
         </div>
 
@@ -239,6 +232,18 @@
           <h2 style="font-size:15px">Active Live Rooms</h2>
           <div id="publicRooms"><p style="color:#64748b;font-size:13px">Loading...</p></div>
         </div>
+      </div>
+
+      <!-- ADMIN DASHBOARD: REGISTERED USERS / PLAYERS -->
+      <div id="adminUsersCard" class="card hidden" style="margin-top:18px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+          <div>
+            <h2 style="margin-bottom:2px">Admin Dashboard — Registered Users &amp; Players</h2>
+            <p id="adminUsersCounts" style="color:#94a3b8;font-size:12px;font-weight:700">Loading users...</p>
+          </div>
+          <button class="secondary" style="padding:7px 14px;font-size:12px" onclick="loadAdminUsers()">↻ Refresh Users</button>
+        </div>
+        <div id="adminUsersList"></div>
       </div>
     </div>
 
@@ -366,11 +371,6 @@
       document.getElementById('tabRegBtn').className = isLogin ? 'secondary' : '';
     }
 
-    function onRegRoleChange() {
-      const role = document.getElementById('regRole').value;
-      document.getElementById('regAdminCode').classList.toggle('hidden', role !== 'ADMIN');
-    }
-
     function applyAuthUI() {
       const loggedIn = !!(authToken && currentUser);
       document.getElementById('authView').classList.toggle('hidden', loggedIn);
@@ -383,10 +383,12 @@
         pill.textContent = `${currentUser.name} (${currentUser.role})`;
         pill.style.color = isAdmin() ? 'var(--gold-2)' : '#6ee7b7';
         document.getElementById('createRoomCard').classList.toggle('hidden', !isAdmin());
+        document.getElementById('adminUsersCard').classList.toggle('hidden', !isAdmin());
         document.getElementById('hostControlsBar').classList.toggle('hidden', !isAdmin());
         document.getElementById('deleteRoomBtn').classList.toggle('hidden', !isAdmin() || !currentRoom);
         clientId = currentUser.id;
         myName = currentUser.name;
+        if (isAdmin() && !currentRoom) loadAdminUsers();
       } else {
         pill.classList.add('hidden');
         document.getElementById('deleteRoomBtn').classList.add('hidden');
@@ -395,7 +397,7 @@
     }
 
     async function doLogin() {
-      const mobile = document.getElementById('loginMobile').value.trim();
+      const identifier = document.getElementById('loginMobile').value.trim();
       const pin = document.getElementById('loginPin').value.trim();
       const errEl = document.getElementById('authErr');
       errEl.textContent = '';
@@ -403,7 +405,7 @@
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mobile, pin }),
+          body: JSON.stringify({ identifier, pin }),
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
@@ -417,18 +419,16 @@
     }
 
     async function doRegister() {
-      const role = document.getElementById('regRole').value;
       const name = document.getElementById('regName').value.trim();
       const mobile = document.getElementById('regMobile').value.trim();
       const pin = document.getElementById('regPin').value.trim();
-      const adminPasscode = document.getElementById('regAdminCode').value.trim();
       const errEl = document.getElementById('authErr');
       errEl.textContent = '';
       try {
         const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, mobile, pin, role, adminPasscode }),
+          body: JSON.stringify({ name, mobile, pin, role: 'PLAYER' }),
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
@@ -541,6 +541,74 @@
       deleteRoomByCode(currentRoom.code);
     }
 
+    async function loadAdminUsers() {
+      if (!isAdmin()) return;
+      try {
+        const res = await fetch('/api/admin/users', { headers: authHeaders() });
+        const data = await res.json();
+        const box = document.getElementById('adminUsersList');
+        const cnt = document.getElementById('adminUsersCounts');
+        if (!res.ok || !data.ok) {
+          box.innerHTML = `<p style="color:#f87171;font-size:13px">${esc(data.message || 'Could not load users')}</p>`;
+          return;
+        }
+        cnt.textContent = `Total: ${data.counts.total} • Admins: ${data.counts.admins} • Players: ${data.counts.players}`;
+        if (!data.users || data.users.length === 0) {
+          box.innerHTML = '<p style="color:#64748b;font-size:13px">No registered users yet.</p>';
+          return;
+        }
+        box.innerHTML = data.users.map(u => {
+          const isMe = currentUser && u.id === currentUser.id;
+          const protectedAcc = u.isDefaultAdmin || isMe;
+          const nextRole = u.role === 'ADMIN' ? 'PLAYER' : 'ADMIN';
+          const contact = u.username ? `@${esc(u.username)}` : esc(u.mobile || '-');
+          return `
+            <div class="room-row" style="flex-wrap:wrap;gap:8px">
+              <div>
+                <div style="font-weight:900;font-size:14px">
+                  ${esc(u.name)}
+                  <span style="font-size:10px;padding:2px 8px;border-radius:999px;margin-left:6px;background:${u.role === 'ADMIN' ? 'rgba(245,183,0,0.2)' : 'rgba(16,185,129,0.2)'};color:${u.role === 'ADMIN' ? 'var(--gold-2)' : '#6ee7b7'}">${esc(u.role)}</span>
+                  ${u.isDefaultAdmin ? '<span style="font-size:10px;color:#94a3b8;margin-left:6px">DEFAULT</span>' : ''}
+                </div>
+                <div style="font-size:11px;color:#94a3b8">${contact}${isMe ? ' • You' : ''}</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                ${protectedAcc ? '<span style="font-size:11px;color:#64748b;font-weight:700">Protected</span>' : `
+                  <button class="secondary" style="padding:6px 10px;font-size:11px" onclick="toggleUserRole('${esc(u.id)}','${nextRole}')">Make ${nextRole}</button>
+                  <button class="danger" style="padding:6px 10px;font-size:11px" onclick="deleteUserAccount('${esc(u.id)}','${esc(u.name)}')">Delete</button>
+                `}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        document.getElementById('adminUsersList').innerHTML = `<p style="color:#f87171;font-size:13px">${esc(e.message)}</p>`;
+      }
+    }
+
+    async function toggleUserRole(id, nextRole) {
+      if (!confirm(`Change this user's role to ${nextRole}?`)) return;
+      const res = await fetch('/api/admin/users/' + encodeURIComponent(id) + '/role', {
+        method: 'PATCH',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ role: nextRole }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return alert(data.message || 'Failed to update role');
+      loadAdminUsers();
+    }
+
+    async function deleteUserAccount(id, name) {
+      if (!confirm(`Delete user "${name}" permanently?`)) return;
+      const res = await fetch('/api/admin/users/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return alert(data.message || 'Failed to delete user');
+      loadAdminUsers();
+    }
+
     async function loadRooms() {
       try {
         const r = await fetch('/api/rooms');
@@ -570,11 +638,10 @@
       const name = document.getElementById('createName').value.trim();
       const mode = document.getElementById('createMode').value;
       const timerSeconds = Number(document.getElementById('createTimer').value) || 15;
-      const enableBots = document.getElementById('createBots').checked;
       const res = await fetch('/api/rooms', {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ name, mode, timerSeconds, enableBots, isPublic: true }),
+        body: JSON.stringify({ name, mode, timerSeconds, enableBots: false, isPublic: true }),
       });
       const data = await res.json();
       if (!data.ok) return alert(data.message || 'Failed');
@@ -724,7 +791,7 @@
           <span class="team-code" style="background:${esc(t.color)};color:${esc(t.textColor)}">${esc(t.code)}</span>
           <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.name)}</div>
           <div class="team-purse">${fmtMoney(t.purse, r.rules.currencyMode)}</div>
-          <div style="font-size:10px;color:#94a3b8;font-weight:700">${t.players.length} players • ${t.isBot ? 'AI Bot' : esc(t.ownerName || 'Open')}</div>
+          <div style="font-size:10px;color:#94a3b8;font-weight:700">${t.players.length} players • ${esc(t.ownerName || 'Open')}</div>
         </div>
       `).join('');
     }

@@ -219,9 +219,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                 child: Text(
                                   isMine
                                       ? 'YOUR TEAM'
-                                      : t.isBot
-                                          ? 'AI BOT'
-                                          : (t.ownerName ?? 'OPEN'),
+                                      : (t.ownerName ?? 'OPEN'),
                                   style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
                                 ),
                               ),

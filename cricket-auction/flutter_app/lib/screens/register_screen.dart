@@ -11,7 +11,7 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  static const _bgCanvas = Color(0xFFF3F6FB);
+  static const _bgCanvas = Color(0xFFEEF3FA);
   static const _navyDark = Color(0xFF0A1638);
   static const _navy = Color(0xFF0E2666);
   static const _ink = Color(0xFF0F172A);
@@ -25,9 +25,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _mobileCtrl = TextEditingController();
   final _pinCtrl = TextEditingController();
   final _confirmPinCtrl = TextEditingController();
-  final _adminCodeCtrl = TextEditingController();
 
-  String _role = 'PLAYER';
   bool _obscurePin = true;
   bool _loading = false;
 
@@ -37,7 +35,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _mobileCtrl.dispose();
     _pinCtrl.dispose();
     _confirmPinCtrl.dispose();
-    _adminCodeCtrl.dispose();
     super.dispose();
   }
 
@@ -45,29 +42,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required String label,
     required String hint,
     required IconData icon,
+    Widget? prefix,
     Widget? suffix,
   }) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: const TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700),
-      floatingLabelStyle: const TextStyle(color: _navy, fontSize: 12, fontWeight: FontWeight.w800),
-      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-      prefixIcon: Icon(icon, size: 19, color: _navy),
+      labelStyle: const TextStyle(color: _muted, fontSize: 12.5, fontWeight: FontWeight.w700),
+      floatingLabelStyle: const TextStyle(color: _navy, fontSize: 12.5, fontWeight: FontWeight.w800),
+      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
+      prefixIcon: prefix ??
+          Container(
+            margin: const EdgeInsets.only(left: 10, right: 8),
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEEF2FF),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 17, color: _navy),
+          ),
+      prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 40),
       suffixIcon: suffix,
       filled: true,
       fillColor: const Color(0xFFF8FAFC),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: _border, width: 1.2),
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(color: _border, width: 1.3),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(15),
         borderSide: const BorderSide(color: _navy, width: 1.8),
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(15),
         borderSide: const BorderSide(color: _border),
       ),
     );
@@ -75,7 +83,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _showErr(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: const Color(0xFFDC2626)),
+      SnackBar(
+        content: Text(msg, style: const TextStyle(fontWeight: FontWeight.w700)),
+        backgroundColor: const Color(0xFFDC2626),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     );
   }
 
@@ -84,7 +97,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final mobile = _mobileCtrl.text.trim();
     final pin = _pinCtrl.text.trim();
     final confirmPin = _confirmPinCtrl.text.trim();
-    final adminCode = _adminCodeCtrl.text.trim();
 
     if (name.length < 2) {
       _showErr('Please enter your full name.');
@@ -102,10 +114,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _showErr('PIN and Confirm PIN do not match.');
       return;
     }
-    if (_role == 'ADMIN' && adminCode.isEmpty) {
-      _showErr('Please enter the Admin Passcode.');
-      return;
-    }
 
     setState(() => _loading = true);
     try {
@@ -113,8 +121,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         name: name,
         mobile: mobile,
         pin: pin,
-        role: _role,
-        adminPasscode: adminCode,
+        role: 'PLAYER',
       );
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
@@ -146,7 +153,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Scaffold(
         backgroundColor: _bgCanvas,
         appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(68),
+          preferredSize: const Size.fromHeight(62),
           child: Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -154,7 +161,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              border: Border(bottom: BorderSide(color: _gold, width: 2)),
+              border: Border(bottom: BorderSide(color: _gold, width: 2.5)),
             ),
             child: SafeArea(
               bottom: false,
@@ -167,27 +174,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: _gold.withOpacity(0.2),
+                      color: _gold.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _gold.withOpacity(0.6)),
+                      border: Border.all(color: _gold.withOpacity(0.65)),
                     ),
-                    child: const Icon(Icons.person_add_alt_1_rounded, color: _gold, size: 18),
+                    child: const Icon(Icons.sports_cricket_rounded, color: _gold, size: 19),
                   ),
                   const SizedBox(width: 10),
                   const Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Create Account',
-                          style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900),
-                        ),
-                        Text(
-                          'Register as Admin or Player with mobile number',
-                          style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 11, fontWeight: FontWeight.w600),
-                        ),
-                      ],
+                    child: Text(
+                      'Player Registration',
+                      style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.2),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -196,325 +193,319 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
         ),
-        body: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-                children: [
-                  // Role Selector Card
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: _border),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _ink.withOpacity(0.04),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Choose Your Role',
-                          style: TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w900),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Permissions depend on the role you select',
-                          style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _RoleTile(
-                                selected: _role == 'PLAYER',
-                                icon: Icons.sports_cricket_rounded,
-                                title: 'Player',
-                                desc: 'Join Rooms & Place Bids',
-                                accent: _emerald,
-                                softBg: const Color(0xFFECFDF5),
-                                onTap: () => setState(() => _role = 'PLAYER'),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _RoleTile(
-                                selected: _role == 'ADMIN',
-                                icon: Icons.admin_panel_settings_rounded,
-                                title: 'Admin',
-                                desc: 'Host & Control Auctions',
-                                accent: const Color(0xFFD97706),
-                                softBg: const Color(0xFFFFFBEB),
-                                onTap: () => setState(() => _role = 'ADMIN'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Details Card
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: _border),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _ink.withOpacity(0.04),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Personal Details',
-                          style: TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w900),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'This name will appear on team tags & live bids',
-                          style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          controller: _nameCtrl,
-                          textCapitalization: TextCapitalization.words,
-                          style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
-                          decoration: _inputDeco(
-                            label: 'Full Name',
-                            hint: 'Enter your name',
-                            icon: Icons.badge_rounded,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _mobileCtrl,
-                          keyboardType: TextInputType.phone,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(10),
-                          ],
-                          style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 0.6),
-                          decoration: _inputDeco(
-                            label: 'Mobile Number',
-                            hint: '10-digit mobile number',
-                            icon: Icons.phone_android_rounded,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _pinCtrl,
-                                obscureText: _obscurePin,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  LengthLimitingTextInputFormatter(6),
-                                ],
-                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1.5),
-                                decoration: _inputDeco(
-                                  label: 'Create PIN',
-                                  hint: '4–6 digits',
-                                  icon: Icons.lock_outline_rounded,
+        body: SafeArea(
+          bottom: true,
+          top: false,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: (constraints.maxHeight - 44).clamp(0.0, double.infinity).toDouble()),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // Main Floating Registration Card
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(28),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _navyDark.withOpacity(0.08),
+                                  blurRadius: 32,
+                                  offset: const Offset(0, 14),
                                 ),
-                              ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextField(
-                                controller: _confirmPinCtrl,
-                                obscureText: _obscurePin,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  LengthLimitingTextInputFormatter(6),
-                                ],
-                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1.5),
-                                decoration: _inputDeco(
-                                  label: 'Confirm PIN',
-                                  hint: 'Re-enter',
-                                  icon: Icons.lock_rounded,
-                                  suffix: IconButton(
-                                    onPressed: () => setState(() => _obscurePin = !_obscurePin),
-                                    icon: Icon(
-                                      _obscurePin ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                                      color: _muted,
-                                      size: 18,
+                            child: Column(
+                              children: [
+                                // Center Emblem Badge
+                                Container(
+                                  width: 68,
+                                  height: 68,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: const LinearGradient(
+                                      colors: [Color(0xFFECFDF5), Color(0xFFD1FAE5)],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    border: Border.all(color: _emerald.withOpacity(0.45), width: 2.5),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _emerald.withOpacity(0.18),
+                                        blurRadius: 16,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(Icons.sports_cricket_rounded, size: 32, color: _emerald),
+                                ),
+                                const SizedBox(height: 14),
+                                const Text(
+                                  'Create Player Account',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: _ink,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                const Text(
+                                  'Enter your name, mobile number & a quick PIN\nto claim your franchise and bid live.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: _muted,
+                                    fontSize: 12,
+                                    height: 1.4,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+
+                                // Subtle Feature Highlight Pills
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: const [
+                                    _FeaturePill(icon: Icons.bolt_rounded, label: 'Live Bids', color: Color(0xFFD97706), bg: Color(0xFFFFFBEB)),
+                                    _FeaturePill(icon: Icons.groups_rounded, label: 'Claim Team', color: _emerald, bg: Color(0xFFECFDF5)),
+                                    _FeaturePill(icon: Icons.verified_user_rounded, label: 'Secure PIN', color: _navy, bg: Color(0xFFEEF2FF)),
+                                  ],
+                                ),
+                                const SizedBox(height: 22),
+
+                                // Full Name
+                                TextField(
+                                  controller: _nameCtrl,
+                                  textCapitalization: TextCapitalization.words,
+                                  textInputAction: TextInputAction.next,
+                                  style: const TextStyle(color: _ink, fontSize: 14.5, fontWeight: FontWeight.w800),
+                                  decoration: _inputDeco(
+                                    label: 'Full Name',
+                                    hint: 'e.g. Ravi Kumar',
+                                    icon: Icons.person_rounded,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+
+                                // Mobile Number with +91 Prefix
+                                TextField(
+                                  controller: _mobileCtrl,
+                                  keyboardType: TextInputType.phone,
+                                  textInputAction: TextInputAction.next,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                    LengthLimitingTextInputFormatter(10),
+                                  ],
+                                  style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                                  decoration: _inputDeco(
+                                    label: 'Mobile Number',
+                                    hint: '10-digit mobile number',
+                                    icon: Icons.phone_android_rounded,
+                                    prefix: Container(
+                                      margin: const EdgeInsets.only(left: 10, right: 8),
+                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEEF2FF),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Text(
+                                        '+91',
+                                        style: TextStyle(color: _navy, fontSize: 12.5, fontWeight: FontWeight.w900),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_role == 'ADMIN') ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _adminCodeCtrl,
-                            obscureText: true,
-                            style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
-                            decoration: _inputDeco(
-                              label: 'Admin Passcode',
-                              hint: 'Enter organizer passcode',
-                              icon: Icons.key_rounded,
+                                const SizedBox(height: 14),
+
+                                // PIN & Confirm PIN
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _pinCtrl,
+                                        obscureText: _obscurePin,
+                                        keyboardType: TextInputType.number,
+                                        textInputAction: TextInputAction.next,
+                                        inputFormatters: [
+                                          FilteringTextInputFormatter.digitsOnly,
+                                          LengthLimitingTextInputFormatter(6),
+                                        ],
+                                        style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2),
+                                        decoration: _inputDeco(
+                                          label: 'Create PIN',
+                                          hint: '4–6 digits',
+                                          icon: Icons.lock_outline_rounded,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _confirmPinCtrl,
+                                        obscureText: _obscurePin,
+                                        keyboardType: TextInputType.number,
+                                        textInputAction: TextInputAction.done,
+                                        onSubmitted: (_) => _submit(),
+                                        inputFormatters: [
+                                          FilteringTextInputFormatter.digitsOnly,
+                                          LengthLimitingTextInputFormatter(6),
+                                        ],
+                                        style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2),
+                                        decoration: _inputDeco(
+                                          label: 'Confirm PIN',
+                                          hint: 'Re-enter',
+                                          icon: Icons.lock_rounded,
+                                          suffix: IconButton(
+                                            onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                                            icon: Icon(
+                                              _obscurePin ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                                              color: _muted,
+                                              size: 19,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 22),
+
+                                // Primary Gradient CTA Button
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 54,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [_navyDark, _navy],
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                      ),
+                                      borderRadius: BorderRadius.circular(16),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: _navy.withOpacity(0.32),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ElevatedButton.icon(
+                                      onPressed: _loading ? null : _submit,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.transparent,
+                                        shadowColor: Colors.transparent,
+                                        foregroundColor: Colors.white,
+                                        disabledBackgroundColor: Colors.transparent,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                      ),
+                                      icon: _loading
+                                          ? const SizedBox(
+                                              width: 19,
+                                              height: 19,
+                                              child: CircularProgressIndicator(strokeWidth: 2.2, color: _gold),
+                                            )
+                                          : const Icon(Icons.how_to_reg_rounded, color: _gold, size: 21),
+                                      label: Text(
+                                        _loading ? 'CREATING ACCOUNT...' : 'CREATE PLAYER ACCOUNT',
+                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.7),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 16),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Text(
+                                      'Already registered? ',
+                                      style: TextStyle(color: _muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+                                    ),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(6),
+                                      onTap: () => Navigator.pop(context),
+                                      child: const Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                        child: Text(
+                                          'Sign In',
+                                          style: TextStyle(
+                                            color: _navy,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w900,
+                                            decoration: TextDecoration.underline,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 14),
                           const Text(
-                            'Ask the tournament organizer for the Admin Passcode.',
-                            style: TextStyle(color: Color(0xFFB45309), fontSize: 11, fontWeight: FontWeight.w700),
+                            'Your name will appear on team tags & live auction bids.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.w600),
                           ),
                         ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Sticky Bottom CTA wrapped in SafeArea
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: const Border(top: BorderSide(color: _border)),
-                boxShadow: [
-                  BoxShadow(
-                    color: _navyDark.withOpacity(0.08),
-                    blurRadius: 18,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                bottom: true,
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [_navyDark, _navy]),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: ElevatedButton.icon(
-                        onPressed: _loading ? null : _submit,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          shadowColor: Colors.transparent,
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                        icon: _loading
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2.2, color: _gold),
-                              )
-                            : const Icon(Icons.check_circle_rounded, color: _gold, size: 20),
-                        label: Text(
-                          _loading
-                              ? 'CREATING ACCOUNT...'
-                              : 'REGISTER AS ${_role == 'ADMIN' ? 'ADMIN' : 'PLAYER'}',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.6),
-                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 }
 
-class _RoleTile extends StatelessWidget {
-  final bool selected;
+class _FeaturePill extends StatelessWidget {
   final IconData icon;
-  final String title;
-  final String desc;
-  final Color accent;
-  final Color softBg;
-  final VoidCallback onTap;
+  final String label;
+  final Color color;
+  final Color bg;
 
-  const _RoleTile({
-    required this.selected,
+  const _FeaturePill({
     required this.icon,
-    required this.title,
-    required this.desc,
-    required this.accent,
-    required this.softBg,
-    required this.onTap,
+    required this.label,
+    required this.color,
+    required this.bg,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: selected ? softBg : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected ? accent : const Color(0xFFE2E8F0),
-            width: selected ? 2 : 1.2,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withOpacity(0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(icon, size: 24, color: selected ? accent : const Color(0xFF94A3B8)),
-                if (selected)
-                  Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                    child: const Icon(Icons.check_rounded, size: 12, color: Colors.white),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w900,
-                color: selected ? const Color(0xFF0F172A) : const Color(0xFF475569),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              desc,
-              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
