@@ -7,6 +7,9 @@ class TeamLogoBadge extends StatelessWidget {
   final String? hexColor;
   final String? textHexColor;
   final double size;
+  final double? width;
+  final double? height;
+  final EdgeInsetsGeometry? padding;
   final bool roundedCard;
 
   const TeamLogoBadge({
@@ -15,6 +18,9 @@ class TeamLogoBadge extends StatelessWidget {
     this.hexColor,
     this.textHexColor,
     this.size = 44,
+    this.width,
+    this.height,
+    this.padding,
     this.roundedCard = false,
   });
 
@@ -24,42 +30,54 @@ class TeamLogoBadge extends StatelessWidget {
     final bg = AuctionFormatters.hexToColor(hexColor, fallback: const Color(0xFF0E2666));
     final fg = AuctionFormatters.hexToColor(textHexColor, fallback: Colors.white);
     final logoUrl = '${AppConfig.serverUrl}/api/team-logo?code=${Uri.encodeComponent(cleanCode)}';
-    final radius = roundedCard ? size * 0.24 : size * 0.5;
+    final effectiveHeight = height ?? size;
+    final finiteHeight = effectiveHeight.isFinite ? effectiveHeight : size;
+    final radius = roundedCard ? 16.0 : finiteHeight * 0.5;
+    final innerPad = padding ?? EdgeInsets.all(roundedCard ? finiteHeight * 0.055 : size * 0.09);
 
     return Container(
-      width: size,
-      height: size,
-      padding: EdgeInsets.all(size * (roundedCard ? 0.1 : 0.14)),
+      width: width ?? size,
+      height: effectiveHeight,
+      padding: innerPad,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: roundedCard ? BorderRadius.circular(radius) : null,
         shape: roundedCard ? BoxShape.rectangle : BoxShape.circle,
-        border: Border.all(color: bg.withOpacity(0.32), width: roundedCard ? 1.5 : 1.6),
+        border: Border.all(color: bg.withOpacity(0.28), width: roundedCard ? 1.4 : 1.5),
         boxShadow: [
           BoxShadow(
-            color: bg.withOpacity(0.18),
+            color: bg.withOpacity(0.16),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Image.network(
-        logoUrl,
-        fit: BoxFit.contain,
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-          return _fallback(cleanCode, bg, fg, roundedCard);
-        },
-        errorBuilder: (_, __, ___) => _fallback(cleanCode, bg, fg, roundedCard),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(roundedCard ? (radius - 4).clamp(6.0, 20.0).toDouble() : finiteHeight * 0.5),
+        child: SizedBox.expand(
+          child: Image.network(
+            logoUrl,
+            fit: BoxFit.contain,
+            alignment: Alignment.center,
+            loadingBuilder: (context, child, progress) {
+              if (progress == null) return child;
+              return _fallback(cleanCode, bg, fg, roundedCard);
+            },
+            errorBuilder: (_, __, ___) => _fallback(cleanCode, bg, fg, roundedCard),
+          ),
+        ),
       ),
     );
   }
 
   Widget _fallback(String cleanCode, Color bg, Color fg, bool isRounded) {
+    final rawSize = height ?? size;
+    final baseSize = rawSize.isFinite ? rawSize : size;
     return Container(
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: isRounded ? BorderRadius.circular(size * 0.16) : null,
+        borderRadius: isRounded ? BorderRadius.circular(10) : null,
         shape: isRounded ? BoxShape.rectangle : BoxShape.circle,
       ),
       alignment: Alignment.center,
@@ -67,9 +85,9 @@ class TeamLogoBadge extends StatelessWidget {
         cleanCode.length > 4 ? cleanCode.substring(0, 4) : cleanCode,
         style: TextStyle(
           color: fg,
-          fontSize: size * 0.23,
+          fontSize: (baseSize * 0.24).clamp(11.0, 22.0).toDouble(),
           fontWeight: FontWeight.w900,
-          letterSpacing: 0.2,
+          letterSpacing: 0.4,
         ),
       ),
     );

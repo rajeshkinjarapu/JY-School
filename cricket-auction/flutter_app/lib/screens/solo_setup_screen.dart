@@ -283,13 +283,45 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
                                     ),
                                   ),
                                 ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: TeamLogoBadge(
+                                          code: t.code,
+                                          hexColor: t.color,
+                                          textHexColor: t.textColor,
+                                          width: double.infinity,
+                                          height: double.infinity,
+                                          padding: const EdgeInsets.all(6),
+                                          roundedCard: true,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(t.code, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink, letterSpacing: 0.4)),
+                                      Text(
+                                        t.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _muted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                                 if (selected)
                                   Positioned(
                                     top: 10,
                                     right: 10,
                                     child: Container(
                                       padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                                      decoration: BoxDecoration(
+                                        color: accent,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 1.5),
+                                      ),
                                       child: Icon(
                                         Icons.check_rounded,
                                         size: 13,
@@ -297,32 +329,6 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
                                       ),
                                     ),
                                   ),
-                                Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        TeamLogoBadge(
-                                          code: t.code,
-                                          hexColor: t.color,
-                                          textHexColor: t.textColor,
-                                          size: 78,
-                                          roundedCard: true,
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(t.code, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink, letterSpacing: 0.4)),
-                                        Text(
-                                          t.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _muted),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
                               ],
                             ),
                           ),

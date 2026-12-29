@@ -317,14 +317,74 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                       ),
                                     ),
                                   ),
-                                  // Check badge when claimed by user
+                                  // Main Full-Width Logo Box & Team Info
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Expanded(
+                                          child: TeamLogoBadge(
+                                            code: t.code,
+                                            hexColor: t.color,
+                                            textHexColor: t.textColor,
+                                            width: double.infinity,
+                                            height: double.infinity,
+                                            padding: const EdgeInsets.all(6),
+                                            roundedCard: true,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 7),
+                                        Text(t.code, style: const TextStyle(color: _ink, fontSize: 15.5, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
+                                        Text(
+                                          t.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(color: _muted, fontSize: 9.5, fontWeight: FontWeight.w700),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: isMine
+                                                ? bg
+                                                : t.ownerName != null
+                                                    ? const Color(0xFF0F172A)
+                                                    : bg.withOpacity(0.14),
+                                            borderRadius: BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            isMine ? '✓ YOUR TEAM' : (t.ownerName ?? 'OPEN'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: isMine
+                                                  ? AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white)
+                                                  : t.ownerName != null
+                                                      ? Colors.white
+                                                      : _ink,
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 0.3,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  // Check badge on top of logo corner when claimed by user
                                   if (isMine)
                                     Positioned(
                                       top: 10,
                                       right: 10,
                                       child: Container(
                                         padding: const EdgeInsets.all(4),
-                                        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                                        decoration: BoxDecoration(
+                                          color: bg,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.white, width: 1.5),
+                                        ),
                                         child: Icon(
                                           Icons.check_rounded,
                                           size: 13,
@@ -332,60 +392,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                         ),
                                       ),
                                     ),
-                                  // Main Logo & Team Info
-                                  Center(
-                                    child: Padding(
-                                      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          TeamLogoBadge(
-                                            code: t.code,
-                                            hexColor: t.color,
-                                            textHexColor: t.textColor,
-                                            size: 74,
-                                            roundedCard: true,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(t.code, style: const TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
-                                          Text(
-                                            t.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            textAlign: TextAlign.center,
-                                            style: const TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w700),
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: isMine
-                                                  ? bg
-                                                  : t.ownerName != null
-                                                      ? const Color(0xFF0F172A)
-                                                      : bg.withOpacity(0.14),
-                                              borderRadius: BorderRadius.circular(999),
-                                            ),
-                                            child: Text(
-                                              isMine ? '✓ YOUR TEAM' : (t.ownerName ?? 'OPEN'),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                color: isMine
-                                                    ? AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white)
-                                                    : t.ownerName != null
-                                                        ? Colors.white
-                                                        : _ink,
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w900,
-                                                letterSpacing: 0.3,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
                                 ],
                               ),
                             ),

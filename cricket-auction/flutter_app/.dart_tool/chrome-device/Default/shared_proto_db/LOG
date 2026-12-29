@@ -1,2 +1,7 @@
-2026/12/29-17:50:55.170 5c30 Creating DB C:\Users\Admin\AppData\Local\Temp\flutter_tools.aa6228f5\flutter_tools_chrome_device.baeccfa0\Default\shared_proto_db since it was missing.
-2026/12/29-17:50:55.216 5c30 Delete type=3 #1
+2026/12/29-19:13:12.683 2b38 Recovering log #6
+2026/12/29-19:13:12.683 2b38 Level-0 table #8: started
+2026/12/29-19:13:12.766 2b38 Level-0 table #8: 33325 bytes OK
+2026/12/29-19:13:12.777 2b38 Delete type=0 #3
+2026/12/29-19:13:12.777 2b38 Delete type=0 #6
+2026/12/29-19:13:12.777 2b38 Delete type=3 #2
+2026/12/29-19:13:12.777 2b38 Delete type=3 #4

@@ -1,2 +1,7 @@
-2026/12/29-17:50:54.906 2770 Creating DB C:\Users\Admin\AppData\Local\Temp\flutter_tools.aa6228f5\flutter_tools_chrome_device.baeccfa0\Default\Local Storage\leveldb since it was missing.
-2026/12/29-17:50:55.000 2770 Delete type=3 #1
+2026/12/29-19:13:12.475 14dc Recovering log #6
+2026/12/29-19:13:12.475 14dc Level-0 table #8: started
+2026/12/29-19:13:12.481 14dc Level-0 table #8: 631 bytes OK
+2026/12/29-19:13:12.497 14dc Delete type=0 #3
+2026/12/29-19:13:12.497 14dc Delete type=0 #6
+2026/12/29-19:13:12.497 14dc Delete type=3 #2
+2026/12/29-19:13:12.497 14dc Delete type=3 #4

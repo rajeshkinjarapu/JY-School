@@ -261,7 +261,8 @@ class LocalAuctionEngine {
     }
     endsAt = null;
     _emit();
-    _countdownTimer = Timer(const Duration(milliseconds: 2200), () {
+    final holdMs = status == 'SOLD_FLASH' ? 6500 : 3500;
+    _countdownTimer = Timer(Duration(milliseconds: holdMs), () {
       if (!_disposed && (status == 'SOLD_FLASH' || status == 'UNSOLD_FLASH')) {
         nextPlayer();
       }

@@ -1,2 +1,5 @@
-2026/12/29-17:50:54.797 283c Creating DB C:\Users\Admin\AppData\Local\Temp\flutter_tools.aa6228f5\flutter_tools_chrome_device.baeccfa0\Default\Extension Rules since it was missing.
-2026/12/29-17:50:55.242 283c Delete type=3 #1
+2026/12/29-19:13:12.424 67dc Recovering log #3
+2026/12/29-19:13:12.424 67dc Level-0 table #5: started
+2026/12/29-19:13:12.424 67dc Level-0 table #5: 0 bytes OK
+2026/12/29-19:13:12.437 67dc Delete type=0 #3
+2026/12/29-19:13:12.437 67dc Delete type=3 #2

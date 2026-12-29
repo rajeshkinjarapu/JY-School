@@ -522,13 +522,14 @@ function finalizeCurrentPlayer(room, emit, forcedUnsold = false) {
   store.setRoom(room);
   emit(room);
 
-  // Brief celebration stamp before automatically bringing next player
+  // Celebration stamp hold so team anthem (5–6s) plays cleanly before next player
+  const holdMs = room.status === 'SOLD_FLASH' ? 6500 : 3500;
   const t = setTimeout(() => {
     roomTimers.delete(room.code);
     const liveRoom = store.getRoom(room.code);
     if (!liveRoom || (liveRoom.status !== 'SOLD_FLASH' && liveRoom.status !== 'UNSOLD_FLASH')) return;
     startNextPlayer(liveRoom, emit);
-  }, 2600);
+  }, holdMs);
   roomTimers.set(room.code, t);
 }
 
