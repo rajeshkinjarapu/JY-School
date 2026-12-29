@@ -151,21 +151,22 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           final teamLabel = (res.teamCode != null && res.teamCode!.isNotEmpty) ? res.teamCode! : (res.teamName ?? 'sold');
           _voice.speak(
             'Sold to $teamLabel, ${AuctionVoiceService.spokenMoney(res.price, snap.rules.currencyMode)}!',
+            important: true,
           );
           _sound.playTeamSoldSong(res.teamCode);
         } else {
           HapticFeedback.mediumImpact();
-          _voice.speak('Unsold.');
+          _voice.speak('Unsold.', important: true);
           _sound.playUnsoldSound();
         }
       }
     } else if (snap.status == 'PAUSED' && _room?.status != 'PAUSED') {
       _voice.cancelPendingBid();
       _sound.stop();
-      _voice.speak('Paused.');
+      _voice.speak('Paused.', important: true);
     } else if (snap.status == 'LIVE' && _room?.status == 'PAUSED') {
       _voice.cancelPendingBid();
-      _voice.speak('Resumed.');
+      _voice.speak('Resumed.', important: true);
     } else if (snap.status == 'LIVE' && snap.currentPlayer != null) {
       final p = snap.currentPlayer!;
       if (_lastSpokenPlayerId != p.id) {
@@ -176,6 +177,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         _sound.stop();
         _voice.speak(
           '${p.name}, base ${AuctionVoiceService.spokenMoney(p.basePrice, snap.rules.currencyMode)}.',
+          important: true,
         );
       } else if (snap.bidHistory.isNotEmpty && _lastSpokenBidId != snap.bidHistory.first.id) {
         _lastSpokenBidId = snap.bidHistory.first.id;
@@ -191,7 +193,10 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       _openedWinner = true;
       _sound.stop();
       if (snap.evaluations.isNotEmpty && snap.evaluations.first.qualified) {
-        _voice.speak('Auction complete! Congratulations to ${snap.evaluations.first.name}, our auction champion!');
+        _voice.speak(
+          'Auction complete! Congratulations to ${snap.evaluations.first.name}, our auction champion!',
+          important: true,
+        );
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _openWinnerPage(snap);
@@ -256,7 +261,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                       Row(
                         children: [
                           TextButton.icon(
-                            onPressed: () => _voice.speak('Virat Kohli, base 2 crores. Sold to CSK, 14 crores 25 lakhs!'),
+                            onPressed: () => _voice.speak('Virat Kohli, base 2 crores. Sold to CSK, 14 crores 25 lakhs!', interrupt: true),
                             icon: const Icon(Icons.play_circle_fill_rounded, size: 18, color: _navy),
                             label: const Text('Test', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _navy)),
                           ),

@@ -26,7 +26,13 @@ class AuctionVoiceService {
   bool isMuted = false;
   bool _initialized = false;
   bool _neuralReady = false;
+  bool _isSpeaking = false;
+  int _speechGen = 0;
+  String? _pendingText;
+  String? _pendingImportantText; // SOLD / UNSOLD / New Player / Champion (queued right after current speech finishes)
   Timer? _bidDebounce;
+  Timer? _speechWatchdog;
+  StreamSubscription<void>? _completeSub;
   double speechRate = kIsWeb ? 1.15 : 0.53;
   double pitch = 0.95;
   String? selectedVoiceName = 'en-IN-NeerjaNeural';
@@ -137,6 +143,13 @@ class AuctionVoiceService {
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
+    _completeSub ??= _neuralPlayer.onPlayerComplete.listen((_) {
+      _onSpeechFinished(_speechGen);
+    });
+    try {
+      _tts.setCompletionHandler(() => _onSpeechFinished(_speechGen));
+      _tts.setErrorHandler((_) => _onSpeechFinished(_speechGen));
+    } catch (_) {}
     await _probeNeuralServer();
     try {
       await _tts.setLanguage('en-IN');
@@ -270,14 +283,14 @@ class AuctionVoiceService {
     await init();
     selectedVoiceName = voice.name;
     if (voice.isNeural && _neuralReady) {
-      await speak('Virat Kohli, base 2 crores.');
+      await speak('Virat Kohli, base 2 crores.', interrupt: true);
       return;
     }
     try {
       await _tts.setVoice({'name': voice.name, 'locale': voice.locale});
       await _tts.setSpeechRate(speechRate);
       await _tts.setPitch(pitch);
-      await speak('Voice selected.');
+      await speak('Voice selected.', interrupt: true);
     } catch (_) {}
   }
 
@@ -302,18 +315,52 @@ class AuctionVoiceService {
     }
   }
 
-  /// Exact crickauction-ref 900ms debounce so rapid bids never cut each other off!
+  /// Non-interrupting bid announcer: if silent, plays after a brief 220ms coalesce;
+  /// if currently reading a sentence, skips stale bids & keeps ONLY the latest bid!
   void speakBidDebounced(String text) {
+    final clean = text.trim();
     _bidDebounce?.cancel();
-    if (isMuted || text.trim().isEmpty) return;
-    _bidDebounce = Timer(const Duration(milliseconds: 900), () {
-      speak(text);
+    if (isMuted || clean.isEmpty) return;
+    if (_isSpeaking) {
+      // Never cut off current speech — just keep the latest pending bid
+      _pendingText = clean;
+      return;
+    }
+    _bidDebounce = Timer(const Duration(milliseconds: 220), () {
+      _bidDebounce = null;
+      speak(clean);
     });
   }
 
   void cancelPendingBid() {
     _bidDebounce?.cancel();
     _bidDebounce = null;
+    _pendingText = null;
+  }
+
+  void _onSpeechFinished(int gen) {
+    if (gen != _speechGen) return;
+    _speechWatchdog?.cancel();
+    _speechWatchdog = null;
+    _isSpeaking = false;
+    if (isMuted) {
+      _pendingText = null;
+      _pendingImportantText = null;
+      return;
+    }
+    // Always prioritize SOLD / UNSOLD / New Player / Champion right after current sentence finishes!
+    if (_pendingImportantText != null) {
+      final nextImportant = _pendingImportantText!;
+      _pendingImportantText = null;
+      _pendingText = null;
+      _startSpeaking(nextImportant);
+      return;
+    }
+    if (_pendingText != null) {
+      final next = _pendingText!;
+      _pendingText = null;
+      _startSpeaking(next);
+    }
   }
 
   int _neuralRatePct() {
@@ -324,10 +371,49 @@ class AuctionVoiceService {
     return (((speechRate - 0.48) / 0.48) * 100).round().clamp(-20, 45).toInt();
   }
 
-  Future<void> speak(String text) async {
+  /// Never cuts off mid-sentence unless [interrupt] is explicitly true (e.g., Voice Test button).
+  /// When [important] is true (SOLD/UNSOLD/New Player), it replaces stale bids & speaks immediately
+  /// after the current sentence finishes cleanly.
+  Future<void> speak(
+    String text, {
+    bool important = false,
+    bool interrupt = false,
+  }) async {
     final clean = text.trim();
     if (isMuted || clean.isEmpty) return;
     await init();
+
+    if (interrupt) {
+      _pendingText = null;
+      _pendingImportantText = null;
+      _bidDebounce?.cancel();
+      _startSpeaking(clean);
+      return;
+    }
+
+    if (_isSpeaking) {
+      if (important) {
+        _pendingImportantText = clean;
+        _pendingText = null; // Skip any older queued bid
+      } else if (_pendingImportantText == null) {
+        // Keep ONLY the latest normal call (skip intermediate bids!)
+        _pendingText = clean;
+      }
+      return;
+    }
+
+    _startSpeaking(clean);
+  }
+
+  Future<void> _startSpeaking(String clean) async {
+    if (isMuted || clean.isEmpty) return;
+    final myGen = ++_speechGen;
+    _isSpeaking = true;
+    _speechWatchdog?.cancel();
+    // Safety watchdog so voice can never stay stuck if browser/network misses completion event
+    _speechWatchdog = Timer(const Duration(seconds: 7), () {
+      _onSpeechFinished(myGen);
+    });
 
     // Primary: EXACT Microsoft Neerja Neural Indian Female voice streamed from VPS!
     if (_neuralReady) {
@@ -339,24 +425,35 @@ class AuctionVoiceService {
       try {
         await _tts.stop();
         await _neuralPlayer.stop();
+        if (myGen != _speechGen || isMuted) return;
         await _neuralPlayer.setReleaseMode(ReleaseMode.stop);
         await _neuralPlayer.setVolume(1.0);
         await _neuralPlayer.play(UrlSource(url));
         return;
       } catch (_) {
+        if (myGen != _speechGen || isMuted) return;
         // Fallback seamlessly to local TTS if stream fails
       }
     }
 
     try {
       await _neuralPlayer.stop();
+      if (myGen != _speechGen || isMuted) return;
       await _tts.stop();
+      if (myGen != _speechGen || isMuted) return;
       await _tts.speak(clean);
-    } catch (_) {}
+    } catch (_) {
+      _onSpeechFinished(myGen);
+    }
   }
 
   Future<void> stop() async {
     cancelPendingBid();
+    _pendingImportantText = null;
+    _speechWatchdog?.cancel();
+    _speechWatchdog = null;
+    _speechGen++;
+    _isSpeaking = false;
     try {
       await _neuralPlayer.stop();
     } catch (_) {}
@@ -383,6 +480,7 @@ class AuctionVoiceService {
 
   void dispose() {
     stop();
+    _completeSub?.cancel();
     _neuralPlayer.dispose();
   }
 }

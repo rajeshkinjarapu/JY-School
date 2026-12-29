@@ -562,7 +562,18 @@
     }
 
     let neuralTtsAudio = null;
+    let isSpeaking = false;
+    let speechGen = 0;
+    let speechWatchdog = null;
+    let pendingSpeechText = null;
+    let pendingImportantText = null;
+
     function stopSpeech() {
+      pendingSpeechText = null;
+      pendingImportantText = null;
+      if (speechWatchdog) { clearTimeout(speechWatchdog); speechWatchdog = null; }
+      speechGen += 1;
+      isSpeaking = false;
       try {
         if (neuralTtsAudio) {
           neuralTtsAudio.pause();
@@ -574,24 +585,65 @@
       } catch (_) {}
     }
 
-    function speakText(text) {
+    function onSpeechDone(gen) {
+      if (gen !== speechGen) return;
+      if (speechWatchdog) { clearTimeout(speechWatchdog); speechWatchdog = null; }
+      isSpeaking = false;
+      if (!voiceEnabled) { pendingSpeechText = null; pendingImportantText = null; return; }
+      if (pendingImportantText) {
+        const nextImp = pendingImportantText;
+        pendingImportantText = null;
+        pendingSpeechText = null;
+        startSpeaking(nextImp);
+        return;
+      }
+      if (pendingSpeechText) {
+        const next = pendingSpeechText;
+        pendingSpeechText = null;
+        startSpeaking(next);
+      }
+    }
+
+    function speakText(text, important = false) {
       if (!voiceEnabled || !text) return;
-      stopSpeech();
+      const clean = String(text).trim();
+      if (!clean) return;
+      if (isSpeaking) {
+        if (important) {
+          pendingImportantText = clean;
+          pendingSpeechText = null;
+        } else if (!pendingImportantText) {
+          pendingSpeechText = clean;
+        }
+        return;
+      }
+      startSpeaking(clean);
+    }
+
+    function startSpeaking(text) {
+      if (!voiceEnabled || !text) return;
+      const myGen = ++speechGen;
+      isSpeaking = true;
+      if (speechWatchdog) clearTimeout(speechWatchdog);
+      speechWatchdog = setTimeout(() => onSpeechDone(myGen), 7000);
       try {
         const url = '/api/tts?voice=en-IN-NeerjaNeural&rate=15&text=' + encodeURIComponent(text);
         neuralTtsAudio = new Audio(url);
         neuralTtsAudio.volume = 1.0;
+        neuralTtsAudio.onended = () => onSpeechDone(myGen);
+        neuralTtsAudio.onerror = () => speakFallback(text, myGen);
         const p = neuralTtsAudio.play();
         if (p && typeof p.catch === 'function') {
-          p.catch(() => speakFallback(text));
+          p.catch(() => speakFallback(text, myGen));
         }
         return;
       } catch (_) {}
-      speakFallback(text);
+      speakFallback(text, myGen);
     }
 
-    function speakFallback(text) {
-      if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+    function speakFallback(text, myGen) {
+      if (myGen !== speechGen) return;
+      if (!voiceEnabled || !('speechSynthesis' in window) || !text) { onSpeechDone(myGen); return; }
       try {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
@@ -600,16 +652,25 @@
         u.lang = (v && v.lang) || 'en-IN';
         u.rate = 1.15;
         u.pitch = 0.95;
+        u.onend = () => onSpeechDone(myGen);
+        u.onerror = () => onSpeechDone(myGen);
         window.speechSynthesis.speak(u);
-      } catch (_) {}
+      } catch (_) {
+        onSpeechDone(myGen);
+      }
     }
 
     function speakBidDebounced(text) {
+      if (!voiceEnabled || !text) return;
+      if (isSpeaking) {
+        if (!pendingImportantText) pendingSpeechText = String(text).trim();
+        return;
+      }
       if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
       bidSpeechTimer = setTimeout(() => {
         bidSpeechTimer = null;
-        speakText(text);
-      }, 900);
+        speakText(text, false);
+      }, 220);
     }
 
     function playerInitials(name) {
@@ -821,7 +882,7 @@
         if (lastSpokenResultKey !== rk) {
           lastSpokenResultKey = rk;
           if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
-          speakText(`Sold to ${r.lastResult.teamCode || r.lastResult.teamName}, ${spokenMoney(r.lastResult.price, r.rules.currencyMode)}!`);
+          speakText(`Sold to ${r.lastResult.teamCode || r.lastResult.teamName}, ${spokenMoney(r.lastResult.price, r.rules.currencyMode)}!`, true);
           playCelebrationAudio(r.lastResult.teamCode || 'SOLD', 0.5);
         }
       } else if (r.status === 'UNSOLD_FLASH' && r.lastResult) {
@@ -832,7 +893,7 @@
         if (lastSpokenResultKey !== rk) {
           lastSpokenResultKey = rk;
           if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
-          speakText('Unsold.');
+          speakText('Unsold.', true);
           playCelebrationAudio('UNSOLD', 0.7);
         }
       } else {
@@ -864,7 +925,7 @@
           lastSpokenBidId = null;
           lastSpokenCountKey = null;
           if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
-          speakText(`${p.name}, base ${spokenMoney(p.basePrice, r.rules.currencyMode)}.`);
+          speakText(`${p.name}, base ${spokenMoney(p.basePrice, r.rules.currencyMode)}.`, true);
         } else if (r.status === 'LIVE' && r.bidHistory.length > 0 && lastSpokenBidId !== r.bidHistory[0].id) {
           lastSpokenBidId = r.bidHistory[0].id;
           speakBidDebounced(`${r.bidHistory[0].teamCode}, ${spokenMoney(r.bidHistory[0].amount, r.rules.currencyMode)}.`);
