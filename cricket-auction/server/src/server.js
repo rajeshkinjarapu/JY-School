@@ -274,6 +274,99 @@ app.get('/api/team-logo', async (req, res) => {
 
 // CORS-free player portrait proxy (Wikipedia + in-memory cache for Chrome & Android)
 const fs = require('fs');
+const os = require('os');
+const crypto = require('crypto');
+const { execFile } = require('child_process');
+
+const ALLOWED_NEURAL_VOICES = new Set([
+  'en-IN-NeerjaNeural',
+  'en-IN-NeerjaExpressiveNeural',
+  'en-IN-PrabhatNeural',
+  'en-US-AriaNeural',
+]);
+const ttsCache = new Map(); // cacheKey -> Buffer (max 250 entries ~4-5MB)
+let edgeTtsReady = null; // null = unknown, true/false
+
+function probeEdgeTts() {
+  return new Promise((resolve) => {
+    execFile('python3', ['-m', 'edge_tts', '--help'], { timeout: 4000 }, (err) => {
+      edgeTtsReady = !err;
+      resolve(edgeTtsReady);
+    });
+  });
+}
+
+app.get('/api/tts/status', async (_req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  const ok = edgeTtsReady === true ? true : await probeEdgeTts();
+  return res.json({
+    ok,
+    defaultVoice: 'en-IN-NeerjaNeural',
+    voices: [
+      { name: 'en-IN-NeerjaNeural', locale: 'en-IN', label: 'Neerja (Authentic Indian Female)' },
+      { name: 'en-IN-NeerjaExpressiveNeural', locale: 'en-IN', label: 'Neerja Expressive (Indian Female)' },
+      { name: 'en-IN-PrabhatNeural', locale: 'en-IN', label: 'Prabhat (Indian Male)' },
+      { name: 'en-US-AriaNeural', locale: 'en-US', label: 'Aria (Clear US Female)' },
+    ],
+  });
+});
+
+app.get('/api/tts', async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  const text = String(req.query.text || '').trim().slice(0, 220);
+  if (!text) return res.status(400).json({ ok: false, message: 'text required' });
+
+  const requestedVoice = String(req.query.voice || 'en-IN-NeerjaNeural').trim();
+  const voice = ALLOWED_NEURAL_VOICES.has(requestedVoice) ? requestedVoice : 'en-IN-NeerjaNeural';
+
+  // Clamp speed percentage safely (-25% .. +50%), default +15% matching crickauction-ref 1.15x
+  const rawRate = parseInt(String(req.query.rate || '15'), 10);
+  const clampedRate = Number.isFinite(rawRate) ? Math.max(-25, Math.min(50, rawRate)) : 15;
+  const rateArg = clampedRate >= 0 ? `+${clampedRate}%` : `${clampedRate}%`;
+
+  const cacheKey = crypto.createHash('sha1').update(`${voice}|${rateArg}|${text}`).digest('hex');
+  if (ttsCache.has(cacheKey)) {
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    return res.send(ttsCache.get(cacheKey));
+  }
+
+  if (edgeTtsReady === false) {
+    return res.status(503).json({ ok: false, message: 'edge-tts not installed on server yet' });
+  }
+
+  const tmpFile = path.join(os.tmpdir(), `ca-tts-${cacheKey}-${Date.now()}.mp3`);
+  execFile(
+    'python3',
+    ['-m', 'edge_tts', '--voice', voice, `--rate=${rateArg}`, '--text', text, '--write-media', tmpFile],
+    { timeout: 10000 },
+    (err) => {
+      if (err || !fs.existsSync(tmpFile)) {
+        if (err && /No module named edge_tts/i.test(String(err.message || ''))) {
+          edgeTtsReady = false;
+        }
+        try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (_) {}
+        return res.status(503).json({ ok: false, message: 'TTS synthesis unavailable' });
+      }
+      edgeTtsReady = true;
+      try {
+        const buf = fs.readFileSync(tmpFile);
+        try { fs.unlinkSync(tmpFile); } catch (_) {}
+        if (ttsCache.size >= 250) {
+          const oldest = ttsCache.keys().next().value;
+          if (oldest) ttsCache.delete(oldest);
+        }
+        ttsCache.set(cacheKey, buf);
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Cache-Control', 'public, max-age=604800');
+        return res.send(buf);
+      } catch (readErr) {
+        return res.status(500).json({ ok: false, message: 'Failed to stream TTS audio' });
+      }
+    }
+  );
+});
+
 const TEAM_AUDIO_MAP = {
   CSK: 'CSK.mp3',
   MI: 'MI.mp3',

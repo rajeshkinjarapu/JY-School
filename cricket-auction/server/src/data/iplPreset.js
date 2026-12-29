@@ -12,8 +12,8 @@ const TEAM_SLOGANS = {
 };
 
 const MODE_CONFIGS = {
-  MEGA: { label: 'IPL Mega Auction', purse: 12000, minSquad: 18, maxSquad: 25, maxOverseas: 8, currencyMode: 'LAKHS' },
-  MINI: { label: 'IPL Mini 2027', purse: 13000, minSquad: 18, maxSquad: 25, maxOverseas: 8, currencyMode: 'LAKHS' },
+  MEGA: { label: 'IPL Mega Auction', purse: 12000, minSquad: 15, maxSquad: 18, maxOverseas: 8, currencyMode: 'LAKHS' },
+  MINI: { label: 'IPL Mini 2027', purse: 13000, minSquad: 15, maxSquad: 18, maxOverseas: 8, currencyMode: 'LAKHS' },
   CLASSIC_11: { label: '11-Player Classic', purse: 9000, minSquad: 11, maxSquad: 11, maxOverseas: 4, currencyMode: 'LAKHS' },
   SPRINT_5: { label: '5-Player Sprint', purse: 6000, minSquad: 5, maxSquad: 5, maxOverseas: 2, currencyMode: 'LAKHS' },
   CUSTOM: { label: 'Local Tournament', purse: 5000, minSquad: 6, maxSquad: 15, maxOverseas: 15, currencyMode: 'POINTS' },

@@ -423,6 +423,33 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     }
   }
 
+  Future<void> _confirmFinishSolo() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Finish Auction?', style: TextStyle(fontWeight: FontWeight.w900, color: _ink)),
+          content: const Text(
+            'Simulate all remaining players among the AI teams and jump straight to final squads & ratings?',
+            style: TextStyle(color: _muted, fontSize: 13),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep Playing')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB45309), foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Finish Now', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) _local?.finishAuctionFast();
+  }
+
   void _openResults() {
     final r = _room;
     if (r == null) return;
@@ -791,49 +818,49 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             // CENTER BID & PASS ACTION BAR (Right under Player Card!)
             if (myTeam != null && r.status != 'COMPLETED')
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 9),
                 child: Row(
                   children: [
                     SizedBox(
-                      height: 48,
+                      height: 58,
                       child: OutlinedButton(
                         onPressed: (r.status == 'LIVE' && !iAmHighest) ? _passLot : null,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: _ink,
                           backgroundColor: Colors.white,
-                          side: const BorderSide(color: _border, width: 1.5),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.6),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
                         ),
                         child: Text(
                           widget.isSolo
                               ? 'PASS'
                               : 'PASS${r.passedBy.isNotEmpty ? ' (${r.passedBy.length}/${r.passRequired})' : ''}',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, letterSpacing: 0.4),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, letterSpacing: 0.4),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: SizedBox(
-                        height: 48,
+                        height: 58,
                         child: FilledButton.icon(
                           onPressed: (r.status == 'LIVE' && !iAmHighest) ? _bid : null,
                           style: FilledButton.styleFrom(
-                            backgroundColor: iAmHighest ? _emerald : _navy,
-                            foregroundColor: iAmHighest ? Colors.white : _gold,
-                            disabledBackgroundColor: iAmHighest ? _emerald.withOpacity(0.9) : const Color(0xFFE2E8F0),
-                            disabledForegroundColor: iAmHighest ? Colors.white : _muted,
-                            elevation: 3,
-                            shadowColor: (iAmHighest ? _emerald : _navyDark).withOpacity(0.35),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            backgroundColor: iAmHighest ? _gold : _emerald,
+                            foregroundColor: iAmHighest ? _navyDark : Colors.white,
+                            disabledBackgroundColor: iAmHighest ? _gold.withOpacity(0.92) : const Color(0xFFE2E8F0),
+                            disabledForegroundColor: iAmHighest ? _navyDark : _muted,
+                            elevation: 4,
+                            shadowColor: (iAmHighest ? _gold : _emerald).withOpacity(0.45),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           ),
-                          icon: Icon(iAmHighest ? Icons.verified_rounded : Icons.gavel_rounded, size: 19),
+                          icon: Icon(iAmHighest ? Icons.verified_rounded : Icons.gavel_rounded, size: 22),
                           label: Text(
                             iAmHighest
                                 ? 'HIGHEST (${AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode)})'
                                 : 'BID  ${AuctionFormatters.formatMoney(r.nextBidAmount, r.rules.currencyMode)}',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 0.5),
+                            style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w900, letterSpacing: 0.6),
                           ),
                         ),
                       ),
@@ -842,30 +869,117 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               ),
 
-            // Host Quick Controls Strip
+            // CLEAN 3-BUTTON EQUAL-WIDTH CONTROL BAR (Zero Horizontal Scroll • Zero Clipping!)
             if (isHost && r.status != 'COMPLETED')
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: [
-                    _MiniHostBtn(
-                      label: r.status == 'PAUSED' ? 'Resume' : 'Pause',
-                      icon: r.status == 'PAUSED' ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                      onTap: () => _host(r.status == 'PAUSED' ? 'room:resume' : 'room:pause'),
-                    ),
-                    _MiniHostBtn(label: 'SOLD', icon: Icons.gavel_rounded, color: _emerald, onTap: () => _host('room:force_sold')),
-                    _MiniHostBtn(label: 'Unsold', icon: Icons.close_rounded, color: const Color(0xFFDC2626), onTap: () => _host('room:mark_unsold')),
-                    _MiniHostBtn(label: 'Undo', icon: Icons.undo_rounded, onTap: () => _host('room:undo_bid')),
-                    _MiniHostBtn(label: 'Next', icon: Icons.skip_next_rounded, onTap: () => _host('room:next')),
-                    if (widget.isSolo)
-                      _MiniHostBtn(
-                        label: 'Finish',
-                        icon: Icons.fast_forward_rounded,
-                        color: const Color(0xFFB45309),
-                        onTap: () => _local?.finishAuctionFast(),
-                      ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                child: Builder(
+                  builder: (_) {
+                    final isFlash = r.status == 'SOLD_FLASH' || r.status == 'UNSOLD_FLASH';
+                    final isPaused = r.status == 'PAUSED';
+                    final hasBid = hiTeam != null;
+
+                    return Row(
+                      children: [
+                        // 1. Pause / Resume
+                        Expanded(
+                          child: _ControlBarBtn(
+                            label: isPaused ? 'Resume' : 'Pause',
+                            icon: isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                            color: _navy,
+                            filled: isPaused,
+                            onTap: isFlash ? null : () => _host(isPaused ? 'room:resume' : 'room:pause'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+
+                        // 2. Context-Smart Primary Host Action (Skip Wait in Flash | Sell Now / SOLD when bid exists)
+                        Expanded(
+                          child: _ControlBarBtn(
+                            label: isFlash ? 'Skip Wait' : (widget.isSolo ? 'Sell Now' : 'SOLD'),
+                            icon: isFlash ? Icons.skip_next_rounded : Icons.gavel_rounded,
+                            color: _emerald,
+                            filled: isFlash,
+                            onTap: isFlash
+                                ? () => _host('room:next')
+                                : (hasBid ? () => _host('room:force_sold') : null),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+
+                        // 3. Finish (Solo) OR More ▾ Menu (Online Host)
+                        if (widget.isSolo)
+                          Expanded(
+                            child: _ControlBarBtn(
+                              label: 'Finish',
+                              icon: Icons.fast_forward_rounded,
+                              color: const Color(0xFFB45309),
+                              onTap: _confirmFinishSolo,
+                            ),
+                          )
+                        else
+                          Expanded(
+                            child: PopupMenuButton<String>(
+                              color: Colors.white,
+                              elevation: 8,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              onSelected: _host,
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  value: 'room:undo_bid',
+                                  enabled: r.bidHistory.isNotEmpty && r.status == 'LIVE',
+                                  child: const Row(
+                                    children: [
+                                      Icon(Icons.undo_rounded, size: 18, color: _navy),
+                                      SizedBox(width: 10),
+                                      Text('Undo Last Bid', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink)),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'room:mark_unsold',
+                                  enabled: !isFlash && r.currentPlayer != null,
+                                  child: const Row(
+                                    children: [
+                                      Icon(Icons.close_rounded, size: 18, color: Color(0xFFDC2626)),
+                                      SizedBox(width: 10),
+                                      Text('Mark Unsold', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
+                                    ],
+                                  ),
+                                ),
+                                const PopupMenuItem(
+                                  value: 'room:next',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.skip_next_rounded, size: 18, color: _ink),
+                                      SizedBox(width: 10),
+                                      Text('Next Player', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                              child: Container(
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: _border, width: 1.2),
+                                ),
+                                alignment: Alignment.center,
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.more_horiz_rounded, size: 17, color: _ink),
+                                    SizedBox(width: 4),
+                                    Text('More', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _ink)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
 
@@ -1005,40 +1119,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
     return Column(
       children: [
-        // Top Card Header: Badges + Countdown Timer
-        Row(
-          children: [
-            Expanded(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  _Badge(label: p.set, color: const Color(0xFFB45309), bg: const Color(0xFFFEF3C7)),
-                  _Badge(label: AuctionFormatters.roleLabel(p.role), color: _navy, bg: const Color(0xFFEEF2FF)),
-                  if (p.overseas) const _Badge(label: 'OVERSEAS', color: Color(0xFFBE123C), bg: Color(0xFFFFF1F2)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              width: 46,
-              height: 46,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: timerColor.withOpacity(0.1),
-                border: Border.all(color: timerColor, width: 3.5),
-              ),
-              child: Text(
-                r.status == 'PAUSED' ? 'II' : '$secs',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: timerColor),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // Broadcast Split Layout: LEFT = Large Portrait Card | RIGHT = Structured Info & Stats Table
+        // Broadcast Split Layout: LEFT = HUGE Portrait Card | RIGHT = Name, Timer, Stats Table & Traits
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1053,49 +1134,76 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 accentColor: roleCol,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 13),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    p.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      height: 1.15,
-                      fontWeight: FontWeight.w900,
-                      color: _ink,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        p.overseas ? Icons.flight_takeoff_rounded : Icons.location_on_rounded,
-                        size: 12,
-                        color: p.overseas ? const Color(0xFFBE123C) : _emerald,
-                      ),
-                      const SizedBox(width: 3),
                       Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              p.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 20.5,
+                                height: 1.12,
+                                fontWeight: FontWeight.w900,
+                                color: _ink,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Row(
+                              children: [
+                                Icon(
+                                  p.overseas ? Icons.flight_takeoff_rounded : Icons.location_on_rounded,
+                                  size: 12.5,
+                                  color: p.overseas ? const Color(0xFFBE123C) : _emerald,
+                                ),
+                                const SizedBox(width: 3),
+                                Expanded(
+                                  child: Text(
+                                    '${p.country} • ${p.role}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: timerColor.withOpacity(0.1),
+                          border: Border.all(color: timerColor, width: 3.5),
+                        ),
                         child: Text(
-                          p.country,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w800),
+                          r.status == 'PAUSED' ? 'II' : '$secs',
+                          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: timerColor),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
 
                   // Clean Bordered Key-Value Broadcast Stats Table
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(13),
                       border: Border.all(color: _border, width: 1.1),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -1105,7 +1213,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                           if (i > 0) const Divider(height: 1, thickness: 1, color: _border),
                           Container(
                             color: i.isEven ? const Color(0xFFF8FAFC) : Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7.5),
                             child: Row(
                               children: [
                                 Expanded(
@@ -1117,7 +1225,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
                                       color: _muted,
-                                      letterSpacing: 0.4,
+                                      letterSpacing: 0.45,
                                     ),
                                   ),
                                 ),
@@ -1125,7 +1233,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                 Text(
                                   statsRows[i].$2,
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w900,
                                     color: statsRows[i].$3 ? _navy : _ink,
                                   ),
@@ -1140,21 +1248,21 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
                   if (p.traits.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 7),
+                      padding: const EdgeInsets.only(top: 8),
                       child: Wrap(
-                        spacing: 4,
+                        spacing: 5,
                         runSpacing: 4,
                         children: p.traits
                             .take(3)
                             .map(
                               (tr) => Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFEEF2FF),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(color: const Color(0xFFC7D2FE)),
                                 ),
-                                child: Text(tr, style: const TextStyle(fontSize: 9, color: _navy, fontWeight: FontWeight.w800)),
+                                child: Text(tr, style: const TextStyle(fontSize: 9.5, color: _navy, fontWeight: FontWeight.w800)),
                               ),
                             )
                             .toList(),
@@ -1968,8 +2076,8 @@ class _PlayerPortraitAvatar extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         Container(
-          width: 126,
-          height: 160,
+          width: 144,
+          height: 206,
           padding: const EdgeInsets.all(3.5),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
@@ -2067,12 +2175,10 @@ class _BottomNavItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
           decoration: BoxDecoration(
-            gradient: active
-                ? const LinearGradient(colors: [Color(0xFF0A1638), Color(0xFF0E2666)])
-                : null,
+            color: active ? const Color(0xFF0E2666) : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
@@ -2228,6 +2334,68 @@ class _Badge extends StatelessWidget {
         border: Border.all(color: color.withOpacity(0.35)),
       ),
       child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: color)),
+    );
+  }
+}
+
+class _ControlBarBtn extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final bool filled;
+  final VoidCallback? onTap;
+
+  const _ControlBarBtn({
+    required this.label,
+    required this.icon,
+    required this.color,
+    this.filled = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = onTap == null;
+    final fg = disabled
+        ? const Color(0xFF94A3B8)
+        : (filled ? Colors.white : color);
+    final bg = disabled
+        ? const Color(0xFFF1F5F9)
+        : (filled ? color : Colors.white);
+    final borderCol = disabled
+        ? const Color(0xFFE2E8F0)
+        : (filled ? color : color.withOpacity(0.38));
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          height: 38,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderCol, width: 1.2),
+          ),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: fg),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -25,8 +25,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   final _nameCtrl = TextEditingController(text: 'IPL Mega Auction');
   final _purseCtrl = TextEditingController(text: '12000');
   final _timerCtrl = TextEditingController(text: '15');
-  final _minSquadCtrl = TextEditingController(text: '18');
-  final _maxSquadCtrl = TextEditingController(text: '25');
+  final _minSquadCtrl = TextEditingController(text: '15');
+  final _maxSquadCtrl = TextEditingController(text: '18');
   final _maxOsCtrl = TextEditingController(text: '8');
   final _customIncCtrl = TextEditingController(text: '50');
   final _customPlayersCtrl = TextEditingController();
@@ -292,7 +292,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 selected: _mode == 'MEGA',
                                 icon: Icons.emoji_events_rounded,
                                 title: 'IPL Mega',
-                                desc: '₹120 Cr • 18–25 • 8 OS',
+                                desc: '₹120 Cr • 15–18 • 8 OS',
                                 accent: const Color(0xFFD97706),
                                 softBg: const Color(0xFFFFFBEB),
                                 onTap: () => _switchMode('MEGA'),
@@ -304,7 +304,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 selected: _mode == 'MINI',
                                 icon: Icons.shield_rounded,
                                 title: 'Mini 2027',
-                                desc: '₹130 Cr • Retentions',
+                                desc: '₹130 Cr • 15–18 • Retentions',
                                 accent: const Color(0xFF2563EB),
                                 softBg: const Color(0xFFEFF6FF),
                                 onTap: () => _switchMode('MINI'),

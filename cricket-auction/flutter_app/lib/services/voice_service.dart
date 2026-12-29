@@ -1,28 +1,63 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:http/http.dart' as http;
+import '../config/app_config.dart';
 
 class AuctionVoiceInfo {
   final String name;
   final String locale;
   final String label;
+  final bool isNeural;
 
   const AuctionVoiceInfo({
     required this.name,
     required this.locale,
     required this.label,
+    this.isNeural = false,
   });
 }
 
 class AuctionVoiceService {
   final FlutterTts _tts = FlutterTts();
+  final AudioPlayer _neuralPlayer = AudioPlayer();
   bool isMuted = false;
   bool _initialized = false;
+  bool _neuralReady = false;
   Timer? _bidDebounce;
   double speechRate = kIsWeb ? 1.15 : 0.53;
   double pitch = 0.95;
-  String? selectedVoiceName;
+  String? selectedVoiceName = 'en-IN-NeerjaNeural';
   List<AuctionVoiceInfo> availableVoices = [];
+
+  static const List<AuctionVoiceInfo> _neuralPresets = [
+    AuctionVoiceInfo(
+      name: 'en-IN-NeerjaNeural',
+      locale: 'en-IN',
+      label: 'Neerja (Authentic Indian Female)',
+      isNeural: true,
+    ),
+    AuctionVoiceInfo(
+      name: 'en-IN-NeerjaExpressiveNeural',
+      locale: 'en-IN',
+      label: 'Neerja Expressive (Indian Female)',
+      isNeural: true,
+    ),
+    AuctionVoiceInfo(
+      name: 'en-IN-PrabhatNeural',
+      locale: 'en-IN',
+      label: 'Prabhat (Indian Male)',
+      isNeural: true,
+    ),
+    AuctionVoiceInfo(
+      name: 'en-US-AriaNeural',
+      locale: 'en-US',
+      label: 'Aria (Clear US Female)',
+      isNeural: true,
+    ),
+  ];
 
   static const List<String> _maleKeywords = [
     'prabhat',
@@ -81,7 +116,9 @@ class AuctionVoiceService {
     if (lower.contains('veena')) return 'Veena (Indian Female)';
     if (lower.contains('lekha')) return 'Lekha (Indian Female)';
     if (lower.contains('zira')) return 'Zira (Clear Female)';
-    if (lower.contains('aria') || lower.contains('jenny')) return '${name.replaceAll('Microsoft', '').replaceAll('Online', '').replaceAll('Natural', '').trim()} (Female)';
+    if (lower.contains('aria') || lower.contains('jenny')) {
+      return '${name.replaceAll('Microsoft', '').replaceAll('Online', '').replaceAll('Natural', '').trim()} (Female)';
+    }
     if (lower.contains('prabhat')) return 'Prabhat (Indian Male)';
     if (lower.contains('rishi')) return 'Rishi (Indian Male)';
     if (lower.contains('ravi')) return 'Ravi (Indian Male)';
@@ -100,21 +137,41 @@ class AuctionVoiceService {
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
+    await _probeNeuralServer();
     try {
       await _tts.setLanguage('en-IN');
       await _tts.setSpeechRate(speechRate);
       await _tts.setPitch(pitch);
       await _tts.setVolume(1.0);
+    } catch (_) {}
+
+    if (_neuralReady) {
+      availableVoices = List<AuctionVoiceInfo>.from(_neuralPresets);
+      selectedVoiceName ??= 'en-IN-NeerjaNeural';
+    } else {
       await _loadBestVoicesWithRetry();
-    } catch (_) {
-      // Fallback gracefully if device lacks voice enumeration
     }
+  }
+
+  Future<void> _probeNeuralServer() async {
+    try {
+      final res = await http
+          .get(Uri.parse('${AppConfig.serverUrl}/api/tts/status'))
+          .timeout(const Duration(seconds: 3));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data is Map && data['ok'] == true) {
+          _neuralReady = true;
+          return;
+        }
+      }
+    } catch (_) {}
+    _neuralReady = false;
   }
 
   Future<void> _loadBestVoicesWithRetry() async {
     await _loadBestVoices();
     if (availableVoices.isNotEmpty) return;
-    // Chrome loads SpeechSynthesis voices asynchronously after first access
     for (final ms in const [250, 500, 900, 1500]) {
       await Future.delayed(Duration(milliseconds: ms));
       await _loadBestVoices();
@@ -153,7 +210,6 @@ class AuctionVoiceService {
 
       parsed.addAll(bestByLabel.values);
 
-      // Strictly rank Female voices (matching crickauction-ref: Neerja -> Google UK Female -> Samantha -> en-IN Female) at the top!
       int score(AuctionVoiceInfo v) {
         final nl = v.name.toLowerCase();
         final ll = v.locale.toLowerCase();
@@ -199,12 +255,24 @@ class AuctionVoiceService {
 
   Future<void> refreshVoices() async {
     await init();
-    await _loadBestVoices();
+    await _probeNeuralServer();
+    if (_neuralReady) {
+      availableVoices = List<AuctionVoiceInfo>.from(_neuralPresets);
+      if (selectedVoiceName == null || !availableVoices.any((v) => v.name == selectedVoiceName)) {
+        selectedVoiceName = 'en-IN-NeerjaNeural';
+      }
+    } else {
+      await _loadBestVoices();
+    }
   }
 
   Future<void> selectVoice(AuctionVoiceInfo voice) async {
     await init();
     selectedVoiceName = voice.name;
+    if (voice.isNeural && _neuralReady) {
+      await speak('Virat Kohli, base 2 crores.');
+      return;
+    }
     try {
       await _tts.setVoice({'name': voice.name, 'locale': voice.locale});
       await _tts.setSpeechRate(speechRate);
@@ -248,17 +316,50 @@ class AuctionVoiceService {
     _bidDebounce = null;
   }
 
+  int _neuralRatePct() {
+    if (kIsWeb) {
+      return ((speechRate - 1.0) * 100).round().clamp(-25, 50).toInt();
+    }
+    // On mobile FlutterTts uses ~0.5x scale; map 0.45..0.65 cleanly to 0%..+30%
+    return (((speechRate - 0.48) / 0.48) * 100).round().clamp(-20, 45).toInt();
+  }
+
   Future<void> speak(String text) async {
-    if (isMuted || text.trim().isEmpty) return;
+    final clean = text.trim();
+    if (isMuted || clean.isEmpty) return;
     await init();
+
+    // Primary: EXACT Microsoft Neerja Neural Indian Female voice streamed from VPS!
+    if (_neuralReady) {
+      final voice = (selectedVoiceName != null && _neuralPresets.any((v) => v.name == selectedVoiceName))
+          ? selectedVoiceName!
+          : 'en-IN-NeerjaNeural';
+      final url =
+          '${AppConfig.serverUrl}/api/tts?voice=${Uri.encodeComponent(voice)}&rate=${_neuralRatePct()}&text=${Uri.encodeComponent(clean)}';
+      try {
+        await _tts.stop();
+        await _neuralPlayer.stop();
+        await _neuralPlayer.setReleaseMode(ReleaseMode.stop);
+        await _neuralPlayer.setVolume(1.0);
+        await _neuralPlayer.play(UrlSource(url));
+        return;
+      } catch (_) {
+        // Fallback seamlessly to local TTS if stream fails
+      }
+    }
+
     try {
+      await _neuralPlayer.stop();
       await _tts.stop();
-      await _tts.speak(text);
+      await _tts.speak(clean);
     } catch (_) {}
   }
 
   Future<void> stop() async {
     cancelPendingBid();
+    try {
+      await _neuralPlayer.stop();
+    } catch (_) {}
     try {
       await _tts.stop();
     } catch (_) {}
@@ -282,5 +383,6 @@ class AuctionVoiceService {
 
   void dispose() {
     stop();
+    _neuralPlayer.dispose();
   }
 }
