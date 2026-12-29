@@ -20,9 +20,10 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import api from '../../api/axios';
-import toast from 'react-hot-toast';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { Button, ConfirmDialog, Switch } from '../../components/shadcn';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface UserRecord {
@@ -115,6 +116,23 @@ export const UserManagementTab: React.FC<Props> = ({
   const [canViewAllStudents, setCanViewAllStudents] = useState(false);
   const [showPasswordText, setShowPasswordText] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Accessible shadcn ConfirmDialog state (replaces window.confirm)
+  const [confirmState, setConfirmState] = useState<{
+    open: boolean;
+    title: string;
+    description: string;
+    confirmText: string;
+    variant: 'default' | 'destructive';
+    action: () => Promise<void>;
+  }>({
+    open: false,
+    title: '',
+    description: '',
+    confirmText: 'Confirm',
+    variant: 'destructive',
+    action: async () => {},
+  });
 
   useEffect(() => {
     setRoleFilter(initialRoleFilter);
@@ -220,34 +238,50 @@ export const UserManagementTab: React.FC<Props> = ({
     }
   };
 
-  const handleToggleActive = async (user: UserRecord) => {
+  const handleToggleActive = (user: UserRecord) => {
     const nextState = !user.isActive;
-    const label = nextState ? 'activate' : 'deactivate';
-    if (!window.confirm(`Are you sure you want to ${label} "${user.name}"?`)) return;
-    try {
-      await api.put(`/api/users/${user.id}`, { isActive: nextState });
-      toast.success(`User ${nextState ? 'activated' : 'deactivated'} successfully`);
-      fetchUsers(page);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || `Failed to ${label} user`);
-    }
+    const label = nextState ? 'Activate' : 'Deactivate';
+    setConfirmState({
+      open: true,
+      title: `${label} User Account?`,
+      description: nextState
+        ? `"${user.name}" will immediately regain login access to the web portal and mobile app.`
+        : `"${user.name}" will be signed out and blocked from logging in until reactivated.`,
+      confirmText: label,
+      variant: nextState ? 'default' : 'destructive',
+      action: async () => {
+        try {
+          await api.put(`/api/users/${user.id}`, { isActive: nextState });
+          toast.success(`User ${nextState ? 'activated' : 'deactivated'}`, {
+            description: user.name,
+          });
+          fetchUsers(page);
+        } catch (err: any) {
+          toast.error(err?.response?.data?.message || `Failed to ${label.toLowerCase()} user`);
+        }
+      },
+    });
   };
 
-  const handleHardDelete = async (user: UserRecord) => {
-    if (
-      !window.confirm(
-        `WARNING: Permanently delete "${user.name}" (${user.email})? This action cannot be undone.`
-      )
-    ) {
-      return;
-    }
-    try {
-      await api.delete(`/api/users/${user.id}?hard=true`);
-      toast.success('User permanently deleted');
-      fetchUsers(page);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to delete user');
-    }
+  const handleHardDelete = (user: UserRecord) => {
+    setConfirmState({
+      open: true,
+      title: 'Permanently Delete User?',
+      description: `Are you sure you want to permanently delete "${user.name}" (${user.email})? This action cannot be undone.`,
+      confirmText: 'Delete Permanently',
+      variant: 'destructive',
+      action: async () => {
+        try {
+          await api.delete(`/api/users/${user.id}?hard=true`);
+          toast.success('User permanently deleted', {
+            description: user.email,
+          });
+          fetchUsers(page);
+        } catch (err: any) {
+          toast.error(err?.response?.data?.message || 'Failed to delete user');
+        }
+      },
+    });
   };
 
   const handleCopy = (text: string, label: string) => {
@@ -756,78 +790,70 @@ export const UserManagementTab: React.FC<Props> = ({
               </div>
 
               {selectedUser && (
-                <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 ring-1 ring-slate-200 cursor-pointer">
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                   <div>
-                    <p className="text-xs font-extrabold text-slate-800">Account Active Status</p>
+                    <p className="text-xs font-bold text-slate-800">Account Active Status</p>
                     <p className="text-[11px] text-slate-500">
                       Inactive users cannot log in to web or mobile app
                     </p>
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={formActive}
-                    onChange={(e) => setFormActive(e.target.checked)}
-                    className="w-4 h-4 accent-emerald-600 cursor-pointer"
-                  />
-                </label>
+                  <Switch checked={formActive} onCheckedChange={setFormActive} />
+                </div>
               )}
 
               {formRole === 'TEACHER' && selectedUser && (
-                <div className="p-3.5 rounded-2xl bg-sky-50/70 ring-1 ring-sky-200 space-y-2.5">
+                <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-3">
                   <p className="text-[11px] font-black uppercase tracking-wider text-sky-800">
                     Teacher Special Permissions
                   </p>
-                  <label className="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
                     <span>Can Edit Student Profiles</span>
-                    <input
-                      type="checkbox"
-                      checked={canEditStudents}
-                      onChange={(e) => setCanEditStudents(e.target.checked)}
-                      className="w-4 h-4 accent-sky-600 cursor-pointer"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+                    <Switch checked={canEditStudents} onCheckedChange={setCanEditStudents} />
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
                     <span>Can Upload Question Papers</span>
-                    <input
-                      type="checkbox"
-                      checked={canUploadQuestionPapers}
-                      onChange={(e) => setCanUploadQuestionPapers(e.target.checked)}
-                      className="w-4 h-4 accent-sky-600 cursor-pointer"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+                    <Switch checked={canUploadQuestionPapers} onCheckedChange={setCanUploadQuestionPapers} />
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
                     <span>Can View All School Students</span>
-                    <input
-                      type="checkbox"
-                      checked={canViewAllStudents}
-                      onChange={(e) => setCanViewAllStudents(e.target.checked)}
-                      className="w-4 h-4 accent-sky-600 cursor-pointer"
-                    />
-                  </label>
+                    <Switch checked={canViewAllStudents} onCheckedChange={setCanViewAllStudents} />
+                  </div>
                 </div>
               )}
 
               <div className="flex gap-3 pt-3 border-t border-slate-100">
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold rounded-xl cursor-pointer"
+                  className="flex-1"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
+                  variant="gradient"
                   disabled={isSaving}
-                  className="flex-1 py-2.5 bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white text-xs font-extrabold rounded-xl shadow-md flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  className="flex-1"
                 >
                   <Save className="w-4 h-4" />
                   <span>{isSaving ? 'Saving...' : 'Save User'}</span>
-                </button>
+                </Button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmState.open}
+        onOpenChange={(open) => setConfirmState((prev) => ({ ...prev, open }))}
+        title={confirmState.title}
+        description={confirmState.description}
+        confirmText={confirmState.confirmText}
+        variant={confirmState.variant}
+        onConfirm={confirmState.action}
+      />
     </div>
   );
 };

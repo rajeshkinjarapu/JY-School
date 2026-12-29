@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import {
@@ -28,10 +29,12 @@ import {
   Smartphone,
   LayoutGrid,
   AlertTriangle,
+  X,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader as UiCardHeader, CardTitle } from '../../components/shadcn';
+import { cn } from '../../lib/utils';
 import { DeleteRecordsTab } from './DeleteRecordsTab';
 import { PaymentSettingsTab } from './PaymentSettingsTab';
 import { UserManagementTab } from './UserManagementTab';
@@ -97,9 +100,10 @@ interface HubCardDef {
   title: string;
   description: string;
   icon: React.ReactNode;
-  gradient: string;
+  iconWell: string;
+  accentBar: string;
   badge?: string | null;
-  badgeTone?: 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate';
+  badgeVariant?: 'default' | 'secondary' | 'success' | 'warning' | 'danger' | 'info';
   isDanger?: boolean;
   isExternal?: boolean;
   internalSection?: SettingsSection;
@@ -285,7 +289,9 @@ export const SettingsPage: React.FC = () => {
     setIsSaving(true);
     try {
       await api.put('/api/settings', buildSettingsPayload());
-      toast.success(successMsg);
+      toast.success(successMsg, {
+        description: `Active session: ${currentYear}`,
+      });
       fetchSettings();
     } catch (error: any) {
       toast.error(error?.message || 'Error updating settings');
@@ -299,97 +305,107 @@ export const SettingsPage: React.FC = () => {
       {
         id: 'branding',
         title: 'Branding & Session',
-        description: 'School name, academic year, address, phone, email, logo & signatures.',
-        icon: <SettingsIcon className="w-6 h-6" />,
-        gradient: 'from-indigo-600 via-violet-600 to-purple-600',
+        description: 'School name, academic year, address, contact info, logo & signatures.',
+        icon: <SettingsIcon className="w-5 h-5" />,
+        iconWell: 'bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100',
+        accentBar: 'from-indigo-500 to-violet-500',
         badge: currentYear,
-        badgeTone: 'indigo',
+        badgeVariant: 'default',
         internalSection: 'branding',
       },
       {
         id: 'users',
         title: 'User Management',
-        description: 'Manage staff, teachers & students accounts, passwords, flags & PDF export.',
-        icon: <Users className="w-6 h-6" />,
-        gradient: 'from-sky-500 via-blue-600 to-indigo-600',
+        description: 'Staff, teachers & students accounts, passwords, flags & PDF export.',
+        icon: <Users className="w-5 h-5" />,
+        iconWell: 'bg-sky-50 text-sky-600 ring-1 ring-sky-100',
+        accentBar: 'from-sky-500 to-indigo-500',
         badge: totalUsers ? `${totalUsers} Users` : null,
-        badgeTone: 'indigo',
+        badgeVariant: 'info',
         internalSection: 'users',
       },
       {
         id: 'roles',
         title: 'Role Management',
-        description: 'View all 9 system roles, live active counts & module access summaries.',
-        icon: <Shield className="w-6 h-6" />,
-        gradient: 'from-violet-600 via-purple-600 to-fuchsia-600',
+        description: 'All 9 system roles with live active counts & module access summaries.',
+        icon: <Shield className="w-5 h-5" />,
+        iconWell: 'bg-violet-50 text-violet-600 ring-1 ring-violet-100',
+        accentBar: 'from-violet-500 to-fuchsia-500',
         badge: '9 Roles',
-        badgeTone: 'indigo',
+        badgeVariant: 'default',
         internalSection: 'roles',
       },
       {
         id: 'permissions',
         title: 'Permission Management',
-        description: 'Configure Web ERP RBAC matrix (11 modules) and Mobile App layout rules.',
-        icon: <ShieldCheck className="w-6 h-6" />,
-        gradient: 'from-fuchsia-600 via-pink-600 to-rose-500',
+        description: 'Web ERP RBAC matrix (11 modules) & Mobile App layout rules.',
+        icon: <ShieldCheck className="w-5 h-5" />,
+        iconWell: 'bg-fuchsia-50 text-fuchsia-600 ring-1 ring-fuchsia-100',
+        accentBar: 'from-fuchsia-500 to-pink-500',
         badge: 'RBAC + App',
-        badgeTone: 'emerald',
+        badgeVariant: 'success',
         internalSection: 'permissions',
       },
       {
         id: 'payments',
         title: 'Payment & Bank Setup',
-        description: 'Bank account, IFSC code, official UPI ID & fee payment QR code upload.',
-        icon: <CreditCard className="w-6 h-6" />,
-        gradient: 'from-emerald-500 via-teal-600 to-cyan-600',
+        description: 'Bank account, IFSC code, official UPI ID & fee payment QR code.',
+        icon: <CreditCard className="w-5 h-5" />,
+        iconWell: 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100',
+        accentBar: 'from-emerald-500 to-teal-500',
         badge: hasPaymentConfig ? 'UPI Ready' : 'Pending',
-        badgeTone: hasPaymentConfig ? 'emerald' : 'amber',
+        badgeVariant: hasPaymentConfig ? 'success' : 'warning',
         internalSection: 'payments',
       },
       {
         id: 'website',
         title: 'Website Admin (CMS)',
-        description: 'Manage public school website pages, banners, gallery & announcements.',
-        icon: <Globe className="w-6 h-6" />,
-        gradient: 'from-cyan-500 via-sky-600 to-blue-600',
+        description: 'Public school website pages, banners, gallery & announcements.',
+        icon: <Globe className="w-5 h-5" />,
+        iconWell: 'bg-cyan-50 text-cyan-600 ring-1 ring-cyan-100',
+        accentBar: 'from-cyan-500 to-sky-500',
         isExternal: true,
         route: '/settings/website',
       },
       {
         id: 'ui-controls',
         title: 'Dashboard Controls',
-        description: 'Customize web dashboard module cards, visibility & interface toggles.',
-        icon: <SlidersHorizontal className="w-6 h-6" />,
-        gradient: 'from-amber-500 via-orange-500 to-red-500',
+        description: 'Customize web dashboard module cards, visibility & UI toggles.',
+        icon: <SlidersHorizontal className="w-5 h-5" />,
+        iconWell: 'bg-amber-50 text-amber-600 ring-1 ring-amber-100',
+        accentBar: 'from-amber-500 to-orange-500',
         isExternal: true,
         route: '/settings/ui-controls',
       },
       {
         id: 'app-icons',
         title: 'App Module Icons',
-        description: 'Upload and manage custom icons displayed inside the mobile app grid.',
-        icon: <LayoutGrid className="w-6 h-6" />,
-        gradient: 'from-orange-500 via-amber-500 to-yellow-500',
+        description: 'Upload and manage custom icons shown inside the mobile app grid.',
+        icon: <LayoutGrid className="w-5 h-5" />,
+        iconWell: 'bg-orange-50 text-orange-600 ring-1 ring-orange-100',
+        accentBar: 'from-orange-500 to-amber-500',
         isExternal: true,
         route: '/settings/app-module-icons',
       },
       {
         id: 'app-installs',
         title: 'Mobile App Monitoring',
-        description: 'Track mobile app installs, device models & recent login activity.',
-        icon: <Smartphone className="w-6 h-6" />,
-        gradient: 'from-teal-500 via-emerald-600 to-green-600',
+        description: 'Track app installs, device models & recent login activity.',
+        icon: <Smartphone className="w-5 h-5" />,
+        iconWell: 'bg-teal-50 text-teal-600 ring-1 ring-teal-100',
+        accentBar: 'from-teal-500 to-emerald-500',
         isExternal: true,
         route: '/app-installs',
       },
       {
         id: 'danger',
         title: 'Danger Zone',
-        description: 'Permanently remove classes, students or teacher records with safety prompts.',
-        icon: <Trash2 className="w-6 h-6" />,
-        gradient: 'from-rose-600 via-red-600 to-orange-600',
+        description: 'Permanently delete classes, students or teacher records safely.',
+        icon: <Trash2 className="w-5 h-5" />,
+        iconWell: 'bg-rose-50 text-rose-600 ring-1 ring-rose-200',
+        accentBar: 'from-rose-500 to-red-600',
         badge: 'Caution',
-        badgeTone: 'rose',
+        badgeVariant: 'danger',
         isDanger: true,
         internalSection: 'danger',
       },
@@ -413,110 +429,118 @@ export const SettingsPage: React.FC = () => {
   const activeMeta = activeSection ? SECTION_META[activeSection] : null;
 
   return (
-    <div className="relative flex flex-col h-full min-h-0 bg-[#F5F7FF] text-slate-800 font-sans overflow-hidden">
-      {/* Subtle Ambient Background */}
-      <motion.div
-        aria-hidden
-        animate={{ x: [0, 36, 0], y: [0, 26, 0] }}
-        transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -top-32 -left-32 w-[460px] h-[460px] rounded-full bg-indigo-400/20 blur-3xl"
-      />
-      <motion.div
-        aria-hidden
-        animate={{ x: [0, -36, 0], y: [0, 32, 0] }}
-        transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute top-20 -right-32 w-[420px] h-[420px] rounded-full bg-fuchsia-400/15 blur-3xl"
-      />
-      <motion.div
-        aria-hidden
-        animate={{ x: [0, 28, 0], y: [0, -28, 0] }}
-        transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -bottom-40 left-1/3 w-[420px] h-[420px] rounded-full bg-amber-300/15 blur-3xl"
-      />
-
+    <div className="flex flex-col h-full min-h-0 bg-[#F8FAFC] text-slate-900 font-sans overflow-hidden">
       <PageHeader
         title={activeMeta ? activeMeta.title : 'Settings & Administration'}
         icon={activeMeta ? activeMeta.icon : <Shield className="w-5 h-5" />}
         action={
           <div className="flex items-center gap-2">
             {activeSection && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={goBackToHub}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold transition-all cursor-pointer"
+                className="bg-white/15 hover:bg-white/25 text-white border-white/25 hover:text-white"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All Settings</span>
-              </button>
+              </Button>
             )}
-            <motion.button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => {
                 fetchSettings();
                 fetchUserCount();
                 toast.success('Settings refreshed');
               }}
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.95, rotate: -8 }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm cursor-pointer"
+              className="bg-white text-indigo-700 border-transparent hover:bg-indigo-50"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Refresh</span>
-            </motion.button>
+            </Button>
           </div>
         }
       />
 
-      <div className="relative flex-1 min-h-0 flex flex-col p-3 sm:p-4 lg:p-5 overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col p-4 sm:p-5 lg:p-6 overflow-hidden">
         <AnimatePresence mode="wait" initial={false}>
-          {/* ── FLAT CARD HUB (HOME VIEW) ── */}
+          {/* ── FLAT PREMIUM SHADCN CARD HUB ── */}
           {!activeSection ? (
             <motion.div
               key="settings-hub"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25, ease: EASE_OUT }}
-              className="flex-1 min-h-0 overflow-y-auto space-y-4 pb-4"
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="flex-1 min-h-0 overflow-y-auto space-y-5 pb-4"
             >
-              {/* Search Bar */}
-              <div className="bg-white/85 backdrop-blur-xl rounded-2xl ring-1 ring-slate-200/70 shadow-sm p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {/* Clean Command / Search Bar */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 text-indigo-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search settings (users, roles, UPI, icons, danger...)"
-                    className="w-full pl-10 pr-4 py-2 bg-slate-50 ring-1 ring-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/40"
+                    placeholder="Search settings..."
+                    className="w-full h-10 pl-10 pr-9 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 shadow-2xs outline-none transition-all focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      aria-label="Clear search"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-                <div className="flex items-center gap-2 text-xs font-extrabold text-slate-500 px-1">
-                  <span>{filteredCards.length} Modules</span>
-                  <span className="text-slate-300">•</span>
-                  <span className="text-indigo-600">{currentYear}</span>
+
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="py-1 px-3 text-[11px] tabular-nums">
+                    {filteredCards.length} Modules
+                  </Badge>
+                  <Badge variant="default" className="py-1 px-3 text-[11px] tabular-nums">
+                    {currentYear}
+                  </Badge>
                 </div>
               </div>
 
-              {/* Flat Cards Grid (No Groups!) */}
+              {/* Uniform Flat Cards Grid */}
               {filteredCards.length === 0 ? (
-                <div className="bg-white/90 rounded-2xl ring-1 ring-slate-200 py-16 text-center">
-                  <Search className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                  <p className="text-sm font-bold text-slate-500">
-                    No settings matched "{searchQuery}"
+                <Card className="py-16 text-center border-dashed">
+                  <Search className="w-8 h-8 text-slate-300 mx-auto mb-2.5" />
+                  <p className="text-sm font-bold text-slate-700">
+                    No settings found for "{searchQuery}"
                   </p>
-                </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Try searching for users, roles, UPI, icons, or danger.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSearchQuery('')}
+                    className="mt-4"
+                  >
+                    Clear Search
+                  </Button>
+                </Card>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {filteredCards.map((card, idx) => (
                     <motion.button
                       key={card.id}
                       type="button"
-                      initial={{ opacity: 0, y: 16 }}
+                      initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.35, ease: EASE_OUT, delay: Math.min(idx * 0.03, 0.25) }}
-                      whileHover={{ y: -4 }}
-                      whileTap={{ scale: 0.98 }}
+                      transition={{ duration: 0.28, ease: EASE_OUT, delay: Math.min(idx * 0.025, 0.2) }}
+                      whileHover={{ y: -3 }}
+                      whileTap={{ scale: 0.99 }}
                       onClick={() => {
                         if (card.isExternal && card.route) {
                           navigate(card.route);
@@ -524,57 +548,59 @@ export const SettingsPage: React.FC = () => {
                           openSection(card.internalSection);
                         }
                       }}
-                      className={`group text-left bg-white/95 backdrop-blur rounded-2xl ring-1 shadow-xs hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col cursor-pointer ${
+                      className={cn(
+                        'group relative text-left bg-white rounded-2xl border overflow-hidden flex flex-col cursor-pointer transition-all duration-200',
                         card.isDanger
-                          ? 'ring-rose-200/80 hover:ring-rose-400 hover:shadow-rose-500/15'
-                          : 'ring-slate-200/80 hover:ring-indigo-300 hover:shadow-indigo-500/15'
-                      }`}
+                          ? 'border-rose-200 hover:border-rose-400 shadow-2xs hover:shadow-[0_12px_28px_-12px_rgba(225,29,72,0.22)]'
+                          : 'border-slate-200/90 hover:border-indigo-300 shadow-2xs hover:shadow-[0_12px_28px_-12px_rgba(79,70,229,0.18)]'
+                      )}
                     >
-                      <div className={`h-1.5 w-full bg-gradient-to-r ${card.gradient}`} />
+                      <div className={cn('h-[3px] w-full bg-gradient-to-r opacity-90', card.accentBar)} />
                       <div className="p-5 flex-1 flex flex-col gap-3.5">
                         <div className="flex items-start justify-between gap-2">
                           <div
-                            className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${card.gradient} text-white flex items-center justify-center shadow-md shrink-0 group-hover:scale-105 transition-transform duration-300`}
+                            className={cn(
+                              'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105',
+                              card.iconWell
+                            )}
                           >
                             {card.icon}
                           </div>
                           {card.badge && (
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black ring-1 whitespace-nowrap ${
-                                BADGE_TONES[card.badgeTone || 'indigo']
-                              }`}
-                            >
+                            <Badge variant={card.badgeVariant || 'default'} className="tabular-nums">
                               {card.isDanger && <AlertTriangle className="w-3 h-3" />}
                               {card.badge}
-                            </span>
+                            </Badge>
                           )}
                         </div>
 
                         <div className="flex-1 min-w-0">
                           <h3
-                            className={`text-sm sm:text-[15px] font-black leading-snug transition-colors ${
+                            className={cn(
+                              'text-sm sm:text-[15px] font-bold tracking-tight leading-snug transition-colors',
                               card.isDanger
                                 ? 'text-rose-700 group-hover:text-rose-800'
                                 : 'text-slate-900 group-hover:text-indigo-700'
-                            }`}
+                            )}
                           >
                             {card.title}
                           </h3>
-                          <p className="text-xs text-slate-500 mt-1.5 leading-relaxed line-clamp-2">
+                          <p className="text-xs text-slate-500 mt-1 leading-relaxed line-clamp-2">
                             {card.description}
                           </p>
                         </div>
 
                         <div
-                          className={`pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold ${
-                            card.isDanger ? 'text-rose-600' : 'text-indigo-600'
-                          }`}
+                          className={cn(
+                            'pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold',
+                            card.isDanger ? 'text-rose-600' : 'text-slate-600 group-hover:text-indigo-600'
+                          )}
                         >
-                          <span>{card.isExternal ? 'Open Page' : 'Configure'}</span>
+                          <span>{card.isExternal ? 'Open Page' : 'Open Settings'}</span>
                           {card.isExternal ? (
-                            <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                            <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                           ) : (
-                            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                            <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                           )}
                         </div>
                       </div>
@@ -587,30 +613,30 @@ export const SettingsPage: React.FC = () => {
             /* ── OPENED SECTION WORKSPACE ── */
             <motion.div
               key={activeSection}
-              initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }}
-              transition={{ duration: 0.25, ease: EASE_OUT }}
-              className="flex-1 min-h-0 flex flex-col gap-3"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="flex-1 min-h-0 flex flex-col gap-3.5"
             >
-              {/* Breadcrumb Bar */}
-              <div className="shrink-0 bg-white/80 backdrop-blur rounded-2xl ring-1 ring-slate-200/70 px-4 py-2.5 flex items-center justify-between gap-3">
+              {/* Breadcrumb Strip */}
+              <div className="shrink-0 bg-white rounded-xl border border-slate-200/80 px-4 py-2.5 flex items-center justify-between gap-3 shadow-2xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <button
                     type="button"
                     onClick={goBackToHub}
-                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-600 hover:text-indigo-800 cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer shrink-0"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Settings</span>
                   </button>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                  <span className="text-xs font-black text-slate-800 truncate">
+                  <span className="text-xs font-bold text-slate-900 truncate">
                     {activeMeta?.title}
                   </span>
                 </div>
                 {activeMeta?.subtitle && (
-                  <p className="hidden md:block text-[11px] font-semibold text-slate-500 truncate">
+                  <p className="hidden md:block text-[11px] font-medium text-slate-500 truncate">
                     {activeMeta.subtitle}
                   </p>
                 )}
@@ -623,28 +649,26 @@ export const SettingsPage: React.FC = () => {
                     onSubmit={(e) => handleSaveSettings(e, 'Branding & system settings saved!')}
                     className="h-full overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start pb-2"
                   >
-                    <motion.section
-                      variants={cardVariants}
-                      initial="hidden"
-                      animate="show"
-                      custom={0}
-                      className="lg:col-span-8 flex flex-col bg-white/90 backdrop-blur rounded-2xl ring-1 ring-slate-200/70 shadow-sm overflow-hidden"
-                    >
-                      <CardHeader
-                        gradient="from-indigo-600 via-violet-600 to-fuchsia-600"
-                        icon={<School className="w-5 h-5" />}
-                        title="School Identity & Academic Session"
-                        subtitle="Appears across Report Cards, Admit Cards, Receipts & Certificates"
-                        badge={currentYear}
-                      />
+                    <Card className="lg:col-span-8 overflow-hidden">
+                      <UiCardHeader className="flex-row items-center justify-between space-y-0 bg-slate-50/70">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 flex items-center justify-center shrink-0">
+                            <School className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <CardTitle>School Identity &amp; Academic Session</CardTitle>
+                            <CardDescription>
+                              Shown on Report Cards, Admit Cards, Receipts &amp; Certificates
+                            </CardDescription>
+                          </div>
+                        </div>
+                        <Badge variant="default" className="tabular-nums shrink-0">
+                          {currentYear}
+                        </Badge>
+                      </UiCardHeader>
 
-                      <motion.div
-                        variants={listVariants}
-                        initial="hidden"
-                        animate="show"
-                        className="p-5 grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3.5 content-start"
-                      >
-                        <Field label="School Branding Name *" icon={<School />} color="text-indigo-500">
+                      <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+                        <Field label="School Branding Name *" icon={<School />}>
                           <input
                             type="text"
                             required
@@ -655,7 +679,7 @@ export const SettingsPage: React.FC = () => {
                           />
                         </Field>
 
-                        <Field label="Academic Tagline / Subtitle" icon={<Award />} color="text-fuchsia-500">
+                        <Field label="Academic Tagline / Subtitle" icon={<Award />}>
                           <input
                             type="text"
                             placeholder="e.g. (IIT-JEE / NEET Foundation – Olympiads)"
@@ -665,11 +689,11 @@ export const SettingsPage: React.FC = () => {
                           />
                         </Field>
 
-                        <Field label="Active Academic Session" icon={<CalendarDays />} color="text-amber-500">
+                        <Field label="Active Academic Session" icon={<CalendarDays />}>
                           <select
                             value={currentYear}
                             onChange={(e) => setCurrentYear(e.target.value)}
-                            className={`${inputCls} cursor-pointer`}
+                            className={cn(inputCls, 'cursor-pointer')}
                           >
                             {academicYearsList.map((yr) => (
                               <option key={yr} value={yr}>
@@ -679,7 +703,7 @@ export const SettingsPage: React.FC = () => {
                           </select>
                         </Field>
 
-                        <Field label="Official Website URL" icon={<Globe />} color="text-sky-500">
+                        <Field label="Official Website URL" icon={<Globe />}>
                           <input
                             type="text"
                             placeholder="https://yourschool.edu.in"
@@ -689,7 +713,7 @@ export const SettingsPage: React.FC = () => {
                           />
                         </Field>
 
-                        <Field label="Office Telephone" icon={<Phone />} color="text-emerald-500">
+                        <Field label="Office Telephone" icon={<Phone />}>
                           <input
                             type="text"
                             placeholder="+91 98765 43210"
@@ -699,7 +723,7 @@ export const SettingsPage: React.FC = () => {
                           />
                         </Field>
 
-                        <Field label="Office Email" icon={<Mail />} color="text-rose-500">
+                        <Field label="Office Email" icon={<Mail />}>
                           <input
                             type="email"
                             placeholder="admin@yourschool.edu.in"
@@ -712,7 +736,6 @@ export const SettingsPage: React.FC = () => {
                         <Field
                           label="Campus Physical Address"
                           icon={<MapPin />}
-                          color="text-violet-500"
                           className="md:col-span-2"
                           top
                         >
@@ -721,75 +744,63 @@ export const SettingsPage: React.FC = () => {
                             placeholder="Full campus address..."
                             value={address}
                             onChange={(e) => setAddress(e.target.value)}
-                            className={`${inputCls} resize-none`}
+                            className={cn(inputCls, 'py-2.5 h-auto resize-none')}
                           />
                         </Field>
-                      </motion.div>
-                    </motion.section>
+                      </CardContent>
+                    </Card>
 
-                    <motion.section
-                      variants={cardVariants}
-                      initial="hidden"
-                      animate="show"
-                      custom={1}
-                      className="lg:col-span-4 flex flex-col bg-white/90 backdrop-blur rounded-2xl ring-1 ring-slate-200/70 shadow-sm overflow-hidden"
-                    >
-                      <CardHeader
-                        gradient="from-amber-500 via-orange-500 to-pink-500"
-                        icon={<ImageIcon className="w-5 h-5" />}
-                        title="Official Logo & Signatures"
-                        subtitle="Printed on Admit Cards, ID Cards & Progress Reports"
-                      />
+                    <Card className="lg:col-span-4 overflow-hidden">
+                      <UiCardHeader className="bg-slate-50/70">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100 flex items-center justify-center shrink-0">
+                            <ImageIcon className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <CardTitle>Logo &amp; Signatures</CardTitle>
+                            <CardDescription>Printed on official cards &amp; reports</CardDescription>
+                          </div>
+                        </div>
+                      </UiCardHeader>
 
-                      <motion.div
-                        variants={listVariants}
-                        initial="hidden"
-                        animate="show"
-                        className="p-5 flex flex-col gap-3"
-                      >
+                      <CardContent className="space-y-3">
                         <AssetField
                           label="School Logo URL"
                           placeholder="/uploads/logo.png or https://..."
                           value={logoUrl}
                           onChange={setLogoUrl}
-                          accent="from-amber-400 to-orange-500"
                         />
                         <AssetField
                           label="Principal Signature URL"
                           placeholder="/uploads/principal-sign.png"
                           value={principalSignatureUrl}
                           onChange={setPrincipalSignatureUrl}
-                          accent="from-indigo-500 to-violet-500"
                         />
                         <AssetField
                           label="Class Teacher Signature URL"
                           placeholder="/uploads/teacher-sign.png"
                           value={teacherSignatureUrl}
                           onChange={setTeacherSignatureUrl}
-                          accent="from-emerald-400 to-teal-500"
                         />
-                      </motion.div>
 
-                      <div className="p-5 pt-0">
-                        <motion.button
-                          type="submit"
-                          disabled={isSaving}
-                          whileHover={isSaving ? undefined : { y: -2 }}
-                          whileTap={{ scale: 0.98 }}
-                          className="group relative w-full overflow-hidden inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white text-sm font-extrabold shadow-lg shadow-indigo-500/30 cursor-pointer disabled:opacity-60"
-                        >
-                          <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-                          {isSaving ? (
-                            <RefreshCw className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <Save className="w-4 h-4" />
-                          )}
-                          <span className="relative">
-                            {isSaving ? 'Saving...' : 'Save Branding & System Config'}
-                          </span>
-                        </motion.button>
-                      </div>
-                    </motion.section>
+                        <div className="pt-2">
+                          <Button
+                            type="submit"
+                            variant="gradient"
+                            size="lg"
+                            disabled={isSaving}
+                            className="w-full"
+                          >
+                            {isSaving ? (
+                              <RefreshCw className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Save className="w-4 h-4" />
+                            )}
+                            <span>{isSaving ? 'Saving...' : 'Save Branding Settings'}</span>
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
                   </form>
                 )}
 
@@ -848,85 +859,29 @@ export const SettingsPage: React.FC = () => {
 
 /* ───────────────────────── UI helpers ───────────────────────── */
 
-const BADGE_TONES: Record<NonNullable<HubCardDef['badgeTone']>, string> = {
-  indigo: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-  emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-200',
-  rose: 'bg-rose-50 text-rose-700 ring-rose-200',
-  slate: 'bg-slate-100 text-slate-600 ring-slate-200',
-};
-
-const labelCls = 'block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1.5';
+const labelCls = 'block text-[11px] font-bold text-slate-600 mb-1.5';
 const inputCls =
-  'w-full pl-10 pr-4 py-2.5 bg-slate-50/80 ring-1 ring-slate-200 rounded-xl text-sm font-bold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none transition-all duration-200 hover:ring-indigo-200 focus:bg-white focus:ring-2 focus:ring-indigo-500/50 focus:shadow-[0_0_0_4px_rgba(99,102,241,0.12)]';
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 20, scale: 0.98 },
-  show: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.45, ease: EASE_OUT, delay: 0.04 + i * 0.07 },
-  }),
-};
-const listVariants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.035, delayChildren: 0.12 } },
-};
-const itemVariants = {
-  hidden: { opacity: 0, y: 8 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE_OUT } },
-};
-
-const CardHeader: React.FC<{
-  gradient: string;
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  badge?: string;
-}> = ({ gradient, icon, title, subtitle, badge }) => (
-  <div
-    className={`relative overflow-hidden bg-gradient-to-r ${gradient} px-5 py-3.5 flex items-center gap-3 shrink-0`}
-  >
-    <div className="pointer-events-none absolute -top-12 -right-8 w-40 h-40 rounded-full bg-white/15 blur-2xl" />
-    <div className="pointer-events-none absolute -bottom-16 left-1/3 w-40 h-40 rounded-full bg-white/10 blur-2xl" />
-    <motion.div
-      whileHover={{ rotate: -8, scale: 1.08 }}
-      className="relative w-10 h-10 rounded-xl bg-white/20 ring-1 ring-white/30 text-white flex items-center justify-center backdrop-blur-sm shrink-0"
-    >
-      {icon}
-    </motion.div>
-    <div className="relative min-w-0 flex-1">
-      <h2 className="text-sm sm:text-base font-black text-white truncate">{title}</h2>
-      <p className="text-[11px] sm:text-xs text-white/85 font-medium truncate">{subtitle}</p>
-    </div>
-    {badge && (
-      <span className="relative px-2.5 py-1 rounded-full bg-white/20 ring-1 ring-white/30 text-white text-[10px] font-black backdrop-blur-sm shrink-0">
-        {badge}
-      </span>
-    )}
-  </div>
-);
+  'w-full h-10 pl-10 pr-3.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10';
 
 const Field: React.FC<{
   label: string;
   icon: React.ReactElement;
-  color: string;
   children: React.ReactNode;
   className?: string;
   top?: boolean;
-}> = ({ label, icon, color, children, className = '', top }) => (
-  <motion.div variants={itemVariants} className={className}>
+}> = ({ label, icon, children, className = '', top }) => (
+  <div className={className}>
     <label className={labelCls}>{label}</label>
     <div className="relative">
       {React.cloneElement(icon as React.ReactElement<any>, {
-        className: `w-4 h-4 ${color} absolute left-3.5 ${
+        className: cn(
+          'w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none z-10',
           top ? 'top-3' : 'top-1/2 -translate-y-1/2'
-        } pointer-events-none z-10`,
+        ),
       })}
       {children}
     </div>
-  </motion.div>
+  </div>
 );
 
 const AssetField: React.FC<{
@@ -934,39 +889,32 @@ const AssetField: React.FC<{
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
-  accent: string;
-}> = ({ label, value, onChange, placeholder, accent }) => {
+}> = ({ label, value, onChange, placeholder }) => {
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [value]);
   const hasImg = Boolean(value) && !broken;
 
   return (
-    <motion.div
-      variants={itemVariants}
-      whileHover={{ y: -2 }}
-      className="group flex items-center gap-3 p-2.5 rounded-xl bg-slate-50/80 ring-1 ring-slate-200 hover:ring-orange-200 hover:bg-white transition-all duration-200"
-    >
-      <div className={`relative w-14 h-14 rounded-xl p-[2px] bg-gradient-to-br ${accent} shrink-0`}>
-        <div className="w-full h-full rounded-[10px] bg-white flex items-center justify-center overflow-hidden">
-          {hasImg ? (
-            <img
-              src={value}
-              alt={label}
-              onError={() => setBroken(true)}
-              className="w-full h-full object-contain p-1"
-            />
-          ) : (
-            <ImageIcon className="w-5 h-5 text-slate-300" />
-          )}
-        </div>
+    <div className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white transition-colors">
+      <div className="relative w-12 h-12 rounded-lg border border-slate-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
+        {hasImg ? (
+          <img
+            src={value}
+            alt={label}
+            onError={() => setBroken(true)}
+            className="w-full h-full object-contain p-1"
+          />
+        ) : (
+          <ImageIcon className="w-4 h-4 text-slate-300" />
+        )}
         {hasImg && (
-          <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white flex items-center justify-center">
-            <CheckCircle2 className="w-3 h-3 text-white" />
+          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white flex items-center justify-center">
+            <CheckCircle2 className="w-2.5 h-2.5 text-white" />
           </span>
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
           {label}
         </label>
         <input
@@ -974,10 +922,10 @@ const AssetField: React.FC<{
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full px-3 py-2 bg-white ring-1 ring-slate-200 rounded-lg text-xs font-semibold text-slate-800 placeholder:text-slate-400 outline-none transition-all focus:ring-2 focus:ring-orange-400/60"
+          className="w-full h-8 px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15"
         />
       </div>
-    </motion.div>
+    </div>
   );
 };
 

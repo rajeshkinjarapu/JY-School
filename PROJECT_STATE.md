@@ -1,5 +1,11 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Settings Page Upgraded to `shadcn/ui` + `Sonner` + `ConfirmDialog` + `Switch` Showcase**
+> - **మార్చిన 2 ఫైళ్లు:**
+>   1. [SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx): కొత్త `Button`, `Card`, `Badge`, `cn()`, మరియు `Sonner` `toast` తో **Linear / Stripe స్థాయి క్లీన్ SaaS డిజైన్** (సన్నని `border-slate-200/90` కార్డ్స్, `tabular-nums` బ్యాడ్జ్‌లు, క్లియర్ బటన్ ఉన్న సెర్చ్ బార్, 3px టాప్ యాక్సెంట్ బార్లు, క్లీన్ బ్రెడ్‌క్రమ్బ్).
+>   2. [UserManagementTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/UserManagementTab.tsx): పాత **`window.confirm()`** పాపప్‌లను తొలగించి **`<ConfirmDialog />`**, **`<Switch />`** (Active Status & Teacher Flags), **`<Button />`**, మరియు `Sonner` `toast` అమర్చాము.
+> - **Deploy అవసరం:** Local & VPS లో `npm install` (shadcn/sonner ప్యాకేజీలు) + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): `shadcn/ui` Foundation + `Sonner` + `DESIGN_SYSTEM.md` Setup**
 > - **సృష్టించిన ఫైళ్లు (Zero Regression on existing pages & `react-hot-toast`):**
 >   1. [utils.ts](file:///d:/JY%20School/JY-School-main/frontend/src/lib/utils.ts): `cn()` (`clsx` + `tailwind-merge`).
