@@ -19,6 +19,8 @@ import {
   SlidersHorizontal,
   AlertTriangle,
   RefreshCw,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { toJpeg } from 'html-to-image';
 import { jsPDF } from 'jspdf';
@@ -30,6 +32,14 @@ import { api } from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding, getEffectiveSchoolName, getEffectiveSchoolAddress } from '../../config/branding';
+import {
+  STUDY_CERT_CW,
+  STUDY_CERT_CH,
+  renderRoyalStudyCertCanvas,
+  generateRoyalStudyCertPdfBlob,
+  printRoyalStudyCertDataUrls,
+  type RoyalStudyCertData,
+} from './studyCertificateRoyalCanvas';
 
 interface AcademicRow {
   year: string;
@@ -185,6 +195,16 @@ export const StudyCertificatePage: React.FC = () => {
 
   const [zoomScale, setZoomScale] = useState(0.75);
   const pdfCaptureRef = useRef<HTMLDivElement>(null);
+  const royalCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  const [useRoyalTemplate, setUseRoyalTemplate] = useState(true);
+  const [useErpSignature, setUseErpSignature] = useState(false);
+  const [royalOffsetY, setRoyalOffsetY] = useState(0);
+  const [royalTemplateMissing, setRoyalTemplateMissing] = useState(false);
+  const [issuedMeta, setIssuedMeta] = useState<{ serialNo: string; verifyToken: string } | null>(null);
+  const [isIssuing, setIsIssuing] = useState(false);
+
+  const isRoyalActive = certType === 'STUDY_CONDUCT' && useRoyalTemplate;
 
   const activeTheme = useMemo(
     () => CERT_THEMES.find(t => t.id === themeId) || CERT_THEMES[0],
@@ -652,11 +672,40 @@ export const StudyCertificatePage: React.FC = () => {
     }, 450);
   };
 
-  const handlePrintCurrent = () => printCertificatesIframe([currentPreviewData]);
+  const handlePrintCurrent = async () => {
+    if (isRoyalActive) {
+      if (!royalCanvasRef.current) return;
+      const ok = await renderRoyalStudyCertCanvas(royalCanvasRef.current, buildRoyalData(currentPreviewData));
+      if (!ok) {
+        toast.error('Royal template image missing at /study-cert-royal-template.jpg');
+        return;
+      }
+      printRoyalStudyCertDataUrls([royalCanvasRef.current.toDataURL('image/jpeg', 0.95)]);
+      return;
+    }
+    printCertificatesIframe([currentPreviewData]);
+  };
 
-  const handlePrintAllBulk = () => {
+  const handlePrintAllBulk = async () => {
     if (bulkSelectedIds.length === 0) {
       toast.error('Please select at least one student');
+      return;
+    }
+    if (isRoyalActive) {
+      const toastId = toast.loading(`Preparing ${bulkSelectedIds.length} 300 DPI certificates...`);
+      const urls: string[] = [];
+      const tempCanvas = document.createElement('canvas');
+      for (let i = 0; i < bulkSelectedIds.length; i++) {
+        const s = classStudents.find(x => x.id === bulkSelectedIds[i]);
+        const ok = await renderRoyalStudyCertCanvas(tempCanvas, buildRoyalData(buildCertPayload(s, i + 1)));
+        if (ok) urls.push(tempCanvas.toDataURL('image/jpeg', 0.94));
+      }
+      toast.dismiss(toastId);
+      if (urls.length === 0) {
+        toast.error('Royal template image missing at /study-cert-royal-template.jpg');
+        return;
+      }
+      printRoyalStudyCertDataUrls(urls);
       return;
     }
     const list = bulkSelectedIds.map((id, i) => {
@@ -666,12 +715,90 @@ export const StudyCertificatePage: React.FC = () => {
     printCertificatesIframe(list);
   };
 
+  const buildRoyalData = (payload: CertPayload, customQr?: string): RoyalStudyCertData => {
+    const clean = (val: string) => (val && /^_+$/.test(val.trim()) ? '' : val || '');
+    const qrValue =
+      customQr ||
+      (issuedMeta
+        ? `${window.location.origin}/verify/certificate/${issuedMeta.verifyToken}`
+        : `${window.location.origin}/verify/certificate/${encodeURIComponent(payload.certRefNo)}`);
+    return {
+      admissionNo: clean(payload.admissionNo),
+      udiseCode: udiseCode.trim() || undefined,
+      studentName: clean(payload.studentName),
+      fatherName: clean(payload.fatherName),
+      dob: clean(payload.dob),
+      conduct: payload.conduct || conduct,
+      academicRows,
+      place: place.trim() || undefined,
+      date: payload.date || date,
+      qrValue,
+      useErpSignature,
+      principalSignatureUrl: schoolSettings.principalSignatureUrl,
+      offsetY: royalOffsetY,
+    };
+  };
+
+  const handleIssueToDb = async () => {
+    const cleanName = currentPreviewData.studentName.replace(/_/g, '').trim();
+    if (!cleanName) {
+      toast.error('Select or enter a student name first');
+      return;
+    }
+    setIsIssuing(true);
+    try {
+      const res: any = await api.post('/api/certificates/issue', {
+        certType: 'STUDY_CONDUCT',
+        studentId: mode === 'single' ? selectedStudentId || null : bulkSelectedIds[bulkPreviewIndex] || null,
+        studentName: cleanName,
+        rollNo: currentPreviewData.admissionNo.replace(/_/g, '').trim() || null,
+        className: currentPreviewData.currentClass,
+        remarks: `Conduct: ${conduct}`,
+        snapshot: {
+          ...currentPreviewData,
+          academicRows,
+          udiseCode: udiseCode || '2811700190',
+        },
+      });
+      const d = res.data?.data || res.data;
+      setIssuedMeta({ serialNo: d.serialNo, verifyToken: d.verifyToken });
+      toast.success(`Registered: ${d.serialNo} (Live QR Active!)`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to register certificate');
+    } finally {
+      setIsIssuing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isRoyalActive || !royalCanvasRef.current) return;
+    let cancelled = false;
+    renderRoyalStudyCertCanvas(royalCanvasRef.current, buildRoyalData(currentPreviewData)).then((ok) => {
+      if (!cancelled) setRoyalTemplateMissing(!ok);
+    });
+    return () => { cancelled = true; };
+  }, [
+    isRoyalActive, currentPreviewData, academicRows, udiseCode, conduct, place, date,
+    useErpSignature, royalOffsetY, issuedMeta, schoolSettings.principalSignatureUrl,
+  ]);
+
   // Unscaled 1:1 A4 PDF Export
   const handleExportSinglePDF = async () => {
-    if (!pdfCaptureRef.current) return;
     setIsExporting(true);
-    const toastId = toast.loading('Generating 1:1 A4 PDF...');
+    const toastId = toast.loading('Generating 300 DPI A4 PDF...');
     try {
+      const cleanName = currentPreviewData.studentName.replace(/[^a-zA-Z0-9]/g, '_') || 'Student';
+      if (isRoyalActive) {
+        const blob = await generateRoyalStudyCertPdfBlob(buildRoyalData(currentPreviewData));
+        if (!blob) {
+          toast.error('Royal template image missing at /study-cert-royal-template.jpg', { id: toastId });
+          return;
+        }
+        saveAs(blob, `STUDY_CONDUCT_${cleanName}.pdf`);
+        toast.success('300 DPI Royal PDF downloaded!', { id: toastId });
+        return;
+      }
+      if (!pdfCaptureRef.current) return;
       const imgData = await toJpeg(pdfCaptureRef.current, {
         quality: 0.96,
         pixelRatio: 2.3,
@@ -679,7 +806,6 @@ export const StudyCertificatePage: React.FC = () => {
       });
       const pdf = new jsPDF('p', 'mm', 'a4');
       pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
-      const cleanName = currentPreviewData.studentName.replace(/[^a-zA-Z0-9]/g, '_') || 'Student';
       pdf.save(`${certType}_${cleanName}.pdf`);
       toast.success('Certificate PDF downloaded!', { id: toastId });
     } catch (err: any) {
@@ -704,6 +830,12 @@ export const StudyCertificatePage: React.FC = () => {
       for (let i = 0; i < bulkSelectedIds.length; i++) {
         const s = classStudents.find(x => x.id === bulkSelectedIds[i]);
         if (!s) continue;
+        const fn = (s.user?.name || s.name || `Student_${i + 1}`).replace(/[^a-zA-Z0-9]/g, '_');
+        if (isRoyalActive) {
+          const blob = await generateRoyalStudyCertPdfBlob(buildRoyalData(buildCertPayload(s, i + 1)));
+          if (blob) zip.file(`STUDY_CONDUCT_${fn}.pdf`, blob);
+          continue;
+        }
         const tempDiv = document.createElement('div');
         tempDiv.style.cssText = 'position:fixed;top:0;left:-99999px;width:210mm;height:297mm;z-index:-9999;';
         tempDiv.innerHTML = generateCertificateHtml(buildCertPayload(s, i + 1));
@@ -714,7 +846,6 @@ export const StudyCertificatePage: React.FC = () => {
           const imgData = await toJpeg(targetEl, { quality: 0.95, pixelRatio: 2, backgroundColor: activeTheme.bg });
           const pdf = new jsPDF('p', 'mm', 'a4');
           pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
-          const fn = (s.user?.name || s.name || `Student_${i + 1}`).replace(/[^a-zA-Z0-9]/g, '_');
           zip.file(`${certType}_${fn}.pdf`, pdf.output('blob'));
         }
         document.body.removeChild(tempDiv);
@@ -1074,6 +1205,64 @@ export const StudyCertificatePage: React.FC = () => {
                   </button>
                 ))}
               </div>
+              {certType === 'STUDY_CONDUCT' && (
+                <div className="pt-1 space-y-2 border-t border-indigo-100">
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px] font-extrabold">
+                    <button
+                      type="button"
+                      onClick={() => setUseRoyalTemplate(true)}
+                      className={`py-1.5 px-2 rounded-xl border flex items-center justify-center gap-1 cursor-pointer ${
+                        useRoyalTemplate ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      <Sparkles className="w-3 h-3" /> Royal 300 DPI
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUseRoyalTemplate(false)}
+                      className={`py-1.5 px-2 rounded-xl border cursor-pointer ${
+                        !useRoyalTemplate ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      Classic HTML
+                    </button>
+                  </div>
+                  {useRoyalTemplate && (
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-600">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={useErpSignature}
+                          onChange={(e) => setUseErpSignature(e.target.checked)}
+                          className="rounded border-slate-300 text-indigo-600"
+                        />
+                        <span>Use Settings Signature</span>
+                      </label>
+                      <div className="flex items-center gap-1">
+                        <span>Y:</span>
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="-2"
+                          max="2"
+                          value={royalOffsetY}
+                          onChange={(e) => setRoyalOffsetY(Number(e.target.value) || 0)}
+                          className="w-12 px-1 py-0.5 border border-slate-200 rounded text-center text-[10px] font-bold"
+                        />
+                      </div>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleIssueToDb}
+                    disabled={isIssuing}
+                    className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>{isIssuing ? 'Registering...' : issuedMeta ? `Issued: ${issuedMeta.serialNo}` : 'Issue & Register Live QR'}</span>
+                  </button>
+                </div>
+              )}
               <div className="flex flex-wrap gap-1.5">
                 {CERT_THEMES.map(th => (
                   <button
@@ -1341,9 +1530,29 @@ export const StudyCertificatePage: React.FC = () => {
 
           <div className="flex-1 overflow-auto p-6 flex justify-center items-start">
             <div style={{ width: `${210 * zoomScale}mm`, height: `${297 * zoomScale}mm` }} className="relative shrink-0">
-              <div style={{ transform: `scale(${zoomScale})`, transformOrigin: 'top left' }} className="shadow-2xl">
-                {renderPreviewSheet()}
-              </div>
+              {isRoyalActive ? (
+                royalTemplateMissing ? (
+                  <div className="w-full h-full bg-white rounded-2xl border-2 border-dashed border-amber-300 flex flex-col items-center justify-center p-8 text-center shadow-sm">
+                    <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" />
+                    <h3 className="text-sm font-black text-slate-800">Royal Template Image Missing</h3>
+                    <p className="text-xs text-slate-500 mt-1 max-w-sm">
+                      Save your Study Certificate image at <code className="font-mono bg-slate-100 px-1.5 py-0.5 rounded">frontend/public/study-cert-royal-template.jpg</code> and refresh.
+                    </p>
+                  </div>
+                ) : (
+                  <canvas
+                    ref={royalCanvasRef}
+                    width={STUDY_CERT_CW}
+                    height={STUDY_CERT_CH}
+                    style={{ width: `${210 * zoomScale}mm`, height: `${297 * zoomScale}mm` }}
+                    className="block shadow-2xl bg-white"
+                  />
+                )
+              ) : (
+                <div style={{ transform: `scale(${zoomScale})`, transformOrigin: 'top left' }} className="shadow-2xl">
+                  {renderPreviewSheet()}
+                </div>
+              )}
             </div>
           </div>
         </div>

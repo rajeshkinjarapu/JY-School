@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Royal Study & Conduct Certificate — 300 DPI Canvas Engine (`studyCertificateRoyalCanvas.ts`)**
+> - **పద్ధతి:** `Board Objective Progress Card` (`boardObjectiveProgressCardCanvas.ts`) స్టైల్‌లో **`2480 × 3508 px` (300 DPI A4 Portrait)** HTML5 Canvas ఇంజిన్.
+> - **కొత్త/మార్చిన ఫైళ్లు:**
+>   1. [studyCertificateRoyalCanvas.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/studyCertificateRoyalCanvas.ts): Cached `/study-cert-royal-template.jpg` + ఖచ్చితమైన `(x%, y%)` డ్రాయింగ్ (Admission No, UDISE override, Student/Father Name, DOB, Conduct highlight, 3-row table + 4+ row dynamic table overflow, Place/Date, **లోకల్ రియల్ QR Code (`QRCodeSVG`)**, optional Settings Signature override, `Y` offset nudge).
+>   2. [StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx): `Royal 300 DPI` డీఫాల్ట్ + `Classic HTML` స్విచ్, **`Issue & Register Live QR`** (`/api/certificates/issue`), Live Canvas Preview, Single & Bulk 300 DPI Print/PDF/ZIP.
+> - **Image Copy అవసరం:** Local PowerShell లో మీ అప్‌లోడ్ ఇమేజ్‌ను `frontend/public/study-cert-royal-template.jpg` కి కాపీ చేసి Push → VPS pull + `frontend` build + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Complete Certificate Management Suite (Backend + Frontend + Public QR Verification + Auto PDF)**
 > - **Backend (3 కొత్తవి + 1 అప్‌డేట్):**
 >   1. [ensureCertificateTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureCertificateTables.ts): Runtime DDL (`CertificateSequence`, `IssuedCertificate`, `CertificateTemplate`).
