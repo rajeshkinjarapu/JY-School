@@ -22,25 +22,20 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   static const _emerald = Color(0xFF059669);
 
   final _socket = SocketService();
-  final _nameCtrl = TextEditingController(text: 'IPL Mega Auction');
-  final _purseCtrl = TextEditingController(text: '12000');
-  final _timerCtrl = TextEditingController(text: '15');
-  final _minSquadCtrl = TextEditingController(text: '15');
-  final _maxSquadCtrl = TextEditingController(text: '18');
-  final _maxOsCtrl = TextEditingController(text: '8');
+  final _nameCtrl = TextEditingController(text: 'IPL Mega');
+  final _customPurseCtrl = TextEditingController(text: '5000');
   final _customIncCtrl = TextEditingController(text: '50');
   final _customPlayersCtrl = TextEditingController();
 
   String _mode = 'MEGA';
-  String _currencyMode = 'LAKHS';
+  int _timerSeconds = 10;
   bool _isPublic = true;
   bool _creating = false;
 
   @override
   void initState() {
     super.initState();
-    _purseCtrl.addListener(_refreshUi);
-    _timerCtrl.addListener(_refreshUi);
+    _customPurseCtrl.addListener(_refreshUi);
     _customPlayersCtrl.addListener(_refreshUi);
   }
 
@@ -50,15 +45,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   @override
   void dispose() {
-    _purseCtrl.removeListener(_refreshUi);
-    _timerCtrl.removeListener(_refreshUi);
+    _customPurseCtrl.removeListener(_refreshUi);
     _customPlayersCtrl.removeListener(_refreshUi);
     _nameCtrl.dispose();
-    _purseCtrl.dispose();
-    _timerCtrl.dispose();
-    _minSquadCtrl.dispose();
-    _maxSquadCtrl.dispose();
-    _maxOsCtrl.dispose();
+    _customPurseCtrl.dispose();
     _customIncCtrl.dispose();
     _customPlayersCtrl.dispose();
     super.dispose();
@@ -92,30 +82,27 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     setState(() {
       _mode = preset.id;
       _nameCtrl.text = preset.label;
-      _currencyMode = preset.currencyMode;
-      _purseCtrl.text = '${preset.purse}';
-      _minSquadCtrl.text = '${preset.minSquad}';
-      _maxSquadCtrl.text = '${preset.maxSquad}';
-      _maxOsCtrl.text = '${preset.maxOverseas}';
     });
   }
 
   Future<void> _submit() async {
     setState(() => _creating = true);
     try {
-      final customPlayers = _mode == 'CUSTOM' ? _parseCustomPlayers() : null;
+      final preset = IplPreset.modeById(_mode);
+      final isCustom = _mode == 'CUSTOM';
+      final customPlayers = isCustom ? _parseCustomPlayers() : null;
       final room = await _socket.createRoom(
-        name: _nameCtrl.text.trim().isEmpty ? 'Cricket Auction' : _nameCtrl.text.trim(),
+        name: _nameCtrl.text.trim().isEmpty ? preset.label : _nameCtrl.text.trim(),
         mode: _mode,
         isPublic: _isPublic,
         enableBots: false,
-        timerSeconds: int.tryParse(_timerCtrl.text) ?? 15,
-        purse: int.tryParse(_purseCtrl.text) ?? 10000,
-        minSquad: int.tryParse(_minSquadCtrl.text) ?? 8,
-        maxSquad: int.tryParse(_maxSquadCtrl.text) ?? 18,
-        maxOverseas: int.tryParse(_maxOsCtrl.text) ?? 8,
-        currencyMode: _currencyMode,
-        customIncrement: int.tryParse(_customIncCtrl.text) ?? 50,
+        timerSeconds: _timerSeconds,
+        purse: isCustom ? (int.tryParse(_customPurseCtrl.text) ?? preset.purse) : preset.purse,
+        minSquad: preset.minSquad,
+        maxSquad: preset.maxSquad,
+        maxOverseas: preset.maxOverseas,
+        currencyMode: preset.currencyMode,
+        customIncrement: isCustom ? (int.tryParse(_customIncCtrl.text) ?? 50) : 20,
         players: customPlayers,
       );
       if (!mounted) return;
@@ -167,10 +154,15 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final purseVal = int.tryParse(_purseCtrl.text) ?? 0;
-    final timerVal = int.tryParse(_timerCtrl.text) ?? 15;
-    final pursePreview = AuctionFormatters.formatMoney(purseVal, _currencyMode);
-    final customCount = _mode == 'CUSTOM' ? _parseCustomPlayers().length : 0;
+    final preset = IplPreset.modeById(_mode);
+    final isCustom = _mode == 'CUSTOM';
+    final purseVal = isCustom ? (int.tryParse(_customPurseCtrl.text) ?? preset.purse) : preset.purse;
+    final pursePreview = AuctionFormatters.formatMoney(purseVal, preset.currencyMode);
+    final squadLabel = preset.minSquad == preset.maxSquad
+        ? '${preset.maxSquad}'
+        : '${preset.minSquad}–${preset.maxSquad}';
+    final timerVal = _timerSeconds;
+    final customCount = isCustom ? _parseCustomPlayers().length : 0;
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -266,9 +258,9 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                       children: [
                         _MiniMetric(label: 'PURSE', value: pursePreview, valueColor: _gold),
                         Container(width: 1, height: 26, color: Colors.white24),
-                        _MiniMetric(label: 'SQUAD', value: '${_minSquadCtrl.text}-${_maxSquadCtrl.text}'),
+                        _MiniMetric(label: 'SQUAD', value: squadLabel),
                         Container(width: 1, height: 26, color: Colors.white24),
-                        _MiniMetric(label: 'MAX OS', value: _maxOsCtrl.text),
+                        _MiniMetric(label: 'MAX OS', value: isCustom ? 'Any' : '${preset.maxOverseas}'),
                         Container(width: 1, height: 26, color: Colors.white24),
                         _MiniMetric(label: 'TIMER', value: '${timerVal}s', valueColor: const Color(0xFF6EE7B7)),
                       ],
@@ -405,14 +397,13 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // 2. Room Details & Budget Card
+                  // 2. Room Name & Bid Timer (ONLY 5s / 10s!)
                   _SectionCard(
-                    icon: Icons.account_balance_wallet_rounded,
+                    icon: Icons.timer_rounded,
                     iconBg: const Color(0xFFEEF2FF),
                     iconColor: _navy,
-                    title: 'Room & Budget Setup',
-                    subtitle: 'Name your auction and choose purse & bid timer',
-                    trailingBadge: pursePreview,
+                    title: 'Room Name & Bid Timer',
+                    subtitle: 'Budget & squad rules are auto-set by your selected format',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -420,82 +411,40 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           controller: _nameCtrl,
                           style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
                           decoration: _lightInput(
-                            label: 'Room / Tournament Name',
-                            hint: 'e.g. Summer Cricket Cup 2026',
+                            label: 'Room Name',
+                            hint: 'e.g. Sunday IPL Auction',
                             icon: Icons.stadium_rounded,
                           ),
                         ),
                         const SizedBox(height: 12),
+                        const Text(
+                          'Bid Timer',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted),
+                        ),
+                        const SizedBox(height: 7),
                         Row(
                           children: [
                             Expanded(
-                              flex: 3,
-                              child: TextField(
-                                controller: _purseCtrl,
-                                keyboardType: TextInputType.number,
-                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
-                                decoration: _lightInput(
-                                  label: _currencyMode == 'LAKHS' ? 'Team Purse (in Lakhs)' : 'Total Team Purse',
-                                  icon: Icons.currency_rupee_rounded,
-                                ),
+                              child: _FormatTile(
+                                selected: _timerSeconds == 5,
+                                icon: Icons.bolt_rounded,
+                                title: '5 Seconds',
+                                desc: 'Fast Blitz Auction',
+                                accent: const Color(0xFFDC2626),
+                                softBg: const Color(0xFFFEF2F2),
+                                onTap: () => setState(() => _timerSeconds = 5),
                               ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              flex: 2,
-                              child: TextField(
-                                controller: _timerCtrl,
-                                keyboardType: TextInputType.number,
-                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
-                                decoration: _lightInput(
-                                  label: 'Timer (Sec)',
-                                  icon: Icons.timer_rounded,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        // Quick Purse Chips
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            const Text('Quick Purse:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _muted)),
-                            ...(_currencyMode == 'LAKHS'
-                                    ? [
-                                        ('₹80 Cr', '8000'),
-                                        ('₹100 Cr', '10000'),
-                                        ('₹120 Cr', '12000'),
-                                      ]
-                                    : [
-                                        ('2,000', '2000'),
-                                        ('5,000', '5000'),
-                                        ('10,000', '10000'),
-                                      ])
-                                .map(
-                              (chip) => _QuickChip(
-                                label: chip.$1,
-                                active: _purseCtrl.text.trim() == chip.$2,
-                                onTap: () => setState(() => _purseCtrl.text = chip.$2),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        // Quick Timer Chips
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            const Text('Quick Timer:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _muted)),
-                            ...['10', '15', '20', '30'].map(
-                              (sec) => _QuickChip(
-                                label: '${sec}s',
-                                active: _timerCtrl.text.trim() == sec,
-                                onTap: () => setState(() => _timerCtrl.text = sec),
+                              child: _FormatTile(
+                                selected: _timerSeconds == 10,
+                                icon: Icons.timer_rounded,
+                                title: '10 Seconds',
+                                desc: 'Standard Live Pace',
+                                accent: _navy,
+                                softBg: const Color(0xFFEEF2FF),
+                                onTap: () => setState(() => _timerSeconds = 10),
                               ),
                             ),
                           ],
@@ -503,140 +452,75 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
 
-                  // 3. Squad Rules Card
-                  _SectionCard(
-                    icon: Icons.rule_rounded,
-                    iconBg: const Color(0xFFECFDF5),
-                    iconColor: _emerald,
-                    title: 'Squad Limits & Currency',
-                    subtitle: 'Enforced automatically during every live bid',
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _minSquadCtrl,
-                                keyboardType: TextInputType.number,
-                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
-                                decoration: _lightInput(label: 'Min Squad'),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextField(
-                                controller: _maxSquadCtrl,
-                                keyboardType: TextInputType.number,
-                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
-                                decoration: _lightInput(label: 'Max Squad'),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextField(
-                                controller: _maxOsCtrl,
-                                keyboardType: TextInputType.number,
-                                style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
-                                decoration: _lightInput(label: 'Max OS'),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        DropdownButtonFormField<String>(
-                          value: _currencyMode,
-                          dropdownColor: Colors.white,
-                          style: const TextStyle(color: _ink, fontSize: 13, fontWeight: FontWeight.w800),
-                          decoration: _lightInput(
-                            label: 'Currency Display Format',
-                            icon: Icons.payments_rounded,
-                          ),
-                          items: const [
-                            DropdownMenuItem(value: 'LAKHS', child: Text('IPL Format (₹ L / Cr)')),
-                            DropdownMenuItem(value: 'POINTS', child: Text('Tournament Points (Pts)')),
-                            DropdownMenuItem(value: 'INR', child: Text('Rupees (₹)')),
-                          ],
-                          onChanged: (v) => setState(() => _currencyMode = v ?? 'LAKHS'),
-                        ),
-                        if (_currencyMode != 'LAKHS') ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _customIncCtrl,
-                            keyboardType: TextInputType.number,
-                            style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
-                            decoration: _lightInput(
-                              label: 'Bid Increment Step',
-                              hint: 'e.g. 50',
-                              icon: Icons.trending_up_rounded,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  // 4. Custom Players Card (Only in Local Tournament mode)
-                  if (_mode == 'CUSTOM') ...[
+                  // 3. Custom Tournament Setup (ONLY shown in Local / Custom mode)
+                  if (isCustom) ...[
                     const SizedBox(height: 14),
                     _SectionCard(
                       icon: Icons.person_add_alt_1_rounded,
                       iconBg: const Color(0xFFFFF1F2),
                       iconColor: const Color(0xFFE11D48),
-                      title: 'Custom Players List',
+                      title: 'Custom Tournament Setup',
                       subtitle: 'Format: Name, Role (BAT/BOWL/AR/WK), Base Price',
                       trailingBadge: customCount > 0 ? '$customCount Added' : 'Optional',
-                      child: TextField(
-                        controller: _customPlayersCtrl,
-                        maxLines: 5,
-                        style: const TextStyle(color: _ink, fontSize: 13, fontWeight: FontWeight.w600),
-                        decoration: _lightInput(
-                          label: 'One player per line',
-                          hint: 'Ravi, BAT, 200\nSuresh, BOWL, 150\nKiran, AR, 300',
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-
-                  // 5. Smart Options Card (Real Members Only)
-                  _SectionCard(
-                    icon: Icons.tune_rounded,
-                    iconBg: const Color(0xFFF5F3FF),
-                    iconColor: const Color(0xFF6D28D9),
-                    title: 'Room Visibility',
-                    subtitle: 'Real registered members only — no AI bots',
-                    child: Column(
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFA7F3D0)),
-                          ),
-                          child: const Row(
+                      child: Column(
+                        children: [
+                          Row(
                             children: [
-                              Icon(Icons.verified_user_rounded, size: 18, color: _emerald),
-                              SizedBox(width: 8),
                               Expanded(
-                                child: Text(
-                                  'Real Members Only — only joined players can claim teams & bid.',
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF065F46)),
+                                child: TextField(
+                                  controller: _customPurseCtrl,
+                                  keyboardType: TextInputType.number,
+                                  style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
+                                  decoration: _lightInput(label: 'Points Purse', icon: Icons.stars_rounded),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextField(
+                                  controller: _customIncCtrl,
+                                  keyboardType: TextInputType.number,
+                                  style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
+                                  decoration: _lightInput(label: 'Bid Step', icon: Icons.trending_up_rounded),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        const Divider(height: 18, color: Color(0xFFF1F5F9)),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _customPlayersCtrl,
+                            maxLines: 4,
+                            style: const TextStyle(color: _ink, fontSize: 13, fontWeight: FontWeight.w600),
+                            decoration: _lightInput(
+                              label: 'Custom Players (one per line)',
+                              hint: 'Ravi, BAT, 200\nSuresh, BOWL, 150\nKiran, AR, 300',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+
+                  // Compact Public Room Toggle Strip (Zero extra big card!)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: _border),
+                      boxShadow: [
+                        BoxShadow(color: _navyDark.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 3)),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
                         _ToggleRow(
                           icon: Icons.public_rounded,
                           iconBg: const Color(0xFFE0F2FE),
                           iconColor: const Color(0xFF0284C7),
-                          title: 'List in Public Live Rooms',
-                          subtitle: 'Allow players to discover and join this room',
+                          title: 'Public Live Room',
+                          subtitle: 'Real members only • No AI bots',
                           value: _isPublic,
                           onChanged: (v) => setState(() => _isPublic = v),
                         ),
