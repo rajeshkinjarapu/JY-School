@@ -760,6 +760,59 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                     ),
             ),
 
+            // FULL-PAGE LIVE STAGE + BID BAR + HOST BAR (Shown ONLY on Center BIDS tab!)
+            if (_navIndex != 2 && r.status == 'LIVE' && r.currentPlayer != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    setState(() => _navIndex = 2);
+                    _tabCtrl.animateTo(2);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [_navyDark, _navy]),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _gold.withOpacity(0.55)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(color: Color(0xFF34D399), shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'LIVE: ${r.currentPlayer!.name}  •  ${AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: timerColor.withOpacity(0.22),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: timerColor),
+                          ),
+                          child: Text(
+                            '${secs}s  TAP TO BID',
+                            style: AppFonts.display(size: 10, color: _gold, letterSpacing: 0.4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+            if (_navIndex == 2) ...[
             // Elevated White Live Stage Hero Card
             Container(
               margin: const EdgeInsets.fromLTRB(12, 10, 12, 8),
@@ -1031,6 +1084,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                   },
                 ),
               ),
+            ], // End Bids-only Live Stage + Bid Bar + Host Bar
 
             const SizedBox(height: 6),
             Expanded(
