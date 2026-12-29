@@ -120,20 +120,30 @@ export const DatabaseManagementTab: React.FC = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {(data.healthChecks || []).map((hc: any) => (
-              <div key={hc.name} className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {hc.status === 'ONLINE' ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  ) : hc.status === 'NOT_CONFIGURED' ? (
-                    <Activity className="w-4 h-4 text-slate-400 shrink-0" />
-                  ) : (
-                    <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
-                  )}
-                  <span className="text-xs font-bold text-slate-800 truncate">{hc.name}</span>
+              <div
+                key={hc.name}
+                className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col gap-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {hc.status === 'ONLINE' ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    ) : hc.status === 'NOT_CONFIGURED' ? (
+                      <Activity className="w-4 h-4 text-slate-400 shrink-0" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                    )}
+                    <span className="text-xs font-bold text-slate-800 truncate">{hc.name}</span>
+                  </div>
+                  <Badge variant={hc.status === 'ONLINE' ? 'success' : hc.status === 'NOT_CONFIGURED' ? 'secondary' : 'danger'}>
+                    {hc.status === 'ONLINE' ? `${hc.latencyMs} ms` : hc.status}
+                  </Badge>
                 </div>
-                <Badge variant={hc.status === 'ONLINE' ? 'success' : hc.status === 'NOT_CONFIGURED' ? 'secondary' : 'danger'}>
-                  {hc.status === 'ONLINE' ? `${hc.latencyMs} ms` : hc.status}
-                </Badge>
+                {hc.error && (
+                  <p className="text-[10px] font-mono text-rose-600 bg-rose-50 border border-rose-100 rounded-lg px-2 py-1 break-words leading-snug">
+                    {hc.error}
+                  </p>
+                )}
               </div>
             ))}
           </div>

@@ -1051,9 +1051,10 @@ export const getDatabaseStatus = async (_req: AuthRequest, res: Response, next: 
     const activeDb = getActiveDbName();
     const masterDb = getMasterDatabaseName();
 
+    const isSamePrimary = activeDb === masterDb;
     const [activePing, masterPing, localPing, redisPing] = await Promise.all([
-      pingClient(activeDb, () => prisma.$queryRawUnsafe(`SELECT 1`)),
-      pingClient(masterDb, () => masterPrisma.$queryRawUnsafe(`SELECT 1`)),
+      pingClient(isSamePrimary ? `${activeDb} (Primary)` : `${activeDb} (Tenant)`, () => prisma.$queryRawUnsafe(`SELECT 1`)),
+      isSamePrimary ? Promise.resolve(null) : pingClient(`${masterDb} (Master)`, () => masterPrisma.$queryRawUnsafe(`SELECT 1`)),
       pingClient('jy_school_local', () => prismaLocal.$queryRawUnsafe(`SELECT 1`)),
       (async () => {
         const hasRedis = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
@@ -1092,7 +1093,7 @@ export const getDatabaseStatus = async (_req: AuthRequest, res: Response, next: 
         databaseSizeBytes: Number(sizeRows?.[0]?.sizeBytes || 0),
         activeConnections: Number(connRows?.[0]?.activeConnections || 0),
         tenantPoolSize: Number(tenantPoolSize),
-        healthChecks: [activePing, masterPing, localPing, redisPing],
+        healthChecks: [activePing, ...(masterPing ? [masterPing] : []), localPing, redisPing],
         tables: tableRows.map((t) => ({
           tableName: t.tableName,
           rowCount: Number(t.rowCount || 0),

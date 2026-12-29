@@ -654,31 +654,8 @@ export const SettingsPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="flex-1 min-h-0 flex flex-col gap-3.5"
+                className="flex-1 min-h-0 flex flex-col"
               >
-                {/* Breadcrumb Strip */}
-                <div className="shrink-0 bg-white/90 backdrop-blur rounded-xl border border-slate-200/80 px-4 py-2.5 flex items-center justify-between gap-3 shadow-2xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <button
-                      type="button"
-                      onClick={goBackToHub}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer shrink-0"
-                    >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Settings</span>
-                    </button>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                    <span className="text-xs font-bold text-slate-900 truncate">
-                      {activeMeta?.title}
-                    </span>
-                  </div>
-                  {activeMeta?.subtitle && (
-                    <p className="hidden md:block text-[11px] font-medium text-slate-500 truncate">
-                      {activeMeta.subtitle}
-                    </p>
-                  )}
-                </div>
-
                 {/* Dedicated Section Content */}
                 <div className="flex-1 min-h-0">
                   {activeSection === 'branding' && (

@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Settings Sub-Page Breadcrumb Removal + Database Health Polish**
+> - **మార్చిన 3 ఫైళ్లు:**
+>   1. [SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx): డూప్లికేట్ వైట్ బ్రెడ్‌క్రమ్బ్ బార్ (`← Settings > ...` + సబ్‌టైటిల్) తొలగించి క్లీన్ ఫుల్-హైట్ కంటెంట్ ఏరియా.
+>   2. [systemAdmin.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/systemAdmin.controller.ts): `activeDb === masterDb` అయినప్పుడు `jy_school_db` రెండుసార్లు రాకుండా `jy_school_db (Primary)` గా dedupe.
+>   3. [DatabaseManagementTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/DatabaseManagementTab.tsx): `ERROR` కార్డులలో అసలు `hc.error` కారణం చూపించడం.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` → **Backend + Frontend** `npm run build` + `pm2 restart backend frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Settings Hub — Larger 3D Glossy Premium Icons (`SettingsPage.tsx`)**
 > - **మార్పు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):** అన్ని 16 కార్డ్ ఐకాన్‌లను `w-10 h-10` (`18px`) నుండి **`w-14 h-14` (`28px` glyph)** **3D గ్లాసీ స్క్విర్కిల్** డిజైన్‌లోకి అప్‌గ్రేడ్ చేశాము — టాప్ స్పెక్యులర్ షీన్, ఇన్నర్ వైట్ బెవెల్ రిమ్, కలర్-మ్యాచ్‌డ్ యాంబియంట్ గ్లో, మరియు స్మూత్ `scale-110 -rotate-2` హోవర్ బౌన్స్!
 > - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
