@@ -481,23 +481,33 @@
       if (!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
     }
 
+    let bidSpeechTimer = null;
+
+    function pickBestIndianVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      const order = ['prabhat', 'rishi', 'neerja', 'ravi', 'heera'];
+      for (const kw of order) {
+        const match = voices.find(v => v.name.toLowerCase().includes(kw));
+        if (match) return match;
+      }
+      return voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en-in'))
+        || voices.find(v => v.name.toLowerCase().includes('daniel'))
+        || voices.find(v => v.name.toLowerCase().includes('david'))
+        || voices.find(v => v.lang && v.lang.startsWith('en'))
+        || null;
+    }
+
     function spokenMoney(amount, mode) {
-      const n = Number(amount) || 0;
+      const n = Math.round(Number(amount) || 0);
       if (mode === 'POINTS') return n + ' points';
       if (mode === 'INR') return n + ' rupees';
       if (n >= 100) {
-        const cr = (n / 100).toFixed(2).replace(/\.00$/, '');
-        return cr + ' crore';
+        const cr = Math.floor(n / 100);
+        const rem = n % 100;
+        return rem === 0 ? (cr + ' crore') : (cr + ' crore ' + rem + ' lakhs');
       }
       return n + ' lakhs';
-    }
-
-    function spokenRole(role) {
-      if (role === 'BAT') return 'Batsman';
-      if (role === 'BOWL') return 'Bowler';
-      if (role === 'AR') return 'All-Rounder';
-      if (role === 'WK') return 'Wicketkeeper';
-      return role || 'Player';
     }
 
     function speakText(text) {
@@ -505,11 +515,21 @@
       try {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'en-IN';
-        u.rate = 1.04;
-        u.pitch = 1.0;
+        const v = pickBestIndianVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-IN';
+        u.rate = 1.02;
+        u.pitch = 0.98;
         window.speechSynthesis.speak(u);
       } catch (_) {}
+    }
+
+    function speakBidDebounced(text) {
+      if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
+      bidSpeechTimer = setTimeout(() => {
+        bidSpeechTimer = null;
+        speakText(text);
+      }, 900);
     }
 
     function playerInitials(name) {
@@ -720,7 +740,8 @@
         const rk = 'SOLD-' + r.lastResult.playerName + '-' + r.lastResult.price;
         if (lastSpokenResultKey !== rk) {
           lastSpokenResultKey = rk;
-          speakText(`Sold! ${r.lastResult.playerName} sold to ${r.lastResult.teamName} for ${spokenMoney(r.lastResult.price, r.rules.currencyMode)}!`);
+          if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
+          speakText(`Sold to ${r.lastResult.teamCode || r.lastResult.teamName}, ${spokenMoney(r.lastResult.price, r.rules.currencyMode)}!`);
         }
       } else if (r.status === 'UNSOLD_FLASH' && r.lastResult) {
         stamp.className = 'stamp unsold';
@@ -729,7 +750,8 @@
         const rk = 'UNSOLD-' + r.lastResult.playerName + '-' + r.round;
         if (lastSpokenResultKey !== rk) {
           lastSpokenResultKey = rk;
-          speakText(`Unsold! ${r.lastResult.playerName} goes unsold.`);
+          if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
+          speakText('Unsold.');
         }
       } else {
         stamp.className = 'stamp hidden';
@@ -755,10 +777,11 @@
           lastSpokenPlayerId = p.id;
           lastSpokenBidId = null;
           lastSpokenCountKey = null;
-          speakText(`Next player, ${p.name}. ${spokenRole(p.role)} from ${p.country}. Base price ${spokenMoney(p.basePrice, r.rules.currencyMode)}.`);
+          if (bidSpeechTimer) clearTimeout(bidSpeechTimer);
+          speakText(`${p.name}, base ${spokenMoney(p.basePrice, r.rules.currencyMode)}.`);
         } else if (r.status === 'LIVE' && r.bidHistory.length > 0 && lastSpokenBidId !== r.bidHistory[0].id) {
           lastSpokenBidId = r.bidHistory[0].id;
-          speakText(`${spokenMoney(r.bidHistory[0].amount, r.rules.currencyMode)} for ${r.bidHistory[0].teamName}!`);
+          speakBidDebounced(`${r.bidHistory[0].teamCode}, ${spokenMoney(r.bidHistory[0].amount, r.rules.currencyMode)}.`);
         }
 
         document.getElementById('playerName').textContent = p.name;

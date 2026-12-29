@@ -133,34 +133,109 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       final stampKey = res.playerName.hashCode ^ res.price;
       if (_lastStampAt != stampKey) {
         _lastStampAt = stampKey;
+        _voice.cancelPendingBid();
         if (snap.status == 'SOLD_FLASH') {
           HapticFeedback.heavyImpact();
+          final teamLabel = (res.teamCode != null && res.teamCode!.isNotEmpty) ? res.teamCode! : (res.teamName ?? 'sold');
           _voice.speak(
-            'Sold! ${res.playerName} sold to ${res.teamName ?? ''} for ${AuctionVoiceService.spokenMoney(res.price, snap.rules.currencyMode)}!',
+            'Sold to $teamLabel, ${AuctionVoiceService.spokenMoney(res.price, snap.rules.currencyMode)}!',
           );
         } else {
           HapticFeedback.mediumImpact();
-          _voice.speak('Unsold! ${res.playerName} goes unsold.');
+          _voice.speak('Unsold.');
         }
       }
+    } else if (snap.status == 'PAUSED' && _room?.status != 'PAUSED') {
+      _voice.cancelPendingBid();
+      _voice.speak('Paused.');
+    } else if (snap.status == 'LIVE' && _room?.status == 'PAUSED') {
+      _voice.cancelPendingBid();
+      _voice.speak('Resumed.');
     } else if (snap.status == 'LIVE' && snap.currentPlayer != null) {
       final p = snap.currentPlayer!;
       if (_lastSpokenPlayerId != p.id) {
         _lastSpokenPlayerId = p.id;
         _lastSpokenBidId = null;
         _lastCountdownKey = null;
+        _voice.cancelPendingBid();
         _voice.speak(
-          'Next player, ${p.name}. ${AuctionVoiceService.spokenRole(p.role)} from ${p.country}. Base price ${AuctionVoiceService.spokenMoney(p.basePrice, snap.rules.currencyMode)}.',
+          '${p.name}, base ${AuctionVoiceService.spokenMoney(p.basePrice, snap.rules.currencyMode)}.',
         );
       } else if (snap.bidHistory.isNotEmpty && _lastSpokenBidId != snap.bidHistory.first.id) {
         _lastSpokenBidId = snap.bidHistory.first.id;
         final b = snap.bidHistory.first;
-        _voice.speak(
-          '${AuctionVoiceService.spokenMoney(b.amount, snap.rules.currencyMode)} for ${b.teamName}!',
+        _voice.speakBidDebounced(
+          '${b.teamCode}, ${AuctionVoiceService.spokenMoney(b.amount, snap.rules.currencyMode)}.',
         );
       }
     }
     setState(() => _room = snap);
+  }
+
+  Future<void> _openVoiceSheet() async {
+    await _voice.init();
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) => SafeArea(
+            bottom: true,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Auctioneer Voice', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink)),
+                      Switch(
+                        value: !_voice.isMuted,
+                        activeColor: Colors.white,
+                        activeTrackColor: _navy,
+                        onChanged: (_) async {
+                          await _voice.toggleMute();
+                          setSheet(() {});
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  if (_voice.availableVoices.isEmpty)
+                    const Text(
+                      'Using default Indian English voice on this device.',
+                      style: TextStyle(fontSize: 12, color: _muted, fontWeight: FontWeight.w600),
+                    )
+                  else
+                    ..._voice.availableVoices.map(
+                      (v) => ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          _voice.selectedVoiceName == v.name ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                          color: _navy,
+                        ),
+                        title: Text(v.label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
+                        subtitle: Text(v.locale, style: const TextStyle(fontSize: 10.5, color: _muted)),
+                        onTap: () async {
+                          await _voice.selectVoice(v);
+                          setSheet(() {});
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -411,17 +486,20 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white),
                       ),
                     ),
-                    IconButton(
-                      onPressed: () async {
-                        await _voice.toggleMute();
-                        if (mounted) setState(() {});
-                      },
-                      icon: Icon(
-                        _voice.isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                        color: _voice.isMuted ? Colors.white54 : const Color(0xFF6EE7B7),
-                        size: 23,
+                    GestureDetector(
+                      onLongPress: _openVoiceSheet,
+                      child: IconButton(
+                        onPressed: () async {
+                          await _voice.toggleMute();
+                          if (mounted) setState(() {});
+                        },
+                        icon: Icon(
+                          _voice.isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                          color: _voice.isMuted ? Colors.white54 : const Color(0xFF6EE7B7),
+                          size: 23,
+                        ),
+                        tooltip: 'Tap: Mute/Unmute • Long Press: Pick Indian Voice',
                       ),
-                      tooltip: _voice.isMuted ? 'Unmute' : 'Mute',
                     ),
                     IconButton(
                       onPressed: _openResults,
