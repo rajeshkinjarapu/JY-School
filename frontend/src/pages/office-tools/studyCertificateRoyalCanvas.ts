@@ -39,6 +39,9 @@ export interface RoyalStudyCertData {
   principalSignatureUrl?: string;
   useErpLogo?: boolean;
   schoolLogoUrl?: string;
+  /** Live rendered <QRCodeCanvas /> element for guaranteed 0ms QR drawing */
+  qrCanvasEl?: HTMLCanvasElement | null;
+  showQr?: boolean;
   /** Optional vertical fine-tune nudge in % of page height */
   offsetY?: number;
 }
@@ -73,22 +76,36 @@ const getTemplateImage = (): Promise<HTMLImageElement | null> => {
 };
 
 async function renderQrToImage(value: string, sizePx: number): Promise<HTMLImageElement | null> {
+  // Attempt 1: Local SVG via qrcode.react (with explicit xmlns for strict Chromium decoding)
   try {
-    const svgMarkup = renderToStaticMarkup(
+    let svgMarkup = renderToStaticMarkup(
       React.createElement(QRCodeSVG, {
         value: value || 'JY-SCHOOL',
         size: sizePx,
         level: 'M',
         bgColor: '#FFFFFF',
         fgColor: '#0F172A',
-        marginSize: 1,
+        marginSize: 2,
       })
     );
-    const encoded = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
-    return await loadImage(encoded, false);
+    if (svgMarkup && svgMarkup.includes('<svg')) {
+      if (!svgMarkup.includes('xmlns=')) {
+        svgMarkup = svgMarkup.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
+      const img = await loadImage(blobUrl, false);
+      URL.revokeObjectURL(blobUrl);
+      if (img) return img;
+    }
   } catch {
-    return null;
+    // Fall through to remote fallback
   }
+  // Attempt 2: Guaranteed raster QR fallback (used only if local SVG fails in headless/bulk mode)
+  return await loadImage(
+    `https://api.qrserver.com/v1/create-qr-code/?size=${sizePx}x${sizePx}&margin=6&data=${encodeURIComponent(value || 'JY-SCHOOL')}`,
+    true
+  );
 }
 
 function fitText(
@@ -133,10 +150,12 @@ export async function renderRoyalStudyCertCanvas(
   canvas: HTMLCanvasElement,
   data: RoyalStudyCertData
 ): Promise<boolean> {
+  const shouldShowQr = data.showQr !== false;
+  const hasDirectQrCanvas = Boolean(shouldShowQr && data.qrCanvasEl && data.qrCanvasEl.width > 0);
   // Pre-load all async assets FIRST so we never partially draw or race on the visible canvas!
   const [template, qrImg, sigImg, logoImg] = await Promise.all([
     getTemplateImage(),
-    renderQrToImage(data.qrValue, 320),
+    shouldShowQr && !hasDirectQrCanvas ? renderQrToImage(data.qrValue, 320) : Promise.resolve(null),
     data.useErpSignature && data.principalSignatureUrl
       ? loadImage(getPhotoUrl(data.principalSignatureUrl), true)
       : Promise.resolve(null),
@@ -501,14 +520,16 @@ export async function renderRoyalStudyCertCanvas(
     ctx.fillText(data.date, px(15.9), ty(91.72));
   }
 
-  // ── 9. Footer Center: Real API-linked QR Code directly above "SCAN TO VERIFY" ──
-  if (qrImg) {
-    const qx = px(39.8);
-    const qy = ty(83.0);
-    const qw = px(15.2);
-    const qh = py(8.6);
-    const side = Math.min(qw * 0.88, qh * 0.94);
-    ctx.drawImage(qrImg, qx + (qw - side) / 2, qy + (qh - side) / 2, side, side);
+  // ── 9. Footer Center: Guaranteed Real QR Code centered directly above "SCAN TO VERIFY" ──
+  if (shouldShowQr) {
+    const side = py(7.8);
+    const qx = px(46.6) - side / 2;
+    const qy = ty(83.2);
+    if (hasDirectQrCanvas && data.qrCanvasEl) {
+      ctx.drawImage(data.qrCanvasEl, qx, qy, side, side);
+    } else if (qrImg) {
+      ctx.drawImage(qrImg, qx, qy, side, side);
+    }
   }
 
   // ── 10. Footer Right: Real Settings Stamp & Signature resting cleanly above the gold line ──

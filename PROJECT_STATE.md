@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (Bug Fix — December 29, 2026): Royal Study Certificate Missing QR Code Fixed (`<QRCodeCanvas />` Direct Blit)**
+> - **కారణం (`media_1798538369255_41f3cf83.jpg`):** React 19 / Vite 8 లో `renderToStaticMarkup` + SVG data-URI నిశ్శబ్దంగా ఫెయిల్ కావడంతో `SCAN TO VERIFY` పైన QR కనిపించలేదు.
+> - **ఫిక్స్ ([StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx), [studyCertificateRoyalCanvas.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/studyCertificateRoyalCanvas.ts)):** నేరుగా నేటివ్ **`<QRCodeCanvas />`** (`0ms` direct blit!) జతచేసి, Bulk ZIP కోసం SVG Blob URL + raster fallback కూడా ఉంచాము (`cx=46.6%, y=83.2%, side=7.8%`).
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Royal Study Certificate — Upgraded to Clean Blank Master Template v2 (`studyCertificateRoyalCanvas.ts`)**
 > - కొత్త క్లీన్ బ్లాంక్ మాస్టర్ టెంప్లేట్ **`?v=2`** (`media_1798537397142_bd3973f4.jpg`) కు అప్‌గ్రేడ్ చేశాము — అసలు **SJY HIGH SCHOOL** లోగో, **Rc. No.: 281125100013**, క్లీన్ `Place :`/`Date :` (`x=15.9%`), క్లీన్ QR బాక్స్, క్లీన్ `HEADMASTER / PRINCIPAL` స్లాట్!
 > - మాస్కింగ్ ఆర్టిఫాక్ట్‌లు జీరో! లాక్డ్ `52px` Serif బాడీ, డైనమిక్ `SL. NO.` టేబుల్, `9%` SJY Logo వాటర్‌మార్క్, రియల్ API QR కోడ్, మరియు ఫుల్-సైజ్ `Settings` స్టాంప్/సంతకం అన్నీ అద్దంలా కూర్చుంటాయి.

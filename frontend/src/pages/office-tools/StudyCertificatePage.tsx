@@ -26,6 +26,7 @@ import { toJpeg } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
+import { QRCodeCanvas } from 'qrcode.react';
 import { toast } from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { api } from '../../api/axios';
@@ -196,6 +197,7 @@ export const StudyCertificatePage: React.FC = () => {
   const [zoomScale, setZoomScale] = useState(0.75);
   const pdfCaptureRef = useRef<HTMLDivElement>(null);
   const royalCanvasRef = useRef<HTMLCanvasElement>(null);
+  const royalQrCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const [useRoyalTemplate, setUseRoyalTemplate] = useState(true);
   const [useErpSignature, setUseErpSignature] = useState(true);
@@ -773,6 +775,10 @@ export const StudyCertificatePage: React.FC = () => {
       qrValue,
       useErpSignature,
       principalSignatureUrl: schoolSettings.principalSignatureUrl,
+      useErpLogo: true,
+      schoolLogoUrl: schoolSettings.logoUrl,
+      qrCanvasEl: customQr ? null : royalQrCanvasRef.current,
+      showQr,
       offsetY: royalOffsetY,
     };
   };
@@ -811,13 +817,19 @@ export const StudyCertificatePage: React.FC = () => {
   useEffect(() => {
     if (!isRoyalActive || !royalCanvasRef.current) return;
     let cancelled = false;
-    renderRoyalStudyCertCanvas(royalCanvasRef.current, buildRoyalData(currentPreviewData)).then((ok) => {
-      if (!cancelled) setRoyalTemplateMissing(!ok);
+    const rafId = requestAnimationFrame(() => {
+      if (cancelled || !royalCanvasRef.current) return;
+      renderRoyalStudyCertCanvas(royalCanvasRef.current, buildRoyalData(currentPreviewData)).then((ok) => {
+        if (!cancelled) setRoyalTemplateMissing(!ok);
+      });
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
   }, [
     isRoyalActive, currentPreviewData, academicRows, udiseCode, conduct, place, date,
-    useErpSignature, royalOffsetY, issuedMeta, schoolSettings.principalSignatureUrl,
+    useErpSignature, royalOffsetY, issuedMeta, schoolSettings.principalSignatureUrl, schoolSettings.logoUrl, showQr,
   ]);
 
   // Unscaled 1:1 A4 PDF Export (Auto-registers live QR in DB before export!)
@@ -1612,6 +1624,25 @@ export const StudyCertificatePage: React.FC = () => {
       <div style={{ position: 'fixed', left: '-99999px', top: 0, width: '210mm', height: '297mm', pointerEvents: 'none', zIndex: -1 }}>
         {renderPreviewSheet(pdfCaptureRef)}
       </div>
+
+      {/* Hidden native QRCodeCanvas source (0ms direct blit onto Royal 300 DPI Canvas!) */}
+      {isRoyalActive && (
+        <div style={{ position: 'fixed', left: '-99999px', top: 0, pointerEvents: 'none', opacity: 0 }} aria-hidden>
+          <QRCodeCanvas
+            ref={royalQrCanvasRef}
+            value={
+              issuedMeta
+                ? `${window.location.origin}/verify/certificate/${issuedMeta.verifyToken}`
+                : `${window.location.origin}/verify/certificate/${encodeURIComponent(currentPreviewData.certRefNo)}`
+            }
+            size={320}
+            level="M"
+            marginSize={2}
+            bgColor="#FFFFFF"
+            fgColor="#0F172A"
+          />
+        </div>
+      )}
     </div>
   );
 };
