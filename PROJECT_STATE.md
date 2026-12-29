@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (Micro Polish — December 29, 2026): Table Single-Line `SL. NO.` & Matching Times Serif Stack (`studyCertificateRoyalCanvas.ts`)**
+> - `Sl.\nNo.` రెండు లైన్ల రాప్ తీసేసి **`SL. NO.`** సింగిల్ లైన్ (కాలమ్ 1 వెడల్పు `7.6% → 10.2%`), మరియు హెడర్ & బాడీ రెండూ **`"Times New Roman", "Liberation Serif", Georgia, serif`** తో పర్ఫెక్ట్‌గా మ్యాచ్ చేశాము.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
+> ✅ **DONE (Micro Polish — December 29, 2026): Admission No & UDISE Matching Serif Font + Colon Fix (`studyCertificateRoyalCanvas.ts`)**
+> - `Admission No` (`JY26-9001`) మరియు `UDISE` (`28117101190`) రెండూ వాటి లేబుల్ ఫాంట్ అయిన **`SERIF` (`Georgia / Times New Roman`)** లోకి మార్చాము, మరియు `UDISE :` లోని **`:` (కోలన్)** కట్ కాకుండా మాస్క్‌ను `x=81.5%` కు జరిపాము.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (Micro Polish — December 29, 2026): Admission No & UDISE Matching Serif Font + Colon Fix (`studyCertificateRoyalCanvas.ts`)**
 > - `Admission No` (`JY26-9001`) మరియు `UDISE` (`28117101190`) రెండూ వాటి లేబుల్ ఫాంట్ అయిన **`SERIF` (`Georgia / Times New Roman`)** లోకి మార్చాము, మరియు `UDISE :` లోని **`:` (కోలన్)** కట్ కాకుండా మాస్క్‌ను `x=81.5%` కు జరిపాము.
 > - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.

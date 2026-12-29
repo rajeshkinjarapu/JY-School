@@ -14,7 +14,7 @@ const py = (yPct: number) => (yPct / 100) * STUDY_CERT_CH;
 const NAVY = '#082567';
 const INK = '#0F172A';
 const GOLD = '#C5962B';
-const SERIF = 'Georgia, "Times New Roman", serif';
+const SERIF = '"Times New Roman", "Liberation Serif", Georgia, serif';
 const SANS = '"Segoe UI", Arial, Helvetica, sans-serif';
 
 const TEMPLATE_SRC = '/study-cert-royal-template.jpg?v=1';
@@ -383,8 +383,8 @@ export async function renderRoyalStudyCertCanvas(
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(tx - 6, tableTop - 6, tw + 12, th + 12);
 
-    const cols = [0, px(7.6), px(38.0), px(57.8), tw];
-    const headers = ['Sl.\nNo.', 'ACADEMIC YEAR', 'CLASS', 'REMARKS'];
+    const cols = [0, px(10.2), px(39.0), px(59.0), tw];
+    const headers = ['SL. NO.', 'ACADEMIC YEAR', 'CLASS', 'REMARKS'];
 
     ctx.save();
     drawRoundedRect(ctx, tx, tableTop, tw, th, 26);
@@ -405,19 +405,13 @@ export async function renderRoyalStudyCertCanvas(
     ctx.textBaseline = 'middle';
     headers.forEach((h, i) => {
       const cx = tx + (cols[i] + cols[i + 1]) / 2;
-      if (h.includes('\n')) {
-        const parts = h.split('\n');
-        ctx.font = `700 32px ${SERIF}`;
-        ctx.fillText(parts[0], cx, tableTop + headerH * 0.35);
-        ctx.fillText(parts[1], cx, tableTop + headerH * 0.69);
-      } else {
-        ctx.font = `700 37px ${SERIF}`;
-        ctx.fillText(h, cx, tableTop + headerH / 2 - 2);
-      }
+      const maxW = cols[i + 1] - cols[i] - 20;
+      fitText(ctx, h, maxW, (s) => `700 ${s}px ${SERIF}`, 38, 26);
+      ctx.fillText(h, cx, tableTop + headerH / 2 - 2);
     });
 
-    // Body rows (matching SERIF font!)
-    const rowFontBase = Math.min(44, Math.max(26, Math.round(bodyRowH * 0.46)));
+    // Body rows (exact matching SERIF heading font!)
+    const rowFontBase = Math.min(42, Math.max(26, Math.round(bodyRowH * 0.44)));
     displayRows.forEach((row, rIdx) => {
       const ry = tableTop + headerH + rIdx * bodyRowH;
       ctx.fillStyle = rIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
