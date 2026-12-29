@@ -89,8 +89,64 @@ class LocalAuctionEngine {
         }
       }
     }
-    players.shuffle(_rng);
-    _addSystem('Offline Solo (${preset.label}) ready vs 9 smart AI franchises.');
+    _scalePoolForTeams();
+    _addSystem('Offline Solo (${preset.label}) ready vs 9 smart AI franchises • ${players.length} players.');
+  }
+
+  void _scalePoolForTeams() {
+    if (players.isEmpty) return;
+    final teamCount = max(2, teams.length);
+    final targetTotal = min(
+      players.length,
+      max(teamCount * rules.maxSquad + 10, teamCount * rules.minSquad + 15),
+    );
+    if (players.length <= targetTotal) {
+      players.shuffle(_rng);
+      return;
+    }
+
+    final locked = players.where((p) => p.isRetained || p.status == 'SOLD').toList();
+    final pending = players.where((p) => !p.isRetained && p.status != 'SOLD').toList();
+    final needPending = max(0, targetTotal - locked.length);
+    if (pending.length <= needPending) {
+      pending.shuffle(_rng);
+      players = [...locked, ...pending];
+      return;
+    }
+
+    final marquee = pending.where((p) => p.set == 'Marquee').toList()..shuffle(_rng);
+    final nonMarquee = pending.where((p) => p.set != 'Marquee').toList();
+    final chosen = marquee.take(needPending).toList();
+    final remainingSlots = max(0, needPending - chosen.length);
+
+    if (remainingSlots > 0 && nonMarquee.isNotEmpty) {
+      const roles = ['WK', 'BAT', 'AR', 'BOWL'];
+      final buckets = <String, List<AuctionPlayer>>{
+        for (final r in roles) r: nonMarquee.where((p) => p.role == r).toList()..shuffle(_rng),
+      };
+      final others = nonMarquee.where((p) => !roles.contains(p.role)).toList()..shuffle(_rng);
+      final totalNonMarquee = nonMarquee.length;
+      final leftover = <AuctionPlayer>[];
+
+      for (final r in roles) {
+        final b = buckets[r]!;
+        final share = (b.length / totalNonMarquee * remainingSlots).round();
+        final take = min(b.length, share);
+        chosen.addAll(b.take(take));
+        leftover.addAll(b.skip(take));
+      }
+      leftover.addAll(others);
+      leftover.shuffle(_rng);
+
+      if (chosen.length < needPending) {
+        chosen.addAll(leftover.take(needPending - chosen.length));
+      } else if (chosen.length > needPending) {
+        chosen.removeRange(needPending, chosen.length);
+      }
+    }
+
+    chosen.shuffle(_rng);
+    players = [...locked, ...chosen];
   }
 
   int _incrementFor(int bid) {

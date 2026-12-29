@@ -1127,9 +1127,10 @@ io.on('connection', (socket) => {
         room.teams = claimedTeams;
       }
 
+      const poolTotal = engine.scalePoolForTeams(room);
       engine.pushSystemChat(
         room,
-        `Auction is LIVE with ${claimedTeams.length} teams (${claimedTeams.map((t) => t.code).join(', ')})!`
+        `Auction is LIVE with ${claimedTeams.length} teams & ${poolTotal} players (${claimedTeams.map((t) => t.code).join(', ')})!`
       );
       engine.startNextPlayer(room, emitRoom);
     }

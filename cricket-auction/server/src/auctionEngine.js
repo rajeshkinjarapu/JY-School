@@ -944,6 +944,76 @@ function executeTrade(room, { fromTeamId, toTeamId, offerPlayerIds = [], request
   return { ok: true };
 }
 
+function scalePoolForTeams(room) {
+  if (!room || !Array.isArray(room.players) || room.players.length === 0) return 0;
+  if (room.mode === 'CUSTOM') {
+    store.setRoom(room);
+    return room.players.length;
+  }
+
+  const teamCount = Math.max(2, room.teams.length);
+  const minSquad = Number(room.rules?.minSquad) || 15;
+  const maxSquad = Number(room.rules?.maxSquad) || 18;
+  const targetTotal = Math.min(
+    room.players.length,
+    Math.max(teamCount * maxSquad + 10, teamCount * minSquad + 15)
+  );
+
+  if (room.players.length <= targetTotal) {
+    store.setRoom(room);
+    return room.players.length;
+  }
+
+  // Always preserve retained / already sold players (e.g. MINI 2027 cores)
+  const locked = room.players.filter((p) => p.isRetained || p.status === 'SOLD');
+  const pending = room.players.filter((p) => !p.isRetained && p.status !== 'SOLD');
+  const needPending = Math.max(0, targetTotal - locked.length);
+
+  if (pending.length <= needPending) {
+    store.setRoom(room);
+    return room.players.length;
+  }
+
+  // Always keep Marquee players first so star power is guaranteed even in 2-team lobbies
+  const marquee = shuffleInPlace(pending.filter((p) => p.set === 'Marquee'));
+  const nonMarquee = pending.filter((p) => p.set !== 'Marquee');
+  const chosenPending = marquee.slice(0, needPending);
+  const remainingSlots = Math.max(0, needPending - chosenPending.length);
+
+  if (remainingSlots > 0 && nonMarquee.length > 0) {
+    const roles = ['WK', 'BAT', 'AR', 'BOWL'];
+    const buckets = {
+      WK: shuffleInPlace(nonMarquee.filter((p) => p.role === 'WK')),
+      BAT: shuffleInPlace(nonMarquee.filter((p) => p.role === 'BAT')),
+      AR: shuffleInPlace(nonMarquee.filter((p) => p.role === 'AR')),
+      BOWL: shuffleInPlace(nonMarquee.filter((p) => p.role === 'BOWL')),
+    };
+    const others = shuffleInPlace(nonMarquee.filter((p) => !roles.includes(p.role)));
+    const totalNonMarquee = nonMarquee.length;
+    const leftover = [];
+
+    for (const r of roles) {
+      const share = Math.round((buckets[r].length / totalNonMarquee) * remainingSlots);
+      const take = Math.min(buckets[r].length, share);
+      chosenPending.push(...buckets[r].slice(0, take));
+      leftover.push(...buckets[r].slice(take));
+    }
+    leftover.push(...others);
+    shuffleInPlace(leftover);
+
+    // Fill or trim precisely to needPending
+    if (chosenPending.length < needPending) {
+      chosenPending.push(...leftover.slice(0, needPending - chosenPending.length));
+    } else if (chosenPending.length > needPending) {
+      chosenPending.length = needPending;
+    }
+  }
+
+  room.players = [...locked, ...shuffleInPlace(chosenPending)];
+  store.setRoom(room);
+  return room.players.length;
+}
+
 module.exports = {
   createRoom,
   getRoomSnapshot,
@@ -954,6 +1024,7 @@ module.exports = {
   executeTrade,
   undoLastBid,
   restartUnsoldRound,
+  scalePoolForTeams,
   clearTimers,
   scheduleCountdownEnd,
   scheduleBotBid,
