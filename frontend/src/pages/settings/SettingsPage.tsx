@@ -28,9 +28,15 @@ import {
   Smartphone,
   LayoutGrid,
   AlertTriangle,
+  MessageSquareCode,
+  MessageCircle,
+  HardDriveDownload,
+  Database,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import {
   Badge,
   Button,
@@ -44,18 +50,30 @@ import {
 } from '../../components/shadcn';
 import { cn } from '../../lib/utils';
 import { DeleteRecordsTab } from './DeleteRecordsTab';
-import { PaymentSettingsTab } from './PaymentSettingsTab';
+import { PaymentGatewayTab } from './PaymentGatewayTab';
 import { UserManagementTab } from './UserManagementTab';
 import { RoleManagementTab } from './RoleManagementTab';
 import { PermissionManagementTab } from './PermissionManagementTab';
+import { AcademicSessionTab } from './AcademicSessionTab';
+import { SmsGatewayTab } from './SmsGatewayTab';
+import { WhatsAppApiTab } from './WhatsAppApiTab';
+import { BackupRestoreTab } from './BackupRestoreTab';
+import { DatabaseManagementTab } from './DatabaseManagementTab';
+import { DataExportImportTab } from './DataExportImportTab';
 import { SCHOOL_NAME } from '../../config/branding';
 
 type SettingsSection =
   | 'branding'
+  | 'sessions'
   | 'users'
   | 'roles'
   | 'permissions'
   | 'payments'
+  | 'sms'
+  | 'whatsapp'
+  | 'data-transfer'
+  | 'backup'
+  | 'database'
   | 'danger';
 
 const SECTION_META: Record<SettingsSection, { title: string; subtitle: string; icon: React.ReactNode }> = {
@@ -63,6 +81,11 @@ const SECTION_META: Record<SettingsSection, { title: string; subtitle: string; i
     title: 'Branding & Session',
     subtitle: 'School identity, contact details, session year, logo & signatures',
     icon: <School className="w-5 h-5" />,
+  },
+  sessions: {
+    title: 'Academic Sessions',
+    subtitle: 'Create, switch, lock and manage academic years',
+    icon: <CalendarDays className="w-5 h-5" />,
   },
   users: {
     title: 'User Management',
@@ -80,9 +103,34 @@ const SECTION_META: Record<SettingsSection, { title: string; subtitle: string; i
     icon: <ShieldCheck className="w-5 h-5" />,
   },
   payments: {
-    title: 'Payment & Bank Setup',
-    subtitle: 'Bank account, IFSC, UPI ID and fee payment QR code configuration',
+    title: 'Payment Gateway',
+    subtitle: 'Manual Bank/UPI QR and online Razorpay / Cashfree / PhonePe setup',
     icon: <CreditCard className="w-5 h-5" />,
+  },
+  sms: {
+    title: 'SMS Gateway',
+    subtitle: 'Encrypted SMS provider config, DLT templates & live test sender',
+    icon: <MessageSquareCode className="w-5 h-5" />,
+  },
+  whatsapp: {
+    title: 'WhatsApp API',
+    subtitle: 'Meta Cloud API / Gupshup / Wati credentials & event alerts',
+    icon: <MessageCircle className="w-5 h-5" />,
+  },
+  'data-transfer': {
+    title: 'Data Export / Import',
+    subtitle: 'Export CSV / JSON bundles and bulk-import Excel records',
+    icon: <ArrowLeftRight className="w-5 h-5" />,
+  },
+  backup: {
+    title: 'Backup & Restore',
+    subtitle: 'Compressed PostgreSQL snapshots, schedules & safe restore',
+    icon: <HardDriveDownload className="w-5 h-5" />,
+  },
+  database: {
+    title: 'Database Manager',
+    subtitle: 'Live health latency, disk usage, tables & cache maintenance',
+    icon: <Database className="w-5 h-5" />,
   },
   danger: {
     title: 'Danger Zone',
@@ -95,10 +143,16 @@ const normalizeSectionParam = (raw: string | null): SettingsSection | null => {
   if (!raw) return null;
   const val = raw.toLowerCase();
   if (val === 'system' || val === 'branding') return 'branding';
+  if (val === 'sessions' || val === 'academic-sessions') return 'sessions';
   if (val === 'users') return 'users';
   if (val === 'roles') return 'roles';
   if (val === 'permissions') return 'permissions';
-  if (val === 'payments') return 'payments';
+  if (val === 'payments' || val === 'payment-gateway') return 'payments';
+  if (val === 'sms' || val === 'sms-gateway') return 'sms';
+  if (val === 'whatsapp' || val === 'whatsapp-api') return 'whatsapp';
+  if (val === 'data-transfer' || val === 'export' || val === 'import') return 'data-transfer';
+  if (val === 'backup' || val === 'backups') return 'backup';
+  if (val === 'database' || val === 'db') return 'database';
   if (val === 'delete' || val === 'danger') return 'danger';
   return null;
 };
@@ -121,6 +175,8 @@ interface HubCardDef {
 const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export const SettingsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = String(user?.role || '').toUpperCase() === 'SUPER_ADMIN';
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSection = normalizeSectionParam(
@@ -308,116 +364,189 @@ export const SettingsPage: React.FC = () => {
   };
 
   const hubCards = useMemo<HubCardDef[]>(
-    () => [
-      {
-        id: 'branding',
-        title: 'Branding & Session',
-        icon: <SettingsIcon className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-indigo-600 to-violet-600',
-        spotlightColor: 'rgba(99, 102, 241, 0.14)',
-        accentBar: 'from-indigo-500 via-violet-500 to-purple-500',
-        badge: currentYear,
-        badgeVariant: 'default',
-        internalSection: 'branding',
-      },
-      {
-        id: 'users',
-        title: 'User Management',
-        icon: <Users className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-sky-500 to-indigo-600',
-        spotlightColor: 'rgba(14, 165, 233, 0.14)',
-        accentBar: 'from-sky-500 via-blue-500 to-indigo-500',
-        badge: totalUsers ? `${totalUsers}` : null,
-        badgeVariant: 'info',
-        internalSection: 'users',
-      },
-      {
-        id: 'roles',
-        title: 'Role Management',
-        icon: <Shield className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-violet-600 to-fuchsia-600',
-        spotlightColor: 'rgba(139, 92, 246, 0.14)',
-        accentBar: 'from-violet-500 via-purple-500 to-fuchsia-500',
-        badge: '9',
-        badgeVariant: 'default',
-        internalSection: 'roles',
-      },
-      {
-        id: 'permissions',
-        title: 'Permissions',
-        icon: <ShieldCheck className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-fuchsia-600 to-pink-600',
-        spotlightColor: 'rgba(217, 70, 239, 0.14)',
-        accentBar: 'from-fuchsia-500 via-pink-500 to-rose-500',
-        badge: 'RBAC',
-        badgeVariant: 'success',
-        internalSection: 'permissions',
-      },
-      {
-        id: 'payments',
-        title: 'Payments & Bank',
-        icon: <CreditCard className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-emerald-500 to-teal-600',
-        spotlightColor: 'rgba(16, 185, 129, 0.14)',
-        accentBar: 'from-emerald-500 via-teal-500 to-cyan-500',
-        badge: hasPaymentConfig ? 'Ready' : 'Pending',
-        badgeVariant: hasPaymentConfig ? 'success' : 'warning',
-        internalSection: 'payments',
-      },
-      {
-        id: 'website',
-        title: 'Website Admin',
-        icon: <Globe className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-cyan-500 to-blue-600',
-        spotlightColor: 'rgba(6, 182, 212, 0.14)',
-        accentBar: 'from-cyan-500 via-sky-500 to-blue-500',
-        isExternal: true,
-        route: '/settings/website',
-      },
-      {
-        id: 'ui-controls',
-        title: 'Dashboard Controls',
-        icon: <SlidersHorizontal className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-amber-500 to-orange-600',
-        spotlightColor: 'rgba(245, 158, 11, 0.14)',
-        accentBar: 'from-amber-500 via-orange-500 to-red-500',
-        isExternal: true,
-        route: '/settings/ui-controls',
-      },
-      {
-        id: 'app-icons',
-        title: 'App Module Icons',
-        icon: <LayoutGrid className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-orange-500 to-amber-600',
-        spotlightColor: 'rgba(249, 115, 22, 0.14)',
-        accentBar: 'from-orange-500 via-amber-500 to-yellow-500',
-        isExternal: true,
-        route: '/settings/app-module-icons',
-      },
-      {
-        id: 'app-installs',
-        title: 'App Monitoring',
-        icon: <Smartphone className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-teal-500 to-emerald-600',
-        spotlightColor: 'rgba(20, 184, 166, 0.14)',
-        accentBar: 'from-teal-500 via-emerald-500 to-green-500',
-        isExternal: true,
-        route: '/app-installs',
-      },
-      {
-        id: 'danger',
-        title: 'Danger Zone',
-        icon: <Trash2 className="w-[18px] h-[18px]" />,
-        iconGrad: 'from-rose-600 to-red-600',
-        spotlightColor: 'rgba(225, 29, 72, 0.14)',
-        accentBar: 'from-rose-500 via-red-500 to-orange-500',
-        badge: 'Caution',
-        badgeVariant: 'danger',
-        isDanger: true,
-        internalSection: 'danger',
-      },
-    ],
-    [currentYear, totalUsers, hasPaymentConfig]
+    () => {
+      const list: HubCardDef[] = [
+        {
+          id: 'branding',
+          title: 'Branding & Session',
+          icon: <SettingsIcon className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-indigo-600 to-violet-600',
+          spotlightColor: 'rgba(99, 102, 241, 0.14)',
+          accentBar: 'from-indigo-500 via-violet-500 to-purple-500',
+          badge: currentYear,
+          badgeVariant: 'default',
+          internalSection: 'branding',
+        },
+        {
+          id: 'sessions',
+          title: 'Academic Sessions',
+          icon: <CalendarDays className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-blue-600 to-cyan-600',
+          spotlightColor: 'rgba(37, 99, 235, 0.14)',
+          accentBar: 'from-blue-500 via-sky-500 to-cyan-500',
+          badge: 'Years',
+          badgeVariant: 'info',
+          internalSection: 'sessions',
+        },
+        {
+          id: 'users',
+          title: 'User Management',
+          icon: <Users className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-sky-500 to-indigo-600',
+          spotlightColor: 'rgba(14, 165, 233, 0.14)',
+          accentBar: 'from-sky-500 via-blue-500 to-indigo-500',
+          badge: totalUsers ? `${totalUsers}` : null,
+          badgeVariant: 'info',
+          internalSection: 'users',
+        },
+        {
+          id: 'roles',
+          title: 'Role Management',
+          icon: <Shield className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-violet-600 to-fuchsia-600',
+          spotlightColor: 'rgba(139, 92, 246, 0.14)',
+          accentBar: 'from-violet-500 via-purple-500 to-fuchsia-500',
+          badge: '9',
+          badgeVariant: 'default',
+          internalSection: 'roles',
+        },
+        {
+          id: 'permissions',
+          title: 'Permissions',
+          icon: <ShieldCheck className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-fuchsia-600 to-pink-600',
+          spotlightColor: 'rgba(217, 70, 239, 0.14)',
+          accentBar: 'from-fuchsia-500 via-pink-500 to-rose-500',
+          badge: 'RBAC',
+          badgeVariant: 'success',
+          internalSection: 'permissions',
+        },
+        {
+          id: 'payments',
+          title: 'Payment Gateway',
+          icon: <CreditCard className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-emerald-500 to-teal-600',
+          spotlightColor: 'rgba(16, 185, 129, 0.14)',
+          accentBar: 'from-emerald-500 via-teal-500 to-cyan-500',
+          badge: hasPaymentConfig ? 'Ready' : 'Pending',
+          badgeVariant: hasPaymentConfig ? 'success' : 'warning',
+          internalSection: 'payments',
+        },
+        {
+          id: 'sms',
+          title: 'SMS Gateway',
+          icon: <MessageSquareCode className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-sky-500 to-blue-600',
+          spotlightColor: 'rgba(14, 165, 233, 0.14)',
+          accentBar: 'from-sky-500 via-blue-500 to-indigo-500',
+          badge: 'DLT',
+          badgeVariant: 'info',
+          internalSection: 'sms',
+        },
+        {
+          id: 'whatsapp',
+          title: 'WhatsApp API',
+          icon: <MessageCircle className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-green-500 to-emerald-600',
+          spotlightColor: 'rgba(34, 197, 94, 0.14)',
+          accentBar: 'from-green-500 via-emerald-500 to-teal-500',
+          badge: 'Meta',
+          badgeVariant: 'success',
+          internalSection: 'whatsapp',
+        },
+        {
+          id: 'data-transfer',
+          title: 'Export / Import',
+          icon: <ArrowLeftRight className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-indigo-500 to-blue-600',
+          spotlightColor: 'rgba(99, 102, 241, 0.14)',
+          accentBar: 'from-indigo-500 via-blue-500 to-sky-500',
+          badge: 'CSV/XLS',
+          badgeVariant: 'default',
+          internalSection: 'data-transfer',
+        },
+        ...(isSuperAdmin
+          ? [
+              {
+                id: 'backup',
+                title: 'Backup & Restore',
+                icon: <HardDriveDownload className="w-[18px] h-[18px]" />,
+                iconGrad: 'from-slate-700 to-indigo-700',
+                spotlightColor: 'rgba(71, 85, 105, 0.14)',
+                accentBar: 'from-slate-600 via-indigo-500 to-sky-500',
+                badge: 'Admin',
+                badgeVariant: 'secondary' as const,
+                internalSection: 'backup' as SettingsSection,
+              },
+              {
+                id: 'database',
+                title: 'Database Manager',
+                icon: <Database className="w-[18px] h-[18px]" />,
+                iconGrad: 'from-purple-600 to-indigo-700',
+                spotlightColor: 'rgba(126, 34, 206, 0.14)',
+                accentBar: 'from-purple-500 via-indigo-500 to-blue-500',
+                badge: 'Postgres',
+                badgeVariant: 'default' as const,
+                internalSection: 'database' as SettingsSection,
+              },
+            ]
+          : []),
+        {
+          id: 'website',
+          title: 'Website Admin',
+          icon: <Globe className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-cyan-500 to-blue-600',
+          spotlightColor: 'rgba(6, 182, 212, 0.14)',
+          accentBar: 'from-cyan-500 via-sky-500 to-blue-500',
+          isExternal: true,
+          route: '/settings/website',
+        },
+        {
+          id: 'ui-controls',
+          title: 'Dashboard Controls',
+          icon: <SlidersHorizontal className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-amber-500 to-orange-600',
+          spotlightColor: 'rgba(245, 158, 11, 0.14)',
+          accentBar: 'from-amber-500 via-orange-500 to-red-500',
+          isExternal: true,
+          route: '/settings/ui-controls',
+        },
+        {
+          id: 'app-icons',
+          title: 'App Module Icons',
+          icon: <LayoutGrid className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-orange-500 to-amber-600',
+          spotlightColor: 'rgba(249, 115, 22, 0.14)',
+          accentBar: 'from-orange-500 via-amber-500 to-yellow-500',
+          isExternal: true,
+          route: '/settings/app-module-icons',
+        },
+        {
+          id: 'app-installs',
+          title: 'App Monitoring',
+          icon: <Smartphone className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-teal-500 to-emerald-600',
+          spotlightColor: 'rgba(20, 184, 166, 0.14)',
+          accentBar: 'from-teal-500 via-emerald-500 to-green-500',
+          isExternal: true,
+          route: '/app-installs',
+        },
+        {
+          id: 'danger',
+          title: 'Danger Zone',
+          icon: <Trash2 className="w-[18px] h-[18px]" />,
+          iconGrad: 'from-rose-600 to-red-600',
+          spotlightColor: 'rgba(225, 29, 72, 0.14)',
+          accentBar: 'from-rose-500 via-red-500 to-orange-500',
+          badge: 'Caution',
+          badgeVariant: 'danger',
+          isDanger: true,
+          internalSection: 'danger',
+        },
+      ];
+      return list;
+    },
+    [currentYear, totalUsers, hasPaymentConfig, isSuperAdmin]
   );
 
   const handleCardSelect = (card: HubCardDef) => {
@@ -506,7 +635,7 @@ export const SettingsPage: React.FC = () => {
                 transition={{ duration: 0.2, ease: EASE_OUT }}
                 className="flex-1 min-h-0 overflow-y-auto pb-4"
               >
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4 max-w-[1400px]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4 max-w-[1320px]">
                   {hubCards.map((card, idx) => (
                     <SpotlightSettingsCard
                       key={card.id}
@@ -738,6 +867,12 @@ export const SettingsPage: React.FC = () => {
                     />
                   )}
 
+                  {activeSection === 'sessions' && (
+                    <AcademicSessionTab
+                      onActiveYearChange={(yr) => setCurrentYear(yr)}
+                    />
+                  )}
+
                   {activeSection === 'permissions' && (
                     <PermissionManagementTab
                       initialSubTab={permSubTab}
@@ -745,11 +880,17 @@ export const SettingsPage: React.FC = () => {
                     />
                   )}
 
-                  {activeSection === 'payments' && (
-                    <div className="h-full overflow-auto pb-2">
-                      <PaymentSettingsTab />
-                    </div>
-                  )}
+                  {activeSection === 'payments' && <PaymentGatewayTab />}
+
+                  {activeSection === 'sms' && <SmsGatewayTab />}
+
+                  {activeSection === 'whatsapp' && <WhatsAppApiTab />}
+
+                  {activeSection === 'data-transfer' && <DataExportImportTab />}
+
+                  {activeSection === 'backup' && <BackupRestoreTab />}
+
+                  {activeSection === 'database' && <DatabaseManagementTab />}
 
                   {activeSection === 'danger' && (
                     <div className="h-full overflow-auto pb-2">

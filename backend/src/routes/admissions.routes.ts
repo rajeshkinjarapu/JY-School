@@ -75,9 +75,7 @@ async function ensureAdmissionsTable() {
 // Public route to fetch admission settings (like QR Code)
 router.get('/config', async (req, res) => {
   try {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    const settings = await prisma.settings.findFirst();
+    const settings = await prisma.schoolSettings.findFirst();
     res.json({ 
       success: true, 
       schoolName: settings?.schoolName,
