@@ -6,6 +6,7 @@ import 'admin_users_screen.dart';
 import 'create_room_screen.dart';
 import 'lobby_screen.dart';
 import 'login_screen.dart';
+import 'profile_screen.dart';
 import 'solo_setup_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -97,6 +98,9 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         list = await _socketService.fetchPublicRooms();
       } catch (_) {}
+      try {
+        await _socketService.fetchMyWallet();
+      } catch (_) {}
     }
     if (!mounted) return;
     setState(() {
@@ -150,6 +154,58 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _openProfile() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+    );
+    _refreshStatus();
+  }
+
+  bool _hasEnoughCoins() {
+    if (AppConfig.isAdmin || AppConfig.entryFee <= 0) return true;
+    if (AppConfig.coins >= AppConfig.entryFee) return true;
+    showDialog(
+      context: context,
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          title: Row(
+            children: [
+              const Icon(Icons.monetization_on_rounded, color: _gold, size: 26),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Minimum ${AppConfig.entryFee} Coins Required',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Your wallet balance is ${AppConfig.coins} coins. You need at least ${AppConfig.entryFee} coins to create or join an online auction room.\n\nSolo vs Bots practice is FREE!',
+            style: const TextStyle(fontSize: 13, color: _muted, height: 1.4),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: _emerald, foregroundColor: Colors.white),
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openProfile();
+              },
+              icon: const Icon(Icons.add_circle_rounded, size: 18),
+              label: const Text('Add Coins', style: TextStyle(fontWeight: FontWeight.w900)),
+            ),
+          ],
+        ),
+      ),
+    );
+    return false;
+  }
+
   void _joinByCode(String rawCode) {
     final code = rawCode.trim().toUpperCase();
     if (code.isEmpty) {
@@ -158,6 +214,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
+    if (!_hasEnoughCoins()) return;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => LobbyScreen(roomCode: code)),
@@ -217,17 +274,41 @@ class _HomeScreenState extends State<HomeScreen> {
                     const Expanded(
                       child: Text(
                         'Cricket Auction Live',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20, letterSpacing: 0.3),
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19, letterSpacing: 0.2),
+                      ),
+                    ),
+                    // Live Coin Wallet Pill -> Profile & Add Coins!
+                    GestureDetector(
+                      onTap: _openProfile,
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _gold.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: _gold, width: 1.3),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.monetization_on_rounded, color: _gold, size: 15),
+                            const SizedBox(width: 4),
+                            Text(
+                              AppConfig.isAdmin ? '∞' : '${AppConfig.coins}',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A)),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     IconButton(
                       onPressed: _refreshStatus,
-                      icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 24),
+                      icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
                       tooltip: 'Refresh',
                     ),
                     IconButton(
                       onPressed: _confirmLogout,
-                      icon: const Icon(Icons.logout_rounded, color: Color(0xFFFCA5A5), size: 24),
+                      icon: const Icon(Icons.logout_rounded, color: Color(0xFFFCA5A5), size: 22),
                       tooltip: 'Logout',
                     ),
                   ],
@@ -343,7 +424,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: _ActionTile(
                         icon: Icons.smart_toy_rounded,
                         title: 'Solo vs Bots',
-                        subtitle: '4 Offline Modes',
+                        subtitle: 'FREE Practice',
                         gradient: const [Color(0xFF059669), Color(0xFF047857)],
                         onTap: _openSoloTeamPicker,
                       ),
@@ -353,10 +434,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: _ActionTile(
                         icon: Icons.add_circle_rounded,
                         title: 'Host Room',
-                        subtitle: 'Real Members Only',
+                        subtitle: AppConfig.isAdmin ? 'Admin Free' : '${AppConfig.entryFee} Coins Entry',
                         gradient: const [Color(0xFFF5B700), Color(0xFFD97706)],
                         darkText: true,
                         onTap: () {
+                          if (!_hasEnoughCoins()) return;
                           Navigator.push(
                             context,
                             MaterialPageRoute(builder: (_) => const CreateRoomScreen()),

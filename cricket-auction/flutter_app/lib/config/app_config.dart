@@ -15,6 +15,8 @@ class AppConfig {
   static String userId = '';
   static String userMobile = '';
   static String userRole = ''; // 'ADMIN' or 'PLAYER'
+  static int coins = 0;
+  static int entryFee = 10;
 
   static bool get isLoggedIn => authToken.isNotEmpty && userId.isNotEmpty && userRole.isNotEmpty;
   static bool get isAdmin => userRole == 'ADMIN';
@@ -48,6 +50,7 @@ class AppConfig {
     required String name,
     required String mobile,
     required String role,
+    int? userCoins,
   }) async {
     authToken = token;
     userId = id;
@@ -55,6 +58,7 @@ class AppConfig {
     userMobile = mobile.trim();
     userRole = role.toUpperCase();
     clientId = id;
+    if (userCoins != null) coins = userCoins;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_authTokenKey, authToken);
@@ -70,6 +74,7 @@ class AppConfig {
     userId = '';
     userMobile = '';
     userRole = '';
+    coins = 0;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_authTokenKey);
     await prefs.remove(_userIdKey);

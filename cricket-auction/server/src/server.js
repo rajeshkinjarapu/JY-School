@@ -108,6 +108,7 @@ app.post('/api/auth/register', (req, res) => {
     name: rawName,
     mobile,
     role,
+    coins: 0,
     pinHash: null,
     createdAt: Date.now(),
   };
@@ -205,6 +206,134 @@ app.delete('/api/admin/users/:id', auth.requireAdmin, (req, res) => {
   }
   store.deleteUserById(targetId);
   res.json({ ok: true, id: targetId, message: `User ${target.name} deleted.` });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COINS WALLET, TOP-UP REQUESTS & ADMIN APPROVAL API
+// ─────────────────────────────────────────────────────────────────────────────
+
+app.get('/api/wallet/me', auth.requireAuth, (req, res) => {
+  const user = store.getUserById(req.user.uid);
+  if (!user) return res.status(404).json({ ok: false, message: 'User not found.' });
+  const settings = store.getCoinSettings();
+  res.json({
+    ok: true,
+    coins: store.getUserCoins(user.id),
+    entryFee: settings.entryFee,
+    isAdmin: user.role === 'ADMIN',
+    settings,
+    requests: store.listCoinRequests(user.id).slice(0, 30),
+    transactions: store.listUserTransactions(user.id, 40),
+  });
+});
+
+app.post('/api/coins/request', auth.requireAuth, (req, res) => {
+  const user = store.getUserById(req.user.uid);
+  if (!user) return res.status(404).json({ ok: false, message: 'User not found.' });
+
+  const coins = Math.floor(Number(req.body?.coins) || 0);
+  const priceInr = Math.max(0, Math.floor(Number(req.body?.priceInr) || 0));
+  const utr = String(req.body?.utr || '').trim().toUpperCase();
+  const note = String(req.body?.note || '').trim().slice(0, 120);
+
+  if (coins < 1 || coins > 100000) {
+    return res.status(400).json({ ok: false, message: 'Enter a valid coin amount (1 to 100,000).' });
+  }
+  if (utr.length < 4) {
+    return res.status(400).json({ ok: false, message: 'Please enter the UPI / Transaction Reference ID (UTR).' });
+  }
+
+  const reqObj = {
+    id: `cr-${Date.now()}-${uuidv4().slice(0, 6)}`,
+    userId: user.id,
+    userName: user.name,
+    userMobile: user.mobile || '',
+    coins,
+    priceInr,
+    utr,
+    note,
+    status: 'PENDING',
+    adminNote: '',
+    createdAt: Date.now(),
+    resolvedAt: null,
+    resolvedBy: null,
+  };
+  store.createCoinRequest(reqObj);
+  return res.status(201).json({ ok: true, request: reqObj, message: 'Top-up request submitted! Admin will verify & credit coins.' });
+});
+
+app.get('/api/admin/coin-requests', auth.requireAdmin, (_req, res) => {
+  const list = store.listCoinRequests(null);
+  const pendingCount = list.filter((r) => r.status === 'PENDING').length;
+  res.json({ ok: true, pendingCount, requests: list.slice(0, 100) });
+});
+
+app.post('/api/admin/coin-requests/:id/approve', auth.requireAdmin, (req, res) => {
+  const reqObj = store.getCoinRequestById(req.params.id);
+  if (!reqObj) return res.status(404).json({ ok: false, message: 'Request not found.' });
+  if (reqObj.status !== 'PENDING') {
+    return res.status(409).json({ ok: false, message: `Request is already ${reqObj.status}.` });
+  }
+
+  const credit = store.adjustUserCoins(reqObj.userId, reqObj.coins, {
+    type: 'PURCHASE_APPROVED',
+    ref: reqObj.utr || reqObj.id,
+    note: `Top-up approved (${reqObj.coins} coins${reqObj.priceInr ? ` / Rs.${reqObj.priceInr}` : ''})`,
+    createdBy: req.user.name || 'Admin',
+  });
+  if (!credit.ok) {
+    return res.status(400).json({ ok: false, message: credit.reason });
+  }
+
+  reqObj.status = 'APPROVED';
+  reqObj.adminNote = String(req.body?.note || '').trim().slice(0, 120);
+  reqObj.resolvedAt = Date.now();
+  reqObj.resolvedBy = req.user.name || 'Admin';
+  store.saveCoinRequest(reqObj);
+  return res.json({ ok: true, request: reqObj, coins: credit.coins });
+});
+
+app.post('/api/admin/coin-requests/:id/reject', auth.requireAdmin, (req, res) => {
+  const reqObj = store.getCoinRequestById(req.params.id);
+  if (!reqObj) return res.status(404).json({ ok: false, message: 'Request not found.' });
+  if (reqObj.status !== 'PENDING') {
+    return res.status(409).json({ ok: false, message: `Request is already ${reqObj.status}.` });
+  }
+
+  reqObj.status = 'REJECTED';
+  reqObj.adminNote = String(req.body?.note || 'Payment reference not verified').trim().slice(0, 120);
+  reqObj.resolvedAt = Date.now();
+  reqObj.resolvedBy = req.user.name || 'Admin';
+  store.saveCoinRequest(reqObj);
+  return res.json({ ok: true, request: reqObj });
+});
+
+app.post('/api/admin/users/:id/coins', auth.requireAdmin, (req, res) => {
+  const targetId = String(req.params.id || '').trim();
+  const delta = Math.round(Number(req.body?.delta) || 0);
+  const note = String(req.body?.note || '').trim().slice(0, 120);
+  if (delta === 0) {
+    return res.status(400).json({ ok: false, message: 'Enter a non-zero coin amount.' });
+  }
+  const result = store.adjustUserCoins(targetId, delta, {
+    type: delta > 0 ? 'ADMIN_CREDIT' : 'ADMIN_DEBIT',
+    ref: req.user.uid,
+    note: note || (delta > 0 ? 'Added by Admin' : 'Deducted by Admin'),
+    createdBy: req.user.name || 'Admin',
+  });
+  if (!result.ok) {
+    return res.status(400).json({ ok: false, message: result.reason });
+  }
+  return res.json({ ok: true, user: auth.sanitizeUser(result.user), coins: result.coins, transaction: result.transaction });
+});
+
+app.get('/api/admin/coin-settings', auth.requireAdmin, (_req, res) => {
+  res.json({ ok: true, settings: store.getCoinSettings() });
+});
+
+app.put('/api/admin/coin-settings', auth.requireAdmin, (req, res) => {
+  const updated = store.updateCoinSettings(req.body || {});
+  res.json({ ok: true, settings: updated, message: 'Coin settings saved.' });
 });
 
 app.get('/api/presets', (_req, res) => {
@@ -492,13 +621,48 @@ function canManageRoom(room, user) {
 
 app.post('/api/rooms', auth.requireAuth, (req, res) => {
   try {
+    const entryFee = store.getCoinSettings().entryFee;
+    const isAdminUser = req.user.role === 'ADMIN';
+    if (!isAdminUser && entryFee > 0) {
+      const balance = store.getUserCoins(req.user.uid);
+      if (balance < entryFee) {
+        return res.status(402).json({
+          ok: false,
+          code: 'INSUFFICIENT_COINS',
+          required: entryFee,
+          coins: balance,
+          message: `Minimum ${entryFee} coins required to create a room. Your balance: ${balance} coins.`,
+        });
+      }
+    }
+
     const payload = {
       ...(req.body || {}),
       hostName: req.user.name,
       hostClientId: req.user.uid,
     };
     const room = engine.createRoom(payload);
-    res.status(201).json({ ok: true, room: engine.getRoomSnapshot(room) });
+    room.chargedUsers = [];
+    if (!isAdminUser && entryFee > 0) {
+      const debit = store.adjustUserCoins(req.user.uid, -entryFee, {
+        type: 'ROOM_CREATE_FEE',
+        ref: room.code,
+        note: `Room created: ${room.code}`,
+        createdBy: 'System',
+      });
+      if (!debit.ok) {
+        store.deleteRoom(room.code);
+        return res.status(402).json({ ok: false, code: 'INSUFFICIENT_COINS', message: debit.reason });
+      }
+      room.chargedUsers.push(req.user.uid);
+      store.setRoom(room);
+    }
+
+    res.status(201).json({
+      ok: true,
+      room: engine.getRoomSnapshot(room),
+      coins: store.getUserCoins(req.user.uid),
+    });
   } catch (err) {
     res.status(400).json({ ok: false, message: err.message || 'Failed to create room' });
   }
@@ -517,10 +681,31 @@ app.delete('/api/rooms/:code', auth.requireAuth, (req, res) => {
     return res.status(403).json({ ok: false, message: 'Only the Room Host or Admin can delete this room.' });
   }
   const code = room.code;
+  // Auto-refund entry coins if room is deleted BEFORE auction starts (still in LOBBY)!
+  let refundedCount = 0;
+  if (room.status === 'LOBBY' && Array.isArray(room.chargedUsers) && room.chargedUsers.length > 0) {
+    const entryFee = store.getCoinSettings().entryFee;
+    if (entryFee > 0) {
+      for (const uid of room.chargedUsers) {
+        const resRef = store.adjustUserCoins(uid, entryFee, {
+          type: 'REFUND',
+          ref: code,
+          note: `Auto-refund (Lobby ${code} deleted)`,
+          createdBy: 'System',
+        });
+        if (resRef.ok) refundedCount += 1;
+      }
+    }
+  }
   engine.clearTimers(code);
   io.to(code).emit('room:deleted', { code });
   store.deleteRoom(code);
-  res.json({ ok: true, code, message: `Room ${code} deleted.` });
+  res.json({
+    ok: true,
+    code,
+    refundedCount,
+    message: refundedCount > 0 ? `Room ${code} deleted & ${refundedCount} player(s) refunded.` : `Room ${code} deleted.`,
+  });
 });
 
 app.post('/api/rooms/:code/import-players', auth.requireAuth, (req, res) => {
@@ -669,6 +854,33 @@ io.on('connection', (socket) => {
     }
 
     // Release any previous team held by this client in this room
+    const alreadyOwnedInRoom = room.teams.some((t) => t.ownerClientId === cId);
+    if (!Array.isArray(room.chargedUsers)) room.chargedUsers = [];
+    const userRec = socket.data.user?.uid ? store.getUserById(socket.data.user.uid) : null;
+    const isAdminUser = userRec?.role === 'ADMIN';
+    const entryFee = store.getCoinSettings().entryFee;
+
+    // Charge 10 coins ONCE per player per room (team switch inside lobby = FREE; Host already paid on create!)
+    if (!alreadyOwnedInRoom && !room.chargedUsers.includes(cId) && !isAdminUser && entryFee > 0) {
+      if (!userRec) {
+        const msg = 'Please sign in to claim a team.';
+        socket.emit('room:error', { message: msg });
+        return typeof cb === 'function' && cb({ ok: false, message: msg });
+      }
+      const debit = store.adjustUserCoins(userRec.id, -entryFee, {
+        type: 'ROOM_JOIN_FEE',
+        ref: room.code,
+        note: `Joined auction room ${room.code} (${team.code})`,
+        createdBy: 'System',
+      });
+      if (!debit.ok) {
+        const msg = `Minimum ${entryFee} coins required to join. Your balance: ${store.getUserCoins(userRec.id)} coins.`;
+        socket.emit('room:error', { message: msg, code: 'INSUFFICIENT_COINS' });
+        return typeof cb === 'function' && cb({ ok: false, code: 'INSUFFICIENT_COINS', message: msg });
+      }
+      room.chargedUsers.push(cId);
+    }
+
     for (const t of room.teams) {
       if (t.ownerClientId === cId && t.id !== teamId) {
         t.ownerClientId = null;

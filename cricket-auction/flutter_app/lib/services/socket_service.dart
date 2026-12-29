@@ -59,6 +59,7 @@ class SocketService {
       name: user['name'].toString(),
       mobile: (user['mobile'] ?? '').toString(),
       role: user['role'].toString(),
+      userCoins: (user['coins'] as num?)?.toInt() ?? 0,
     );
     return user;
   }
@@ -92,6 +93,7 @@ class SocketService {
       name: user['name'].toString(),
       mobile: (user['mobile'] ?? '').toString(),
       role: user['role'].toString(),
+      userCoins: (user['coins'] as num?)?.toInt() ?? 0,
     );
     return user;
   }
@@ -134,6 +136,131 @@ class SocketService {
     }
   }
 
+  // ── Coins Wallet & Admin Top-Up APIs ──
+  Future<Map<String, dynamic>> fetchMyWallet() async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/wallet/me');
+    final res = await http
+        .get(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to load wallet');
+    }
+    AppConfig.coins = (body['coins'] as num?)?.toInt() ?? AppConfig.coins;
+    AppConfig.entryFee = (body['entryFee'] as num?)?.toInt() ?? 10;
+    return body;
+  }
+
+  Future<Map<String, dynamic>> submitCoinRequest({
+    required int coins,
+    required int priceInr,
+    required String utr,
+    String note = '',
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/coins/request');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({
+            'coins': coins,
+            'priceInr': priceInr,
+            'utr': utr.trim(),
+            'note': note.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to submit request');
+    }
+    return body;
+  }
+
+  Future<Map<String, dynamic>> fetchAdminCoinRequests() async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/coin-requests');
+    final res = await http
+        .get(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to load coin requests');
+    }
+    return body;
+  }
+
+  Future<void> approveCoinRequest(String requestId, {String note = ''}) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/coin-requests/${Uri.encodeComponent(requestId)}/approve');
+    final res = await http
+        .post(uri, headers: _jsonHeaders(withAuth: true), body: jsonEncode({'note': note}))
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to approve request');
+    }
+  }
+
+  Future<void> rejectCoinRequest(String requestId, {String note = ''}) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/coin-requests/${Uri.encodeComponent(requestId)}/reject');
+    final res = await http
+        .post(uri, headers: _jsonHeaders(withAuth: true), body: jsonEncode({'note': note}))
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to reject request');
+    }
+  }
+
+  Future<int> adminAdjustUserCoins(String userId, int delta, {String note = ''}) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/users/${Uri.encodeComponent(userId)}/coins');
+    final res = await http
+        .post(uri, headers: _jsonHeaders(withAuth: true), body: jsonEncode({'delta': delta, 'note': note}))
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to update coins');
+    }
+    return (body['coins'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<Map<String, dynamic>> fetchAdminCoinSettings() async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/coin-settings');
+    final res = await http
+        .get(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to load settings');
+    }
+    return Map<String, dynamic>.from((body['settings'] as Map?) ?? {});
+  }
+
+  Future<Map<String, dynamic>> updateAdminCoinSettings({
+    required String upiId,
+    required String payeeName,
+    required int entryFee,
+    List<Map<String, dynamic>>? packs,
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/coin-settings');
+    final res = await http
+        .put(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({
+            'upiId': upiId.trim(),
+            'payeeName': payeeName.trim(),
+            'entryFee': entryFee,
+            if (packs != null) 'packs': packs,
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to save settings');
+    }
+    return Map<String, dynamic>.from((body['settings'] as Map?) ?? {});
+  }
+
   Future<bool> verifySession() async {
     if (!AppConfig.isLoggedIn) return false;
     try {
@@ -151,8 +278,9 @@ class SocketService {
           token: AppConfig.authToken,
           id: user['id'].toString(),
           name: user['name'].toString(),
-          mobile: user['mobile'].toString(),
+          mobile: (user['mobile'] ?? '').toString(),
           role: user['role'].toString(),
+          userCoins: (user['coins'] as num?)?.toInt() ?? AppConfig.coins,
         );
       }
       return true;

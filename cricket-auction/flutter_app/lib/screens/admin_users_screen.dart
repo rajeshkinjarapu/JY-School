@@ -21,40 +21,57 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
 
   final SocketService _socket = SocketService();
   final TextEditingController _searchCtrl = TextEditingController();
+  final TextEditingController _upiCtrl = TextEditingController();
+  final TextEditingController _payeeCtrl = TextEditingController();
+  final TextEditingController _feeCtrl = TextEditingController(text: '10');
+
+  int _tabIndex = 0; // 0 = Users & Coins, 1 = Top-Up Requests, 2 = UPI Settings
   List<Map<String, dynamic>> _users = [];
+  List<Map<String, dynamic>> _requests = [];
+  int _pendingRequests = 0;
   int _total = 0;
   int _admins = 0;
   int _players = 0;
   bool _loading = true;
+  bool _savingSettings = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadUsers();
+    _loadAll();
   }
 
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _upiCtrl.dispose();
+    _payeeCtrl.dispose();
+    _feeCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _loadUsers() async {
+  Future<void> _loadAll() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final body = await _socket.fetchAdminUsers();
-      final counts = Map<String, dynamic>.from((body['counts'] as Map?) ?? {});
-      final rawList = (body['users'] as List?) ?? [];
+      final usersRes = await _socket.fetchAdminUsers();
+      final reqRes = await _socket.fetchAdminCoinRequests();
+      final settings = await _socket.fetchAdminCoinSettings();
+      final counts = Map<String, dynamic>.from((usersRes['counts'] as Map?) ?? {});
       if (!mounted) return;
       setState(() {
-        _users = rawList.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _users = ((usersRes['users'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _total = (counts['total'] as num?)?.toInt() ?? _users.length;
         _admins = (counts['admins'] as num?)?.toInt() ?? 0;
         _players = (counts['players'] as num?)?.toInt() ?? 0;
+        _requests = ((reqRes['requests'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _pendingRequests = (reqRes['pendingCount'] as num?)?.toInt() ?? 0;
+        _upiCtrl.text = (settings['upiId'] ?? '').toString();
+        _payeeCtrl.text = (settings['payeeName'] ?? 'Cricket Auction Live').toString();
+        _feeCtrl.text = '${(settings['entryFee'] as num?)?.toInt() ?? 10}';
         _loading = false;
       });
     } catch (e) {
@@ -66,11 +83,168 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     }
   }
 
+  Future<void> _openAdjustCoinsDialog(Map<String, dynamic> user) async {
+    final name = (user['name'] ?? 'User').toString();
+    final curCoins = (user['coins'] as num?)?.toInt() ?? 0;
+    final amtCtrl = TextEditingController(text: '50');
+    final noteCtrl = TextEditingController();
+    bool isAdd = true;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: StatefulBuilder(
+          builder: (ctx, setDlg) => AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            title: Text('Manage Coins — $name', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Current Balance: $curCoins coins', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _muted)),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('+ Add Coins', style: TextStyle(fontWeight: FontWeight.w800)),
+                        selected: isAdd,
+                        selectedColor: const Color(0xFFDCFCE7),
+                        onSelected: (_) => setDlg(() => isAdd = true),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('- Deduct', style: TextStyle(fontWeight: FontWeight.w800)),
+                        selected: !isAdd,
+                        selectedColor: const Color(0xFFFEE2E2),
+                        onSelected: (_) => setDlg(() => isAdd = false),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  children: ['10', '50', '100', '200'].map((v) => ActionChip(
+                    label: Text(v, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                    onPressed: () => setDlg(() => amtCtrl.text = v),
+                  )).toList(),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: amtCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Coins Amount',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: noteCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Note (Optional)',
+                    hintText: 'e.g. Cash received',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: isAdd ? _emerald : const Color(0xFFDC2626), foregroundColor: Colors.white),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(isAdd ? 'Add Coins' : 'Deduct', style: const TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (saved != true) return;
+    final raw = int.tryParse(amtCtrl.text.trim()) ?? 0;
+    if (raw <= 0) return;
+    final delta = isAdd ? raw : -raw;
+    try {
+      await _socket.adminAdjustUserCoins(user['id'].toString(), delta, note: noteCtrl.text.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$name: ${delta > 0 ? '+' : ''}$delta coins updated!'), backgroundColor: _emerald),
+      );
+      _loadAll();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
+  Future<void> _approveRequest(Map<String, dynamic> req) async {
+    try {
+      await _socket.approveCoinRequest(req['id'].toString());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Approved +${req['coins']} coins for ${req['userName']}!'), backgroundColor: _emerald),
+      );
+      _loadAll();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
+  Future<void> _rejectRequest(Map<String, dynamic> req) async {
+    try {
+      await _socket.rejectCoinRequest(req['id'].toString());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Request rejected')));
+      _loadAll();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
+  Future<void> _saveSettings() async {
+    setState(() => _savingSettings = true);
+    try {
+      await _socket.updateAdminCoinSettings(
+        upiId: _upiCtrl.text.trim(),
+        payeeName: _payeeCtrl.text.trim().isEmpty ? 'Cricket Auction Live' : _payeeCtrl.text.trim(),
+        entryFee: int.tryParse(_feeCtrl.text.trim()) ?? 10,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('UPI & Coin Settings saved!'), backgroundColor: _emerald),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+      );
+    } finally {
+      if (mounted) setState(() => _savingSettings = false);
+    }
+  }
+
   Future<void> _toggleRole(Map<String, dynamic> user) async {
     final currentRole = (user['role'] ?? 'PLAYER').toString().toUpperCase();
     final nextRole = currentRole == 'ADMIN' ? 'PLAYER' : 'ADMIN';
     final name = (user['name'] ?? 'User').toString();
-
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Theme(
@@ -91,18 +265,15 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       ),
     );
     if (ok != true) return;
-
     try {
       await _socket.updateUserRole(user['id'].toString(), nextRole);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$name updated to $nextRole')),
-      );
-      _loadUsers();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name updated to $nextRole')));
+      _loadAll();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
       );
     }
   }
@@ -129,18 +300,15 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       ),
     );
     if (ok != true) return;
-
     try {
       await _socket.deleteUser(user['id'].toString());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$name deleted')),
-      );
-      _loadUsers();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name deleted')));
+      _loadAll();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
       );
     }
   }
@@ -160,12 +328,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     return Theme(
       data: Theme.of(context).copyWith(
         brightness: Brightness.light,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _navy,
-          brightness: Brightness.light,
-          primary: _navy,
-          surface: Colors.white,
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: _navy, brightness: Brightness.light, primary: _navy, surface: Colors.white),
         textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
@@ -174,19 +337,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           preferredSize: const Size.fromHeight(78),
           child: Container(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [_navyDark, _navy],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              gradient: const LinearGradient(colors: [_navyDark, _navy]),
               border: const Border(bottom: BorderSide(color: _gold, width: 3)),
-              boxShadow: [
-                BoxShadow(
-                  color: _navyDark.withOpacity(0.18),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.18), blurRadius: 14, offset: const Offset(0, 4))],
             ),
             child: SafeArea(
               bottom: false,
@@ -194,10 +347,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
-                      onPressed: () => Navigator.pop(context),
-                    ),
+                    IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24), onPressed: () => Navigator.pop(context)),
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
@@ -205,20 +355,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: _gold.withOpacity(0.7), width: 1.4),
                       ),
-                      child: const Icon(Icons.manage_accounts_rounded, color: _gold, size: 22),
+                      child: const Icon(Icons.admin_panel_settings_rounded, color: _gold, size: 22),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
-                      child: Text(
-                        'Registered Users',
-                        style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 0.3),
-                      ),
+                      child: Text('Users & Coins Admin', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 24),
-                      onPressed: _loadUsers,
-                      tooltip: 'Refresh',
-                    ),
+                    IconButton(icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 24), onPressed: _loadAll),
                   ],
                 ),
               ),
@@ -228,173 +371,339 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         body: SafeArea(
           bottom: true,
           top: false,
-          child: RefreshIndicator(
-            onRefresh: _loadUsers,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // KPI Strip
-                Row(
+          child: Column(
+            children: [
+              // 3-Tab Segmented Switcher
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: _border)),
+                child: Row(
                   children: [
-                    Expanded(child: _KpiTile(label: 'TOTAL', value: '$_total', color: _navy, bg: Colors.white)),
-                    const SizedBox(width: 10),
-                    Expanded(child: _KpiTile(label: 'ADMINS', value: '$_admins', color: const Color(0xFFB45309), bg: Colors.white)),
-                    const SizedBox(width: 10),
-                    Expanded(child: _KpiTile(label: 'PLAYERS', value: '$_players', color: _emerald, bg: Colors.white)),
+                    _AdminTabBtn(label: 'Users ($_total)', active: _tabIndex == 0, onTap: () => setState(() => _tabIndex = 0)),
+                    _AdminTabBtn(label: 'Requests${_pendingRequests > 0 ? ' ($_pendingRequests)' : ''}', active: _tabIndex == 1, onTap: () => setState(() => _tabIndex = 1)),
+                    _AdminTabBtn(label: 'UPI Setup', active: _tabIndex == 2, onTap: () => setState(() => _tabIndex = 2)),
                   ],
                 ),
-                const SizedBox(height: 14),
+              ),
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _error != null
+                        ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(_error!, style: const TextStyle(color: Color(0xFF991B1B), fontWeight: FontWeight.w700))))
+                        : _tabIndex == 0
+                            ? _buildUsersTab(filtered)
+                            : _tabIndex == 1
+                                ? _buildRequestsTab()
+                                : _buildSettingsTab(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-                // Search Bar
-                TextField(
-                  controller: _searchCtrl,
-                  onChanged: (_) => setState(() {}),
-                  style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w700),
-                  decoration: InputDecoration(
-                    hintText: 'Search by name, mobile or username...',
-                    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-                    prefixIcon: const Icon(Icons.search_rounded, color: _navy),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: _border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: _navy, width: 1.6),
-                    ),
+  Widget _buildUsersTab(List<Map<String, dynamic>> filtered) {
+    return RefreshIndicator(
+      onRefresh: _loadAll,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Expanded(child: _KpiTile(label: 'TOTAL', value: '$_total', color: _navy)),
+              const SizedBox(width: 8),
+              Expanded(child: _KpiTile(label: 'ADMINS', value: '$_admins', color: const Color(0xFFB45309))),
+              const SizedBox(width: 8),
+              Expanded(child: _KpiTile(label: 'PLAYERS', value: '$_players', color: _emerald)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _searchCtrl,
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
+              hintText: 'Search by name, mobile or username...',
+              prefixIcon: const Icon(Icons.search_rounded, color: _navy),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _navy, width: 1.6)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ...filtered.map((u) {
+            final role = (u['role'] ?? 'PLAYER').toString().toUpperCase();
+            final isAdm = role == 'ADMIN';
+            final isDefault = u['isDefaultAdmin'] == true;
+            final isMe = u['id']?.toString() == AppConfig.userId;
+            final protectedAcc = isDefault || isMe;
+            final username = (u['username'] ?? '').toString();
+            final mobile = (u['mobile'] ?? '').toString();
+            final sub = username.isNotEmpty ? '@$username' : (mobile.isNotEmpty ? '+91 $mobile' : '-');
+            final name = (u['name'] ?? 'User').toString();
+            final coins = (u['coins'] as num?)?.toInt() ?? 0;
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _border)),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundColor: isAdm ? const Color(0xFFFEF3C7) : const Color(0xFFECFDF5),
+                        child: Icon(isAdm ? Icons.admin_panel_settings_rounded : Icons.sports_cricket_rounded, color: isAdm ? const Color(0xFFB45309) : _emerald, size: 19),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink)),
+                            Text('$sub • $role', style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => _openAdjustCoinsDialog(u),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: const Color(0xFFFCD34D)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.monetization_on_rounded, size: 14, color: Color(0xFFB45309)),
+                              const SizedBox(width: 4),
+                              Text(isAdm ? '∞' : '$coins', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF78350F))),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openAdjustCoinsDialog(u),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _emerald,
+                            side: BorderSide(color: _emerald.withOpacity(0.45)),
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.add_circle_outline_rounded, size: 15),
+                          label: const Text('Add / Edit Coins', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                      if (!protectedAcc) ...[
+                        const SizedBox(width: 6),
+                        IconButton(
+                          onPressed: () => _toggleRole(u),
+                          icon: Icon(isAdm ? Icons.arrow_downward_rounded : Icons.upgrade_rounded, color: _navy, size: 20),
+                          tooltip: isAdm ? 'Make Player' : 'Make Admin',
+                        ),
+                        IconButton(
+                          onPressed: () => _deleteUser(u),
+                          icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 20),
+                          tooltip: 'Delete User',
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRequestsTab() {
+    if (_requests.isEmpty) {
+      return const Center(child: Text('No coin top-up requests yet.', style: TextStyle(color: _muted, fontWeight: FontWeight.w700)));
+    }
+    return RefreshIndicator(
+      onRefresh: _loadAll,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _requests.length,
+        itemBuilder: (_, idx) {
+          final req = _requests[idx];
+          final status = (req['status'] ?? 'PENDING').toString();
+          final isPending = status == 'PENDING';
+          final col = status == 'APPROVED'
+              ? _emerald
+              : status == 'REJECTED'
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFFD97706);
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: isPending ? const Color(0xFFFCD34D) : _border)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${req['userName']} (${req['userMobile']})',
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: col.withOpacity(0.14), borderRadius: BorderRadius.circular(999)),
+                      child: Text(status, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: col)),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 14),
-
-                if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.all(36),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (_error != null)
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFFECACA)),
-                    ),
-                    child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF991B1B), fontWeight: FontWeight.w700)),
-                  )
-                else if (filtered.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(28),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: _border),
-                    ),
-                    child: const Text('No users found.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontWeight: FontWeight.w700)),
-                  )
-                else
-                  ...filtered.map((u) {
-                    final role = (u['role'] ?? 'PLAYER').toString().toUpperCase();
-                    final isAdm = role == 'ADMIN';
-                    final isDefault = u['isDefaultAdmin'] == true;
-                    final isMe = u['id']?.toString() == AppConfig.userId;
-                    final protectedAcc = isDefault || isMe;
-                    final username = (u['username'] ?? '').toString();
-                    final mobile = (u['mobile'] ?? '').toString();
-                    final sub = username.isNotEmpty ? '@$username' : (mobile.isNotEmpty ? '+91 $mobile' : '-');
-                    final name = (u['name'] ?? 'User').toString();
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: _border),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _ink.withOpacity(0.04),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                const SizedBox(height: 4),
+                Text(
+                  '${req['coins']} Coins • ₹${req['priceInr'] ?? 0} • UTR: ${req['utr'] ?? '-'}',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _navy),
+                ),
+                if ((req['note'] ?? '').toString().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text('${req['note']}', style: const TextStyle(fontSize: 11, color: _muted)),
+                  ),
+                if (isPending) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _rejectRequest(req),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFDC2626),
+                            side: const BorderSide(color: Color(0xFFFCA5A5)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                        ],
+                          child: const Text('Reject', style: TextStyle(fontWeight: FontWeight.w800)),
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 21,
-                            backgroundColor: isAdm ? const Color(0xFFFEF3C7) : const Color(0xFFECFDF5),
-                            child: Icon(
-                              isAdm ? Icons.admin_panel_settings_rounded : Icons.sports_cricket_rounded,
-                              color: isAdm ? const Color(0xFFB45309) : _emerald,
-                              size: 20,
-                            ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => _approveRequest(req),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _emerald,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: 6,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink)),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: isAdm ? const Color(0xFFFEF3C7) : const Color(0xFFECFDF5),
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        role,
-                                        style: TextStyle(
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w900,
-                                          color: isAdm ? const Color(0xFF92400E) : _emerald,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '$sub${isDefault ? ' • Default Admin' : (isMe ? ' • You' : '')}',
-                                  style: const TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (protectedAcc)
-                            const Icon(Icons.shield_rounded, color: Color(0xFF94A3B8), size: 20)
-                          else
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  onPressed: () => _toggleRole(u),
-                                  icon: Icon(
-                                    isAdm ? Icons.arrow_downward_rounded : Icons.upgrade_rounded,
-                                    color: _navy,
-                                    size: 20,
-                                  ),
-                                  tooltip: isAdm ? 'Make Player' : 'Make Admin',
-                                ),
-                                IconButton(
-                                  onPressed: () => _deleteUser(u),
-                                  icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 20),
-                                  tooltip: 'Delete User',
-                                ),
-                              ],
-                            ),
-                        ],
+                          child: const Text('Approve & Credit', style: TextStyle(fontWeight: FontWeight.w800)),
+                        ),
                       ),
-                    );
-                  }),
+                    ],
+                  ),
+                ],
               ],
             ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSettingsTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _border)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Payment & Coin Rules', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _ink)),
+              const SizedBox(height: 4),
+              const Text('Shown inside every player\'s Add Coins sheet.', style: TextStyle(fontSize: 11.5, color: _muted)),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _upiCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Admin UPI ID',
+                  hintText: 'e.g. yourname@okicici',
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _payeeCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Payee Display Name',
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _feeCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Online Match Entry Fee (Coins)',
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: FilledButton.icon(
+                  onPressed: _savingSettings ? null : _saveSettings,
+                  style: FilledButton.styleFrom(backgroundColor: _navy, foregroundColor: _gold, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  icon: const Icon(Icons.save_rounded, size: 19),
+                  label: Text(_savingSettings ? 'SAVING...' : 'SAVE SETTINGS', style: const TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AdminTabBtn extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  const _AdminTabBtn({required this.label, required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(color: active ? const Color(0xFF0E2666) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: active ? Colors.white : const Color(0xFF64748B)),
           ),
         ),
       ),
@@ -406,31 +715,17 @@ class _KpiTile extends StatelessWidget {
   final String label;
   final String value;
   final Color color;
-  final Color bg;
-
-  const _KpiTile({required this.label, required this.value, required this.color, required this.bg});
+  const _KpiTile({required this.label, required this.value, required this.color});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
       child: Column(
         children: [
-          Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: color)),
-          const SizedBox(height: 2),
-          Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 0.6)),
+          Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: color)),
+          Text(label, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B))),
         ],
       ),
     );
