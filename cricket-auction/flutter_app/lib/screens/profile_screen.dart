@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../config/app_config.dart';
+import '../config/app_fonts.dart';
 import '../services/socket_service.dart';
 import 'home_screen.dart';
 
@@ -618,7 +619,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       data: Theme.of(context).copyWith(
         brightness: Brightness.light,
         colorScheme: ColorScheme.fromSeed(seedColor: _navy, brightness: Brightness.light, primary: _navy, surface: Colors.white),
-        textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
         backgroundColor: _bgCanvas,
@@ -883,12 +883,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         children: [
                                           Text(
                                             isAdmin ? '∞' : '$_coins',
-                                            style: const TextStyle(
-                                              fontSize: 40,
-                                              fontWeight: FontWeight.w900,
+                                            style: AppFonts.display(
+                                              size: 42,
                                               color: _ink,
                                               height: 1,
-                                              letterSpacing: -0.8,
+                                              letterSpacing: -0.6,
                                             ),
                                           ),
                                           const SizedBox(width: 7),

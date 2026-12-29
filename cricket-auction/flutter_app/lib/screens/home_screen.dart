@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../config/app_config.dart';
 import '../models/auction_models.dart';
 import '../services/socket_service.dart';
+import '../widgets/app_logo_badge.dart';
 import 'admin_users_screen.dart';
 import 'create_room_screen.dart';
 import 'lobby_screen.dart';
@@ -249,7 +250,6 @@ class _HomeScreenState extends State<HomeScreen> {
           primary: _navy,
           surface: Colors.white,
         ),
-        textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
         backgroundColor: _bgCanvas,
@@ -278,16 +278,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   children: [
                     const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: _gold.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: _gold.withOpacity(0.75), width: 1.4),
-                      ),
-                      child: const Icon(Icons.gavel_rounded, color: _gold, size: 22),
-                    ),
-                    const SizedBox(width: 14),
+                    const AppLogoBadge(size: 50),
+                    const SizedBox(width: 12),
                     const Expanded(
                       child: Text(
                         'Cricket Auction Live',

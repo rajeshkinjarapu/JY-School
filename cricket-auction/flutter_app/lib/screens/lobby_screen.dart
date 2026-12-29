@@ -128,7 +128,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
           primary: _navy,
           surface: Colors.white,
         ),
-        textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
         backgroundColor: _bgCanvas,

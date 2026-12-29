@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/socket_service.dart';
+import '../widgets/app_logo_badge.dart';
 import 'home_screen.dart';
 import 'register_screen.dart';
 
@@ -136,7 +137,6 @@ class _LoginScreenState extends State<LoginScreen> {
           primary: _navy,
           surface: Colors.white,
         ),
-        textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
         backgroundColor: _bgCanvas,
@@ -164,16 +164,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: _gold.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: _gold.withOpacity(0.7), width: 1.4),
-                      ),
-                      child: const Icon(Icons.gavel_rounded, color: _gold, size: 22),
-                    ),
-                    const SizedBox(width: 14),
+                    const AppLogoBadge(size: 50),
+                    const SizedBox(width: 12),
                     const Expanded(
                       child: Text(
                         'Cricket Auction Live',
@@ -216,27 +208,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         child: Column(
                           children: [
-                            Container(
-                              width: 68,
-                              height: 68,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                border: Border.all(color: _gold, width: 2.5),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: _gold.withOpacity(0.24),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(Icons.gavel_rounded, size: 32, color: Color(0xFF92400E)),
-                            ),
+                            const AppLogoBadge(size: 118, showShadow: true),
                             const SizedBox(height: 14),
                             const Text(
                               'Welcome Back',

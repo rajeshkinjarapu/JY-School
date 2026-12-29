@@ -1,7 +1,9 @@
-2026/12/29-19:13:12.475 14dc Recovering log #6
-2026/12/29-19:13:12.475 14dc Level-0 table #8: started
-2026/12/29-19:13:12.481 14dc Level-0 table #8: 631 bytes OK
-2026/12/29-19:13:12.497 14dc Delete type=0 #3
-2026/12/29-19:13:12.497 14dc Delete type=0 #6
-2026/12/29-19:13:12.497 14dc Delete type=3 #2
-2026/12/29-19:13:12.497 14dc Delete type=3 #4
+2026/12/29-19:20:04.819 2b0c Recovering log #9
+2026/12/29-19:20:04.819 2b0c Level-0 table #11: started
+2026/12/29-19:20:04.827 2b0c Level-0 table #11: 225 bytes OK
+2026/12/29-19:20:04.842 2b0c Delete type=0 #3
+2026/12/29-19:20:04.842 2b0c Delete type=0 #6
+2026/12/29-19:20:04.842 2b0c Delete type=0 #9
+2026/12/29-19:20:04.842 2b0c Delete type=3 #2
+2026/12/29-19:20:04.842 2b0c Delete type=3 #4
+2026/12/29-19:20:04.842 2b0c Delete type=3 #7

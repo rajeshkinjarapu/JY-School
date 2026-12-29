@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/socket_service.dart';
+import '../widgets/app_logo_badge.dart';
 import 'profile_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -142,7 +143,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           primary: _navy,
           surface: Colors.white,
         ),
-        textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
         backgroundColor: _bgCanvas,
@@ -174,16 +174,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
                       onPressed: () => Navigator.pop(context),
                     ),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: _gold.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: _gold.withOpacity(0.7), width: 1.4),
-                      ),
-                      child: const Icon(Icons.sports_cricket_rounded, color: _gold, size: 22),
-                    ),
-                    const SizedBox(width: 14),
+                    const AppLogoBadge(size: 48),
+                    const SizedBox(width: 12),
                     const Expanded(
                       child: Text(
                         'Player Registration',
@@ -228,27 +220,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             child: Column(
                               children: [
-                                Container(
-                                  width: 68,
-                                  height: 68,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: const LinearGradient(
-                                      colors: [Color(0xFFECFDF5), Color(0xFFD1FAE5)],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                                    border: Border.all(color: _emerald.withOpacity(0.45), width: 2.5),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: _emerald.withOpacity(0.18),
-                                        blurRadius: 16,
-                                        offset: const Offset(0, 6),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Icon(Icons.sports_cricket_rounded, size: 32, color: _emerald),
-                                ),
+                                const AppLogoBadge(size: 108, showShadow: true),
                                 const SizedBox(height: 14),
                                 const Text(
                                   'Create Player Account',

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../config/app_config.dart';
+import '../config/app_fonts.dart';
 import '../data/ipl_preset.dart';
 import '../models/auction_models.dart';
 import '../services/local_auction_engine.dart';
@@ -64,7 +65,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   final AuctionVoiceService _voice = AuctionVoiceService();
   final AuctionSoundService _sound = AuctionSoundService();
   late TabController _tabCtrl;
-  int _navIndex = 0;
+  int _navIndex = 2; // Center tab = Bids!
   String? _expandedTeamId;
   bool _openedWinner = false;
   int _lastStampAt = 0;
@@ -79,7 +80,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 5, vsync: this);
+    _tabCtrl = TabController(length: 5, vsync: this, initialIndex: 2);
     _tabCtrl.addListener(() {
       if (!_tabCtrl.indexIsChanging && _navIndex != _tabCtrl.index && mounted) {
         setState(() => _navIndex = _tabCtrl.index);
@@ -589,7 +590,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           primary: _navy,
           surface: Colors.white,
         ),
-        textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
         backgroundColor: _bgCanvas,
@@ -909,7 +909,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                             iAmHighest
                                 ? 'HIGHEST (${AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode)})'
                                 : 'BID  ${AuctionFormatters.formatMoney(r.nextBidAmount, r.rules.currencyMode)}',
-                            style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w900, letterSpacing: 0.6),
+                            style: AppFonts.display(size: 18.5, letterSpacing: 0.5),
                           ),
                         ),
                       ),
@@ -1039,9 +1039,9 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 child: TabBarView(
                   controller: _tabCtrl,
                   children: [
-                    _buildBidsTab(r),
                     _buildPoolTab(r),
                     _buildTeamsTab(r),
+                    _buildBidsTab(r),
                     _buildMySquadTab(r, myTeam),
                     _buildChatTab(r),
                   ],
@@ -1049,7 +1049,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               ),
             ),
 
-            // PREMIUM 5-TAB BOTTOM NAVIGATION BAR (Bids | Pool | Teams | Squad | Chat) wrapped in SafeArea!
+            // PREMIUM 5-TAB BOTTOM NAVIGATION BAR (Pool | Teams | [BIDS] | Squad | Chat) wrapped in SafeArea!
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -1065,56 +1065,140 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               child: SafeArea(
                 bottom: true,
                 top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
-                  child: Row(
+                child: SizedBox(
+                  height: 64,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.bottomCenter,
                     children: [
-                      _BottomNavItem(
-                        icon: Icons.gavel_rounded,
-                        label: 'Bids',
-                        badge: r.bidHistory.isNotEmpty ? r.bidHistory.length : null,
-                        active: _navIndex == 0,
-                        onTap: () {
-                          setState(() => _navIndex = 0);
-                          _tabCtrl.animateTo(0);
-                        },
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
+                        child: Row(
+                          children: [
+                            _BottomNavItem(
+                              icon: Icons.groups_2_rounded,
+                              label: 'Pool',
+                              active: _navIndex == 0,
+                              onTap: () {
+                                setState(() => _navIndex = 0);
+                                _tabCtrl.animateTo(0);
+                              },
+                            ),
+                            _BottomNavItem(
+                              icon: Icons.shield_rounded,
+                              label: 'Teams',
+                              active: _navIndex == 1,
+                              onTap: () {
+                                setState(() => _navIndex = 1);
+                                _tabCtrl.animateTo(1);
+                              },
+                            ),
+                            // Center spacer reserved for floating round BIDS button
+                            const Expanded(child: SizedBox.shrink()),
+                            _BottomNavItem(
+                              icon: Icons.workspace_premium_rounded,
+                              label: 'Squad',
+                              badge: (myTeam != null && myTeam.players.isNotEmpty) ? myTeam.players.length : null,
+                              active: _navIndex == 3,
+                              onTap: () {
+                                setState(() => _navIndex = 3);
+                                _tabCtrl.animateTo(3);
+                              },
+                            ),
+                            _BottomNavItem(
+                              icon: Icons.chat_bubble_rounded,
+                              label: 'Chat',
+                              active: _navIndex == 4,
+                              onTap: () {
+                                setState(() => _navIndex = 4);
+                                _tabCtrl.animateTo(4);
+                              },
+                            ),
+                          ],
+                        ),
                       ),
-                      _BottomNavItem(
-                        icon: Icons.groups_2_rounded,
-                        label: 'Pool',
-                        active: _navIndex == 1,
-                        onTap: () {
-                          setState(() => _navIndex = 1);
-                          _tabCtrl.animateTo(1);
-                        },
-                      ),
-                      _BottomNavItem(
-                        icon: Icons.shield_rounded,
-                        label: 'Teams',
-                        active: _navIndex == 2,
-                        onTap: () {
-                          setState(() => _navIndex = 2);
-                          _tabCtrl.animateTo(2);
-                        },
-                      ),
-                      _BottomNavItem(
-                        icon: Icons.workspace_premium_rounded,
-                        label: 'Squad',
-                        badge: (myTeam != null && myTeam.players.isNotEmpty) ? myTeam.players.length : null,
-                        active: _navIndex == 3,
-                        onTap: () {
-                          setState(() => _navIndex = 3);
-                          _tabCtrl.animateTo(3);
-                        },
-                      ),
-                      _BottomNavItem(
-                        icon: Icons.chat_bubble_rounded,
-                        label: 'Chat',
-                        active: _navIndex == 4,
-                        onTap: () {
-                          setState(() => _navIndex = 4);
-                          _tabCtrl.animateTo(4);
-                        },
+                      // Elevated Center Round BIDS Button
+                      Positioned(
+                        top: -20,
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() => _navIndex = 2);
+                            _tabCtrl.animateTo(2);
+                          },
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    width: 60,
+                                    height: 60,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        colors: _navIndex == 2
+                                            ? const [_navyDark, _navy]
+                                            : const [Color(0xFF1E3A8A), Color(0xFF0E2666)],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      border: Border.all(
+                                        color: _navIndex == 2 ? _gold : Colors.white,
+                                        width: _navIndex == 2 ? 3 : 3,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: (_navIndex == 2 ? _navyDark : _navy).withOpacity(0.34),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      Icons.gavel_rounded,
+                                      size: 27,
+                                      color: _navIndex == 2 ? _gold : Colors.white,
+                                    ),
+                                  ),
+                                  if (r.bidHistory.isNotEmpty)
+                                    Positioned(
+                                      top: -2,
+                                      right: -2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: _gold,
+                                          borderRadius: BorderRadius.circular(999),
+                                          border: Border.all(color: Colors.white, width: 1.8),
+                                        ),
+                                        child: Text(
+                                          '${r.bidHistory.length}',
+                                          style: const TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w900,
+                                            color: _navyDark,
+                                            height: 1.1,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Bids',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: _navIndex == 2 ? _navyDark : _muted,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -1210,12 +1294,12 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                               p.name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 20.5,
+                              style: AppFonts.display(
+                                size: 21.5,
                                 height: 1.12,
-                                fontWeight: FontWeight.w900,
                                 color: _ink,
-                                letterSpacing: -0.3,
+                                letterSpacing: -0.2,
+                                tabular: false,
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -1252,7 +1336,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         ),
                         child: Text(
                           r.status == 'PAUSED' ? 'II' : '$secs',
-                          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: timerColor),
+                          style: AppFonts.display(size: 18, color: timerColor),
                         ),
                       ),
                     ],
@@ -1359,7 +1443,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                   const Text('CURRENT BID', style: TextStyle(fontSize: 9, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w900, letterSpacing: 0.8)),
                   Text(
                     AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode),
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: _gold),
+                    style: AppFonts.display(size: 27, color: _gold, letterSpacing: 0.2),
                   ),
                 ],
               ),
@@ -1383,10 +1467,10 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                       ],
                       Text(
                         hiTeam != null ? hiTeam.code : 'OPENING',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
+                        style: AppFonts.display(
+                          size: 19,
                           color: hiTeam != null ? const Color(0xFF34D399) : Colors.white60,
+                          letterSpacing: 0.4,
                         ),
                       ),
                     ],

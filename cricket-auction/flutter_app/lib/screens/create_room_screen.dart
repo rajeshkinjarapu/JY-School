@@ -214,7 +214,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           primary: _navy,
           surface: Colors.white,
         ),
-        textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
         backgroundColor: _bgCanvas,

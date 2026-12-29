@@ -569,7 +569,6 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       data: Theme.of(context).copyWith(
         brightness: Brightness.light,
         colorScheme: ColorScheme.fromSeed(seedColor: _navy, brightness: Brightness.light, primary: _navy, surface: Colors.white),
-        textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
         backgroundColor: _bgCanvas,

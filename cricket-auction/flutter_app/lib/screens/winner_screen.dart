@@ -200,7 +200,6 @@ class _WinnerScreenState extends State<WinnerScreen> {
           primary: _navy,
           surface: Colors.white,
         ),
-        textTheme: ThemeData.light().textTheme,
       ),
       child: Scaffold(
         backgroundColor: _posterMode ? _navyDark : _bgCanvas,
