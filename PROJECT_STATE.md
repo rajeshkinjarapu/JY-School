@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Question Paper Studio — AI Generates Into Currently Active Editor Section (`QuestionPaperGeneratorPage.tsx`)**
+> - **సమస్య:** `runContinueFromExistingPaper()` లో `sections[sections.length - 1]` హార్డ్‌కోడ్ ఉండటం వల్ల, ఎడిటర్ ఏ సెక్షన్‌లో ఉన్నా (`SECTION - I/II/III`) AI ఎప్పుడూ చివరి సెక్షన్‌లోనే ప్రశ్నలు జనరేట్ చేసేది.
+> - **ఫిక్స్ ([QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx)):**
+>   1. `runContinueFromExistingPaper()` ఇప్పుడు **`resolvedManualSection || sections[sections.length - 1]`** లోనే జనరేట్ చేస్తుంది (`numberingMode: 'restart'` గౌరవిస్తూ ఖచ్చితమైన `startNum` లెక్కింపు).
+>   2. `SELECT SECTION` డ్రాప్‌డౌన్ మార్చిన వెంటనే `manualSelectedSectionId`, `editTargetSectionId`, మరియు `sectionBuilderTargetId` మూడూ ఆటో-సింక్ అవుతాయి.
+>   3. `Full AI Generator` ట్యాబ్‌లో ఇప్పటికే ఉన్న పేపర్ కోసం **`Target Section:`** డ్రాప్‌డౌన్, డైనమిక్ హెడర్ (`AI Generate Into SECTION - X`), మరియు డైనమిక్ బటన్ (`Generate into SECTION - X`) జతచేశాము. *(Print CSS / `LiveLatexPreview.tsx` / API routes 100% యథాతథం!)*
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): `ap-board` Marks Formula Placed Beside `Answer ALL the Questions` Row (`LiveLatexPreview.tsx`)**
 > - **యూజర్ అభ్యర్థన (`media_1798521329298_d3fed834.png`):** `8 × 1 = 8 Marks` అనేది `SECTION - I` ఎదురుగా కాకుండా **`Answer ALL the Questions` ఇన్‌స్ట్రక్షన్ లైన్ ఎదురుగా** (కుడివైపు) రావాలి.
 > - **ఫిక్స్:**

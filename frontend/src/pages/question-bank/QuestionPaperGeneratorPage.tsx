@@ -2852,33 +2852,42 @@ export const QuestionPaperGeneratorPage = () => {
       toast.error('Please enter the next question(s) topic or attach a photo/PDF to continue.');
       return;
     }
-    const lastSec = sections[sections.length - 1];
-    if (!lastSec) {
+    const targetSec = resolvedManualSection || sections[sections.length - 1];
+    if (!targetSec) {
       runParallelPaperBuilder();
       return;
     }
-    const existingQuestionsTotal = sections.reduce((acc, s) => {
-      const cnt = (s.content || '')
+    const targetIdx = sections.findIndex((s) => s.id === targetSec.id);
+    let questionsUpToTarget = 0;
+    for (let j = 0; j <= targetIdx; j++) {
+      if (j === 0 || sections[j].numberingMode === 'restart') {
+        questionsUpToTarget = 0;
+      }
+      const cnt = (sections[j].content || '')
         .split(/\n{2,}/)
         .map((b) => b.trim())
         .filter((b) => /^\d+\.\s+/.test(b)).length;
-      return acc + cnt;
-    }, 0);
-    const startNum = existingQuestionsTotal + 1;
+      questionsUpToTarget += cnt;
+    }
+    const startNum = questionsUpToTarget + 1;
 
     setIsGenerating(true);
-    setGenerationStatus(`Continuing from Q#${startNum} in ${lastSec.name}...`);
-    setGeneratingSectionIds([lastSec.id]);
-    const toastId = toast.loading(`Continuing paper from Q#${startNum}...`, { id: 'continue-ai' });
+    setGenerationStatus(`Generating into ${targetSec.name} (from Q#${startNum})...`);
+    setGeneratingSectionIds([targetSec.id]);
+    const toastId = toast.loading(`Generating into ${targetSec.name} from Q#${startNum}...`, { id: 'continue-ai' });
 
     try {
       const attachmentPayload =
         aiAttachments.length > 0
           ? aiAttachments.map(({ base64, mimeType, name }) => ({ base64, mimeType, name }))
           : undefined;
+      const existingInTarget = (targetSec.content || '').trim();
       const combinedPrompt = [
-        `CONTINUE the existing paper starting strictly at Question #${startNum} in ${lastSec.name}.`,
-        `Do NOT repeat or regenerate previous questions (Q1 to Q${existingQuestionsTotal}).`,
+        `GENERATE questions strictly inside ${targetSec.name} starting at Question #${startNum}.`,
+        existingInTarget
+          ? `Do NOT repeat or regenerate existing questions in ${targetSec.name} (currently ending at Q#${questionsUpToTarget}).`
+          : `This section (${targetSec.name}) is currently empty; start strictly at Question #${startNum}.`,
+        `Do NOT create new sections or touch any other section.`,
         `Paper Language / Medium: ${paperLanguage}. Difficulty Level: ${difficultyLevel}.`,
         promptVal ? `Teacher Instructions / Next Questions:\n${promptVal}` : 'Extract and continue the next questions from the attached file(s).',
       ].join('\n\n');
@@ -2887,12 +2896,12 @@ export const QuestionPaperGeneratorPage = () => {
         '/api/questions/generate-academic-paper',
         {
           mode: 'active-section',
-          activeSection: lastSec,
+          activeSection: targetSec,
           questionStartNumber: startNum,
           promptText: combinedPrompt,
           subject: examSubject,
           examClass,
-          totalMarks: String(lastSec.marksPerQuestion || 1),
+          totalMarks: String(targetSec.marksPerQuestion || 1),
           paperLanguage,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
@@ -2905,13 +2914,13 @@ export const QuestionPaperGeneratorPage = () => {
 
       const newContent = (res.data?.content || '').trim();
       const newKey = res.data?.answerKey || '';
-      if (!newContent) throw new Error('AI returned no continuation questions.');
+      if (!newContent) throw new Error('AI returned no questions for this section.');
 
       setPreviewSource('ai-sections');
       setSections((prev) =>
         renumberPaperSections(
           prev.map((sec) => {
-            if (sec.id !== lastSec.id) return sec;
+            if (sec.id !== targetSec.id) return sec;
             const merged = sec.content?.trim()
               ? `${sec.content.trim()}\n\n${newContent}`
               : newContent;
@@ -2920,11 +2929,14 @@ export const QuestionPaperGeneratorPage = () => {
         ),
       );
       if (newKey) {
-        setAnswerKeyText((prev) => (prev ? `${prev}\n${newKey}` : newKey));
+        setAnswerKeyText((prev) =>
+          prev ? `${prev}\n\n${targetSec.name}:\n${newKey}` : `${targetSec.name}:\n${newKey}`,
+        );
       }
       setAiPrompt('');
       setAiAttachments([]);
-      toast.success(`Appended next questions starting at Q#${startNum}!`, { id: toastId });
+      setManualSelectedSectionId(targetSec.id);
+      toast.success(`Added AI questions into ${targetSec.name} starting at Q#${startNum}!`, { id: toastId });
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || 'Failed to continue paper with AI.', {
         id: toastId,
@@ -5354,7 +5366,12 @@ export const QuestionPaperGeneratorPage = () => {
                   <div className="flex items-center gap-1.5">
                     <select
                       value={resolvedManualSection.id}
-                      onChange={(e) => setManualSelectedSectionId(e.target.value)}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setManualSelectedSectionId(nextId);
+                        setEditTargetSectionId(nextId);
+                        setSectionBuilderTargetId(nextId);
+                      }}
                       className="flex-1 min-w-0 rounded-xl border border-indigo-200 bg-[#F8FAFF] px-3 py-2 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
                     >
                       {sections.map((sec, idx) => {
@@ -6100,7 +6117,9 @@ export const QuestionPaperGeneratorPage = () => {
                 </div>
                 <span className="text-xs font-extrabold text-slate-800 truncate">
                   {commandMode === 'new'
-                    ? 'Topics, Chapters & Instructions'
+                    ? sections.some((s) => (s.content || '').trim().length > 0) && resolvedManualSection
+                      ? `AI Generate Into ${resolvedManualSection.name}`
+                      : 'Topics, Chapters & Instructions'
                     : commandMode === 'section'
                       ? `Chapter / Prompt for ${
                           sectionBuilderTargetId === '__new__'
@@ -6142,6 +6161,35 @@ export const QuestionPaperGeneratorPage = () => {
                 className="hidden"
               />
             </div>
+
+            {commandMode === 'new' &&
+              sections.some((s) => (s.content || '').trim().length > 0) &&
+              resolvedManualSection && (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-indigo-50/90 border border-indigo-200">
+                  <span className="text-[11px] font-extrabold text-indigo-800 whitespace-nowrap uppercase tracking-wide">
+                    Target Section:
+                  </span>
+                  <select
+                    value={resolvedManualSection.id}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setManualSelectedSectionId(nextId);
+                      setEditTargetSectionId(nextId);
+                      setSectionBuilderTargetId(nextId);
+                    }}
+                    className="flex-1 min-w-0 rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-xs font-extrabold text-indigo-900 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  >
+                    {sections.map((sec, idx) => {
+                      const cnt = splitSectionContentBlocks(sec.content).length;
+                      return (
+                        <option key={sec.id} value={sec.id}>
+                          {idx + 1}. {sec.name} ({cnt}Q • {sec.marksPerQuestion}M each)
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              )}
 
             {aiAttachments.length > 0 && (
               <div className="rounded-xl bg-emerald-50/85 border border-emerald-200 p-2.5 space-y-2">
@@ -6328,9 +6376,13 @@ export const QuestionPaperGeneratorPage = () => {
                   {isGenerating
                     ? generationStatus || 'Working...'
                     : commandMode === 'new'
-                      ? aiAttachments.length > 0
-                        ? `Generate Exact Paper (${aiAttachments.length} ${aiAttachments.length === 1 ? 'File' : 'Files'})`
-                        : 'Generate Question Paper'
+                      ? sections.some((s) => (s.content || '').trim().length > 0) && resolvedManualSection
+                        ? aiAttachments.length > 0
+                          ? `Generate into ${resolvedManualSection.name} (${aiAttachments.length} ${aiAttachments.length === 1 ? 'File' : 'Files'})`
+                          : `Generate into ${resolvedManualSection.name}`
+                        : aiAttachments.length > 0
+                          ? `Generate Exact Paper (${aiAttachments.length} ${aiAttachments.length === 1 ? 'File' : 'Files'})`
+                          : 'Generate Question Paper'
                       : editScope === 'question'
                         ? `Generate Only Q#${editTargetQInput || '1'} (Not Full Paper)`
                         : editScope === 'section'
