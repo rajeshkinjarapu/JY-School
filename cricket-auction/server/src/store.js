@@ -8,12 +8,14 @@ let roomsMap = new Map();
 let usersMap = new Map(); // id -> user
 let coinTransactions = [];
 let coinRequests = [];
+let adminCommissionTotal = 0;
 let coinSettings = defaultCoinSettings();
 let saveTimer = null;
 
 function defaultCoinSettings() {
   return {
     entryFee: 10,
+    adminCommissionPct: 5,
     upiId: '',
     payeeName: 'Cricket Auction Live',
     packs: [
@@ -47,10 +49,12 @@ function loadStore() {
     const users = Array.isArray(parsed?.users) ? parsed.users : [];
     coinTransactions = Array.isArray(parsed?.coinTransactions) ? parsed.coinTransactions : [];
     coinRequests = Array.isArray(parsed?.coinRequests) ? parsed.coinRequests : [];
+    adminCommissionTotal = Math.max(0, Math.floor(Number(parsed?.adminCommissionTotal) || 0));
     const loadedSettings = parsed?.coinSettings && typeof parsed.coinSettings === 'object' ? parsed.coinSettings : {};
     const def = defaultCoinSettings();
     coinSettings = {
       entryFee: Math.max(0, Number(loadedSettings.entryFee ?? def.entryFee) || 0),
+      adminCommissionPct: Math.max(0, Math.min(30, Number(loadedSettings.adminCommissionPct ?? def.adminCommissionPct) || 0)),
       upiId: String(loadedSettings.upiId ?? def.upiId).trim(),
       payeeName: String(loadedSettings.payeeName ?? def.payeeName).trim() || def.payeeName,
       packs: Array.isArray(loadedSettings.packs) && loadedSettings.packs.length > 0 ? loadedSettings.packs : def.packs,
@@ -108,6 +112,7 @@ function flushStoreSync() {
       rooms: Array.from(roomsMap.values()),
       users: Array.from(usersMap.values()),
       coinSettings,
+      adminCommissionTotal,
       coinRequests: coinRequests.slice(-1000),
       coinTransactions: coinTransactions.slice(-5000),
     };
@@ -214,6 +219,10 @@ function updateCoinSettings(patch = {}) {
     const fee = Math.floor(Number(patch.entryFee));
     if (Number.isFinite(fee) && fee >= 0 && fee <= 1000) coinSettings.entryFee = fee;
   }
+  if (patch.adminCommissionPct !== undefined) {
+    const pct = Math.floor(Number(patch.adminCommissionPct));
+    if (Number.isFinite(pct) && pct >= 0 && pct <= 30) coinSettings.adminCommissionPct = pct;
+  }
   if (Array.isArray(patch.packs) && patch.packs.length > 0) {
     coinSettings.packs = patch.packs
       .filter((p) => p && Number(p.coins) > 0 && Number(p.priceInr) >= 0)
@@ -295,6 +304,29 @@ function saveCoinRequest(_reqObj) {
   flushStoreSync();
 }
 
+function getAdminCommissionTotal() {
+  return adminCommissionTotal;
+}
+
+function recordAdminCommission(amount, ref = '', note = '') {
+  const clean = Math.max(0, Math.floor(Number(amount) || 0));
+  if (clean <= 0) return adminCommissionTotal;
+  adminCommissionTotal += clean;
+  coinTransactions.push({
+    id: `tx-comm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    userId: 'PLATFORM_ADMIN',
+    type: 'ADMIN_COMMISSION',
+    amount: clean,
+    balanceAfter: adminCommissionTotal,
+    ref: String(ref || ''),
+    note: String(note || `Platform commission (${clean} coins)`),
+    createdBy: 'System',
+    createdAt: Date.now(),
+  });
+  flushStoreSync();
+  return adminCommissionTotal;
+}
+
 module.exports = {
   loadStore,
   flushStoreSync,
@@ -319,4 +351,6 @@ module.exports = {
   getCoinRequestById,
   listCoinRequests,
   saveCoinRequest,
+  getAdminCommissionTotal,
+  recordAdminCommission,
 };

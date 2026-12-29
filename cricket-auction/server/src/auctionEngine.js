@@ -258,7 +258,160 @@ function getRoomSnapshot(room) {
     serverTime: Date.now(),
     evaluations: computeEvaluations(room),
     teamSlogans: TEAM_SLOGANS,
+    prizePool: computePrizePool(room),
   };
+}
+
+function getPayoutShares(paidCount, qualifiedCount = null) {
+  let base;
+  if (paidCount >= 7) base = [50, 30, 20];
+  else if (paidCount >= 5) base = [70, 30];
+  else if (paidCount >= 1) base = [100];
+  else base = [];
+
+  if (qualifiedCount === null) return base;
+  if (qualifiedCount <= 0) return [];
+  if (qualifiedCount === 1) return [100];
+  if (qualifiedCount === 2 && base.length >= 2) return [70, 30];
+  return base.slice(0, qualifiedCount);
+}
+
+function buildPayoutAmounts(netPrize, shares) {
+  if (!shares || shares.length === 0 || netPrize <= 0) return [];
+  const plan = shares.map((pct, idx) => ({
+    rank: idx + 1,
+    pct,
+    coins: idx === 0 ? 0 : Math.floor((netPrize * pct) / 100),
+  }));
+  const othersSum = plan.slice(1).reduce((s, item) => s + item.coins, 0);
+  plan[0].coins = Math.max(0, netPrize - othersSum);
+  return plan;
+}
+
+function computePrizePool(room) {
+  const settings = store.getCoinSettings();
+  const charged = Array.isArray(room.chargedUsers) ? room.chargedUsers : [];
+  const entryFee = Number(settings.entryFee) || 0;
+  const commissionPct = Math.max(0, Math.min(30, Number(settings.adminCommissionPct ?? 5) || 0));
+  const grossPool = charged.length * entryFee;
+  const adminFee = Math.floor((grossPool * commissionPct) / 100);
+  const netPrize = Math.max(0, grossPool - adminFee);
+  const shares = getPayoutShares(charged.length);
+  const payoutPlan = buildPayoutAmounts(netPrize, shares);
+  return {
+    paidPlayers: charged.length,
+    entryFee,
+    grossPool,
+    commissionPct,
+    adminFee,
+    netPrize,
+    payoutPlan,
+    settled: Boolean(room.prizeSettled),
+    result: room.prizeResult || null,
+  };
+}
+
+function settleRoomPrize(room) {
+  if (!room || room.prizeSettled) return room?.prizeResult || null;
+  const pool = computePrizePool(room);
+  room.prizeSettled = true;
+
+  if (pool.grossPool <= 0) {
+    room.prizeResult = {
+      status: 'NO_POOL',
+      grossPool: 0,
+      adminFee: 0,
+      commissionPct: pool.commissionPct,
+      netPrize: 0,
+      winners: [],
+      settledAt: Date.now(),
+    };
+    return room.prizeResult;
+  }
+
+  const evals = computeEvaluations(room);
+  const qualifiedWinners = evals
+    .filter((e) => e.qualified)
+    .map((e) => ({ evalObj: e, team: room.teams.find((t) => t.id === e.teamId) }))
+    .filter((x) => x.team && x.team.ownerClientId);
+
+  const shares = getPayoutShares(pool.paidPlayers, qualifiedWinners.length);
+  const plan = buildPayoutAmounts(pool.netPrize, shares);
+
+  if (plan.length > 0) {
+    const winners = [];
+    for (let i = 0; i < plan.length; i += 1) {
+      const slot = plan[i];
+      const { evalObj, team } = qualifiedWinners[i];
+      if (slot.coins > 0) {
+        store.adjustUserCoins(team.ownerClientId, slot.coins, {
+          type: 'PRIZE_WON',
+          ref: room.code,
+          note: `Rank #${slot.rank} Prize (${slot.pct}% • Room ${room.code} • ${evalObj.code})`,
+          createdBy: 'System',
+        });
+      }
+      winners.push({
+        rank: slot.rank,
+        pct: slot.pct,
+        coins: slot.coins,
+        teamCode: evalObj.code,
+        ownerName: evalObj.ownerName || team.ownerName || 'Winner',
+        userId: team.ownerClientId,
+      });
+    }
+
+    if (pool.adminFee > 0) {
+      store.recordAdminCommission(
+        pool.adminFee,
+        room.code,
+        `${pool.commissionPct}% admin charge from Room ${room.code}`
+      );
+    }
+
+    const champion = winners[0];
+    room.prizeResult = {
+      status: 'PAID',
+      grossPool: pool.grossPool,
+      adminFee: pool.adminFee,
+      commissionPct: pool.commissionPct,
+      netPrize: pool.netPrize,
+      winnerName: champion.ownerName,
+      winnerCode: champion.teamCode,
+      winnerUserId: champion.userId,
+      winners,
+      settledAt: Date.now(),
+    };
+    const summaryText = winners.map((w) => `#${w.rank} ${w.teamCode} (${w.ownerName}): +${w.coins}`).join(' • ');
+    pushSystemChat(
+      room,
+      `🏆 PRIZES CREDITED: ${summaryText} (Pool ${pool.grossPool} − ${pool.commissionPct}% Admin Fee ${pool.adminFee})`
+    );
+  } else {
+    // No qualified winner — auto-refund every paid player fairly!
+    let refundedCount = 0;
+    for (const uid of room.chargedUsers || []) {
+      const r = store.adjustUserCoins(uid, pool.entryFee, {
+        type: 'REFUND',
+        ref: room.code,
+        note: `Auto-refund (No qualified winner in Room ${room.code})`,
+        createdBy: 'System',
+      });
+      if (r.ok) refundedCount += 1;
+    }
+    room.prizeResult = {
+      status: 'REFUNDED',
+      grossPool: pool.grossPool,
+      adminFee: 0,
+      commissionPct: pool.commissionPct,
+      netPrize: 0,
+      winners: [],
+      refundedCount,
+      settledAt: Date.now(),
+    };
+    pushSystemChat(room, `No team met minimum squad — ${refundedCount} player(s) refunded.`);
+  }
+  return room.prizeResult;
 }
 
 function createRoom(options = {}) {
@@ -461,6 +614,7 @@ function startNextPlayer(room, emit) {
     room.bidHistory = [];
     room.endsAt = null;
     room.status = 'COMPLETED';
+    settleRoomPrize(room);
     pushSystemChat(room, 'Auction Completed! Check Final Squads & Winner Leaderboard.');
     store.setRoom(room);
     emit(room);

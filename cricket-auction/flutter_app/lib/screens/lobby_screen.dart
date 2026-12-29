@@ -246,6 +246,26 @@ class _LobbyScreenState extends State<LobbyScreen> {
                             ),
                             Text(r.code, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: _gold, letterSpacing: 2.5)),
                             Text('${r.totalCount} Players • ${r.mode}', style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
+                            if (r.prizePool != null && r.prizePool!.grossPool > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 5),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Prize Pool: ${r.prizePool!.netPrize} Coins (${r.prizePool!.commissionPct}% Fee)',
+                                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF6EE7B7)),
+                                    ),
+                                    if (r.prizePool!.payoutPlan.isNotEmpty)
+                                      Text(
+                                        r.prizePool!.payoutPlan
+                                            .map((s) => '#${s.rank}: ${s.coins}')
+                                            .join('  •  '),
+                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFFDE68A)),
+                                      ),
+                                  ],
+                                ),
+                              ),
                           ],
                         ),
                         FilledButton.icon(

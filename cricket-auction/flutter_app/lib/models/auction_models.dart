@@ -358,6 +358,84 @@ class SquadEvaluation {
       );
 }
 
+class PrizePayoutSlot {
+  final int rank;
+  final int pct;
+  final int coins;
+  final String? teamCode;
+  final String? ownerName;
+  final String? userId;
+
+  const PrizePayoutSlot({
+    required this.rank,
+    required this.pct,
+    required this.coins,
+    this.teamCode,
+    this.ownerName,
+    this.userId,
+  });
+
+  factory PrizePayoutSlot.fromJson(Map<String, dynamic> j) => PrizePayoutSlot(
+        rank: (j['rank'] as num?)?.toInt() ?? 1,
+        pct: (j['pct'] as num?)?.toInt() ?? 100,
+        coins: (j['coins'] as num?)?.toInt() ?? 0,
+        teamCode: j['teamCode']?.toString(),
+        ownerName: j['ownerName']?.toString(),
+        userId: j['userId']?.toString(),
+      );
+}
+
+class PrizePoolInfo {
+  final int paidPlayers;
+  final int entryFee;
+  final int grossPool;
+  final int commissionPct;
+  final int adminFee;
+  final int netPrize;
+  final List<PrizePayoutSlot> payoutPlan;
+  final List<PrizePayoutSlot> winners;
+  final bool settled;
+  final String? resultStatus; // PAID | REFUNDED | NO_POOL
+  final int refundedCount;
+
+  const PrizePoolInfo({
+    this.paidPlayers = 0,
+    this.entryFee = 10,
+    this.grossPool = 0,
+    this.commissionPct = 5,
+    this.adminFee = 0,
+    this.netPrize = 0,
+    this.payoutPlan = const [],
+    this.winners = const [],
+    this.settled = false,
+    this.resultStatus,
+    this.refundedCount = 0,
+  });
+
+  factory PrizePoolInfo.fromJson(Map<String, dynamic> j) {
+    final res = j['result'] is Map ? Map<String, dynamic>.from(j['result'] as Map) : null;
+    final planRaw = (j['payoutPlan'] as List?) ?? const [];
+    final winnersRaw = (res?['winners'] as List?) ?? const [];
+    return PrizePoolInfo(
+      paidPlayers: (j['paidPlayers'] as num?)?.toInt() ?? 0,
+      entryFee: (j['entryFee'] as num?)?.toInt() ?? 10,
+      grossPool: (j['grossPool'] as num?)?.toInt() ?? 0,
+      commissionPct: (j['commissionPct'] as num?)?.toInt() ?? 5,
+      adminFee: (j['adminFee'] as num?)?.toInt() ?? 0,
+      netPrize: (j['netPrize'] as num?)?.toInt() ?? 0,
+      payoutPlan: planRaw
+          .map((e) => PrizePayoutSlot.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      winners: winnersRaw
+          .map((e) => PrizePayoutSlot.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      settled: j['settled'] == true,
+      resultStatus: res?['status']?.toString(),
+      refundedCount: (res?['refundedCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class AuctionRoomSnapshot {
   final String code;
   final String name;
@@ -389,6 +467,7 @@ class AuctionRoomSnapshot {
   final int? endsAt;
   final int serverTime;
   final List<SquadEvaluation> evaluations;
+  final PrizePoolInfo? prizePool;
 
   const AuctionRoomSnapshot({
     required this.code,
@@ -421,6 +500,7 @@ class AuctionRoomSnapshot {
     this.endsAt,
     required this.serverTime,
     required this.evaluations,
+    this.prizePool,
   });
 
   factory AuctionRoomSnapshot.fromJson(Map<String, dynamic> j) {
@@ -476,6 +556,9 @@ class AuctionRoomSnapshot {
       evaluations: ((j['evaluations'] as List?) ?? [])
           .map((e) => SquadEvaluation.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
+      prizePool: j['prizePool'] is Map
+          ? PrizePoolInfo.fromJson(Map<String, dynamic>.from(j['prizePool'] as Map))
+          : null,
     );
   }
 }

@@ -35,6 +35,7 @@ class SocketService {
   Future<Map<String, dynamic>> register({
     required String name,
     required String mobile,
+    required String pin,
   }) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/register');
     final res = await http
@@ -44,6 +45,7 @@ class SocketService {
           body: jsonEncode({
             'name': name.trim(),
             'mobile': mobile.trim(),
+            'pin': pin.trim(),
             'role': 'PLAYER',
           }),
         )
@@ -66,7 +68,7 @@ class SocketService {
 
   Future<Map<String, dynamic>> login({
     required String identifier,
-    String pin = '',
+    required String pin,
   }) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/login');
     final res = await http
@@ -75,13 +77,13 @@ class SocketService {
           headers: _jsonHeaders(),
           body: jsonEncode({
             'identifier': identifier.trim(),
-            if (pin.trim().isNotEmpty) 'pin': pin.trim(),
+            'pin': pin.trim(),
           }),
         )
         .timeout(const Duration(seconds: 8));
     final body = _decodeJson(res);
     if (body['requirePin'] == true) {
-      throw Exception('PIN_REQUIRED:${body['message'] ?? 'Admin PIN required.'}');
+      throw Exception('PIN_REQUIRED:${body['message'] ?? 'Please enter your 4-6 digit PIN.'}');
     }
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Login failed');
@@ -232,13 +234,14 @@ class SocketService {
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Failed to load settings');
     }
-    return Map<String, dynamic>.from((body['settings'] as Map?) ?? {});
+    return body;
   }
 
   Future<Map<String, dynamic>> updateAdminCoinSettings({
     required String upiId,
     required String payeeName,
     required int entryFee,
+    int? adminCommissionPct,
     List<Map<String, dynamic>>? packs,
   }) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/coin-settings');
@@ -250,6 +253,7 @@ class SocketService {
             'upiId': upiId.trim(),
             'payeeName': payeeName.trim(),
             'entryFee': entryFee,
+            if (adminCommissionPct != null) 'adminCommissionPct': adminCommissionPct,
             if (packs != null) 'packs': packs,
           }),
         )
@@ -258,7 +262,7 @@ class SocketService {
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Failed to save settings');
     }
-    return Map<String, dynamic>.from((body['settings'] as Map?) ?? {});
+    return body;
   }
 
   Future<bool> verifySession() async {

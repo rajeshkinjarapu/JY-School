@@ -73,6 +73,21 @@ class _WinnerScreenState extends State<WinnerScreen> {
       }
     }
 
+    if (r.prizePool != null && r.prizePool!.grossPool > 0) {
+      final pp = r.prizePool!;
+      buf.writeln('');
+      if (pp.resultStatus == 'REFUNDED') {
+        buf.writeln('No qualified winner — entry coins refunded.');
+      } else if (pp.winners.isNotEmpty) {
+        buf.writeln('Prize Pool: ${pp.netPrize} Coins (Pool ${pp.grossPool} - ${pp.commissionPct}% Fee ${pp.adminFee})');
+        for (final w in pp.winners) {
+          buf.writeln('  #${w.rank} ${w.teamCode ?? ''} (${w.ownerName ?? ''}): +${w.coins} Coins (${w.pct}%)');
+        }
+      } else {
+        buf.writeln('Prize Won: +${pp.netPrize} Coins (Pool ${pp.grossPool} - ${pp.commissionPct}% Fee ${pp.adminFee})');
+      }
+    }
+
     if (r.topBuys.isNotEmpty) {
       final top = r.topBuys.first;
       buf.writeln('');
@@ -247,6 +262,95 @@ class _WinnerScreenState extends State<WinnerScreen> {
                 children: [
                   // 1. GRAND CHAMPION POSTER CARD
                   if (winner != null) _buildChampionPoster(r, winner, mode),
+                  if (r.prizePool != null && r.prizePool!.grossPool > 0) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: r.prizePool!.resultStatus == 'REFUNDED'
+                              ? [const Color(0xFFFEF2F2), Colors.white]
+                              : [const Color(0xFFECFDF5), const Color(0xFFFFFBEB)],
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: r.prizePool!.resultStatus == 'REFUNDED'
+                              ? const Color(0xFFFCA5A5)
+                              : _emerald.withOpacity(0.55),
+                          width: 1.4,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            r.prizePool!.resultStatus == 'REFUNDED' ? Icons.replay_rounded : Icons.monetization_on_rounded,
+                            color: r.prizePool!.resultStatus == 'REFUNDED' ? const Color(0xFFDC2626) : _gold,
+                            size: 28,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  r.prizePool!.resultStatus == 'REFUNDED'
+                                      ? 'Entry Coins Refunded'
+                                      : '${r.prizePool!.netPrize} Coins ${r.prizePool!.settled ? 'Prize Pool Credited!' : 'Net Prize Pool'}',
+                                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink),
+                                ),
+                                Text(
+                                  r.prizePool!.resultStatus == 'REFUNDED'
+                                      ? 'No team reached minimum squad (${r.rules.minSquad}).'
+                                      : 'Pool ${r.prizePool!.grossPool} − ${r.prizePool!.commissionPct}% Admin Fee (${r.prizePool!.adminFee})',
+                                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted),
+                                ),
+                                if (r.prizePool!.resultStatus != 'REFUNDED' && r.prizePool!.winners.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: r.prizePool!.winners
+                                          .map(
+                                            (w) => Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius: BorderRadius.circular(999),
+                                                border: Border.all(
+                                                  color: w.rank == 1 ? _gold : _emerald.withOpacity(0.45),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                '#${w.rank} ${w.teamCode ?? ''}: +${w.coins}',
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: w.rank == 1 ? const Color(0xFF92400E) : _emerald,
+                                                ),
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                    ),
+                                  )
+                                else if (r.prizePool!.resultStatus != 'REFUNDED' && r.prizePool!.payoutPlan.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 5),
+                                    child: Text(
+                                      r.prizePool!.payoutPlan
+                                          .map((s) => '#${s.rank}: ${s.coins} (${s.pct}%)')
+                                          .join('  •  '),
+                                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _emerald),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
 
                   // 2. #1 / #2 / #3 VICTORY PODIUM

@@ -23,9 +23,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _socket = SocketService();
   final _identifierCtrl = TextEditingController();
   final _pinCtrl = TextEditingController();
-  bool _showAdminPin = false;
   bool _obscurePin = true;
   bool _loading = false;
+  String? _pinHint;
 
   @override
   void dispose() {
@@ -82,10 +82,17 @@ class _LoginScreenState extends State<LoginScreen> {
       _showErr('Please enter your 10-digit mobile number.');
       return;
     }
+    if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
+      _showErr('Please enter your 4 to 6 digit PIN.');
+      return;
+    }
 
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _pinHint = null;
+    });
     try {
-      await _socket.login(identifier: identifier, pin: _showAdminPin ? pin : '');
+      await _socket.login(identifier: identifier, pin: pin);
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
@@ -97,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final raw = e.toString().replaceFirst('Exception: ', '');
       if (raw.startsWith('PIN_REQUIRED:')) {
         final msg = raw.replaceFirst('PIN_REQUIRED:', '');
-        setState(() => _showAdminPin = true);
+        setState(() => _pinHint = msg);
         _showErr(msg);
       } else {
         _showErr(raw);
@@ -237,58 +244,52 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'Enter your mobile number to join instantly',
+                              'Enter your mobile number & PIN to sign in',
                               style: TextStyle(color: _muted, fontSize: 12.5, fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 24),
                             TextField(
                               controller: _identifierCtrl,
-                              textInputAction: _showAdminPin ? TextInputAction.next : TextInputAction.done,
-                              onSubmitted: (_) {
-                                if (!_showAdminPin) _submit();
-                              },
-                              onChanged: (_) {
-                                if (_showAdminPin) {
-                                  setState(() {
-                                    _showAdminPin = false;
-                                    _pinCtrl.clear();
-                                  });
-                                }
-                              },
+                              textInputAction: TextInputAction.next,
                               style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800),
                               decoration: _inputDeco(
                                 label: 'Mobile Number',
-                                hint: 'Enter 10-digit mobile number',
+                                hint: '10-digit mobile number or username',
                                 icon: Icons.phone_android_rounded,
                               ),
                             ),
-                            if (_showAdminPin) ...[
-                              const SizedBox(height: 14),
-                              TextField(
-                                controller: _pinCtrl,
-                                autofocus: true,
-                                obscureText: _obscurePin,
-                                keyboardType: TextInputType.number,
-                                textInputAction: TextInputAction.done,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  LengthLimitingTextInputFormatter(6),
-                                ],
-                                onSubmitted: (_) => _submit(),
-                                style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2),
-                                decoration: _inputDeco(
-                                  label: 'Admin PIN',
-                                  hint: 'Enter Admin PIN',
-                                  icon: Icons.lock_rounded,
-                                  suffix: IconButton(
-                                    onPressed: () => setState(() => _obscurePin = !_obscurePin),
-                                    icon: Icon(
-                                      _obscurePin ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                                      color: _muted,
-                                      size: 19,
-                                    ),
+                            const SizedBox(height: 14),
+                            TextField(
+                              controller: _pinCtrl,
+                              obscureText: _obscurePin,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.done,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(6),
+                              ],
+                              onSubmitted: (_) => _submit(),
+                              style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2.2),
+                              decoration: _inputDeco(
+                                label: 'PIN (4-6 Digits)',
+                                hint: 'Enter your secret PIN',
+                                icon: Icons.lock_rounded,
+                                suffix: IconButton(
+                                  onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                                  icon: Icon(
+                                    _obscurePin ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                                    color: _muted,
+                                    size: 19,
                                   ),
                                 ),
+                              ),
+                            ),
+                            if (_pinHint != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                _pinHint!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Color(0xFFB45309), fontSize: 11.5, fontWeight: FontWeight.w700),
                               ),
                             ],
                             const SizedBox(height: 22),
@@ -324,7 +325,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         )
                                       : const Icon(Icons.login_rounded, color: _gold, size: 21),
                                   label: Text(
-                                    _loading ? 'JOINING...' : (_showAdminPin ? 'VERIFY & SIGN IN' : 'JOIN AUCTION'),
+                                    _loading ? 'SIGNING IN...' : 'SIGN IN',
                                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.8),
                                   ),
                                 ),

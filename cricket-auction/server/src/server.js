@@ -90,7 +90,8 @@ app.get('/api/health', (_req, res) => {
 app.post('/api/auth/register', (req, res) => {
   const rawName = String(req.body?.name || '').trim();
   const mobile = auth.normalizeMobile(req.body?.mobile);
-  // Self-registration is strictly PLAYER-only and PIN-free (Name + Mobile Number only).
+  const pin = String(req.body?.pin || '').trim();
+  // Self-registration is strictly PLAYER-only and protected by a 4-6 digit PIN.
   const role = 'PLAYER';
 
   if (rawName.length < 2) {
@@ -98,6 +99,9 @@ app.post('/api/auth/register', (req, res) => {
   }
   if (!auth.isValidMobile(mobile)) {
     return res.status(400).json({ ok: false, message: 'Please enter a valid 10-digit mobile number.' });
+  }
+  if (!auth.isValidPin(pin)) {
+    return res.status(400).json({ ok: false, message: 'Please create a 4 to 6 digit numeric PIN.' });
   }
   if (store.getUserByMobile(mobile)) {
     return res.status(409).json({ ok: false, message: 'This mobile number is already registered. Please sign in.' });
@@ -109,7 +113,7 @@ app.post('/api/auth/register', (req, res) => {
     mobile,
     role,
     coins: 0,
-    pinHash: null,
+    pinHash: auth.hashPin(pin),
     createdAt: Date.now(),
   };
   store.createUser(user);
@@ -128,18 +132,26 @@ app.post('/api/auth/login', (req, res) => {
 
   const user = store.getUserByIdentifier(identifier);
   if (!user) {
-    return res.status(401).json({ ok: false, message: 'Mobile number not found. Please register first.' });
+    return res.status(401).json({ ok: false, message: 'Account not found. Please register first.' });
   }
 
-  // Players sign in directly with mobile number only (no PIN needed).
-  // Admin accounts remain protected by Admin PIN.
-  if (user.role === 'ADMIN' && user.pinHash) {
+  if (user.pinHash) {
     if (!pin) {
-      return res.status(401).json({ ok: false, requirePin: true, message: 'Admin account requires PIN.' });
+      return res.status(401).json({ ok: false, requirePin: true, message: 'Please enter your 4-6 digit PIN.' });
     }
     if (!auth.verifyPin(pin, user.pinHash)) {
-      return res.status(401).json({ ok: false, requirePin: true, message: 'Invalid Admin PIN.' });
+      return res.status(401).json({ ok: false, requirePin: true, message: 'Invalid PIN. Please try again.' });
     }
+  } else {
+    // Graceful migration for legacy pre-PIN player accounts
+    if (!pin) {
+      return res.status(401).json({ ok: false, requirePin: true, message: 'Set a 4-6 digit PIN to secure your wallet.' });
+    }
+    if (!auth.isValidPin(pin)) {
+      return res.status(400).json({ ok: false, requirePin: true, message: 'PIN must be 4 to 6 digits.' });
+    }
+    user.pinHash = auth.hashPin(pin);
+    store.flushStoreSync();
   }
 
   const token = auth.signToken(user);
@@ -328,12 +340,21 @@ app.post('/api/admin/users/:id/coins', auth.requireAdmin, (req, res) => {
 });
 
 app.get('/api/admin/coin-settings', auth.requireAdmin, (_req, res) => {
-  res.json({ ok: true, settings: store.getCoinSettings() });
+  res.json({
+    ok: true,
+    settings: store.getCoinSettings(),
+    adminCommissionTotal: store.getAdminCommissionTotal(),
+  });
 });
 
 app.put('/api/admin/coin-settings', auth.requireAdmin, (req, res) => {
   const updated = store.updateCoinSettings(req.body || {});
-  res.json({ ok: true, settings: updated, message: 'Coin settings saved.' });
+  res.json({
+    ok: true,
+    settings: updated,
+    adminCommissionTotal: store.getAdminCommissionTotal(),
+    message: 'Coin settings saved.',
+  });
 });
 
 app.get('/api/presets', (_req, res) => {

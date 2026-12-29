@@ -24,11 +24,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   final TextEditingController _upiCtrl = TextEditingController();
   final TextEditingController _payeeCtrl = TextEditingController();
   final TextEditingController _feeCtrl = TextEditingController(text: '10');
+  final TextEditingController _commCtrl = TextEditingController(text: '5');
 
   int _tabIndex = 0; // 0 = Users & Coins, 1 = Top-Up Requests, 2 = UPI Settings
   List<Map<String, dynamic>> _users = [];
   List<Map<String, dynamic>> _requests = [];
   int _pendingRequests = 0;
+  int _adminCommissionTotal = 0;
   int _total = 0;
   int _admins = 0;
   int _players = 0;
@@ -48,6 +50,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     _upiCtrl.dispose();
     _payeeCtrl.dispose();
     _feeCtrl.dispose();
+    _commCtrl.dispose();
     super.dispose();
   }
 
@@ -59,7 +62,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     try {
       final usersRes = await _socket.fetchAdminUsers();
       final reqRes = await _socket.fetchAdminCoinRequests();
-      final settings = await _socket.fetchAdminCoinSettings();
+      final settingsBody = await _socket.fetchAdminCoinSettings();
+      final settings = Map<String, dynamic>.from((settingsBody['settings'] as Map?) ?? {});
       final counts = Map<String, dynamic>.from((usersRes['counts'] as Map?) ?? {});
       if (!mounted) return;
       setState(() {
@@ -69,9 +73,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         _players = (counts['players'] as num?)?.toInt() ?? 0;
         _requests = ((reqRes['requests'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _pendingRequests = (reqRes['pendingCount'] as num?)?.toInt() ?? 0;
+        _adminCommissionTotal = (settingsBody['adminCommissionTotal'] as num?)?.toInt() ?? 0;
         _upiCtrl.text = (settings['upiId'] ?? '').toString();
         _payeeCtrl.text = (settings['payeeName'] ?? 'Cricket Auction Live').toString();
         _feeCtrl.text = '${(settings['entryFee'] as num?)?.toInt() ?? 10}';
+        _commCtrl.text = '${(settings['adminCommissionPct'] as num?)?.toInt() ?? 5}';
         _loading = false;
       });
     } catch (e) {
@@ -226,6 +232,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         upiId: _upiCtrl.text.trim(),
         payeeName: _payeeCtrl.text.trim().isEmpty ? 'Cricket Auction Live' : _payeeCtrl.text.trim(),
         entryFee: int.tryParse(_feeCtrl.text.trim()) ?? 10,
+        adminCommissionPct: int.tryParse(_commCtrl.text.trim()) ?? 5,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -663,6 +670,35 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _commCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Admin Commission Charge (%)',
+                  hintText: 'Default: 5%',
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFFCD34D)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Total Commission Earned', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF92400E))),
+                    Text('$_adminCommissionTotal Coins', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF78350F))),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),

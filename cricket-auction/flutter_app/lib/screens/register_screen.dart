@@ -23,12 +23,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _socket = SocketService();
   final _nameCtrl = TextEditingController();
   final _mobileCtrl = TextEditingController();
+  final _pinCtrl = TextEditingController();
+  final _confirmPinCtrl = TextEditingController();
+  bool _obscurePin = true;
   bool _loading = false;
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _mobileCtrl.dispose();
+    _pinCtrl.dispose();
+    _confirmPinCtrl.dispose();
     super.dispose();
   }
 
@@ -37,6 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required String hint,
     required IconData icon,
     Widget? prefix,
+    Widget? suffix,
   }) {
     return InputDecoration(
       labelText: label,
@@ -55,6 +61,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Icon(icon, size: 17, color: _navy),
           ),
       prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 40),
+      suffixIcon: suffix,
       filled: true,
       fillColor: const Color(0xFFF8FAFC),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
@@ -87,6 +94,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _submit() async {
     final name = _nameCtrl.text.trim();
     final mobile = _mobileCtrl.text.trim();
+    final pin = _pinCtrl.text.trim();
+    final confirmPin = _confirmPinCtrl.text.trim();
 
     if (name.length < 2) {
       _showErr('Please enter your full name.');
@@ -96,10 +105,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _showErr('Please enter a valid 10-digit mobile number.');
       return;
     }
+    if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
+      _showErr('Please create a 4 to 6 digit numeric PIN.');
+      return;
+    }
+    if (pin != confirmPin) {
+      _showErr('PIN and Confirm PIN do not match.');
+      return;
+    }
 
     setState(() => _loading = true);
     try {
-      await _socket.register(name: name, mobile: mobile);
+      await _socket.register(name: name, mobile: mobile, pin: pin);
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
@@ -245,7 +262,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 const Text(
-                                  'Enter your name and mobile number\nto join the live auction instantly.',
+                                  'Enter your name, mobile number & PIN\nto secure your wallet and join instantly.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: _muted,
@@ -281,8 +298,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 TextField(
                                   controller: _mobileCtrl,
                                   keyboardType: TextInputType.phone,
-                                  textInputAction: TextInputAction.done,
-                                  onSubmitted: (_) => _submit(),
+                                  textInputAction: TextInputAction.next,
                                   inputFormatters: [
                                     FilteringTextInputFormatter.digitsOnly,
                                     LengthLimitingTextInputFormatter(10),
@@ -304,6 +320,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         style: TextStyle(color: _navy, fontSize: 12.5, fontWeight: FontWeight.w900),
                                       ),
                                     ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                TextField(
+                                  controller: _pinCtrl,
+                                  obscureText: _obscurePin,
+                                  keyboardType: TextInputType.number,
+                                  textInputAction: TextInputAction.next,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                    LengthLimitingTextInputFormatter(6),
+                                  ],
+                                  style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2.2),
+                                  decoration: _inputDeco(
+                                    label: 'Create PIN (4-6 Digits)',
+                                    hint: 'Protects your coin wallet',
+                                    icon: Icons.lock_rounded,
+                                    suffix: IconButton(
+                                      onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                                      icon: Icon(
+                                        _obscurePin ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                                        color: _muted,
+                                        size: 19,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                TextField(
+                                  controller: _confirmPinCtrl,
+                                  obscureText: _obscurePin,
+                                  keyboardType: TextInputType.number,
+                                  textInputAction: TextInputAction.done,
+                                  onSubmitted: (_) => _submit(),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                    LengthLimitingTextInputFormatter(6),
+                                  ],
+                                  style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2.2),
+                                  decoration: _inputDeco(
+                                    label: 'Confirm PIN',
+                                    hint: 'Re-enter your 4-6 digit PIN',
+                                    icon: Icons.verified_user_rounded,
                                   ),
                                 ),
                                 const SizedBox(height: 22),
