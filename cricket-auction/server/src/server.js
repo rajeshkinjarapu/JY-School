@@ -90,8 +90,7 @@ app.get('/api/health', (_req, res) => {
 app.post('/api/auth/register', (req, res) => {
   const rawName = String(req.body?.name || '').trim();
   const mobile = auth.normalizeMobile(req.body?.mobile);
-  const pin = String(req.body?.pin || '').trim();
-  // Self-registration is strictly PLAYER-only; Admin accounts are seeded or promoted by Admin.
+  // Self-registration is strictly PLAYER-only and PIN-free (Name + Mobile Number only).
   const role = 'PLAYER';
 
   if (rawName.length < 2) {
@@ -100,11 +99,8 @@ app.post('/api/auth/register', (req, res) => {
   if (!auth.isValidMobile(mobile)) {
     return res.status(400).json({ ok: false, message: 'Please enter a valid 10-digit mobile number.' });
   }
-  if (!auth.isValidPin(pin)) {
-    return res.status(400).json({ ok: false, message: 'Please enter a 4 to 6 digit numeric PIN.' });
-  }
   if (store.getUserByMobile(mobile)) {
-    return res.status(409).json({ ok: false, message: 'This mobile number is already registered. Please login.' });
+    return res.status(409).json({ ok: false, message: 'This mobile number is already registered. Please sign in.' });
   }
 
   const user = {
@@ -112,7 +108,7 @@ app.post('/api/auth/register', (req, res) => {
     name: rawName,
     mobile,
     role,
-    pinHash: auth.hashPin(pin),
+    pinHash: null,
     createdAt: Date.now(),
   };
   store.createUser(user);
@@ -126,15 +122,23 @@ app.post('/api/auth/login', (req, res) => {
   const pin = String(req.body?.pin || '').trim();
 
   if (!identifier) {
-    return res.status(400).json({ ok: false, message: 'Please enter your mobile number or admin username.' });
-  }
-  if (!pin) {
-    return res.status(400).json({ ok: false, message: 'Please enter your PIN.' });
+    return res.status(400).json({ ok: false, message: 'Please enter your mobile number.' });
   }
 
   const user = store.getUserByIdentifier(identifier);
-  if (!user || !auth.verifyPin(pin, user.pinHash)) {
-    return res.status(401).json({ ok: false, message: 'Invalid login ID or PIN.' });
+  if (!user) {
+    return res.status(401).json({ ok: false, message: 'Mobile number not found. Please register first.' });
+  }
+
+  // Players sign in directly with mobile number only (no PIN needed).
+  // Admin accounts remain protected by Admin PIN.
+  if (user.role === 'ADMIN' && user.pinHash) {
+    if (!pin) {
+      return res.status(401).json({ ok: false, requirePin: true, message: 'Admin account requires PIN.' });
+    }
+    if (!auth.verifyPin(pin, user.pinHash)) {
+      return res.status(401).json({ ok: false, requirePin: true, message: 'Invalid Admin PIN.' });
+    }
   }
 
   const token = auth.signToken(user);

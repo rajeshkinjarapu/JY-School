@@ -34,9 +34,6 @@ class SocketService {
   Future<Map<String, dynamic>> register({
     required String name,
     required String mobile,
-    required String pin,
-    required String role,
-    String adminPasscode = '',
   }) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/register');
     final res = await http
@@ -46,9 +43,7 @@ class SocketService {
           body: jsonEncode({
             'name': name.trim(),
             'mobile': mobile.trim(),
-            'pin': pin.trim(),
-            'role': role.toUpperCase(),
-            if (role.toUpperCase() == 'ADMIN') 'adminPasscode': adminPasscode.trim(),
+            'role': 'PLAYER',
           }),
         )
         .timeout(const Duration(seconds: 8));
@@ -61,7 +56,7 @@ class SocketService {
       token: body['token'].toString(),
       id: user['id'].toString(),
       name: user['name'].toString(),
-      mobile: user['mobile'].toString(),
+      mobile: (user['mobile'] ?? '').toString(),
       role: user['role'].toString(),
     );
     return user;
@@ -69,7 +64,7 @@ class SocketService {
 
   Future<Map<String, dynamic>> login({
     required String identifier,
-    required String pin,
+    String pin = '',
   }) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/login');
     final res = await http
@@ -78,11 +73,14 @@ class SocketService {
           headers: _jsonHeaders(),
           body: jsonEncode({
             'identifier': identifier.trim(),
-            'pin': pin.trim(),
+            if (pin.trim().isNotEmpty) 'pin': pin.trim(),
           }),
         )
         .timeout(const Duration(seconds: 8));
     final body = _decodeJson(res);
+    if (body['requirePin'] == true) {
+      throw Exception('PIN_REQUIRED:${body['message'] ?? 'Admin PIN required.'}');
+    }
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message']?.toString() ?? 'Login failed');
     }

@@ -23,18 +23,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _socket = SocketService();
   final _nameCtrl = TextEditingController();
   final _mobileCtrl = TextEditingController();
-  final _pinCtrl = TextEditingController();
-  final _confirmPinCtrl = TextEditingController();
-
-  bool _obscurePin = true;
   bool _loading = false;
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _mobileCtrl.dispose();
-    _pinCtrl.dispose();
-    _confirmPinCtrl.dispose();
     super.dispose();
   }
 
@@ -43,7 +37,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required String hint,
     required IconData icon,
     Widget? prefix,
-    Widget? suffix,
   }) {
     return InputDecoration(
       labelText: label,
@@ -62,7 +55,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Icon(icon, size: 17, color: _navy),
           ),
       prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 40),
-      suffixIcon: suffix,
       filled: true,
       fillColor: const Color(0xFFF8FAFC),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
@@ -95,8 +87,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _submit() async {
     final name = _nameCtrl.text.trim();
     final mobile = _mobileCtrl.text.trim();
-    final pin = _pinCtrl.text.trim();
-    final confirmPin = _confirmPinCtrl.text.trim();
 
     if (name.length < 2) {
       _showErr('Please enter your full name.');
@@ -106,23 +96,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _showErr('Please enter a valid 10-digit mobile number.');
       return;
     }
-    if (pin.length < 4) {
-      _showErr('Please create a 4 to 6 digit numeric PIN.');
-      return;
-    }
-    if (pin != confirmPin) {
-      _showErr('PIN and Confirm PIN do not match.');
-      return;
-    }
 
     setState(() => _loading = true);
     try {
-      await _socket.register(
-        name: name,
-        mobile: mobile,
-        pin: pin,
-        role: 'PLAYER',
-      );
+      await _socket.register(name: name, mobile: mobile);
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
@@ -218,7 +195,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          // Main Floating Registration Card
                           Container(
                             padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
                             decoration: BoxDecoration(
@@ -235,7 +211,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             child: Column(
                               children: [
-                                // Center Emblem Badge
                                 Container(
                                   width: 68,
                                   height: 68,
@@ -270,7 +245,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 const Text(
-                                  'Enter your name, mobile number & a quick PIN\nto claim your franchise and bid live.',
+                                  'Enter your name and mobile number\nto join the live auction instantly.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: _muted,
@@ -280,21 +255,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 16),
-
-                                // Subtle Feature Highlight Pills
-                                Wrap(
+                                const Wrap(
                                   alignment: WrapAlignment.center,
                                   spacing: 8,
                                   runSpacing: 6,
-                                  children: const [
+                                  children: [
                                     _FeaturePill(icon: Icons.bolt_rounded, label: 'Live Bids', color: Color(0xFFD97706), bg: Color(0xFFFFFBEB)),
                                     _FeaturePill(icon: Icons.groups_rounded, label: 'Claim Team', color: _emerald, bg: Color(0xFFECFDF5)),
-                                    _FeaturePill(icon: Icons.verified_user_rounded, label: 'Secure PIN', color: _navy, bg: Color(0xFFEEF2FF)),
+                                    _FeaturePill(icon: Icons.rocket_launch_rounded, label: 'Instant Join', color: _navy, bg: Color(0xFFEEF2FF)),
                                   ],
                                 ),
                                 const SizedBox(height: 22),
-
-                                // Full Name
                                 TextField(
                                   controller: _nameCtrl,
                                   textCapitalization: TextCapitalization.words,
@@ -307,12 +278,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 14),
-
-                                // Mobile Number with +91 Prefix
                                 TextField(
                                   controller: _mobileCtrl,
                                   keyboardType: TextInputType.phone,
-                                  textInputAction: TextInputAction.next,
+                                  textInputAction: TextInputAction.done,
+                                  onSubmitted: (_) => _submit(),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.digitsOnly,
                                     LengthLimitingTextInputFormatter(10),
@@ -336,62 +306,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 14),
-
-                                // PIN & Confirm PIN
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextField(
-                                        controller: _pinCtrl,
-                                        obscureText: _obscurePin,
-                                        keyboardType: TextInputType.number,
-                                        textInputAction: TextInputAction.next,
-                                        inputFormatters: [
-                                          FilteringTextInputFormatter.digitsOnly,
-                                          LengthLimitingTextInputFormatter(6),
-                                        ],
-                                        style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2),
-                                        decoration: _inputDeco(
-                                          label: 'Create PIN',
-                                          hint: '4–6 digits',
-                                          icon: Icons.lock_outline_rounded,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: TextField(
-                                        controller: _confirmPinCtrl,
-                                        obscureText: _obscurePin,
-                                        keyboardType: TextInputType.number,
-                                        textInputAction: TextInputAction.done,
-                                        onSubmitted: (_) => _submit(),
-                                        inputFormatters: [
-                                          FilteringTextInputFormatter.digitsOnly,
-                                          LengthLimitingTextInputFormatter(6),
-                                        ],
-                                        style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2),
-                                        decoration: _inputDeco(
-                                          label: 'Confirm PIN',
-                                          hint: 'Re-enter',
-                                          icon: Icons.lock_rounded,
-                                          suffix: IconButton(
-                                            onPressed: () => setState(() => _obscurePin = !_obscurePin),
-                                            icon: Icon(
-                                              _obscurePin ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                                              color: _muted,
-                                              size: 19,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
                                 const SizedBox(height: 22),
-
-                                // Primary Gradient CTA Button
                                 SizedBox(
                                   width: double.infinity,
                                   height: 54,
@@ -434,7 +349,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     ),
                                   ),
                                 ),
-
                                 const SizedBox(height: 16),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
