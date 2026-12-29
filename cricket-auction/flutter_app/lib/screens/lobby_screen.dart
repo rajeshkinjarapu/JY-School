@@ -15,6 +15,15 @@ class LobbyScreen extends StatefulWidget {
 }
 
 class _LobbyScreenState extends State<LobbyScreen> {
+  static const _bgCanvas = Color(0xFFEEF3FA);
+  static const _navyDark = Color(0xFF0A1638);
+  static const _navy = Color(0xFF0E2666);
+  static const _ink = Color(0xFF0F172A);
+  static const _muted = Color(0xFF64748B);
+  static const _border = Color(0xFFE2E8F0);
+  static const _gold = Color(0xFFF5B700);
+  static const _emerald = Color(0xFF059669);
+
   final SocketService _socket = SocketService();
   AuctionRoomSnapshot? _room;
   bool _connected = false;
@@ -52,7 +61,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _socket.onError = (msg) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text(msg), backgroundColor: const Color(0xFFDC2626)),
       );
     };
     _socket.connectAndJoin(widget.roomCode);
@@ -62,18 +71,22 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final code = _room?.code ?? widget.roomCode;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF0F1A36),
-        title: const Text('Delete Room?', style: TextStyle(fontWeight: FontWeight.w900)),
-        content: Text('Permanently delete room $code?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Delete Room?', style: TextStyle(fontWeight: FontWeight.w900, color: _ink)),
+          content: Text('Permanently delete room $code?', style: const TextStyle(color: _muted)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
       ),
     );
     if (ok != true) return;
@@ -82,7 +95,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text('Failed: $e'), backgroundColor: const Color(0xFFDC2626)),
       );
     }
   }
@@ -103,169 +116,253 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final myTeam = r?.teams.cast<AuctionTeam?>().firstWhere((t) => t?.ownerClientId == AppConfig.clientId, orElse: () => null);
     final isHost = AppConfig.isAdmin || (r != null && r.hostClientId == AppConfig.userId);
 
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 72,
-        title: Text(r?.name ?? 'Room ${widget.roomCode}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
-        actions: [
-          if (isHost)
-            IconButton(
-              onPressed: _confirmDelete,
-              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-              tooltip: 'Delete Room',
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Chip(
-              avatar: Icon(
-                Icons.circle,
-                size: 10,
-                color: _connected ? const Color(0xFF10B981) : Colors.redAccent,
-              ),
-              label: Text(_connected ? 'LIVE' : 'SYNC', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-            ),
-          ),
-        ],
+    return Theme(
+      data: Theme.of(context).copyWith(
+        brightness: Brightness.light,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _navy,
+          brightness: Brightness.light,
+          primary: _navy,
+          surface: Colors.white,
+        ),
+        textTheme: ThemeData.light().textTheme,
       ),
-      body: r == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.all(16),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF162A5F), Color(0xFF0A1430)]),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFF5B700)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('ROOM CODE', style: TextStyle(fontSize: 10, color: Colors.white60, fontWeight: FontWeight.w800)),
-                          Text(r.code, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFFF5B700), letterSpacing: 2)),
-                          Text('${r.totalCount} Players • ${r.teams.length} Teams', style: const TextStyle(fontSize: 11, color: Colors.white70)),
-                        ],
-                      ),
-                      FilledButton.tonalIcon(
-                        onPressed: () {
-                          Clipboard.setData(ClipboardData(text: r.code));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Room code copied! Share with friends.')),
-                          );
-                        },
-                        icon: const Icon(Icons.copy_rounded, size: 16),
-                        label: const Text('COPY'),
-                      ),
-                    ],
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text('Tap to Claim Your Franchise', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A))),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: GridView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: r.teams.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 1.75,
-                    ),
-                    itemBuilder: (_, idx) {
-                      final t = r.teams[idx];
-                      final isMine = myTeam?.id == t.id;
-                      final bg = AuctionFormatters.hexToColor(t.color);
-                      final fg = AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white);
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => _socket.claimTeam(r.code, t.id),
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: bg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isMine ? Colors.white : Colors.white24,
-                              width: isMine ? 3 : 1,
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(t.code, style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.w900)),
-                              Text(
-                                t.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: fg.withOpacity(0.9), fontSize: 10, fontWeight: FontWeight.w700),
-                              ),
-                              const SizedBox(height: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: Colors.black38,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  isMine
-                                      ? 'YOUR TEAM'
-                                      : (t.ownerName ?? 'OPEN'),
-                                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                SafeArea(
-                  bottom: true,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: isHost
-                        ? SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: FilledButton.icon(
-                              onPressed: () => _socket.startAuction(r.code),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF10B981),
-                                foregroundColor: Colors.black,
-                              ),
-                              icon: const Icon(Icons.play_arrow_rounded),
-                              label: const Text('START MEGA AUCTION', style: TextStyle(fontWeight: FontWeight.w900)),
-                            ),
-                          )
-                        : Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0F1A36),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: const Text(
-                              'Waiting for Host to start the auction...',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white70),
-                            ),
-                          ),
-                  ),
+      child: Scaffold(
+        backgroundColor: _bgCanvas,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(78),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [_navyDark, _navy],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: const Border(bottom: BorderSide(color: _gold, width: 3)),
+              boxShadow: [
+                BoxShadow(
+                  color: _navyDark.withOpacity(0.18),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    Expanded(
+                      child: Text(
+                        r?.name ?? 'Room ${widget.roomCode}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    if (isHost)
+                      IconButton(
+                        onPressed: _confirmDelete,
+                        icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFCA5A5), size: 23),
+                        tooltip: 'Delete Room',
+                      ),
+                    Container(
+                      margin: const EdgeInsets.only(right: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.circle, size: 8, color: _connected ? const Color(0xFF34D399) : const Color(0xFFF87171)),
+                          const SizedBox(width: 5),
+                          Text(_connected ? 'LIVE' : 'SYNC', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        body: r == null
+            ? const Center(child: CircularProgressIndicator(color: _navy))
+            : Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [_navyDark, Color(0xFF153482)]),
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _navyDark.withOpacity(0.18),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('ROOM CODE', style: TextStyle(fontSize: 10, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w800, letterSpacing: 1)),
+                            Text(r.code, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: _gold, letterSpacing: 2.5)),
+                            Text('${r.totalCount} Players • ${r.teams.length} Teams • ${r.mode}', style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                        FilledButton.icon(
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: r.code));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Room code copied! Share with friends.')),
+                            );
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _gold,
+                            foregroundColor: Colors.black,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          icon: const Icon(Icons.copy_rounded, size: 16),
+                          label: const Text('COPY', style: TextStyle(fontWeight: FontWeight.w900)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 18),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Claim Your Franchise', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: GridView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      itemCount: r.teams.length,
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        childAspectRatio: 1.7,
+                      ),
+                      itemBuilder: (_, idx) {
+                        final t = r.teams[idx];
+                        final isMine = myTeam?.id == t.id;
+                        final bg = AuctionFormatters.hexToColor(t.color);
+                        final fg = AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white);
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => _socket.claimTeam(r.code, t.id),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: bg,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: isMine ? _gold : Colors.transparent,
+                                width: isMine ? 3 : 1,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: bg.withOpacity(0.28),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(t.code, style: TextStyle(color: fg, fontSize: 19, fontWeight: FontWeight.w900)),
+                                Text(
+                                  t.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: fg.withOpacity(0.92), fontSize: 10, fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.32),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    isMine ? '✓ YOUR TEAM' : (t.ownerName ?? 'OPEN'),
+                                    style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: const Border(top: BorderSide(color: _border)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _navyDark.withOpacity(0.08),
+                          blurRadius: 16,
+                          offset: const Offset(0, -4),
+                        ),
+                      ],
+                    ),
+                    child: SafeArea(
+                      bottom: true,
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                        child: isHost
+                            ? SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: FilledButton.icon(
+                                  onPressed: () => _socket.startAuction(r.code),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: _emerald,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                  ),
+                                  icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                                  label: const Text('START AUCTION', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
+                                ),
+                              )
+                            : Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Text(
+                                  'Waiting for Host to start the auction...',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontWeight: FontWeight.w800, color: _muted),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }

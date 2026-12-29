@@ -247,58 +247,160 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
                 children: [
-                  // 1. Format Selector Card (5 Official Modes — No The Hundred!)
+                  // Compact Live Rules Summary Strip
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [_navyDark, _navy]),
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _navyDark.withOpacity(0.14),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _MiniMetric(label: 'PURSE', value: pursePreview, valueColor: _gold),
+                        Container(width: 1, height: 26, color: Colors.white24),
+                        _MiniMetric(label: 'SQUAD', value: '${_minSquadCtrl.text}-${_maxSquadCtrl.text}'),
+                        Container(width: 1, height: 26, color: Colors.white24),
+                        _MiniMetric(label: 'MAX OS', value: _maxOsCtrl.text),
+                        Container(width: 1, height: 26, color: Colors.white24),
+                        _MiniMetric(label: 'TIMER', value: '${timerVal}s', valueColor: const Color(0xFF6EE7B7)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 1. Format Selector Card (Clean 2x2 Grid + Full-Width Local Cup!)
                   _SectionCard(
                     icon: Icons.style_rounded,
                     iconBg: const Color(0xFFFEF3C7),
                     iconColor: const Color(0xFFB45309),
                     title: 'Auction Format',
-                    subtitle: 'Official IPL modes or custom local tournament',
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: IplPreset.modes.map((m) {
-                        final selected = _mode == m.id;
-                        final accent = m.id == 'MINI'
-                            ? const Color(0xFF2563EB)
-                            : m.id == 'CLASSIC_11'
-                                ? const Color(0xFF7C3AED)
-                                : m.id == 'SPRINT_5'
-                                    ? const Color(0xFFDC2626)
-                                    : m.id == 'CUSTOM'
-                                        ? _emerald
-                                        : const Color(0xFFD97706);
-                        final softBg = m.id == 'MINI'
-                            ? const Color(0xFFEFF6FF)
-                            : m.id == 'CLASSIC_11'
-                                ? const Color(0xFFF5F3FF)
-                                : m.id == 'SPRINT_5'
-                                    ? const Color(0xFFFEF2F2)
-                                    : m.id == 'CUSTOM'
-                                        ? const Color(0xFFECFDF5)
-                                        : const Color(0xFFFFFBEB);
-                        final icon = m.id == 'MINI'
-                            ? Icons.shield_rounded
-                            : m.id == 'CLASSIC_11'
-                                ? Icons.star_rounded
-                                : m.id == 'SPRINT_5'
-                                    ? Icons.bolt_rounded
-                                    : m.id == 'CUSTOM'
-                                        ? Icons.groups_rounded
-                                        : Icons.emoji_events_rounded;
-                        return SizedBox(
-                          width: (MediaQuery.of(context).size.width - 78) / 2,
-                          child: _FormatTile(
-                            selected: selected,
-                            icon: icon,
-                            title: m.label,
-                            desc: m.shortDesc,
-                            accent: accent,
-                            softBg: softBg,
-                            onTap: () => _switchMode(m.id),
+                    subtitle: 'Select an official IPL format or custom tournament',
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _FormatTile(
+                                selected: _mode == 'MEGA',
+                                icon: Icons.emoji_events_rounded,
+                                title: 'IPL Mega',
+                                desc: '₹120 Cr • 18–25 • 8 OS',
+                                accent: const Color(0xFFD97706),
+                                softBg: const Color(0xFFFFFBEB),
+                                onTap: () => _switchMode('MEGA'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _FormatTile(
+                                selected: _mode == 'MINI',
+                                icon: Icons.shield_rounded,
+                                title: 'Mini 2027',
+                                desc: '₹130 Cr • Retentions',
+                                accent: const Color(0xFF2563EB),
+                                softBg: const Color(0xFFEFF6FF),
+                                onTap: () => _switchMode('MINI'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _FormatTile(
+                                selected: _mode == 'CLASSIC_11',
+                                icon: Icons.star_rounded,
+                                title: '11-Classic',
+                                desc: '₹90 Cr • Playing XI',
+                                accent: const Color(0xFF7C3AED),
+                                softBg: const Color(0xFFF5F3FF),
+                                onTap: () => _switchMode('CLASSIC_11'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _FormatTile(
+                                selected: _mode == 'SPRINT_5',
+                                icon: Icons.bolt_rounded,
+                                title: '5-Sprint',
+                                desc: '₹60 Cr • Blitz Mode',
+                                accent: const Color(0xFFDC2626),
+                                softBg: const Color(0xFFFEF2F2),
+                                onTap: () => _switchMode('SPRINT_5'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => _switchMode('CUSTOM'),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: _mode == 'CUSTOM' ? const Color(0xFFECFDF5) : const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: _mode == 'CUSTOM' ? _emerald : const Color(0xFFE2E8F0),
+                                width: _mode == 'CUSTOM' ? 2 : 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: _mode == 'CUSTOM' ? _emerald.withOpacity(0.15) : const Color(0xFFE2E8F0).withOpacity(0.6),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(
+                                    Icons.groups_rounded,
+                                    size: 20,
+                                    color: _mode == 'CUSTOM' ? _emerald : const Color(0xFF64748B),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Local / Custom Tournament',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w900,
+                                          color: _mode == 'CUSTOM' ? _ink : const Color(0xFF475569),
+                                        ),
+                                      ),
+                                      const Text(
+                                        'Create your own teams, points & player list',
+                                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: _muted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (_mode == 'CUSTOM')
+                                  Container(
+                                    padding: const EdgeInsets.all(3),
+                                    decoration: const BoxDecoration(color: _emerald, shape: BoxShape.circle),
+                                    child: const Icon(Icons.check_rounded, size: 12, color: Colors.white),
+                                  ),
+                              ],
+                            ),
                           ),
-                        );
-                      }).toList(),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -630,6 +732,26 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _MiniMetric extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color valueColor;
+
+  const _MiniMetric({required this.label, required this.value, this.valueColor = Colors.white});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: valueColor)),
+        const SizedBox(height: 1),
+        Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Color(0xFFCBD5E1), letterSpacing: 0.6)),
+      ],
     );
   }
 }

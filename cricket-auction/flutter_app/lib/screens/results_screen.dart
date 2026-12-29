@@ -26,6 +26,15 @@ class ResultsScreen extends StatefulWidget {
 }
 
 class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProviderStateMixin {
+  static const _bgCanvas = Color(0xFFEEF3FA);
+  static const _navyDark = Color(0xFF0A1638);
+  static const _navy = Color(0xFF0E2666);
+  static const _ink = Color(0xFF0F172A);
+  static const _muted = Color(0xFF64748B);
+  static const _border = Color(0xFFE2E8F0);
+  static const _gold = Color(0xFFF5B700);
+  static const _emerald = Color(0xFF059669);
+
   late TabController _tabCtrl;
   late AuctionRoomSnapshot _snap;
   String? _xiTeamId;
@@ -102,191 +111,262 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0F1A36),
+      backgroundColor: Colors.white,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) {
-          final toTeam = others.firstWhere((t) => t.id == toTeamId, orElse: () => others.first);
-          final mode = _snap.rules.currencyMode;
-          return SafeArea(
-            bottom: true,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Official Trade Window', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFF5B700))),
-                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
-                    ],
-                  ),
-                  DropdownButtonFormField<String>(
-                    value: toTeamId,
-                    dropdownColor: const Color(0xFF0F1A36),
-                    decoration: InputDecoration(
-                      labelText: 'Trade With Franchise',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) {
+            final toTeam = others.firstWhere((t) => t.id == toTeamId, orElse: () => others.first);
+            final mode = _snap.rules.currencyMode;
+            return SafeArea(
+              bottom: true,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(999)),
+                      ),
                     ),
-                    items: others.map((t) => DropdownMenuItem(value: t.id, child: Text('${t.code} — ${t.name}'))).toList(),
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setSheet(() {
-                        toTeamId = v;
-                        requestIds.clear();
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 250,
-                    child: Row(
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${fromTeam.code} Gives', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A))),
-                              Expanded(
-                                child: ListView(
-                                  children: fromTeam.players.map((p) {
-                                    final sel = offerIds.contains(p.id);
-                                    return CheckboxListTile(
-                                      dense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                      value: sel,
-                                      title: Text(p.name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                                      subtitle: Text(AuctionFormatters.formatMoney(p.soldPrice ?? 0, mode), style: const TextStyle(fontSize: 9)),
-                                      onChanged: (_) => setSheet(() => sel ? offerIds.remove(p.id) : offerIds.add(p.id)),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const VerticalDivider(color: Colors.white12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${toTeam.code} Gives', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF6EE7B7))),
-                              Expanded(
-                                child: ListView(
-                                  children: toTeam.players.map((p) {
-                                    final sel = requestIds.contains(p.id);
-                                    return CheckboxListTile(
-                                      dense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                      value: sel,
-                                      title: Text(p.name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                                      subtitle: Text(AuctionFormatters.formatMoney(p.soldPrice ?? 0, mode), style: const TextStyle(fontSize: 9)),
-                                      onChanged: (_) => setSheet(() => sel ? requestIds.remove(p.id) : requestIds.add(p.id)),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        const Text('Official Trade Window', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink)),
+                        IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: FilledButton.icon(
-                      onPressed: busy
-                          ? null
-                          : () async {
-                              setSheet(() => busy = true);
-                              try {
-                                final updated = await widget.onExecuteTrade!(
-                                  fromTeamId: fromTeam.id,
-                                  toTeamId: toTeam.id,
-                                  offerIds: offerIds.toList(),
-                                  requestIds: requestIds.toList(),
-                                );
-                                if (!mounted) return;
-                                setState(() => _snap = updated);
-                                if (ctx.mounted) Navigator.pop(ctx);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Trade executed successfully!')),
-                                );
-                              } catch (e) {
-                                if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(e.toString().replaceFirst('Exception: ', '')),
-                                    backgroundColor: Colors.redAccent,
-                                  ),
-                                );
-                              } finally {
-                                if (ctx.mounted) setSheet(() => busy = false);
-                              }
-                            },
-                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF5B700), foregroundColor: Colors.black),
-                      icon: const Icon(Icons.swap_horiz_rounded),
-                      label: Text(busy ? 'EXECUTING...' : 'EXECUTE TRADE', style: const TextStyle(fontWeight: FontWeight.w900)),
+                    DropdownButtonFormField<String>(
+                      value: toTeamId,
+                      dropdownColor: Colors.white,
+                      decoration: InputDecoration(
+                        labelText: 'Trade With Franchise',
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      items: others.map((t) => DropdownMenuItem(value: t.id, child: Text('${t.code} — ${t.name}'))).toList(),
+                      onChanged: (v) {
+                        if (v == null) return;
+                        setSheet(() {
+                          toTeamId = v;
+                          requestIds.clear();
+                        });
+                      },
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 250,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('${fromTeam.code} Gives', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _navy)),
+                                Expanded(
+                                  child: ListView(
+                                    children: fromTeam.players.map((p) {
+                                      final sel = offerIds.contains(p.id);
+                                      return CheckboxListTile(
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                        value: sel,
+                                        title: Text(p.name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _ink)),
+                                        subtitle: Text(AuctionFormatters.formatMoney(p.soldPrice ?? 0, mode), style: const TextStyle(fontSize: 9.5, color: _muted)),
+                                        onChanged: (_) => setSheet(() => sel ? offerIds.remove(p.id) : offerIds.add(p.id)),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const VerticalDivider(color: _border),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('${toTeam.code} Gives', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _emerald)),
+                                Expanded(
+                                  child: ListView(
+                                    children: toTeam.players.map((p) {
+                                      final sel = requestIds.contains(p.id);
+                                      return CheckboxListTile(
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                        value: sel,
+                                        title: Text(p.name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _ink)),
+                                        subtitle: Text(AuctionFormatters.formatMoney(p.soldPrice ?? 0, mode), style: const TextStyle(fontSize: 9.5, color: _muted)),
+                                        onChanged: (_) => setSheet(() => sel ? requestIds.remove(p.id) : requestIds.add(p.id)),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: FilledButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                setSheet(() => busy = true);
+                                try {
+                                  final updated = await widget.onExecuteTrade!(
+                                    fromTeamId: fromTeam.id,
+                                    toTeamId: toTeam.id,
+                                    offerIds: offerIds.toList(),
+                                    requestIds: requestIds.toList(),
+                                  );
+                                  if (!mounted) return;
+                                  setState(() => _snap = updated);
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Trade executed successfully!')),
+                                  );
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(e.toString().replaceFirst('Exception: ', '')),
+                                      backgroundColor: const Color(0xFFDC2626),
+                                    ),
+                                  );
+                                } finally {
+                                  if (ctx.mounted) setSheet(() => busy = false);
+                                }
+                              },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _navy,
+                          foregroundColor: _gold,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        icon: const Icon(Icons.swap_horiz_rounded),
+                        label: Text(busy ? 'EXECUTING...' : 'EXECUTE TRADE', style: const TextStyle(fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
 
   Color _gradeColor(String grade) {
-    if (grade == 'A+') return const Color(0xFF10B981);
-    if (grade == 'A') return const Color(0xFF38BDF8);
-    if (grade == 'B+') return const Color(0xFFF5B700);
-    if (grade == 'B') return const Color(0xFFF97316);
-    return const Color(0xFFEF4444);
+    if (grade == 'A+') return _emerald;
+    if (grade == 'A') return const Color(0xFF0284C7);
+    if (grade == 'B+') return const Color(0xFFD97706);
+    if (grade == 'B') return const Color(0xFFEA580C);
+    return const Color(0xFFDC2626);
   }
 
   @override
   Widget build(BuildContext context) {
     final mode = _snap.rules.currencyMode;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 72,
-        title: const Text('Squad Summary & Ratings', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
-        actions: [
-          if (widget.onExecuteTrade != null)
-            IconButton(
-              onPressed: _openTradeSheet,
-              icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFFF5B700)),
-              tooltip: 'Trade Window',
-            ),
-        ],
-        bottom: TabBar(
-          controller: _tabCtrl,
-          indicatorColor: const Color(0xFFF5B700),
-          labelColor: const Color(0xFFFDE68A),
-          unselectedLabelColor: Colors.white60,
-          labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
-          tabs: const [
-            Tab(text: 'Ratings'),
-            Tab(text: 'Playing XI'),
-            Tab(text: 'Squads'),
-          ],
+    return Theme(
+      data: Theme.of(context).copyWith(
+        brightness: Brightness.light,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _navy,
+          brightness: Brightness.light,
+          primary: _navy,
+          surface: Colors.white,
         ),
+        textTheme: ThemeData.light().textTheme,
       ),
-      body: SafeArea(
-        bottom: true,
-        child: TabBarView(
-          controller: _tabCtrl,
+      child: Scaffold(
+        backgroundColor: _bgCanvas,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(78),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [_navyDark, _navy]),
+              border: const Border(bottom: BorderSide(color: _gold, width: 3)),
+              boxShadow: [
+                BoxShadow(
+                  color: _navyDark.withOpacity(0.18),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Squad Summary & Ratings',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: Colors.white),
+                      ),
+                    ),
+                    if (widget.onExecuteTrade != null)
+                      IconButton(
+                        onPressed: _openTradeSheet,
+                        icon: const Icon(Icons.swap_horiz_rounded, color: _gold, size: 25),
+                        tooltip: 'Trade Window',
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        body: Column(
           children: [
-            _buildRatingsTab(mode),
-            _buildPlayingXiTab(mode),
-            _buildSquadsTab(mode),
+            Container(
+              color: Colors.white,
+              child: TabBar(
+                controller: _tabCtrl,
+                indicatorColor: _navy,
+                indicatorWeight: 3,
+                labelColor: _navy,
+                unselectedLabelColor: _muted,
+                labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900),
+                tabs: const [
+                  Tab(text: 'Ratings'),
+                  Tab(text: 'Playing XI'),
+                  Tab(text: 'Squads'),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SafeArea(
+                bottom: true,
+                top: false,
+                child: TabBarView(
+                  controller: _tabCtrl,
+                  children: [
+                    _buildRatingsTab(mode),
+                    _buildPlayingXiTab(mode),
+                    _buildSquadsTab(mode),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -303,128 +383,156 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFF5B700), Color(0xFFB45309)]),
-              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(colors: [_gold, Color(0xFFD97706)]),
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: _gold.withOpacity(0.32),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
             child: Row(
               children: [
-                const Icon(Icons.emoji_events_rounded, size: 42, color: Colors.black87),
-                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.emoji_events_rounded, size: 34, color: Colors.black87),
+                ),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('TOURNAMENT FAVORITES', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.black54)),
+                      const Text('TOURNAMENT FAVORITES', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.black54, letterSpacing: 0.8)),
                       Text(evals.first.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.black)),
                       Text(
                         'Grade ${evals.first.grade} • Score ${evals.first.overallScore}/100 • ${evals.first.title}',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.black87),
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.black87),
                       ),
-                      if (evals.first.verdict.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(evals.first.verdict, style: const TextStyle(fontSize: 10.5, color: Colors.black87, fontWeight: FontWeight.w600)),
-                        ),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         if (topBuys.isNotEmpty) ...[
-          const Text('Most Expensive Buys', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A))),
+          const Text('Most Expensive Buys', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: _ink)),
           const SizedBox(height: 8),
           ...topBuys.map(
-            (p) => Card(
+            (p) => Container(
               margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _border),
+              ),
               child: ListTile(
                 dense: true,
-                leading: const Icon(Icons.local_fire_department_rounded, color: Color(0xFFF5B700)),
-                title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
-                subtitle: Text('${p.soldToTeamCode ?? ''} • ${AuctionFormatters.roleLabel(p.role)}', style: const TextStyle(fontSize: 11)),
+                leading: const CircleAvatar(
+                  radius: 17,
+                  backgroundColor: Color(0xFFFEF3C7),
+                  child: Icon(Icons.local_fire_department_rounded, color: Color(0xFFD97706), size: 18),
+                ),
+                title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: _ink)),
+                subtitle: Text('${p.soldToTeamCode ?? ''} • ${AuctionFormatters.roleLabel(p.role)}', style: const TextStyle(fontSize: 11, color: _muted)),
                 trailing: Text(
                   AuctionFormatters.formatMoney(p.soldPrice ?? 0, mode),
-                  style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF34D399)),
+                  style: const TextStyle(fontWeight: FontWeight.w900, color: _emerald, fontSize: 12.5),
                 ),
               ),
             ),
           ),
           const SizedBox(height: 12),
         ],
-        const Text('Tactical Squad Ratings', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A))),
+        const Text('Tactical Squad Ratings', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: _ink)),
         const SizedBox(height: 8),
         ...List.generate(evals.length, (idx) {
           final e = evals[idx];
           final gCol = _gradeColor(e.grade);
-          return Card(
+          return Container(
             margin: const EdgeInsets.only(bottom: 10),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 17,
-                        backgroundColor: AuctionFormatters.hexToColor(e.color),
-                        child: Text(
-                          '#${idx + 1}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            color: AuctionFormatters.hexToColor(e.textColor, fallback: Colors.white),
-                          ),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _border),
+              boxShadow: [
+                BoxShadow(
+                  color: _ink.withOpacity(0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AuctionFormatters.hexToColor(e.color),
+                      child: Text(
+                        '#${idx + 1}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          color: AuctionFormatters.hexToColor(e.textColor, fallback: Colors.white),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${e.name} (${e.code})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
-                            Text('${e.title} • ${e.ownerName}', style: const TextStyle(fontSize: 10, color: Colors.white70)),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: gCol.withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: gCol),
-                        ),
-                        child: Text(
-                          '${e.grade} • ${e.overallScore}',
-                          style: TextStyle(fontWeight: FontWeight.w900, color: gCol, fontSize: 11.5),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (e.verdict.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(e.verdict, style: const TextStyle(fontSize: 11, color: Colors.white70)),
                     ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      _PhaseChip('Powerplay', e.hasPowerplay),
-                      _PhaseChip('Spinner', e.hasSpinner),
-                      _PhaseChip('Finisher', e.hasFinisher),
-                      _PhaseChip('Death Bowl', e.hasDeath),
-                    ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${e.name} (${e.code})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: _ink)),
+                          Text('${e.title} • ${e.ownerName}', style: const TextStyle(fontSize: 10.5, color: _muted, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: gCol.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: gCol),
+                      ),
+                      child: Text(
+                        '${e.grade} • ${e.overallScore}',
+                        style: TextStyle(fontWeight: FontWeight.w900, color: gCol, fontSize: 11.5),
+                      ),
+                    ),
+                  ],
+                ),
+                if (e.verdict.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(e.verdict, style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w600)),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'BAT ${e.bat} • BOWL ${e.bowl} • AR ${e.ar} • WK ${e.wk} • OS ${e.overseas} • Purse ${AuctionFormatters.formatMoney(e.purseLeft, mode)}',
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white60),
-                  ),
-                ],
-              ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _PhaseChip('Powerplay', e.hasPowerplay),
+                    _PhaseChip('Spinner', e.hasSpinner),
+                    _PhaseChip('Finisher', e.hasFinisher),
+                    _PhaseChip('Death Bowl', e.hasDeath),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'BAT ${e.bat} • BOWL ${e.bowl} • AR ${e.ar} • WK ${e.wk} • OS ${e.overseas} • Left ${AuctionFormatters.formatMoney(e.purseLeft, mode)}',
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted),
+                ),
+              ],
             ),
           );
         }),
@@ -443,16 +551,20 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
           child: Row(
             children: [
               Expanded(
                 child: DropdownButtonFormField<String>(
                   value: team.id,
-                  dropdownColor: const Color(0xFF0F1A36),
+                  dropdownColor: Colors.white,
+                  style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w800),
                   decoration: InputDecoration(
                     isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
                   ),
                   items: _snap.teams.map((t) => DropdownMenuItem(value: t.id, child: Text('${t.code} (${t.players.length})'))).toList(),
                   onChanged: (v) {
@@ -461,50 +573,56 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton.tonalIcon(
+              FilledButton.icon(
                 onPressed: () => _autoPickXi(team),
+                style: FilledButton.styleFrom(backgroundColor: _navy, foregroundColor: _gold),
                 icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-                label: const Text('Auto XI'),
+                label: const Text('Auto XI', style: TextStyle(fontWeight: FontWeight.w900)),
               ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Selected: ${chosen.length}/11', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A))),
-              Text('Overseas: $osCount/4', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: osCount > 4 ? Colors.redAccent : const Color(0xFF34D399))),
+              Text('Selected: ${chosen.length}/11', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _navy)),
+              Text('Overseas: $osCount/4', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: osCount > 4 ? const Color(0xFFDC2626) : _emerald)),
             ],
           ),
         ),
         Expanded(
           child: team.players.isEmpty
-              ? const Center(child: Text('No players in this squad yet.', style: TextStyle(color: Colors.white54)))
+              ? const Center(child: Text('No players in this squad yet.', style: TextStyle(color: _muted, fontWeight: FontWeight.w700)))
               : ListView.builder(
                   padding: const EdgeInsets.all(10),
                   itemCount: team.players.length,
                   itemBuilder: (_, idx) {
                     final p = team.players[idx];
                     final active = chosen.contains(p.id);
-                    return Card(
+                    return Container(
                       margin: const EdgeInsets.only(bottom: 6),
-                      color: active ? const Color(0xFF162A5F) : const Color(0xFF0F1A36),
+                      decoration: BoxDecoration(
+                        color: active ? const Color(0xFFEEF2FF) : Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: active ? _navy : _border, width: active ? 1.5 : 1),
+                      ),
                       child: CheckboxListTile(
                         value: active,
+                        activeColor: _navy,
                         onChanged: (_) => _toggleXi(team, p),
                         title: Text(
                           '${p.name}${p.overseas ? ' ✈' : ''}${p.isRetained ? ' (R)' : ''}',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink),
                         ),
                         subtitle: Text(
                           '${p.role} • ★ ${p.rating}${p.statsSummary.isNotEmpty ? ' • ${p.statsSummary}' : ''}',
-                          style: const TextStyle(fontSize: 10),
+                          style: const TextStyle(fontSize: 10.5, color: _muted),
                         ),
                         secondary: Text(
                           AuctionFormatters.formatMoney(p.soldPrice ?? 0, mode),
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A)),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _navy),
                         ),
                       ),
                     );
@@ -521,40 +639,48 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
       itemCount: _snap.teams.length,
       itemBuilder: (_, idx) {
         final t = _snap.teams[idx];
-        return Card(
+        return Container(
           margin: const EdgeInsets.only(bottom: 10),
-          child: ExpansionTile(
-            leading: CircleAvatar(
-              backgroundColor: AuctionFormatters.hexToColor(t.color),
-              child: Text(
-                t.code,
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                  color: AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _border),
+          ),
+          child: Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              leading: CircleAvatar(
+                backgroundColor: AuctionFormatters.hexToColor(t.color),
+                child: Text(
+                  t.code,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    color: AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white),
+                  ),
                 ),
               ),
-            ),
-            title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
-            subtitle: Text(
-              '${t.players.length} Players • OS ${t.overseasCount} • Left ${AuctionFormatters.formatMoney(t.purse, mode)}',
-              style: const TextStyle(fontSize: 10),
-            ),
-            children: t.players.isEmpty
-                ? [const Padding(padding: EdgeInsets.all(12), child: Text('No players bought yet.', style: TextStyle(color: Colors.white54)))]
-                : t.players
-                    .map(
-                      (p) => ListTile(
-                        dense: true,
-                        title: Text('${p.name}${p.isRetained ? ' [RETAINED]' : ''}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                        subtitle: Text('${p.role} • ★ ${p.rating}${p.statsSummary.isNotEmpty ? ' • ${p.statsSummary}' : ''}', style: const TextStyle(fontSize: 10)),
-                        trailing: Text(
-                          AuctionFormatters.formatMoney(p.soldPrice ?? 0, mode),
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF34D399)),
+              title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: _ink)),
+              subtitle: Text(
+                '${t.players.length} Players • OS ${t.overseasCount} • Left ${AuctionFormatters.formatMoney(t.purse, mode)}',
+                style: const TextStyle(fontSize: 10.5, color: _muted),
+              ),
+              children: t.players.isEmpty
+                  ? [const Padding(padding: EdgeInsets.all(12), child: Text('No players bought yet.', style: TextStyle(color: _muted)))]
+                  : t.players
+                      .map(
+                        (p) => ListTile(
+                          dense: true,
+                          title: Text('${p.name}${p.isRetained ? ' [RETAINED]' : ''}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _ink)),
+                          subtitle: Text('${p.role} • ★ ${p.rating}${p.statsSummary.isNotEmpty ? ' • ${p.statsSummary}' : ''}', style: const TextStyle(fontSize: 10, color: _muted)),
+                          trailing: Text(
+                            AuctionFormatters.formatMoney(p.soldPrice ?? 0, mode),
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _emerald),
+                          ),
                         ),
-                      ),
-                    )
-                    .toList(),
+                      )
+                      .toList(),
+            ),
           ),
         );
       },
@@ -570,17 +696,17 @@ class _PhaseChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = covered ? const Color(0xFF34D399) : const Color(0xFF64748B);
+    final c = covered ? const Color(0xFF059669) : const Color(0xFF94A3B8);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: c.withOpacity(0.14),
+        color: covered ? const Color(0xFFECFDF5) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: c.withOpacity(0.6)),
+        border: Border.all(color: c.withOpacity(0.5)),
       ),
       child: Text(
         '${covered ? '✓' : '•'} $label',
-        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: c),
+        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: c),
       ),
     );
   }
