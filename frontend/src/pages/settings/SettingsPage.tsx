@@ -3,28 +3,55 @@ import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import {
-  Trash2, Shield, Save, Settings as SettingsIcon, Users, UserX,
-  Eye, EyeOff, School, CalendarDays, Search, Plus, Edit, Key,
-  FileText, Globe, Phone, Mail, MapPin, Award, CheckCircle2,
+  Trash2, Shield, ShieldCheck, Save, Settings as SettingsIcon, Users,
+  School, CalendarDays, Globe, Phone, Mail, MapPin, Award, CheckCircle2,
   CreditCard, RefreshCw, Image as ImageIcon
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import { DeleteRecordsTab } from './DeleteRecordsTab';
 import { PaymentSettingsTab } from './PaymentSettingsTab';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { UserManagementTab } from './UserManagementTab';
+import { RoleManagementTab } from './RoleManagementTab';
+import { PermissionManagementTab } from './PermissionManagementTab';
+import { SCHOOL_NAME } from '../../config/branding';
 
-type SettingsSection = 'system' | 'users' | 'payments' | 'delete';
+type SettingsSection = 'system' | 'users' | 'roles' | 'permissions' | 'payments' | 'delete';
+const VALID_TABS: SettingsSection[] = ['system', 'users', 'roles', 'permissions', 'payments', 'delete'];
 
 // Framer Motion easing for smooth, "live website" style entrances.
 const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const tabTransition = { duration: 0.28, ease: EASE_OUT };
 
 export const SettingsPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<SettingsSection>('system');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTabParam = searchParams.get('tab') as SettingsSection | null;
+  const [activeTab, setActiveTabState] = useState<SettingsSection>(
+    initialTabParam && VALID_TABS.includes(initialTabParam) ? initialTabParam : 'system'
+  );
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Cross-tab context states
+  const [userRoleJump, setUserRoleJump] = useState('');
+  const [permSubTab, setPermSubTab] = useState<'web' | 'mobile'>('web');
+  const [permHighlightRole, setPermHighlightRole] = useState('');
+  const [totalUsers, setTotalUsers] = useState(0);
+
+  const setActiveTab = (tab: SettingsSection) => {
+    setActiveTabState(tab);
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', tab);
+    setSearchParams(next, { replace: true });
+  };
+
+  useEffect(() => {
+    const param = searchParams.get('tab') as SettingsSection | null;
+    if (param && VALID_TABS.includes(param) && param !== activeTab) {
+      setActiveTabState(param);
+    }
+  }, [searchParams]);
 
   const { setDynamicTitle } = (useOutletContext() as { setDynamicTitle?: (title: string) => void }) || {};
 
@@ -32,7 +59,9 @@ export const SettingsPage: React.FC = () => {
     if (setDynamicTitle) {
       const titles: Record<SettingsSection, string> = {
         system: 'School Branding & System Config',
-        users: 'Roles & User Access',
+        users: 'User Management',
+        roles: 'Role Management',
+        permissions: 'Permission Management',
         payments: 'Payment & Bank Setup',
         delete: 'Danger Zone & Record Deletion',
       };
@@ -72,26 +101,6 @@ export const SettingsPage: React.FC = () => {
   const [examShowGradesOnAdmitCard, setExamShowGradesOnAdmitCard] = useState(false);
   const [examShowStudentPhoto, setExamShowStudentPhoto] = useState(true);
   const [examAdmitCardInstructions, setExamAdmitCardInstructions] = useState('');
-
-  // Users Management States
-  const [users, setUsers] = useState<any[]>([]);
-  const [loadingUsers, setLoadingUsers] = useState(false);
-  const [userSearch, setUserSearch] = useState('');
-  const [userRoleFilter, setUserRoleFilter] = useState('');
-  const [usersPage, setUsersPage] = useState(1);
-  const [totalUsers, setTotalUsers] = useState(0);
-
-  // User Form Modal States
-  const [showModal, setShowModal] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<any>(null);
-  const [formName, setFormName] = useState('');
-  const [formEmail, setFormEmail] = useState('');
-  const [formPassword, setFormPassword] = useState('');
-  const [formRole, setFormRole] = useState('ADMIN');
-  const [formPhone, setFormPhone] = useState('');
-  const [isSavingUser, setIsSavingUser] = useState(false);
-  const [isExportingPDF, setIsExportingPDF] = useState(false);
-  const [showFormPasswordText, setShowFormPasswordText] = useState(false);
 
   const fetchSettings = async () => {
     try {
@@ -149,46 +158,17 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  const fetchUsers = async () => {
-    setLoadingUsers(true);
+  const fetchUserCount = async () => {
     try {
-      const res: any = await api.get('/api/users', {
-        params: {
-          page: usersPage,
-          limit: 8,
-          search: userSearch,
-          role: userRoleFilter,
-        },
-      });
-      setUsers(Array.isArray(res.data) ? res.data : (res.data?.data || []));
-      setTotalUsers((res.data as any)?.meta?.total || 0);
-    } catch (e) {
-      console.error(e);
-      toast.error('Failed to load users directory');
-    } finally {
-      setLoadingUsers(false);
-    }
+      const res: any = await api.get('/api/users', { params: { page: 1, limit: 1 } });
+      setTotalUsers(res.data?.meta?.total || 0);
+    } catch {}
   };
 
   useEffect(() => {
     fetchSettings();
-    fetchUsers();
+    fetchUserCount();
   }, []);
-
-  useEffect(() => {
-    if (activeTab === 'users') {
-      fetchUsers();
-    }
-  }, [activeTab, usersPage, userRoleFilter]);
-
-  useEffect(() => {
-    if (activeTab !== 'users') return;
-    const timer = setTimeout(() => {
-      setUsersPage(1);
-      fetchUsers();
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [userSearch]);
 
   const buildSettingsPayload = () => ({
     schoolName,
@@ -228,165 +208,11 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  const handleOpenCreateModal = () => {
-    setSelectedUser(null);
-    setFormName('');
-    setFormEmail('');
-    setFormPassword('');
-    setFormRole('ADMIN');
-    setFormPhone('');
-    setShowFormPasswordText(false);
-    setShowModal(true);
-  };
-
-  const handleOpenEditModal = (user: any) => {
-    setSelectedUser(user);
-    setFormName(user.name);
-    setFormEmail(user.email);
-    setFormPassword(user.plainPassword || (user.role === 'STUDENT' ? 'Student2026' : ''));
-    setFormRole(user.role);
-    setFormPhone(user.phone || '');
-    setShowFormPasswordText(true);
-    setShowModal(true);
-  };
-
-  const handleExportPasswordsPDF = async () => {
-    setIsExportingPDF(true);
-    try {
-      const res: any = await api.get('/api/students/export-credentials');
-      const students: any[] = res.data?.data || res.data || [];
-      if (!students.length) {
-        toast.error('No student credentials found to export');
-        return;
-      }
-
-      const { default: jsPDF } = await import('jspdf');
-      const autoTableModule: any = await import('jspdf-autotable');
-      const autoTable = autoTableModule.default || autoTableModule;
-
-      const doc = new jsPDF();
-      const title = schoolName || SCHOOL_SHORT_NAME;
-
-      doc.setFontSize(18);
-      doc.setTextColor(30, 27, 75);
-      doc.text(title, 14, 15);
-
-      doc.setFontSize(12);
-      doc.setTextColor(100);
-      doc.text('Student Login Credentials Report (Class-wise)', 14, 23);
-      doc.setFontSize(9);
-      doc.text(`Generated on: ${new Date().toLocaleDateString('en-IN')}`, 14, 28);
-
-      const grouped: { [key: string]: any[] } = {};
-      students.forEach(st => {
-        const cls = st.className || 'Unassigned';
-        if (!grouped[cls]) grouped[cls] = [];
-        grouped[cls].push(st);
-      });
-
-      let startY = 35;
-
-      Object.keys(grouped).forEach((className) => {
-        if (startY > 250) {
-          doc.addPage();
-          startY = 15;
-        }
-
-        doc.setFontSize(12);
-        doc.setTextColor(37, 99, 235);
-        doc.setFont('helvetica', 'bold');
-        doc.text(`Class: ${className}`, 14, startY);
-        startY += 4;
-
-        const tableData = grouped[className].map((st, idx) => [
-          idx + 1,
-          st.name,
-          st.loginId,
-          st.password,
-        ]);
-
-        autoTable(doc, {
-          startY: startY,
-          head: [['S.No', 'Student Name', 'Login Details (ID)', 'Password']],
-          body: tableData,
-          theme: 'grid',
-          headStyles: { fillColor: [30, 27, 75], textColor: [255, 255, 255], fontStyle: 'bold' },
-          styles: { fontSize: 9, cellPadding: 3 },
-          alternateRowStyles: { fillColor: [248, 250, 252] },
-          margin: { left: 14, right: 14 },
-        });
-
-        startY = (doc as any).lastAutoTable.finalY + 10;
-      });
-
-      doc.save(`Student_Passwords_${new Date().toISOString().slice(0, 10)}.pdf`);
-      toast.success('Students credentials PDF downloaded successfully!');
-    } catch (e: any) {
-      console.error(e);
-      toast.error('Failed to export PDF');
-    } finally {
-      setIsExportingPDF(false);
-    }
-  };
-
-  const handleSaveUserSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSavingUser(true);
-    try {
-      const payload: any = {
-        name: formName,
-        email: formEmail,
-        role: formRole,
-        phone: formPhone || null,
-      };
-      if (formPassword) payload.password = formPassword;
-
-      if (selectedUser) {
-        await api.put(`/api/users/${selectedUser.id}`, payload);
-        toast.success('User updated successfully!');
-      } else {
-        if (!formPassword) {
-          toast.error('Password is required for new user account');
-          setIsSavingUser(false);
-          return;
-        }
-        await api.post('/api/users', payload);
-        toast.success('New user account registered successfully!');
-      }
-      setShowModal(false);
-      fetchUsers();
-    } catch (error: any) {
-      toast.error(error.message || 'Error saving user details');
-    } finally {
-      setIsSavingUser(false);
-    }
-  };
-
-  const handleDeleteUser = async (userId: string) => {
-    if (!window.confirm('Are you sure you want to deactivate this user account?')) return;
-    try {
-      await api.delete(`/api/users/${userId}`);
-      toast.success('User account deactivated successfully');
-      fetchUsers();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to deactivate user');
-    }
-  };
-
-  const handleHardDeleteUser = async (userId: string) => {
-    if (!window.confirm('WARNING: Are you sure you want to PERMANENTLY DELETE this user? This cannot be undone!')) return;
-    try {
-      await api.delete(`/api/users/${userId}?hard=true`);
-      toast.success('User permanently deleted');
-      fetchUsers();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to delete user');
-    }
-  };
-
   const navItems = useMemo(() => [
     { id: 'system' as const, label: 'Branding & Session', icon: SettingsIcon, badge: currentYear },
-    { id: 'users' as const, label: 'Roles & User Access', icon: Users, badge: totalUsers ? `${totalUsers}` : null },
+    { id: 'users' as const, label: 'User Management', icon: Users, badge: totalUsers ? `${totalUsers}` : null },
+    { id: 'roles' as const, label: 'Role Management', icon: Shield, badge: '9' },
+    { id: 'permissions' as const, label: 'Permission Management', icon: ShieldCheck, badge: null },
     { id: 'payments' as const, label: 'Payment & Bank Setup', icon: CreditCard, badge: null },
     { id: 'delete' as const, label: 'Danger Zone', icon: Trash2, badge: null },
   ], [currentYear, totalUsers]);
@@ -430,7 +256,7 @@ export const SettingsPage: React.FC = () => {
             </Link>
             <motion.button
               type="button"
-              onClick={() => { fetchSettings(); fetchUsers(); toast.success('Settings refreshed'); }}
+              onClick={() => { fetchSettings(); fetchUserCount(); toast.success('Settings refreshed'); }}
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.95, rotate: -8 }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm cursor-pointer"
@@ -609,233 +435,52 @@ export const SettingsPage: React.FC = () => {
                 </form>
               )}
 
-              {/* ── TAB 2: ROLES, USERS & CREDENTIALS ── */}
+              {/* ── TAB 2: USER MANAGEMENT ── */}
               {activeTab === 'users' && (
-                <div className="h-full flex flex-col gap-3">
-                  <div className="shrink-0 bg-white/90 backdrop-blur p-3 rounded-2xl ring-1 ring-slate-200/70 shadow-[0_10px_40px_-24px_rgba(79,70,229,0.35)] flex flex-col lg:flex-row gap-3 justify-between items-center">
-                    <div className="relative w-full lg:w-80">
-                      <Search className="w-4 h-4 text-indigo-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input type="text" placeholder="Search by name, email or ID..." value={userSearch}
-                        onChange={(e) => setUserSearch(e.target.value)} className={`${inputCls} pl-10`} />
-                    </div>
-                    <div className="flex flex-wrap gap-2 w-full lg:w-auto justify-end">
-                      <select
-                        value={userRoleFilter}
-                        onChange={(e) => { setUsersPage(1); setUserRoleFilter(e.target.value); }}
-                        className="bg-slate-50 ring-1 ring-slate-200 rounded-xl px-3.5 py-2 text-xs font-extrabold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer"
-                      >
-                        <option value="">All Roles</option>
-                        <option value="SUPER_ADMIN">Super Admin</option>
-                        <option value="ADMIN">Admin</option>
-                        <option value="TEACHER">Teacher</option>
-                        <option value="ACCOUNTANT">Accountant</option>
-                        <option value="STUDENT">Student</option>
-                      </select>
-                      <motion.button type="button" onClick={handleExportPasswordsPDF} disabled={isExportingPDF}
-                        whileHover={isExportingPDF ? undefined : { y: -1 }} whileTap={{ scale: 0.97 }}
-                        className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200 font-extrabold py-2 px-4 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
-                        <FileText className="w-4 h-4" />
-                        <span>{isExportingPDF ? 'Exporting PDF...' : 'Export Passwords PDF'}</span>
-                      </motion.button>
-                      <motion.button type="button" onClick={handleOpenCreateModal}
-                        whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}
-                        className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white font-extrabold py-2 px-4 rounded-xl text-xs shadow-md shadow-indigo-500/30 flex items-center gap-1.5 cursor-pointer">
-                        <Plus className="w-4 h-4" />
-                        <span>Create User</span>
-                      </motion.button>
-                    </div>
-                  </div>
-
-                  {loadingUsers ? (
-                    <div className="flex-1 flex justify-center items-center bg-white/90 rounded-2xl ring-1 ring-slate-200/70">
-                      <LoadingSpinner size="lg" />
-                    </div>
-                  ) : (
-                    <div className="flex-1 min-h-0 flex flex-col bg-white/90 backdrop-blur ring-1 ring-slate-200/70 rounded-2xl shadow-[0_10px_40px_-24px_rgba(79,70,229,0.35)] overflow-hidden">
-                      <div className="flex-1 min-h-0 overflow-auto">
-                        <table className="w-full text-xs sm:text-sm text-left border-collapse">
-                          <thead className="sticky top-0 z-10">
-                            <tr className="bg-gradient-to-r from-indigo-50 via-violet-50 to-fuchsia-50 text-slate-700 font-black text-[11px] uppercase tracking-wider">
-                              <th className="px-5 py-3">Name</th>
-                              <th className="px-5 py-3">Login Details</th>
-                              <th className="px-5 py-3">Password</th>
-                              <th className="px-5 py-3">Role</th>
-                              <th className="px-5 py-3">Status</th>
-                              <th className="px-5 py-3 text-right">Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {users.length === 0 ? (
-                              <tr><td colSpan={6} className="py-12 text-center text-slate-400 font-bold text-xs">No matching users found.</td></tr>
-                            ) : (
-                              users.map((user, rowIdx) => (
-                                <motion.tr
-                                  key={user.id}
-                                  initial={{ opacity: 0, x: -8 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  transition={{ duration: 0.3, ease: EASE_OUT, delay: Math.min(rowIdx * 0.04, 0.3) }}
-                                  className="hover:bg-indigo-50/60 transition-colors"
-                                >
-                                  <td className="px-5 py-3">
-                                    <div className="flex items-center gap-2.5">
-                                      <span className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white text-xs font-black flex items-center justify-center shrink-0">
-                                        {String(user.name || '?').charAt(0).toUpperCase()}
-                                      </span>
-                                      <span className="font-extrabold text-slate-900">{user.name}</span>
-                                    </div>
-                                  </td>
-                                  <td className="px-5 py-3 text-xs text-slate-600 font-semibold">{user.email}</td>
-                                  <td className="px-5 py-3">
-                                    <span className="font-mono font-bold text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-lg ring-1 ring-indigo-100 text-xs">
-                                      {user.plainPassword || (user.role === 'STUDENT' ? 'Student2026' : '••••••••')}
-                                    </span>
-                                  </td>
-                                  <td className="px-5 py-3">
-                                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ring-1 ${ROLE_STYLES[user.role] || ROLE_STYLES.STUDENT}`}>
-                                      {user.role}
-                                    </span>
-                                  </td>
-                                  <td className="px-5 py-3">
-                                    <span className={`inline-flex items-center gap-1.5 text-xs font-extrabold ${user.isActive ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                      <span className={`w-2 h-2 rounded-full ${user.isActive ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
-                                      {user.isActive ? 'Active' : 'Inactive'}
-                                    </span>
-                                  </td>
-                                  <td className="px-5 py-3 text-right">
-                                    <div className="flex justify-end gap-1">
-                                      <IconBtn title="Edit User" onClick={() => handleOpenEditModal(user)} hover="hover:text-indigo-600 hover:bg-indigo-50"><Edit className="w-4 h-4" /></IconBtn>
-                                      <IconBtn title="Deactivate User" onClick={() => handleDeleteUser(user.id)} disabled={!user.isActive} hover="hover:text-amber-600 hover:bg-amber-50"><UserX className="w-4 h-4" /></IconBtn>
-                                      <IconBtn title="Permanent Delete" onClick={() => handleHardDeleteUser(user.id)} hover="hover:text-rose-600 hover:bg-rose-50"><Trash2 className="w-4 h-4" /></IconBtn>
-                                    </div>
-                                  </td>
-                                </motion.tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {totalUsers > 8 && (
-                        <div className="shrink-0 flex items-center justify-between px-5 py-3 bg-slate-50/80 border-t border-slate-100">
-                          <button type="button" disabled={usersPage === 1} onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
-                            className="px-3.5 py-1.5 bg-white ring-1 ring-slate-200 rounded-xl text-xs font-extrabold text-slate-700 disabled:opacity-50 hover:bg-indigo-50 transition-colors cursor-pointer">
-                            Previous
-                          </button>
-                          <span className="text-xs font-extrabold text-slate-500">
-                            Page {usersPage} of {Math.ceil(totalUsers / 8)} ({totalUsers} Total)
-                          </span>
-                          <button type="button" disabled={usersPage * 8 >= totalUsers} onClick={() => setUsersPage((p) => p + 1)}
-                            className="px-3.5 py-1.5 bg-white ring-1 ring-slate-200 rounded-xl text-xs font-extrabold text-slate-700 disabled:opacity-50 hover:bg-indigo-50 transition-colors cursor-pointer">
-                            Next
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                <UserManagementTab
+                  initialRoleFilter={userRoleJump}
+                  onUsersCountChange={(cnt) => setTotalUsers(cnt)}
+                />
               )}
 
-              {/* ── TAB 3: PAYMENT & UPI SETUP ── */}
+              {/* ── TAB 3: ROLE MANAGEMENT ── */}
+              {activeTab === 'roles' && (
+                <RoleManagementTab
+                  onViewUsersForRole={(roleKey) => {
+                    setUserRoleJump(roleKey);
+                    setActiveTab('users');
+                  }}
+                  onEditWebPermissions={(roleKey) => {
+                    setPermSubTab('web');
+                    setPermHighlightRole(roleKey);
+                    setActiveTab('permissions');
+                  }}
+                  onEditAppPermissions={() => {
+                    setPermSubTab('mobile');
+                    setPermHighlightRole('');
+                    setActiveTab('permissions');
+                  }}
+                />
+              )}
+
+              {/* ── TAB 4: PERMISSION MANAGEMENT (Web RBAC + Mobile App) ── */}
+              {activeTab === 'permissions' && (
+                <PermissionManagementTab
+                  initialSubTab={permSubTab}
+                  highlightedRole={permHighlightRole}
+                />
+              )}
+
+              {/* ── TAB 5: PAYMENT & UPI SETUP ── */}
               {activeTab === 'payments' && <div className="h-full overflow-auto"><PaymentSettingsTab /></div>}
 
-              {/* ── TAB 4: DANGER ZONE ── */}
+              {/* ── TAB 6: DANGER ZONE ── */}
               {activeTab === 'delete' && <div className="h-full overflow-auto"><DeleteRecordsTab /></div>}
 
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
-
-      {/* ── USER FORM MODAL ── */}
-      <AnimatePresence>
-        {showModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-indigo-950/40 backdrop-blur-sm"
-          >
-            <div className="fixed inset-0" onClick={() => setShowModal(false)} />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 8 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              className="relative w-full max-w-md bg-white rounded-3xl shadow-[0_40px_80px_-20px_rgba(30,27,75,0.45)] overflow-hidden z-10"
-            >
-              <div className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-6 py-4 text-white">
-                <h3 className="text-lg font-black flex items-center gap-2">
-                  <Shield className="w-5 h-5" />
-                  {selectedUser ? 'Edit User Account' : 'Create User Account'}
-                </h3>
-                <p className="text-xs text-white/80 mt-0.5 font-medium">Configure profile details, login ID, and role access</p>
-              </div>
-
-              <form onSubmit={handleSaveUserSubmit} className="p-6 space-y-4">
-                <Field label="Full Name" icon={<Users />} color="text-indigo-500">
-                  <input type="text" required value={formName} onChange={(e) => setFormName(e.target.value)}
-                    className={inputCls} placeholder="e.g. Principal John Doe" />
-                </Field>
-
-                <Field label="Login ID (Email / Student ID)" icon={<Mail />} color="text-rose-500">
-                  <input type="text" required value={formEmail} onChange={(e) => setFormEmail(e.target.value)}
-                    className={inputCls} placeholder="e.g. principal@yourschool.edu.in" />
-                </Field>
-
-                <div>
-                  <label className={labelCls}>
-                    Password {selectedUser && <span className="text-slate-400 font-normal normal-case">(Leave blank to keep existing)</span>}
-                  </label>
-                  <div className="relative">
-                    <Key className="w-4 h-4 text-amber-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type={showFormPasswordText ? 'text' : 'password'}
-                      required={!selectedUser}
-                      value={formPassword}
-                      onChange={(e) => setFormPassword(e.target.value)}
-                      className={`${inputCls} pr-10 font-mono`}
-                      placeholder="e.g. Student2026"
-                    />
-                    <button type="button" onClick={() => setShowFormPasswordText(!showFormPasswordText)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-indigo-600 cursor-pointer">
-                      {showFormPasswordText ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Security Role" icon={<Shield />} color="text-violet-500">
-                    <select value={formRole} onChange={(e) => setFormRole(e.target.value)} className={`${inputCls} cursor-pointer`}>
-                      <option value="SUPER_ADMIN">Super Admin</option>
-                      <option value="ADMIN">Admin</option>
-                      <option value="TEACHER">Teacher</option>
-                      <option value="ACCOUNTANT">Accountant</option>
-                      <option value="STUDENT">Student</option>
-                    </select>
-                  </Field>
-                  <Field label="Phone (Optional)" icon={<Phone />} color="text-emerald-500">
-                    <input type="text" value={formPhone} onChange={(e) => setFormPhone(e.target.value)}
-                      className={inputCls} placeholder="+91-XXXXXXXXXX" />
-                  </Field>
-                </div>
-
-                <div className="flex gap-3 pt-3 border-t border-slate-100">
-                  <button type="button" onClick={() => setShowModal(false)}
-                    className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold rounded-xl transition-colors cursor-pointer">
-                    Cancel
-                  </button>
-                  <motion.button type="submit" disabled={isSavingUser} whileTap={{ scale: 0.98 }}
-                    className="flex-1 py-2.5 bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white text-xs font-extrabold rounded-xl shadow-md shadow-indigo-500/30 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60">
-                    <Save className="w-4 h-4" />
-                    <span>{isSavingUser ? 'Saving...' : 'Save User'}</span>
-                  </motion.button>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 };
@@ -939,21 +584,5 @@ const AssetField: React.FC<{
     </motion.div>
   );
 };
-
-const IconBtn: React.FC<{ title: string; onClick: () => void; hover: string; disabled?: boolean; children: React.ReactNode }> = ({
-  title, onClick, hover, disabled, children,
-}) => (
-  <motion.button
-    type="button"
-    title={title}
-    onClick={onClick}
-    disabled={disabled}
-    whileHover={disabled ? undefined : { scale: 1.1 }}
-    whileTap={{ scale: 0.9 }}
-    className={`p-2 rounded-xl text-slate-500 ${hover} transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed`}
-  >
-    {children}
-  </motion.button>
-);
 
 export default SettingsPage;

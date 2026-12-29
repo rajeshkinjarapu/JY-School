@@ -1,5 +1,14 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Settings Hub Upgrade — User, Role & Permission Management (`SettingsPage.tsx`)**
+> - **యూజర్ అభ్యర్థన:** `User Management`, `Role Management`, మరియు `Permission Management` మూడూ `/settings` లోనే ఉండాలి (ఫేజ్ 1 — జీరో DB మైగ్రేషన్, 100% రియల్ APIs).
+> - **కొత్త మాడ్యులర్ ట్యాబ్‌లు (3 కొత్త ఫైళ్లు + `SettingsPage.tsx`):**
+>   1. [UserManagementTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/UserManagementTab.tsx): అన్ని 9 రోల్స్ చిప్ ఫిల్టర్లు, సెర్చ్, Status ఫిల్టర్, Create/Edit/Toggle Active/Delete, కాపీ చేయగల పాస్‌వర్డ్, Teacher Special Permissions (`canEditStudents`, `canUploadQuestionPapers`, `canViewAllStudents`), App Installed బ్యాడ్జ్, మరియు `Export Passwords PDF`.
+>   2. [RoleManagementTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/RoleManagementTab.tsx): 9 బిల్ట్-ఇన్ సిస్టమ్ రోల్స్ కార్డులు, లైవ్ User & Active కౌంట్లు, 11-మాడ్యూల్ `Full/Manage/View/None` సమ్మరీ, 1-క్లిక్ `View Users` / `Permissions` / `App Access` జంప్.
+>   3. [PermissionManagementTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/PermissionManagementTab.tsx): 2 సబ్-ట్యాబ్‌లు — **`Web ERP Modules (RBAC)`** (`GET/PUT/POST /api/users/rbac-matrix`, `SUPER_ADMIN` Full locked, live `saveRbacMatrixCache`) మరియు **`Mobile App Permissions & Layout`** (existing `AppPermissionsPage` ఎంబెడ్!).
+>   4. [SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx): 6 ట్యాబ్‌లు (`Branding & Session`, `User Management`, `Role Management`, `Permission Management`, `Payment & Bank Setup`, `Danger Zone`) + `?tab=` URL sync + పాత డూప్లికేట్ inline user కోడ్ క్లీనప్. *(పాత `/staff-management` & `/settings/app-permissions` రూట్‌లు 100% పనిచేస్తూనే ఉంటాయి!)*
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend` (backend rebuild అవసరం లేదు).
+
 > ✅ **DONE (User Request — December 29, 2026): Question Paper Studio — `15. (a) / [OR] / (b)` MS Word Grid Alignment Fix (`LiveLatexPreview.tsx`)**
 > - **సమస్య (`media_1798524226486_f923316b.png`):** `qChoiceMatch` regex లో `15. (a)` లోని డాట్ (`.`) సపోర్ట్ లేకపోవడంతో **`12., 15., 16., 17.`** లో `(b)` కుడివైపు జరిగి, మల్టీ-లైన్ హ్యాంగింగ్ ఇండెంట్ మిస్ అయింది.
 > - **ఫిక్స్ ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** `qChoiceMatch` ను **`^(\d+)\s*\.?\s*\(([A-Da-d])\)\s*\.?\s+`** (`qChoiceHasOr` సేఫ్టీ గార్డ్‌తో!) గా అప్‌గ్రేడ్ చేసి, `(a)/(b)` కేస్ & పారెన్థిసెస్ (`28px` కాలమ్) యథాతథంగా కాపాడాము — పాత `35(A)` ఫార్మాట్ 100% backward compatible! *(Print CSS / `printPaper` / KaTeX / API routes 100% యథాతథం!)*
