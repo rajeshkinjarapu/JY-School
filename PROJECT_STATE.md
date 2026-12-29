@@ -384,6 +384,8 @@
 >   - Server: `GET /api/player-photo?name=...` CORS-free Wikipedia portrait proxy (bounded 200-item cache inside `200M` PM2 cap).
 >   - Web TV Client (`index.html`): Golden-ring player portrait + `window.speechSynthesis` Auctioneer Voice + `🔊 Voice ON / Muted` button.
 >   - Flutter (`1.0.1+2`, Shorebird Release required for `flutter_tts: ^4.2.0`): `lib/services/voice_service.dart` (Android/iOS/Web TTS), `_PlayerPortraitAvatar` (with offline/error initials fallback), `AppBar` Mute/Unmute toggle, announcements for Next Player / Bids / `Going once/twice/Last call` / `SOLD!/UNSOLD!`.
+  - Bug fix: `lobby_screen.dart` & `auction_room_screen.dart` `dispose()` always clear socket/local callbacks and disconnect to prevent `_lifecycleState != _ElementLifecycle.defunct` error.
+  - Delete Room (`DELETE /api/rooms/:code` + `room:delete` / `room:deleted` socket event): Added with confirmation dialogs across Web TV (`index.html`), Flutter Home room list, Lobby AppBar, and Live Arena AppBar (pure Dart / Shorebird Patch ready once `1.0.1+2` release APK is installed).
 > - **Deploy (VPS — `JY-School` సేఫ్!):** `ssh root@66.116.252.191` → `/root/cricket-auction` (`npm install --omit=dev && pm2 start ecosystem.config.js && pm2 save`).
 
 > ✅ **DONE (User Request — December 28, 2026): Exam Hall Allocation — Phase 1 & Phase 2 Complete (`schema.prisma`, `examHall.*`, `ExamHallAllocationPage.tsx`, `AdmitCardTemplate.tsx`)**

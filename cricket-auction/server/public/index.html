@@ -170,6 +170,7 @@
     <div style="display:flex;gap:8px;align-items:center">
       <button id="voiceToggleBtn" class="secondary" onclick="toggleVoice()">🔊 Voice ON</button>
       <span id="statusPill" class="pill">Ready</span>
+      <button id="deleteRoomBtn" class="danger hidden" onclick="deleteCurrentRoom()">Delete Room</button>
       <button id="leaveBtn" class="secondary hidden" onclick="leaveRoom()">Leave Room</button>
     </div>
   </header>
@@ -356,6 +357,28 @@
       renderRoom();
     });
 
+    socket.on('room:deleted', ({ code }) => {
+      alert(`Room ${code} was deleted.`);
+      leaveRoom();
+    });
+
+    async function deleteRoomByCode(code) {
+      if (!confirm(`Delete room ${code} permanently?`)) return;
+      const res = await fetch('/api/rooms/' + encodeURIComponent(code), { method: 'DELETE' });
+      const data = await res.json();
+      if (!data.ok) return alert(data.message || 'Could not delete room');
+      if (currentRoom && currentRoom.code === code) {
+        leaveRoom();
+      } else {
+        loadRooms();
+      }
+    }
+
+    function deleteCurrentRoom() {
+      if (!currentRoom) return;
+      deleteRoomByCode(currentRoom.code);
+    }
+
     async function loadRooms() {
       try {
         const r = await fetch('/api/rooms');
@@ -371,7 +394,10 @@
               <div style="font-weight:900;font-size:14px">${esc(rm.name)}</div>
               <div style="font-size:11px;color:#94a3b8">${esc(rm.code)} • ${esc(rm.status)} • ${rm.soldPlayers}/${rm.totalPlayers} sold</div>
             </div>
-            <button class="secondary" style="padding:6px 12px;font-size:12px" onclick="quickJoin('${esc(rm.code)}')">Open</button>
+            <div style="display:flex;gap:6px">
+              <button class="secondary" style="padding:6px 12px;font-size:12px" onclick="quickJoin('${esc(rm.code)}')">Open</button>
+              <button class="danger" style="padding:6px 10px;font-size:12px" onclick="deleteRoomByCode('${esc(rm.code)}')">Delete</button>
+            </div>
           </div>
         `).join('');
       } catch {}
@@ -407,6 +433,7 @@
         document.getElementById('homeView').classList.add('hidden');
         document.getElementById('roomView').classList.remove('hidden');
         document.getElementById('leaveBtn').classList.remove('hidden');
+        document.getElementById('deleteRoomBtn').classList.remove('hidden');
       });
     }
 
@@ -415,6 +442,7 @@
       document.getElementById('roomView').classList.add('hidden');
       document.getElementById('homeView').classList.remove('hidden');
       document.getElementById('leaveBtn').classList.add('hidden');
+      document.getElementById('deleteRoomBtn').classList.add('hidden');
       loadRooms();
     }
 

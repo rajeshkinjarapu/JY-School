@@ -70,6 +70,13 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     } else {
       _socket = SocketService();
       _socket!.onRoomState = _handleSnapshot;
+      _socket!.onRoomDeleted = (delCode) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Room $delCode was deleted')),
+        );
+        Navigator.pop(context);
+      };
       _socket!.connectAndJoin(widget.roomCode!);
     }
 
@@ -128,8 +135,16 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   @override
   void dispose() {
     _uiTick?.cancel();
-    _local?.dispose();
-    _socket?.disconnect();
+    if (_local != null) {
+      _local!.onUpdate = null;
+      _local!.dispose();
+    }
+    if (_socket != null) {
+      _socket!.onRoomState = null;
+      _socket!.onConnectionChange = null;
+      _socket!.onRoomDeleted = null;
+      _socket!.disconnect();
+    }
     _voice.dispose();
     _chatCtrl.dispose();
     _tabCtrl.dispose();
@@ -206,6 +221,33 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     }
   }
 
+  Future<void> _confirmDeleteRoom() async {
+    final code = _room?.code ?? widget.roomCode;
+    if (code == null || widget.isSolo) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F1A36),
+        title: const Text('Delete Room?', style: TextStyle(fontWeight: FontWeight.w900)),
+        content: Text('Permanently delete room $code? Everyone will be returned to Home.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _socket?.deleteRoom(code);
+    } catch (e) {
+      if (mounted) _showMsg('Failed to delete: $e');
+    }
+  }
+
   void _openResults() {
     final r = _room;
     if (r == null) return;
@@ -262,6 +304,12 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             icon: const Icon(Icons.emoji_events_rounded, color: Color(0xFFF5B700)),
             tooltip: 'Standings & Squads',
           ),
+          if (!widget.isSolo && isHost)
+            IconButton(
+              onPressed: _confirmDeleteRoom,
+              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+              tooltip: 'Delete Room',
+            ),
         ],
       ),
       body: Column(

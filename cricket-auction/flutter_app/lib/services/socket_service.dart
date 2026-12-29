@@ -10,6 +10,7 @@ class SocketService {
 
   void Function(AuctionRoomSnapshot snapshot)? onRoomState;
   void Function(bool connected)? onConnectionChange;
+  void Function(String code)? onRoomDeleted;
 
   bool get isConnected => _socket?.connected == true;
 
@@ -80,6 +81,19 @@ class SocketService {
     return AuctionRoomSnapshot.fromJson(Map<String, dynamic>.from(body['room'] as Map));
   }
 
+  Future<void> deleteRoom(String code) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/rooms/${Uri.encodeComponent(code.toUpperCase())}');
+    final res = await http.delete(uri).timeout(const Duration(seconds: 6));
+    if (res.statusCode >= 400) {
+      String msg = 'Could not delete room';
+      try {
+        final body = jsonDecode(res.body) as Map<String, dynamic>;
+        msg = body['message']?.toString() ?? msg;
+      } catch (_) {}
+      throw Exception(msg);
+    }
+  }
+
   void connectAndJoin(String code) {
     disconnect();
     final sock = io.io(
@@ -115,6 +129,11 @@ class SocketService {
         serverOffsetMs = snap.serverTime - DateTime.now().millisecondsSinceEpoch;
         onRoomState?.call(snap);
       }
+    });
+
+    sock.on('room:deleted', (data) {
+      final delCode = data is Map ? (data['code']?.toString() ?? code) : code;
+      onRoomDeleted?.call(delCode);
     });
 
     sock.connect();

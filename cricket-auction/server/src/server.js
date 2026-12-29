@@ -170,6 +170,16 @@ app.get('/api/rooms/:code', (req, res) => {
   res.json({ ok: true, room: engine.getRoomSnapshot(room) });
 });
 
+app.delete('/api/rooms/:code', (req, res) => {
+  const room = store.getRoom(req.params.code);
+  if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
+  const code = room.code;
+  engine.clearTimers(code);
+  io.to(code).emit('room:deleted', { code });
+  store.deleteRoom(code);
+  res.json({ ok: true, code, message: `Room ${code} deleted.` });
+});
+
 app.post('/api/rooms/:code/import-players', (req, res) => {
   const room = store.getRoom(req.params.code);
   if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
@@ -360,6 +370,16 @@ io.on('connection', (socket) => {
     if (!room) return;
     const res = engine.restartUnsoldRound(room, emitRoom);
     if (typeof cb === 'function') cb(res);
+  });
+
+  socket.on('room:delete', ({ code } = {}, cb) => {
+    const room = store.getRoom(code || socket.data.roomCode);
+    if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
+    const targetCode = room.code;
+    engine.clearTimers(targetCode);
+    io.to(targetCode).emit('room:deleted', { code: targetCode });
+    store.deleteRoom(targetCode);
+    if (typeof cb === 'function') cb({ ok: true, code: targetCode });
   });
 
   socket.on('room:chat', ({ code, sender, text } = {}, cb) => {

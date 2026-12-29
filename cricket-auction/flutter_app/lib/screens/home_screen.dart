@@ -176,6 +176,39 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _confirmDeleteRoom(PublicRoomSummary room) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F1A36),
+        title: const Text('Delete Room?', style: TextStyle(fontWeight: FontWeight.w900)),
+        content: Text('Delete "${room.name}" (${room.code}) permanently? All active bids will stop.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _socketService.deleteRoom(room.code);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Room ${room.code} deleted')),
+      );
+      _refreshStatus();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
   void _joinByCode(String rawCode) {
     final code = rawCode.trim().toUpperCase();
     if (code.isEmpty) {
@@ -410,9 +443,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         '${r.code} • ${r.status} • ${r.soldPlayers}/${r.totalPlayers} sold • ${r.teamsCount} teams',
                         style: const TextStyle(fontSize: 11, color: Colors.white60),
                       ),
-                      trailing: OutlinedButton(
-                        onPressed: () => _joinByCode(r.code),
-                        child: const Text('OPEN'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          OutlinedButton(
+                            onPressed: () => _joinByCode(r.code),
+                            child: const Text('OPEN'),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            onPressed: () => _confirmDeleteRoom(r),
+                            icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                            tooltip: 'Delete Room',
+                          ),
+                        ],
                       ),
                     ),
                   ),

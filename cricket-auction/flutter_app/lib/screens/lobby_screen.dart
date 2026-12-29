@@ -42,14 +42,51 @@ class _LobbyScreenState extends State<LobbyScreen> {
         );
       }
     };
+    _socket.onRoomDeleted = (delCode) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Room $delCode was deleted')),
+      );
+      Navigator.pop(context);
+    };
     _socket.connectAndJoin(widget.roomCode);
+  }
+
+  Future<void> _confirmDelete() async {
+    final code = _room?.code ?? widget.roomCode;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F1A36),
+        title: const Text('Delete Room?', style: TextStyle(fontWeight: FontWeight.w900)),
+        content: Text('Permanently delete room $code?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _socket.deleteRoom(code);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.redAccent),
+      );
+    }
   }
 
   @override
   void dispose() {
-    if (!_navigatedToArena) {
-      _socket.disconnect();
-    }
+    _socket.onConnectionChange = null;
+    _socket.onRoomState = null;
+    _socket.onRoomDeleted = null;
+    _socket.disconnect();
     super.dispose();
   }
 
@@ -63,6 +100,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
       appBar: AppBar(
         title: Text(r?.name ?? 'Room ${widget.roomCode}', style: const TextStyle(fontWeight: FontWeight.w900)),
         actions: [
+          if (isHost)
+            IconButton(
+              onPressed: _confirmDelete,
+              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+              tooltip: 'Delete Room',
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Chip(
