@@ -123,7 +123,10 @@ interface CertPayload {
 
 export const StudyCertificatePage: React.FC = () => {
   const [mode, setMode] = useState<'single' | 'bulk'>('single');
-  const [certType, setCertType] = useState<'STUDY_CONDUCT' | 'BONAFIDE' | 'CHARACTER'>('STUDY_CONDUCT');
+  const [certType, setCertType] = useState<'STUDY_CONDUCT' | 'BONAFIDE' | 'CHARACTER'>(() => {
+    const m = new URLSearchParams(window.location.search).get('mode')?.toUpperCase();
+    return m === 'BONAFIDE' || m === 'CHARACTER' ? m : 'STUDY_CONDUCT';
+  });
   const [themeId, setThemeId] = useState<string>('navy');
 
   const [classesLoading, setClassesLoading] = useState(false);
@@ -279,7 +282,9 @@ export const StudyCertificatePage: React.FC = () => {
     const loadStudentsForClass = async () => {
       setStudentsLoading(true);
       try {
-        const res = await api.get(`/api/classes/${selectedClassId}/students`);
+        const res = await api.get(`/api/classes/${selectedClassId}/students`, {
+          params: { includePhoto: 'true' },
+        });
         const list: StudentItem[] = res.data?.data || res.data || [];
         setClassStudents(list);
         setBulkSelectedIds(list.map(s => s.id));

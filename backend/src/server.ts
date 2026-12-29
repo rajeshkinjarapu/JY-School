@@ -74,6 +74,7 @@ import academicQuestionBankRoutes from './routes/academicQuestionBank';
 import frontOfficeRoutes from './routes/frontOffice.routes';
 import examHallRoutes from './routes/examHall.routes';
 import systemAdminRoutes from './routes/systemAdmin.routes';
+import certificatesRoutes from './routes/certificates.routes';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -194,6 +195,7 @@ app.use('/api/academic-question-bank', academicQuestionBankRoutes);
 app.use('/api/front-office', frontOfficeRoutes);
 app.use('/api/exam-halls', examHallRoutes);
 app.use('/api/system-admin', systemAdminRoutes);
+app.use('/api/certificates', certificatesRoutes);
 app.use('/api/saas', saasRoutes);
 app.get('/api/birthdays/today-poster', getTodayBirthdayPosters);
 
@@ -223,6 +225,7 @@ import { ensureTimetableTemplateTables } from './utils/ensureTimetableTemplateTa
 import { ensureFrontOfficeTables } from './utils/ensureFrontOfficeTables';
 import { ensureExamHallTables } from './utils/ensureExamHallTables';
 import { ensureSystemSettingsTables } from './utils/ensureSystemSettingsTables';
+import { ensureCertificateTables } from './utils/ensureCertificateTables';
 import { syncExistingNonPrimaryTenants } from './utils/tenantDbProvisioner';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -270,6 +273,7 @@ if (!process.env.VERCEL) {
     ensureFrontOfficeTables().catch(err => console.log('Auto-sync Front Office notice:', err?.message));
     ensureExamHallTables().catch(err => console.log('Auto-sync Exam Hall notice:', err?.message));
     ensureSystemSettingsTables().catch(err => console.log('Auto-sync System Settings notice:', err?.message));
+    ensureCertificateTables().catch(err => console.log('Auto-sync Certificate Tables notice:', err?.message));
 ensureSaasTables()
       .then(() => syncExistingNonPrimaryTenants())
       .catch(err => console.log('Auto-sync SaaS notice:', err?.message));

@@ -1,5 +1,19 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Complete Certificate Management Suite (Backend + Frontend + Public QR Verification + Auto PDF)**
+> - **Backend (3 కొత్తవి + 1 అప్‌డేట్):**
+>   1. [ensureCertificateTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureCertificateTables.ts): Runtime DDL (`CertificateSequence`, `IssuedCertificate`, `CertificateTemplate`).
+>   2. [certificates.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/certificates.controller.ts) & [certificates.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/certificates.routes.ts): Atomic serial numbering (`SC/BF/TC/CC/CH/FC/CT`), frozen snapshots, `student-dossier` (real fees + attendance), Duplicate/Revoke, Custom Templates CRUD, మరియు పబ్లిక్ **`GET /api/certificates/verify/:token`**.
+>   3. [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts): `/api/certificates` మౌంట్ + బూట్ సింక్.
+> - **Frontend (5 కొత్త పేజీలు + 3 అప్‌డేట్):**
+>   - [CertificateManagementPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/certificates/CertificateManagementPage.tsx): 8 **3D glossy squircle** కార్డ్స్ (4×2 గ్రిడ్ — Study, Bonafide, Transfer, Conduct, Character, Fee, Custom Designer, Issued Register).
+>   - [CertificateStudioPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/certificates/CertificateStudioPage.tsx): `CONDUCT`, `CHARACTER`, `FEE` (రియల్ ఫీజు చెల్లింపుల టేబుల్ + Net/Paid/Due!), లోకల్ `QRCodeSVG`, atomic DB issue & Auto PDF.
+>   - [CustomCertificateDesignerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/certificates/CustomCertificateDesignerPage.tsx): `{{placeholder}}` బిల్డర్, A4/Legal/Landscape, saved templates, live preview & Auto PDF.
+>   - [IssuedCertificatesRegisterPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/certificates/IssuedCertificatesRegisterPage.tsx): KPI కార్డ్స్, సెర్చ్, Verify link, Duplicate reissue, `ConfirmDialog` Revoke.
+>   - [VerifyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/public/VerifyCertificatePage.tsx): లాగిన్ లేని పబ్లిక్ `/verify/certificate/:token` QR వెరిఫికేషన్ పేజీ.
+>   - **Bug Fix & Wiring:** [StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx) (`?includePhoto=true` & `?mode=` URL sync!), [router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx), [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx) (`Certificates` లింక్).
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` → **Backend + Frontend** `npm run build` + `pm2 restart backend frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Settings Sub-Page Breadcrumb Removal + Database Health Polish**
 > - **మార్చిన 3 ఫైళ్లు:**
 >   1. [SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx): డూప్లికేట్ వైట్ బ్రెడ్‌క్రమ్బ్ బార్ (`← Settings > ...` + సబ్‌టైటిల్) తొలగించి క్లీన్ ఫుల్-హైట్ కంటెంట్ ఏరియా.

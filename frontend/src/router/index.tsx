@@ -144,6 +144,11 @@ const OfficeToolsDashboard = lazy(routeImports['/office-tools']);
 const SlipTestManualPage = lazy(() => import('../pages/office-tools/SlipTestManualPage'));
 const StudyCertificatePage = lazy(() => import('../pages/office-tools/StudyCertificatePage'));
 const TransferCertificatePage = lazy(() => import('../pages/office-tools/TransferCertificatePage'));
+const CertificateManagementPage = lazy(() => import('../pages/certificates/CertificateManagementPage'));
+const CertificateStudioPage = lazy(() => import('../pages/certificates/CertificateStudioPage'));
+const CustomCertificateDesignerPage = lazy(() => import('../pages/certificates/CustomCertificateDesignerPage'));
+const IssuedCertificatesRegisterPage = lazy(() => import('../pages/certificates/IssuedCertificatesRegisterPage'));
+const VerifyCertificatePage = lazy(() => import('../pages/public/VerifyCertificatePage'));
 const AcademicProgressCardPage = lazy(() => import('../pages/office-tools/AcademicProgressCardPage'));
 const RamanujanTalentTestPage = lazy(() => import('../pages/office-tools/RamanujanTalentTestPage'));
 const EventRegistrationsPage = lazy(() => import('../pages/office-tools/EventRegistrationsPage'));
@@ -286,6 +291,10 @@ export const router = createBrowserRouter([
   {
     path: '/apply',
     element: withSuspense(<AdmissionRegistrationPage />),
+  },
+  {
+    path: '/verify/certificate/:token',
+    element: withSuspense(<VerifyCertificatePage />),
   },
   {
     path: '/admissions/apply',
@@ -943,6 +952,38 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
             <OfficeToolsDashboard />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'certificates',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <CertificateManagementPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'certificates/issue',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <CertificateStudioPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'certificates/designer',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <CustomCertificateDesignerPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'certificates/register',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <IssuedCertificatesRegisterPage />
           </ProtectedRoute>
         ),
       },

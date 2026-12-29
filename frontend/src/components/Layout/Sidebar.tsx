@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, MapPin, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Building2, Package, ScanLine
+  Shield, FileText, UserCheck, X, ChevronDown, MapPin, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Building2, Package, ScanLine, Award
 } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import {
@@ -250,6 +250,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     if (canAccessModule('settings')) {
       items.push(
         ...(role === 'SUPER_ADMIN' ? [{ to: '/office-tools', label: 'Office Tools', icon: Briefcase }] : []),
+        { to: '/certificates', label: 'Certificates', icon: Award },
         { to: '/id-cards', label: 'ID Cards', icon: IdCard },
         { to: '/settings', label: 'Settings', icon: Settings },
       );
