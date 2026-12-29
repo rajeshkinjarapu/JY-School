@@ -1,5 +1,9 @@
 # JY School Project State
 
+> ✅ **DONE (Micro Polish — December 29, 2026): Admission No & UDISE Exact Baseline & +1pt Size (`studyCertificateRoyalCanvas.ts`)**
+> - `JY26-9040` మరియు `28117101190` బేస్‌లైన్లను **`y=30.42%`** కు దించి (`Admission No. :` / `UDISE :` తో 100% ఒకే లైన్!), ఫాంట్ సైజును +1pt (`45→50px`, `44→49px`) పెంచాము.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (Micro Polish — December 29, 2026): Table Single-Line `SL. NO.` & Matching Times Serif Stack (`studyCertificateRoyalCanvas.ts`)**
 > - `Sl.\nNo.` రెండు లైన్ల రాప్ తీసేసి **`SL. NO.`** సింగిల్ లైన్ (కాలమ్ 1 వెడల్పు `7.6% → 10.2%`), మరియు హెడర్ & బాడీ రెండూ **`"Times New Roman", "Liberation Serif", Georgia, serif`** తో పర్ఫెక్ట్‌గా మ్యాచ్ చేశాము.
 > - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.

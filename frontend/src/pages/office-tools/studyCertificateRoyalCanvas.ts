@@ -157,23 +157,23 @@ export async function renderRoyalStudyCertCanvas(
 
   ctx.textBaseline = 'alphabetic';
 
-  // ── 1. Admission No. pill value (left — matching bold SERIF label font!) ──
+  // ── 1. Admission No. pill value (left — matching bold SERIF label baseline & size!) ──
   if (data.admissionNo) {
     const admMaxW = px(18.6);
-    fitText(ctx, data.admissionNo, admMaxW, (s) => `700 ${s}px ${SERIF}`, 45, 26);
+    fitText(ctx, data.admissionNo, admMaxW, (s) => `700 ${s}px ${SERIF}`, 50, 26);
     ctx.fillStyle = NAVY;
     ctx.textAlign = 'center';
-    ctx.fillText(data.admissionNo, px(30.6), ty(30.28));
+    ctx.fillText(data.admissionNo, px(30.6), ty(30.42));
   }
 
-  // ── 2. UDISE pill value override (right — preserves ":" and matches bold SERIF!) ──
+  // ── 2. UDISE pill value override (right — preserves ":" and matches exact baseline!) ──
   if (data.udiseCode && data.udiseCode.trim() && data.udiseCode.trim() !== '2811700190') {
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(px(81.5), ty(28.9), px(12.0), py(2.0));
-    fitText(ctx, data.udiseCode.trim(), px(11.6), (s) => `700 ${s}px ${SERIF}`, 44, 24);
+    ctx.fillRect(px(81.5), ty(28.9), px(12.2), py(2.1));
+    fitText(ctx, data.udiseCode.trim(), px(11.8), (s) => `700 ${s}px ${SERIF}`, 49, 24);
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
-    ctx.fillText(data.udiseCode.trim(), px(87.3), ty(30.28));
+    ctx.fillText(data.udiseCode.trim(), px(87.4), ty(30.42));
   }
 
   // ── 3–7. Unified Full-Body Serif Word-Wrap Engine + Dynamic Royal Navy/Gold Table ──
