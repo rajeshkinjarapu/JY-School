@@ -101,7 +101,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   Widget build(BuildContext context) {
     final r = _room;
     final myTeam = r?.teams.cast<AuctionTeam?>().firstWhere((t) => t?.ownerClientId == AppConfig.clientId, orElse: () => null);
-    final isHost = AppConfig.isAdmin;
+    final isHost = AppConfig.isAdmin || (r != null && r.hostClientId == AppConfig.userId);
 
     return Scaffold(
       appBar: AppBar(
@@ -257,7 +257,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: const Text(
-                              'Waiting for Admin to start the auction...',
+                              'Waiting for Host to start the auction...',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white70),
                             ),

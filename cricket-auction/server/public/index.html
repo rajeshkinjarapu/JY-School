@@ -207,7 +207,7 @@
     <div id="homeView" class="hidden">
       <div class="lobby-grid">
         <div id="createRoomCard" class="card">
-          <h2>Create New Auction Room (Admin)</h2>
+          <h2>Create New Auction Room</h2>
           <input id="createName" placeholder="Room / Tournament Name" value="IPL Mega Auction Live" />
           <select id="createMode">
             <option value="IPL">IPL Mega Auction (10 Teams, ₹100 Cr)</option>
@@ -370,6 +370,10 @@
       document.getElementById('tabRegBtn').className = isLogin ? 'secondary' : '';
     }
 
+    function canControlRoom(room) {
+      return isAdmin() || !!(room && currentUser && room.hostClientId === currentUser.id);
+    }
+
     function applyAuthUI() {
       const loggedIn = !!(authToken && currentUser);
       document.getElementById('authView').classList.toggle('hidden', loggedIn);
@@ -381,10 +385,10 @@
         pill.classList.remove('hidden');
         pill.textContent = `${currentUser.name} (${currentUser.role})`;
         pill.style.color = isAdmin() ? 'var(--gold-2)' : '#6ee7b7';
-        document.getElementById('createRoomCard').classList.toggle('hidden', !isAdmin());
+        document.getElementById('createRoomCard').classList.remove('hidden');
         document.getElementById('adminUsersCard').classList.toggle('hidden', !isAdmin());
-        document.getElementById('hostControlsBar').classList.toggle('hidden', !isAdmin());
-        document.getElementById('deleteRoomBtn').classList.toggle('hidden', !isAdmin() || !currentRoom);
+        document.getElementById('hostControlsBar').classList.toggle('hidden', !canControlRoom(currentRoom));
+        document.getElementById('deleteRoomBtn').classList.toggle('hidden', !currentRoom || !canControlRoom(currentRoom));
         clientId = currentUser.id;
         myName = currentUser.name;
         if (isAdmin() && !currentRoom) loadAdminUsers();
@@ -525,7 +529,6 @@
     }
 
     async function deleteRoomByCode(code) {
-      if (!isAdmin()) return alert('Admin permission required.');
       if (!confirm(`Delete room ${code} permanently?`)) return;
       const res = await fetch('/api/rooms/' + encodeURIComponent(code), {
         method: 'DELETE',
@@ -630,7 +633,7 @@
             </div>
             <div style="display:flex;gap:6px">
               <button class="secondary" style="padding:6px 12px;font-size:12px" onclick="quickJoin('${esc(rm.code)}')">Open</button>
-              ${isAdmin() ? `<button class="danger" style="padding:6px 10px;font-size:12px" onclick="deleteRoomByCode('${esc(rm.code)}')">Delete</button>` : ''}
+              ${canControlRoom(rm) ? `<button class="danger" style="padding:6px 10px;font-size:12px" onclick="deleteRoomByCode('${esc(rm.code)}')">Delete</button>` : ''}
             </div>
           </div>
         `).join('');
@@ -638,7 +641,7 @@
     }
 
     async function createRoom() {
-      if (!isAdmin()) return alert('Only Admin can create rooms.');
+      if (!authToken) return alert('Please sign in first.');
       const name = document.getElementById('createName').value.trim();
       const mode = document.getElementById('createMode').value;
       const timerSeconds = Number(document.getElementById('createTimer').value) || 15;
@@ -664,8 +667,8 @@
         document.getElementById('homeView').classList.add('hidden');
         document.getElementById('roomView').classList.remove('hidden');
         document.getElementById('leaveBtn').classList.remove('hidden');
-        document.getElementById('deleteRoomBtn').classList.toggle('hidden', !isAdmin());
-        document.getElementById('hostControlsBar').classList.toggle('hidden', !isAdmin());
+        document.getElementById('deleteRoomBtn').classList.toggle('hidden', !canControlRoom(res.room));
+        document.getElementById('hostControlsBar').classList.toggle('hidden', !canControlRoom(res.room));
       });
     }
 
@@ -702,9 +705,9 @@
       document.getElementById('roomCodeDisplay').textContent = r.code;
       document.getElementById('roomMeta').textContent = `${r.status} • Round ${r.round} • Sold ${r.counts.sold}/${r.counts.total} • Unsold ${r.counts.unsold}`;
       document.getElementById('statusPill').textContent = r.status;
-      document.getElementById('startBtn').classList.toggle('hidden', r.status !== 'LOBBY' || !isAdmin());
-      document.getElementById('hostControlsBar').classList.toggle('hidden', !isAdmin());
-      document.getElementById('deleteRoomBtn').classList.toggle('hidden', !isAdmin());
+      document.getElementById('startBtn').classList.toggle('hidden', r.status !== 'LOBBY' || !canControlRoom(r));
+      document.getElementById('hostControlsBar').classList.toggle('hidden', !canControlRoom(r));
+      document.getElementById('deleteRoomBtn').classList.toggle('hidden', !canControlRoom(r));
 
       const stamp = document.getElementById('stampOverlay');
       if (r.status === 'SOLD_FLASH' && r.lastResult) {

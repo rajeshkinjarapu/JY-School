@@ -271,6 +271,7 @@ app.get('/api/rooms', (_req, res) => {
       mode: r.mode,
       isPublic: r.isPublic,
       hostName: r.hostName,
+      hostClientId: r.hostClientId || null,
       status: r.status,
       teamsCount: r.teams.length,
       humanTeams: r.teams.filter((t) => !t.isBot && t.ownerClientId).length,
@@ -282,7 +283,12 @@ app.get('/api/rooms', (_req, res) => {
   res.json({ ok: true, rooms: list });
 });
 
-app.post('/api/rooms', auth.requireAdmin, (req, res) => {
+function canManageRoom(room, user) {
+  if (!room || !user) return false;
+  return user.role === 'ADMIN' || (room.hostClientId && room.hostClientId === user.uid);
+}
+
+app.post('/api/rooms', auth.requireAuth, (req, res) => {
   try {
     const payload = {
       ...(req.body || {}),
@@ -302,9 +308,12 @@ app.get('/api/rooms/:code', (req, res) => {
   res.json({ ok: true, room: engine.getRoomSnapshot(room) });
 });
 
-app.delete('/api/rooms/:code', auth.requireAdmin, (req, res) => {
+app.delete('/api/rooms/:code', auth.requireAuth, (req, res) => {
   const room = store.getRoom(req.params.code);
   if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
+  if (!canManageRoom(room, req.user)) {
+    return res.status(403).json({ ok: false, message: 'Only the Room Host or Admin can delete this room.' });
+  }
   const code = room.code;
   engine.clearTimers(code);
   io.to(code).emit('room:deleted', { code });
@@ -312,9 +321,12 @@ app.delete('/api/rooms/:code', auth.requireAdmin, (req, res) => {
   res.json({ ok: true, code, message: `Room ${code} deleted.` });
 });
 
-app.post('/api/rooms/:code/import-players', auth.requireAdmin, (req, res) => {
+app.post('/api/rooms/:code/import-players', auth.requireAuth, (req, res) => {
   const room = store.getRoom(req.params.code);
   if (!room) return res.status(404).json({ ok: false, message: 'Room not found' });
+  if (!canManageRoom(room, req.user)) {
+    return res.status(403).json({ ok: false, message: 'Only the Room Host or Admin can import players.' });
+  }
   const incoming = Array.isArray(req.body?.players) ? req.body.players : [];
   if (incoming.length === 0) {
     return res.status(400).json({ ok: false, message: 'Provide a non-empty players array.' });
@@ -372,12 +384,12 @@ app.get('/api/rooms/:code/export', (req, res) => {
 // SOCKET.IO REAL-TIME EVENTS
 // ─────────────────────────────────────────────────────────────────────────────
 
-function isSocketAdmin(socket) {
-  return socket.data.user?.role === 'ADMIN';
+function isRoomHostOrAdmin(socket, room) {
+  return canManageRoom(room, socket.data.user);
 }
 
-function rejectNonAdmin(socket, cb) {
-  const msg = 'Admin permission required for this action.';
+function rejectUnauthorizedHost(socket, cb) {
+  const msg = 'Only the Room Host or Admin can perform this action.';
   socket.emit('room:error', { message: msg });
   if (typeof cb === 'function') cb({ ok: false, message: msg });
 }
@@ -415,8 +427,9 @@ io.on('connection', (socket) => {
     socket.data.clientId = socket.data.user?.uid || clientId || socket.id;
     socket.data.name = socket.data.user?.name || name || 'Guest';
 
-    if (!room.hostClientId && isSocketAdmin(socket)) {
+    if (!room.hostClientId && socket.data.user?.uid) {
       room.hostClientId = socket.data.user.uid;
+      room.hostName = socket.data.user.name || room.hostName;
       store.setRoom(room);
     }
 
@@ -455,9 +468,9 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:start', ({ code } = {}, cb) => {
-    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
+    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     if (room.status === 'LOBBY') {
       engine.pushSystemChat(room, 'The Mega Auction is LIVE! Best of luck to all franchises!');
       engine.startNextPlayer(room, emitRoom);
@@ -471,22 +484,22 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:pause', ({ code } = {}, cb) => {
-    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room || room.status !== 'LIVE') return;
+    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     engine.clearTimers(room.code);
     room.status = 'PAUSED';
     room.endsAt = null;
-    engine.pushSystemChat(room, 'Auction paused by Admin.');
+    engine.pushSystemChat(room, 'Auction paused by Host.');
     store.setRoom(room);
     emitRoom(room);
     if (typeof cb === 'function') cb({ ok: true });
   });
 
   socket.on('room:resume', ({ code } = {}, cb) => {
-    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room || room.status !== 'PAUSED') return;
+    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     room.status = 'LIVE';
     room.endsAt = Date.now() + room.rules.timerSeconds * 1000;
     engine.pushSystemChat(room, 'Auction resumed!');
@@ -498,49 +511,49 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:force_sold', ({ code } = {}, cb) => {
-    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room || !room.currentPlayer) return;
+    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     engine.finalizeCurrentPlayer(room, emitRoom, false);
     if (typeof cb === 'function') cb({ ok: true });
   });
 
   socket.on('room:mark_unsold', ({ code } = {}, cb) => {
-    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room || !room.currentPlayer) return;
+    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     engine.finalizeCurrentPlayer(room, emitRoom, true);
     if (typeof cb === 'function') cb({ ok: true });
   });
 
   socket.on('room:next', ({ code } = {}, cb) => {
-    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return;
+    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     engine.startNextPlayer(room, emitRoom);
     if (typeof cb === 'function') cb({ ok: true });
   });
 
   socket.on('room:undo_bid', ({ code } = {}, cb) => {
-    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return;
+    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     const res = engine.undoLastBid(room, emitRoom);
     if (typeof cb === 'function') cb(res);
   });
 
   socket.on('room:restart_unsold', ({ code } = {}, cb) => {
-    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return;
+    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     const res = engine.restartUnsoldRound(room, emitRoom);
     if (typeof cb === 'function') cb(res);
   });
 
   socket.on('room:delete', ({ code } = {}, cb) => {
-    if (!isSocketAdmin(socket)) return rejectNonAdmin(socket, cb);
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
+    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     const targetCode = room.code;
     engine.clearTimers(targetCode);
     io.to(targetCode).emit('room:deleted', { code: targetCode });

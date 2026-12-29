@@ -388,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Primary Mode Cards (Role-based!)
+              // Primary Mode Cards (Both Admin & Player can Host a Room!)
               Row(
                 children: [
                   Expanded(
@@ -400,24 +400,22 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: _openSoloTeamPicker,
                     ),
                   ),
-                  if (AppConfig.isAdmin) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _ModeCard(
-                        icon: Icons.add_circle_outline_rounded,
-                        title: 'Host Room',
-                        subtitle: 'Real Members Only',
-                        gradient: const [Color(0xFFF5B700), Color(0xFFB45309)],
-                        darkText: true,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const CreateRoomScreen()),
-                          ).then((_) => _refreshStatus());
-                        },
-                      ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _ModeCard(
+                      icon: Icons.add_circle_outline_rounded,
+                      title: 'Host Room',
+                      subtitle: 'Real Members Only',
+                      gradient: const [Color(0xFFF5B700), Color(0xFFB45309)],
+                      darkText: true,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const CreateRoomScreen()),
+                        ).then((_) => _refreshStatus());
+                      },
                     ),
-                  ],
+                  ),
                 ],
               ),
               if (AppConfig.isAdmin) ...[
@@ -554,7 +552,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             onPressed: () => _joinByCode(r.code),
                             child: const Text('OPEN'),
                           ),
-                          if (AppConfig.isAdmin) ...[
+                          if (AppConfig.isAdmin || r.hostClientId == AppConfig.userId) ...[
                             const SizedBox(width: 4),
                             IconButton(
                               onPressed: () => _confirmDeleteRoom(r),

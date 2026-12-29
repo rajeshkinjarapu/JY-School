@@ -271,7 +271,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
     final myTeam = _myTeam;
     final secs = _secondsLeft;
-    final isHost = widget.isSolo || AppConfig.isAdmin;
+    final isHost = widget.isSolo || AppConfig.isAdmin || (r.hostClientId == AppConfig.userId);
     final hiTeam = r.teams.cast<AuctionTeam?>().firstWhere((t) => t?.id == r.currentHighestTeamId, orElse: () => null);
     final iAmHighest = myTeam != null && myTeam.id == r.currentHighestTeamId;
     final timerColor = secs <= 5

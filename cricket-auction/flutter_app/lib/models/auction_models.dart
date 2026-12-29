@@ -408,6 +408,7 @@ class PublicRoomSummary {
   final String name;
   final String mode;
   final String status;
+  final String? hostClientId;
   final int teamsCount;
   final int humanTeams;
   final int totalPlayers;
@@ -418,6 +419,7 @@ class PublicRoomSummary {
     required this.name,
     required this.mode,
     required this.status,
+    this.hostClientId,
     required this.teamsCount,
     required this.humanTeams,
     required this.totalPlayers,
@@ -429,6 +431,7 @@ class PublicRoomSummary {
         name: j['name']?.toString() ?? '',
         mode: j['mode']?.toString() ?? 'IPL',
         status: j['status']?.toString() ?? 'LOBBY',
+        hostClientId: j['hostClientId']?.toString(),
         teamsCount: (j['teamsCount'] as num?)?.toInt() ?? 0,
         humanTeams: (j['humanTeams'] as num?)?.toInt() ?? 0,
         totalPlayers: (j['totalPlayers'] as num?)?.toInt() ?? 0,
