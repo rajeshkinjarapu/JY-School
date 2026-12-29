@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): QR Scan Now Shows the EXACT SAME Full Royal Certificate + Download PDF**
+> - **మార్పులు:**
+>   1. [certificates.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/certificates.controller.ts): `verifyCertificatePublic` ఇప్పుడు ఫ్రీజ్ అయిన **`snapshotJson`** + `principalSignatureUrl` కూడా పంపుతుంది.
+>   2. [VerifyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/public/VerifyCertificatePage.tsx): QR స్కాన్ చేయగానే గ్రీన్ **`AUTHENTIC & VALID`** బ్యాడ్జ్ కిందనే **అచ్చంగా అదే 300 DPI Royal Study & Conduct Certificate** + **`Download PDF`** బటన్ కనిపిస్తుంది!
+>   3. [StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx): DB రిజిస్ట్రేషన్ ఫెయిల్ అయితే నిశ్శబ్దంగా దాచకుండా స్పష్టమైన `toast.error` చూపిస్తుంది.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` → **Backend + Frontend** `npm run build` + `pm2 restart backend frontend`.
+
 > ✅ **DONE (Bug Fix — December 29, 2026): QR Verification Portal Auth Exemption, Auto-Load Existing Token & Live QR Status Badge**
 > - **కారణం (`media_1798538812754_7530f529.jpg`):** `Issue & Register` / `Print A4` / `Download PDF` క్లిక్ చేయకముందే స్క్రీన్ పై ఉన్న **Draft QR (`SC/...`)** ని స్కాన్ చేయడం వల్ల `404 Invalid Certificate` వచ్చింది (DB లో ఇంకా సేవ్ కాలేదు!).
 > - **ఫిక్స్‌లు:**

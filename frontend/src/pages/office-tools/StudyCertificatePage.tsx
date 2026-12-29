@@ -711,8 +711,10 @@ export const StudyCertificatePage: React.FC = () => {
       });
       const d = res.data?.data || res.data;
       if (d?.verifyToken) return { serialNo: d.serialNo, verifyToken: d.verifyToken };
+      toast.error('Certificate DB registration returned no verification token');
       return null;
-    } catch {
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to register live QR in database');
       return null;
     }
   };

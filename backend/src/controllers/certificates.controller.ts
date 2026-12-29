@@ -333,14 +333,16 @@ export const verifyCertificatePublic = async (req: Request, res: Response, next:
 
     const [rows, settings] = await Promise.all([
       prisma.$queryRawUnsafe(
-        `SELECT "serialNo", "certType", "studentName", "rollNo", "className", "academicYear", "status", "issuedAt", "revokedReason"
+        `SELECT "serialNo", "certType", "studentName", "rollNo", "className", "academicYear", "status", "issuedAt", "revokedReason", "snapshotJson"
          FROM "IssuedCertificate"
          WHERE "verifyToken" = $1 OR UPPER("serialNo") = UPPER($1)
          ORDER BY "issuedAt" DESC
          LIMIT 1`,
         token
       ) as Promise<any[]>,
-      prisma.schoolSettings.findFirst({ select: { schoolName: true, logoUrl: true, address: true } }),
+      prisma.schoolSettings.findFirst({
+        select: { schoolName: true, logoUrl: true, address: true, principalSignatureUrl: true },
+      }),
     ]);
 
     if (!rows.length) {
@@ -353,12 +355,24 @@ export const verifyCertificatePublic = async (req: Request, res: Response, next:
       return;
     }
 
+    const row = rows[0];
     successResponse(
       res,
       {
-        valid: rows[0].status !== 'REVOKED',
+        valid: row.status !== 'REVOKED',
         school: settings || { schoolName: 'School ERP' },
-        certificate: rows[0],
+        certificate: {
+          serialNo: row.serialNo,
+          certType: row.certType,
+          studentName: row.studentName,
+          rollNo: row.rollNo,
+          className: row.className,
+          academicYear: row.academicYear,
+          status: row.status,
+          issuedAt: row.issuedAt,
+          revokedReason: row.revokedReason,
+          snapshot: row.snapshotJson && typeof row.snapshotJson === 'object' ? row.snapshotJson : null,
+        },
       },
       'Certificate verified'
     );
