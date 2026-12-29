@@ -728,6 +728,7 @@ export const StudyCertificatePage: React.FC = () => {
       studentName: clean(payload.studentName),
       fatherName: clean(payload.fatherName),
       dob: clean(payload.dob),
+      relationPhrase: payload.relationPhrase,
       conduct: payload.conduct || conduct,
       academicRows,
       place: place.trim() || undefined,

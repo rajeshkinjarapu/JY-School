@@ -1,5 +1,17 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Royal Study Certificate — Fixed-Size Hybrid Word-Wrap Paragraph (`studyCertificateRoyalCanvas.ts`)**
+> - **మార్పు:** పేరు ఎంత పొడవుగా ఉన్నా **ఫాంట్ సైజు 1px కూడా తగ్గకుండా (`46px` locked italic serif)** మొదటి పారాగ్రాఫ్‌ను మాత్రమే (`y=33.4%..43.3%`) క్లీన్ వైట్‌తో కవర్ చేసి MS Word లాగా **word-wrap + continuous underlines + gender-smart `Mr./Ms.` & `S/o/D/o`** గీసే ఇంజిన్ అమర్చాము.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
+> ✅ **DONE (Calibration Fix — December 29, 2026): Royal Study Certificate Long Name Auto-Fit & Exact Alignment (`studyCertificateRoyalCanvas.ts`)**
+> - **స్క్రీన్‌షాట్ (`media_1798534910105_20d511db.jpg`) ఫిక్స్‌లు:**
+>   1. **Long Name Overlap Fix:** `KARRI DURGA VENKATA PRASAD` లాంటి పొడవైన పేర్లు `"Ms."` లేదా `","` పై పడకుండా సురక్షిత వెడల్పు `px(39.0)`, సెంటర్ `x=60.0%`, మరియు `minSize=24px` ఆటో-స్కేలింగ్ సెట్ చేశాము.
+>   2. **Underlines & Baselines:** Student Name (`y=35.05%`), Father Name (`y=38.10%`), DOB (`y=41.10%`), మరియు Date (`y=90.85%`) అన్నీ లైన్‌కు పైన క్లీన్‌గా తేలుతాయి.
+>   3. **Gold Conduct Highlight:** `Excellent` (`16.4%–24.8%`), `Good` (`26.8%–31.4%`), `Satisfactory` (`33.3%–44.4%`) సరిగ్గా పదం కిందే!
+>   4. **3-Row Table Vertical Center:** `65.98%`, `68.52%`, `71.08%` — ప్రతి బాక్స్ మధ్యలో సరిగ్గా కూర్చుంటాయి.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Royal Study & Conduct Certificate — 300 DPI Canvas Engine (`studyCertificateRoyalCanvas.ts`)**
 > - **పద్ధతి:** `Board Objective Progress Card` (`boardObjectiveProgressCardCanvas.ts`) స్టైల్‌లో **`2480 × 3508 px` (300 DPI A4 Portrait)** HTML5 Canvas ఇంజిన్.
 > - **కొత్త/మార్చిన ఫైళ్లు:**
