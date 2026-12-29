@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): `shadcn/ui` Foundation + `Sonner` + `DESIGN_SYSTEM.md` Setup**
+> - **సృష్టించిన ఫైళ్లు (Zero Regression on existing pages & `react-hot-toast`):**
+>   1. [utils.ts](file:///d:/JY%20School/JY-School-main/frontend/src/lib/utils.ts): `cn()` (`clsx` + `tailwind-merge`).
+>   2. `frontend/src/components/shadcn/` *(Linux case-sensitivity కోసం `UI/` తో ఘర్షణ లేకుండా ప్రత్యేక ఫోల్డర్)*: [button.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/shadcn/button.tsx), [card.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/shadcn/card.tsx), [badge.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/shadcn/badge.tsx), [switch.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/shadcn/switch.tsx), [dialog.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/shadcn/dialog.tsx) (`ConfirmDialog` — `window.confirm()` ప్రత్యామ్నాయం!), [index.ts](file:///d:/JY%20School/JY-School-main/frontend/src/components/shadcn/index.ts).
+>   3. [App.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/App.tsx): `Sonner` `<Toaster richColors position="top-right" closeButton />` జతచేశాము (`react-hot-toast` 100% యథాతథం).
+>   4. [DESIGN_SYSTEM.md](file:///d:/JY%20School/JY-School-main/DESIGN_SYSTEM.md): Antigravity & Claude రెండూ ఫాలో అయ్యే యూనిఫైడ్ డిజైన్ సిస్టమ్ గైడ్.
+> - **Install & Deploy అవసరం:** లోకల్ & VPS రెండింటిలోనూ `npm install clsx tailwind-merge class-variance-authority sonner @radix-ui/react-alert-dialog @radix-ui/react-switch` రన్ చేసి, ఆపై `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Settings Hub — Flat Premium Card Grid Redesign (`SettingsPage.tsx`)**
 > - **యూజర్ అభ్యర్థన:** ట్యాబ్‌లు & గ్రూప్ హెడింగ్స్ లేకుండా `/settings` ఓపెన్ చేసిన వెంటనే **ఫ్లాట్ కార్డ్స్ గ్రిడ్** కనిపించి, ఏ కార్డ్ క్లిక్ చేస్తే దాని పేజీ ఓపెన్ అవ్వాలి (`groups voddu`).
 > - **మార్పు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):**

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { RouterProvider } from 'react-router-dom';
+import { Toaster as SonnerToaster } from 'sonner';
 import router from './router';
 import { initNativeMobileApp } from './utils/mobileApp';
 import { triggerHaptic } from './utils/haptics';
@@ -36,7 +37,12 @@ const App: React.FC = () => {
     return () => window.removeEventListener('click', handleGlobalClick);
   }, []);
 
-  return <RouterProvider router={router} />;
+  return (
+    <>
+      <RouterProvider router={router} />
+      <SonnerToaster position="top-right" richColors closeButton expand={false} />
+    </>
+  );
 };
 
 export default App;
