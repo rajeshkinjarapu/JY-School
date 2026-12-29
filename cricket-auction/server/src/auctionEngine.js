@@ -258,7 +258,8 @@ function getRoomSnapshot(room) {
     serverTime: Date.now(),
     evaluations: computeEvaluations(room),
     teamSlogans: TEAM_SLOGANS,
-    entryFee: room.entryFee !== undefined ? Number(room.entryFee) : store.getCoinSettings().entryFee,
+    entryFee: room.isFreeRoom ? 0 : (room.entryFee !== undefined ? Number(room.entryFee) : store.getCoinSettings().entryFee),
+    isFreeRoom: Boolean(room.isFreeRoom || (room.entryFee !== undefined && Number(room.entryFee) === 0)),
     prizePool: computePrizePool(room),
   };
 }

@@ -757,6 +757,7 @@ app.get('/api/rooms', (_req, res) => {
       totalPlayers: r.players.length,
       soldPlayers: r.players.filter((p) => p.status === 'SOLD').length,
       entryFee: r.entryFee !== undefined ? Number(r.entryFee) : store.getCoinSettings().entryFee,
+      isFreeRoom: (r.entryFee !== undefined ? Number(r.entryFee) : store.getCoinSettings().entryFee) === 0,
       currencyMode: r.rules.currencyMode,
       createdAt: r.createdAt,
     }));
@@ -770,19 +771,22 @@ function canManageRoom(room, user) {
 
 app.post('/api/rooms', auth.requireAuth, (req, res) => {
   try {
-    const minEntryFee = Math.max(0, Number(store.getCoinSettings().entryFee) || 0);
+    const isAdminUser = req.user.role === 'ADMIN';
+    const minEntryFee = isAdminUser ? 0 : Math.max(0, Number(store.getCoinSettings().entryFee) || 0);
+    const defaultFee = isAdminUser ? 0 : minEntryFee;
     const requestedFeeRaw = req.body?.entryFee;
     const requestedFee = requestedFeeRaw !== undefined && requestedFeeRaw !== null && requestedFeeRaw !== ''
       ? Math.floor(Number(requestedFeeRaw))
-      : minEntryFee;
+      : defaultFee;
     if (!Number.isFinite(requestedFee) || requestedFee < minEntryFee || requestedFee > 10000) {
       return res.status(400).json({
         ok: false,
-        message: `Room entry fee must be between ${minEntryFee} and 10,000 coins.`,
+        message: isAdminUser
+          ? 'Room entry fee must be between 0 (FREE) and 10,000 coins.'
+          : `Room entry fee must be between ${minEntryFee} and 10,000 coins.`,
       });
     }
     const roomEntryFee = requestedFee;
-    const isAdminUser = req.user.role === 'ADMIN';
     if (!isAdminUser && roomEntryFee > 0) {
       const balance = store.getUserCoins(req.user.uid);
       if (balance < roomEntryFee) {
@@ -803,6 +807,7 @@ app.post('/api/rooms', auth.requireAuth, (req, res) => {
     };
     const room = engine.createRoom(payload);
     room.entryFee = roomEntryFee;
+    room.isFreeRoom = roomEntryFee === 0;
     room.chargedUsers = [];
     if (!isAdminUser && roomEntryFee > 0) {
       const debit = store.adjustUserCoins(req.user.uid, -roomEntryFee, {
@@ -1019,7 +1024,9 @@ io.on('connection', (socket) => {
     if (!Array.isArray(room.chargedUsers)) room.chargedUsers = [];
     const userRec = socket.data.user?.uid ? store.getUserById(socket.data.user.uid) : null;
     const isAdminUser = userRec?.role === 'ADMIN';
-    const entryFee = room.entryFee !== undefined ? Math.max(0, Number(room.entryFee) || 0) : store.getCoinSettings().entryFee;
+    const entryFee = room.isFreeRoom
+      ? 0
+      : (room.entryFee !== undefined ? Math.max(0, Number(room.entryFee) || 0) : store.getCoinSettings().entryFee);
 
     // Charge room.entryFee ONCE per player per room (team switch inside lobby = FREE; Host already paid on create!)
     if (!alreadyOwnedInRoom && !room.chargedUsers.includes(cId) && !isAdminUser && entryFee > 0) {

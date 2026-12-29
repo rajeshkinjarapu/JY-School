@@ -207,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return false;
   }
 
-  void _joinByCode(String rawCode, [int? requiredFee]) {
+  Future<void> _joinByCode(String rawCode, [int? requiredFee]) async {
     final code = rawCode.trim().toUpperCase();
     if (code.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -215,7 +215,23 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    if (!_hasEnoughCoins(requiredFee)) return;
+    int? resolvedFee = requiredFee;
+    if (resolvedFee == null && !AppConfig.isAdmin) {
+      try {
+        resolvedFee = await _socketService.fetchRoomEntryFee(code);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: const Color(0xFFDC2626),
+          ),
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
+    if (!_hasEnoughCoins(resolvedFee)) return;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => LobbyScreen(roomCode: code)),
@@ -647,13 +663,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFBEB),
+                                    color: r.entryFee == 0 ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
                                     borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(color: const Color(0xFFFCD34D)),
+                                    border: Border.all(
+                                      color: r.entryFee == 0 ? _emerald.withOpacity(0.45) : const Color(0xFFFCD34D),
+                                    ),
                                   ),
                                   child: Text(
-                                    'Entry: ${r.entryFee} Coins',
-                                    style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E)),
+                                    r.entryFee == 0 ? 'FREE JOIN' : 'Entry: ${r.entryFee} Coins',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: r.entryFee == 0 ? _emerald : const Color(0xFF92400E),
+                                    ),
                                   ),
                                 ),
                               ],

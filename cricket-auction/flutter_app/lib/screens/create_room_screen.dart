@@ -35,16 +35,19 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   bool _isPublic = true;
   bool _creating = false;
 
-  int get _minEntryFee => AppConfig.entryFee > 0 ? AppConfig.entryFee : 10;
+  int get _minEntryFee => AppConfig.isAdmin ? 0 : (AppConfig.entryFee > 0 ? AppConfig.entryFee : 10);
   int get _selectedEntryFee {
-    final parsed = int.tryParse(_entryFeeCtrl.text.trim()) ?? _minEntryFee;
+    final raw = _entryFeeCtrl.text.trim();
+    if (raw.isEmpty) return _minEntryFee;
+    final parsed = int.tryParse(raw);
+    if (parsed == null) return _minEntryFee;
     return parsed < _minEntryFee ? _minEntryFee : parsed;
   }
 
   @override
   void initState() {
     super.initState();
-    _entryFeeCtrl.text = '$_minEntryFee';
+    _entryFeeCtrl.text = AppConfig.isAdmin ? '0' : '$_minEntryFee';
     _entryFeeCtrl.addListener(_refreshUi);
     _customPurseCtrl.addListener(_refreshUi);
     _customPlayersCtrl.addListener(_refreshUi);
@@ -103,7 +106,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     if (parsedFee < _minEntryFee || parsedFee > 10000) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Entry fee must be between $_minEntryFee and 10,000 coins.'),
+          content: Text(
+            AppConfig.isAdmin
+                ? 'Entry fee must be between 0 (FREE) and 10,000 coins.'
+                : 'Entry fee must be between $_minEntryFee and 10,000 coins.',
+          ),
           backgroundColor: const Color(0xFFDC2626),
         ),
       );
@@ -296,7 +303,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                         Container(width: 1, height: 26, color: Colors.white24),
                         _MiniMetric(label: 'MAX OS', value: isCustom ? 'Any' : '${preset.maxOverseas}'),
                         Container(width: 1, height: 26, color: Colors.white24),
-                        _MiniMetric(label: 'ENTRY', value: '$_selectedEntryFee', valueColor: _gold),
+                        _MiniMetric(
+                          label: 'ENTRY',
+                          value: _selectedEntryFee == 0 ? 'FREE' : '$_selectedEntryFee',
+                          valueColor: _selectedEntryFee == 0 ? const Color(0xFF6EE7B7) : _gold,
+                        ),
                         Container(width: 1, height: 26, color: Colors.white24),
                         _MiniMetric(label: 'TIMER', value: '${timerVal}s', valueColor: const Color(0xFF6EE7B7)),
                       ],
@@ -490,12 +501,14 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Entry Fee (Min $_minEntryFee Coins)',
+                              AppConfig.isAdmin
+                                  ? 'Entry Fee (0 = Players Join FREE)'
+                                  : 'Entry Fee (Min $_minEntryFee Coins)',
                               style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted),
                             ),
                             Text(
-                              AppConfig.isAdmin ? 'Admin Exempt' : 'Wallet: ${AppConfig.coins}',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: _navy),
+                              AppConfig.isAdmin ? 'Admin Room' : 'Wallet: ${AppConfig.coins}',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppConfig.isAdmin ? _emerald : _navy),
                             ),
                           ],
                         ),
@@ -503,14 +516,22 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                         Wrap(
                           spacing: 7,
                           runSpacing: 6,
-                          children: [10, 20, 50, 100, 200, 500]
+                          children: (AppConfig.isAdmin ? [0, 10, 20, 50, 100, 200, 500] : [10, 20, 50, 100, 200, 500])
                               .where((v) => v >= _minEntryFee)
                               .map((v) {
+                            final isFree = v == 0;
                             final active = _selectedEntryFee == v && _entryFeeCtrl.text.trim() == '$v';
                             return ChoiceChip(
-                              label: Text('$v', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: active ? _navyDark : _ink)),
+                              label: Text(
+                                isFree ? 'FREE' : '$v',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  color: isFree && active ? Colors.white : (active ? _navyDark : _ink),
+                                ),
+                              ),
                               selected: active,
-                              selectedColor: _gold.withOpacity(0.35),
+                              selectedColor: isFree ? _emerald : _gold.withOpacity(0.35),
                               onSelected: (_) => setState(() => _entryFeeCtrl.text = '$v'),
                             );
                           }).toList(),
@@ -525,8 +546,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           ],
                           style: const TextStyle(color: _ink, fontSize: 14.5, fontWeight: FontWeight.w900),
                           decoration: _lightInput(
-                            label: 'Custom Room Entry Fee (Coins)',
-                            hint: 'Enter $_minEntryFee or more',
+                            label: AppConfig.isAdmin ? 'Room Entry Fee (0 = FREE)' : 'Custom Room Entry Fee (Coins)',
+                            hint: AppConfig.isAdmin ? '0 for Free Join, or enter coins' : 'Enter $_minEntryFee or more',
                             icon: Icons.monetization_on_rounded,
                           ),
                         ),
@@ -637,7 +658,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            '${IplPreset.modeById(_mode).label}  •  Entry: $_selectedEntryFee Coins  •  ${timerVal}s Timer',
+                            '${IplPreset.modeById(_mode).label}  •  Entry: ${_selectedEntryFee == 0 ? 'FREE' : '$_selectedEntryFee Coins'}  •  ${timerVal}s Timer',
                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _muted),
                           ),
                         ],

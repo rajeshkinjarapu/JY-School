@@ -461,6 +461,18 @@ class SocketService {
     return AuctionRoomSnapshot.fromJson(Map<String, dynamic>.from(body['room'] as Map));
   }
 
+  Future<int> fetchRoomEntryFee(String code) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/rooms/${Uri.encodeComponent(code.trim().toUpperCase())}');
+    final res = await http.get(uri).timeout(const Duration(seconds: 6));
+    final body = _decodeJson(res);
+    if (res.statusCode == 404 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Room not found.');
+    }
+    final room = Map<String, dynamic>.from(body['room'] as Map);
+    if (room['isFreeRoom'] == true) return 0;
+    return (room['entryFee'] as num?)?.toInt() ?? AppConfig.entryFee;
+  }
+
   Future<void> deleteRoom(String code) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/rooms/${Uri.encodeComponent(code.toUpperCase())}');
     final res = await http
