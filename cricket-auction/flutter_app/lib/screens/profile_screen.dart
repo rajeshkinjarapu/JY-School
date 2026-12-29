@@ -674,23 +674,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    // Player Identity Card
+                    // 1. Clean Player Identity Card
                     Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(22),
                         border: Border.all(color: _border),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _navyDark.withOpacity(0.045),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: Row(
                         children: [
-                          CircleAvatar(
-                            radius: 26,
-                            backgroundColor: isAdmin ? const Color(0xFFFEF3C7) : const Color(0xFFEEF2FF),
-                            child: Icon(
-                              isAdmin ? Icons.admin_panel_settings_rounded : Icons.sports_cricket_rounded,
-                              color: isAdmin ? const Color(0xFFB45309) : _navy,
-                              size: 26,
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: isAdmin
+                                    ? const [Color(0xFFFEF3C7), Color(0xFFFDE68A)]
+                                    : const [Color(0xFFE0E7FF), Color(0xFFDBEAFE)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isAdmin ? const Color(0xFFF59E0B).withOpacity(0.5) : _navy.withOpacity(0.18),
+                                width: 1.4,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              _userInitials(AppConfig.userName),
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                color: isAdmin ? const Color(0xFF92400E) : _navy,
+                                letterSpacing: 0.4,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -698,24 +724,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(AppConfig.userName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink)),
-                                const SizedBox(height: 2),
                                 Text(
-                                  AppConfig.userMobile.isNotEmpty ? '+91 ${AppConfig.userMobile}' : AppConfig.userRole,
-                                  style: const TextStyle(fontSize: 12.5, color: _muted, fontWeight: FontWeight.w700),
+                                  AppConfig.userName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink, letterSpacing: -0.2),
+                                ),
+                                const SizedBox(height: 3),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.phone_android_rounded, size: 13, color: _muted),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      AppConfig.userMobile.isNotEmpty ? '+91 ${AppConfig.userMobile}' : AppConfig.userRole,
+                                      style: const TextStyle(fontSize: 12.5, color: _muted, fontWeight: FontWeight.w700),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                             decoration: BoxDecoration(
                               color: isAdmin ? const Color(0xFFFEF3C7) : const Color(0xFFECFDF5),
                               borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: isAdmin ? const Color(0xFFFCD34D) : _emerald.withOpacity(0.35),
+                              ),
                             ),
-                            child: Text(
-                              AppConfig.userRole,
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: isAdmin ? const Color(0xFF92400E) : _emerald),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isAdmin ? Icons.verified_user_rounded : Icons.circle,
+                                  size: isAdmin ? 12 : 7,
+                                  color: isAdmin ? const Color(0xFFB45309) : _emerald,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  AppConfig.userRole,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.4,
+                                    color: isAdmin ? const Color(0xFF92400E) : _emerald,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -723,127 +779,322 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Elevated Gold/Navy Wallet Hero Card
+                    // 2. Bright Pearl-Gold Premium Wallet Hero Card (NO dark background!)
                     Container(
-                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [_navyDark, _navy]),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFFFFF), Color(0xFFFFFDF4), Color(0xFFF1F6FF)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: _gold.withOpacity(0.8), width: 1.8),
-                        boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.22), blurRadius: 18, offset: const Offset(0, 8))],
+                        border: Border.all(color: const Color(0xFFF5B700).withOpacity(0.55), width: 1.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFD97706).withOpacity(0.10),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                          BoxShadow(
+                            color: _navyDark.withOpacity(0.04),
+                            blurRadius: 10,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
+                      clipBehavior: Clip.antiAlias,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('COIN WALLET BALANCE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFFCBD5E1), letterSpacing: 1)),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                                decoration: BoxDecoration(color: Colors.white.withOpacity(0.14), borderRadius: BorderRadius.circular(999)),
-                                child: Text('$_entryFee Coins / Match', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFFDE68A))),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              const Icon(Icons.monetization_on_rounded, color: _gold, size: 36),
-                              const SizedBox(width: 8),
-                              Text(
-                                isAdmin ? '∞ Admin' : '$_coins',
-                                style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: Colors.white, height: 1),
-                              ),
-                              if (!isAdmin) ...[
-                                const SizedBox(width: 6),
-                                const Padding(
-                                  padding: EdgeInsets.only(bottom: 4),
-                                  child: Text('Coins', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFFFDE68A))),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: SizedBox(
-                                  height: 48,
-                                  child: FilledButton.icon(
-                                    onPressed: _openAddCoinsSheet,
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: _gold,
-                                      foregroundColor: _navyDark,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                    ),
-                                    icon: const Icon(Icons.add_circle_rounded, size: 19),
-                                    label: const Text('ADD COINS', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: SizedBox(
-                                  height: 48,
-                                  child: FilledButton.icon(
-                                    onPressed: _openSendCoinsSheet,
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: _emerald,
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                    ),
-                                    icon: const Icon(Icons.send_rounded, size: 18),
-                                    label: const Text('SEND COINS', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (!isAdmin && _coins < _entryFee)
-                            const Padding(
-                              padding: EdgeInsets.only(top: 10),
-                              child: Text(
-                                'Minimum 10 coins required to create or join an online room. Solo vs Bots is FREE!',
-                                style: TextStyle(fontSize: 11, color: Color(0xFFFCA5A5), fontWeight: FontWeight.w700),
+                          // Crisp Gold Accent Top Bar
+                          Container(
+                            height: 4.5,
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [_gold, Color(0xFFF59E0B), _emerald],
                               ),
                             ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text(
+                                      'AVAILABLE BALANCE',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: _muted,
+                                        letterSpacing: 1.0,
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF3C7),
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(color: const Color(0xFFFCD34D)),
+                                      ),
+                                      child: Text(
+                                        'Min $_entryFee Coins / Match',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          color: Color(0xFF92400E),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 50,
+                                      height: 50,
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [Color(0xFFFDE047), Color(0xFFF59E0B)],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 2.5),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(0xFFF59E0B).withOpacity(0.35),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Icon(Icons.monetization_on_rounded, color: Color(0xFF78350F), size: 28),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
+                                        children: [
+                                          Text(
+                                            isAdmin ? '∞' : '$_coins',
+                                            style: const TextStyle(
+                                              fontSize: 40,
+                                              fontWeight: FontWeight.w900,
+                                              color: _ink,
+                                              height: 1,
+                                              letterSpacing: -0.8,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Text(
+                                            isAdmin ? 'Admin' : 'Coins',
+                                            style: const TextStyle(
+                                              fontSize: 15.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: Color(0xFFB45309),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                // Soft 3-Stat Info Strip
+                                Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.85),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: _border),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: _WalletMiniStat(
+                                          label: 'MATCHES',
+                                          value: isAdmin ? '∞' : '${_entryFee > 0 ? (_coins ~/ _entryFee) : 0}',
+                                          color: _navy,
+                                        ),
+                                      ),
+                                      Container(width: 1, height: 24, color: _border),
+                                      Expanded(
+                                        child: _WalletMiniStat(
+                                          label: 'SEND FEE',
+                                          value: _transferFeePct == 0 ? 'FREE' : '$_transferFeePct%',
+                                          color: _emerald,
+                                        ),
+                                      ),
+                                      Container(width: 1, height: 24, color: _border),
+                                      const Expanded(
+                                        child: _WalletMiniStat(
+                                          label: 'SOLO BOTS',
+                                          value: 'FREE',
+                                          color: Color(0xFF2563EB),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: SizedBox(
+                                        height: 50,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            gradient: const LinearGradient(colors: [Color(0xFFFACC15), Color(0xFFF59E0B)]),
+                                            borderRadius: BorderRadius.circular(14),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: const Color(0xFFF59E0B).withOpacity(0.28),
+                                                blurRadius: 10,
+                                                offset: const Offset(0, 4),
+                                              ),
+                                            ],
+                                          ),
+                                          child: ElevatedButton.icon(
+                                            onPressed: _openAddCoinsSheet,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.transparent,
+                                              shadowColor: Colors.transparent,
+                                              foregroundColor: _navyDark,
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                            ),
+                                            icon: const Icon(Icons.add_circle_rounded, size: 19),
+                                            label: const Text('ADD COINS', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, letterSpacing: 0.3)),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: SizedBox(
+                                        height: 50,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF059669)]),
+                                            borderRadius: BorderRadius.circular(14),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: _emerald.withOpacity(0.28),
+                                                blurRadius: 10,
+                                                offset: const Offset(0, 4),
+                                              ),
+                                            ],
+                                          ),
+                                          child: ElevatedButton.icon(
+                                            onPressed: _openSendCoinsSheet,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.transparent,
+                                              shadowColor: Colors.transparent,
+                                              foregroundColor: Colors.white,
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                            ),
+                                            icon: const Icon(Icons.send_rounded, size: 18),
+                                            label: const Text('SEND COINS', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, letterSpacing: 0.3)),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (!isAdmin && _coins < _entryFee)
+                                  Container(
+                                    width: double.infinity,
+                                    margin: const EdgeInsets.only(top: 12),
+                                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF7ED),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: const Color(0xFFFDBA74)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFFEA580C)),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'Add $_entryFee+ coins to host or join online rooms. Solo vs Bots is FREE!',
+                                            style: const TextStyle(fontSize: 11, color: Color(0xFF9A3412), fontWeight: FontWeight.w700, height: 1.3),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 16),
 
-                    // Segmented Tabs: Requests | History
+                    // 3. Clean Segmented Tabs: Requests | History
                     Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: _border)),
+                      padding: const EdgeInsets.all(4.5),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: _border),
+                        boxShadow: [
+                          BoxShadow(color: _navyDark.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 3)),
+                        ],
+                      ),
                       child: Row(
                         children: [
                           Expanded(
                             child: GestureDetector(
                               onTap: () => setState(() => _tabIndex = 0),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 9),
-                                decoration: BoxDecoration(color: _tabIndex == 0 ? _navy : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'Top-Up Requests (${_requests.length})',
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _tabIndex == 0 ? Colors.white : _muted),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: _tabIndex == 0 ? _navy : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.receipt_long_rounded, size: 15, color: _tabIndex == 0 ? _gold : _muted),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Requests (${_requests.length})',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _tabIndex == 0 ? Colors.white : _muted),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
                           ),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: GestureDetector(
                               onTap: () => setState(() => _tabIndex = 1),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 9),
-                                decoration: BoxDecoration(color: _tabIndex == 1 ? _navy : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'Coin History (${_transactions.length})',
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _tabIndex == 1 ? Colors.white : _muted),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: _tabIndex == 1 ? _navy : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.history_rounded, size: 15, color: _tabIndex == 1 ? _gold : _muted),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'History (${_transactions.length})',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _tabIndex == 1 ? Colors.white : _muted),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -851,7 +1102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
 
                     if (_loading)
                       const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
@@ -902,13 +1153,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  String _userInitials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    if (parts.isEmpty) return 'P';
+    if (parts.length == 1) return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
   List<Widget> _buildRequestsList() {
     if (_requests.isEmpty) {
       return [
         Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _border)),
-          child: const Text('No coin top-up requests yet.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontWeight: FontWeight.w700)),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _border),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFFDE68A)),
+                ),
+                child: const Icon(Icons.receipt_long_rounded, size: 26, color: Color(0xFFD97706)),
+              ),
+              const SizedBox(height: 12),
+              const Text('No top-up requests yet', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink)),
+              const SizedBox(height: 4),
+              const Text(
+                'Tap ADD COINS above to purchase coins via UPI.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
         ),
       ];
     }
@@ -957,9 +1240,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_transactions.isEmpty) {
       return [
         Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _border)),
-          child: const Text('No coin transactions yet.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontWeight: FontWeight.w700)),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _border),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEEF2FF),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFC7D2FE)),
+                ),
+                child: const Icon(Icons.history_rounded, size: 26, color: _navy),
+              ),
+              const SizedBox(height: 12),
+              const Text('No coin transactions yet', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink)),
+              const SizedBox(height: 4),
+              const Text(
+                'Deposits, transfers, entry fees and prize wins will appear here.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
         ),
       ];
     }
@@ -999,5 +1307,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
     }).toList();
+  }
+}
+
+class _WalletMiniStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+  const _WalletMiniStat({required this.label, required this.value, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: color),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 0.4),
+        ),
+      ],
+    );
   }
 }
