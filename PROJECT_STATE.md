@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Settings Hub — Compact 5×2 Minimal Card Redesign (`SettingsPage.tsx`)**
+> - **యూజర్ అభ్యర్థన:** కార్డ్స్ సైజు తగ్గించి అందంగా డిజైన్ చేయడం, లోపలి ఎక్స్‌ట్రా టెక్స్ట్, `Quick Jump`, మరియు `Search` తొలగించడం.
+> - **మార్పు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):**
+>   1. `Quick Jump (Ctrl+K)` బటన్, `cmdk` Command Palette మోడల్, సెర్చ్ బార్, టాప్ KPI స్ట్రిప్, 2-లైన్ డిస్క్రిప్షన్లు & `Open Settings`/`Open Page` ఫూటర్ రో అన్నీ తొలగించాము.
+>   2. 10 కార్డ్స్‌ను **2×5 సిమ్మెట్రిక్ కాంపాక్ట్ గ్రిడ్** (`xl:grid-cols-5`) లో గ్రేడియంట్ ఐకాన్, చిన్న లైవ్ బ్యాడ్జ్ (`2026-2027`, `572`, `9`, `RBAC`, `Ready`/`Pending`, `Caution`), బోల్డ్ టైటిల్, 3px టాప్ యాక్సెంట్, మరియు స్మూత్ Spotlight glow తో అల్ట్రా-క్లీన్‌గా డిజైన్ చేశాము.
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (Bug Fix — December 29, 2026): `/settings` Minified React Error #130 Fixed (`SettingsPage.tsx`)**
 > - **మూల కారణం (`media_1798526928007_c599a1ff.png`):** `react-countup@6.5.3` కేవలం CommonJS (`exports.__esModule = true`, ESM `exports` లేదు) కావడంతో **Vite 8.1.1 (Rolldown)** ప్రొడక్షన్ బిల్డ్‌లో `import CountUp from 'react-countup'` ఫంక్షన్ బదులు **object** గా మారి `Minified React error #130; args[]=object` క్రాష్ ఇచ్చింది. (`sonner`, `cmdk`, `@radix-ui/react-tooltip`, `framer-motion` అన్నీ ప్యూర్ ESM అని ధృవీకరించాము!)
 > - **ఫిక్స్ ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):** `react-countup` తొలగించి జీరో-డిపెండెన్సీ, Vite-8 ESM-safe **`AnimatedNumber`** (`requestAnimationFrame` + ease-out cubic) అమర్చాము, మరియు `Command.Dialog` లో `contentClassName` ప్రాప్‌ను సరిగ్గా సెట్ చేశాము.

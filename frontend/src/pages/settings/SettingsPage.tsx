@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Command } from 'cmdk';
 import { toast } from 'sonner';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
@@ -25,13 +24,10 @@ import {
   ArrowLeft,
   ArrowUpRight,
   ChevronRight,
-  Search,
   SlidersHorizontal,
   Smartphone,
   LayoutGrid,
   AlertTriangle,
-  Sparkles,
-  X,
 } from 'lucide-react';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
@@ -110,7 +106,6 @@ const normalizeSectionParam = (raw: string | null): SettingsSection | null => {
 interface HubCardDef {
   id: string;
   title: string;
-  description: string;
   icon: React.ReactNode;
   iconGrad: string;
   spotlightColor: string;
@@ -134,8 +129,6 @@ export const SettingsPage: React.FC = () => {
 
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [cmdOpen, setCmdOpen] = useState(false);
 
   // Cross-view context states
   const [userRoleJump, setUserRoleJump] = useState('');
@@ -157,18 +150,6 @@ export const SettingsPage: React.FC = () => {
     setPermHighlightRole('');
     setSearchParams(new URLSearchParams());
   };
-
-  // Global Ctrl+K / Cmd+K Command Palette shortcut
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCmdOpen((open) => !open);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   useEffect(() => {
     if (setDynamicTitle) {
@@ -331,8 +312,7 @@ export const SettingsPage: React.FC = () => {
       {
         id: 'branding',
         title: 'Branding & Session',
-        description: 'School name, academic year, address, contact info, logo & signatures.',
-        icon: <SettingsIcon className="w-5 h-5" />,
+        icon: <SettingsIcon className="w-[18px] h-[18px]" />,
         iconGrad: 'from-indigo-600 to-violet-600',
         spotlightColor: 'rgba(99, 102, 241, 0.14)',
         accentBar: 'from-indigo-500 via-violet-500 to-purple-500',
@@ -343,56 +323,51 @@ export const SettingsPage: React.FC = () => {
       {
         id: 'users',
         title: 'User Management',
-        description: 'Staff, teachers & students accounts, passwords, flags & PDF export.',
-        icon: <Users className="w-5 h-5" />,
+        icon: <Users className="w-[18px] h-[18px]" />,
         iconGrad: 'from-sky-500 to-indigo-600',
         spotlightColor: 'rgba(14, 165, 233, 0.14)',
         accentBar: 'from-sky-500 via-blue-500 to-indigo-500',
-        badge: totalUsers ? `${totalUsers} Users` : null,
+        badge: totalUsers ? `${totalUsers}` : null,
         badgeVariant: 'info',
         internalSection: 'users',
       },
       {
         id: 'roles',
         title: 'Role Management',
-        description: 'All 9 system roles with live active counts & module access summaries.',
-        icon: <Shield className="w-5 h-5" />,
+        icon: <Shield className="w-[18px] h-[18px]" />,
         iconGrad: 'from-violet-600 to-fuchsia-600',
         spotlightColor: 'rgba(139, 92, 246, 0.14)',
         accentBar: 'from-violet-500 via-purple-500 to-fuchsia-500',
-        badge: '9 Roles',
+        badge: '9',
         badgeVariant: 'default',
         internalSection: 'roles',
       },
       {
         id: 'permissions',
-        title: 'Permission Management',
-        description: 'Web ERP RBAC matrix (11 modules) & Mobile App layout rules.',
-        icon: <ShieldCheck className="w-5 h-5" />,
+        title: 'Permissions',
+        icon: <ShieldCheck className="w-[18px] h-[18px]" />,
         iconGrad: 'from-fuchsia-600 to-pink-600',
         spotlightColor: 'rgba(217, 70, 239, 0.14)',
         accentBar: 'from-fuchsia-500 via-pink-500 to-rose-500',
-        badge: 'RBAC + App',
+        badge: 'RBAC',
         badgeVariant: 'success',
         internalSection: 'permissions',
       },
       {
         id: 'payments',
-        title: 'Payment & Bank Setup',
-        description: 'Bank account, IFSC code, official UPI ID & fee payment QR code.',
-        icon: <CreditCard className="w-5 h-5" />,
+        title: 'Payments & Bank',
+        icon: <CreditCard className="w-[18px] h-[18px]" />,
         iconGrad: 'from-emerald-500 to-teal-600',
         spotlightColor: 'rgba(16, 185, 129, 0.14)',
         accentBar: 'from-emerald-500 via-teal-500 to-cyan-500',
-        badge: hasPaymentConfig ? 'UPI Ready' : 'Pending',
+        badge: hasPaymentConfig ? 'Ready' : 'Pending',
         badgeVariant: hasPaymentConfig ? 'success' : 'warning',
         internalSection: 'payments',
       },
       {
         id: 'website',
-        title: 'Website Admin (CMS)',
-        description: 'Public school website pages, banners, gallery & announcements.',
-        icon: <Globe className="w-5 h-5" />,
+        title: 'Website Admin',
+        icon: <Globe className="w-[18px] h-[18px]" />,
         iconGrad: 'from-cyan-500 to-blue-600',
         spotlightColor: 'rgba(6, 182, 212, 0.14)',
         accentBar: 'from-cyan-500 via-sky-500 to-blue-500',
@@ -402,8 +377,7 @@ export const SettingsPage: React.FC = () => {
       {
         id: 'ui-controls',
         title: 'Dashboard Controls',
-        description: 'Customize web dashboard module cards, visibility & UI toggles.',
-        icon: <SlidersHorizontal className="w-5 h-5" />,
+        icon: <SlidersHorizontal className="w-[18px] h-[18px]" />,
         iconGrad: 'from-amber-500 to-orange-600',
         spotlightColor: 'rgba(245, 158, 11, 0.14)',
         accentBar: 'from-amber-500 via-orange-500 to-red-500',
@@ -413,8 +387,7 @@ export const SettingsPage: React.FC = () => {
       {
         id: 'app-icons',
         title: 'App Module Icons',
-        description: 'Upload and manage custom icons shown inside the mobile app grid.',
-        icon: <LayoutGrid className="w-5 h-5" />,
+        icon: <LayoutGrid className="w-[18px] h-[18px]" />,
         iconGrad: 'from-orange-500 to-amber-600',
         spotlightColor: 'rgba(249, 115, 22, 0.14)',
         accentBar: 'from-orange-500 via-amber-500 to-yellow-500',
@@ -423,9 +396,8 @@ export const SettingsPage: React.FC = () => {
       },
       {
         id: 'app-installs',
-        title: 'Mobile App Monitoring',
-        description: 'Track app installs, device models & recent login activity.',
-        icon: <Smartphone className="w-5 h-5" />,
+        title: 'App Monitoring',
+        icon: <Smartphone className="w-[18px] h-[18px]" />,
         iconGrad: 'from-teal-500 to-emerald-600',
         spotlightColor: 'rgba(20, 184, 166, 0.14)',
         accentBar: 'from-teal-500 via-emerald-500 to-green-500',
@@ -435,8 +407,7 @@ export const SettingsPage: React.FC = () => {
       {
         id: 'danger',
         title: 'Danger Zone',
-        description: 'Permanently delete classes, students or teacher records safely.',
-        icon: <Trash2 className="w-5 h-5" />,
+        icon: <Trash2 className="w-[18px] h-[18px]" />,
         iconGrad: 'from-rose-600 to-red-600',
         spotlightColor: 'rgba(225, 29, 72, 0.14)',
         accentBar: 'from-rose-500 via-red-500 to-orange-500',
@@ -449,19 +420,7 @@ export const SettingsPage: React.FC = () => {
     [currentYear, totalUsers, hasPaymentConfig]
   );
 
-  const filteredCards = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return hubCards;
-    return hubCards.filter(
-      (c) =>
-        c.title.toLowerCase().includes(q) ||
-        c.description.toLowerCase().includes(q) ||
-        (c.badge || '').toLowerCase().includes(q)
-    );
-  }, [hubCards, searchQuery]);
-
   const handleCardSelect = (card: HubCardDef) => {
-    setCmdOpen(false);
     if (card.isExternal && card.route) {
       navigate(card.route);
     } else if (card.internalSection) {
@@ -513,21 +472,6 @@ export const SettingsPage: React.FC = () => {
                   </Button>
                 </SimpleTooltip>
               )}
-              <SimpleTooltip content="Quick Jump (Ctrl + K)" side="bottom">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCmdOpen(true)}
-                  className="bg-white/15 hover:bg-white/25 text-white border-white/25 hover:text-white hidden sm:inline-flex"
-                >
-                  <Search className="w-3.5 h-3.5" />
-                  <span>Quick Jump</span>
-                  <kbd className="ml-1 rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-mono">
-                    Ctrl+K
-                  </kbd>
-                </Button>
-              </SimpleTooltip>
               <SimpleTooltip content="Reload live counts & config" side="bottom">
                 <Button
                   type="button"
@@ -552,7 +496,7 @@ export const SettingsPage: React.FC = () => {
 
         <div className="relative flex-1 min-h-0 flex flex-col p-4 sm:p-5 lg:p-6 overflow-hidden">
           <AnimatePresence mode="wait" initial={false}>
-            {/* ── FLAT PREMIUM SPOTLIGHT CARD HUB ── */}
+            {/* ── COMPACT 5×2 PREMIUM CARD HUB ── */}
             {!activeSection ? (
               <motion.div
                 key="settings-hub"
@@ -560,92 +504,18 @@ export const SettingsPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="flex-1 min-h-0 overflow-y-auto space-y-5 pb-4"
+                className="flex-1 min-h-0 overflow-y-auto pb-4"
               >
-                {/* Compact Executive Bar: Live CountUp Pills + Search */}
-                <div className="rounded-2xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.18)] p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-                  <div className="relative flex-1 max-w-md">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search settings... (or press Ctrl+K)"
-                      className="w-full h-10 pl-10 pr-20 bg-slate-50/80 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10"
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4 max-w-[1400px]">
+                  {hubCards.map((card, idx) => (
+                    <SpotlightSettingsCard
+                      key={card.id}
+                      card={card}
+                      index={idx}
+                      onClick={() => handleCardSelect(card)}
                     />
-                    {searchQuery ? (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-                        aria-label="Clear search"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setCmdOpen(true)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-mono font-bold text-slate-500 hover:text-indigo-600 hover:border-indigo-300 cursor-pointer"
-                      >
-                        ⌘K
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Animated Live KPI Strip */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50/80 border border-indigo-100 text-xs">
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                      <span className="font-bold text-indigo-900 tabular-nums">
-                        <AnimatedNumber value={filteredCards.length} duration={450} /> Modules
-                      </span>
-                    </div>
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50/80 border border-sky-100 text-xs">
-                      <Users className="w-3.5 h-3.5 text-sky-600" />
-                      <span className="font-bold text-sky-900 tabular-nums">
-                        <AnimatedNumber value={totalUsers} duration={650} separator="," /> Users
-                      </span>
-                    </div>
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-100 text-xs">
-                      <CalendarDays className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="font-bold text-emerald-900 tabular-nums">{currentYear}</span>
-                    </div>
-                  </div>
+                  ))}
                 </div>
-
-                {/* Uniform 10-Card Spotlight Grid (No Groups!) */}
-                {filteredCards.length === 0 ? (
-                  <Card className="py-16 text-center border-dashed bg-white/90">
-                    <Search className="w-8 h-8 text-slate-300 mx-auto mb-2.5" />
-                    <p className="text-sm font-bold text-slate-700">
-                      No settings found for "{searchQuery}"
-                    </p>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Try searching for users, roles, UPI, icons, or danger.
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSearchQuery('')}
-                      className="mt-4"
-                    >
-                      Clear Search
-                    </Button>
-                  </Card>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {filteredCards.map((card, idx) => (
-                      <SpotlightSettingsCard
-                        key={card.id}
-                        card={card}
-                        index={idx}
-                        onClick={() => handleCardSelect(card)}
-                      />
-                    ))}
-                  </div>
-                )}
               </motion.div>
             ) : (
               /* ── OPENED SECTION WORKSPACE ── */
@@ -891,108 +761,12 @@ export const SettingsPage: React.FC = () => {
             )}
           </AnimatePresence>
         </div>
-
-        {/* ── CMDK COMMAND PALETTE (Ctrl + K) ── */}
-        <Command.Dialog
-          open={cmdOpen}
-          onOpenChange={setCmdOpen}
-          label="Settings Quick Jump"
-          overlayClassName="fixed inset-0 z-[85] bg-slate-900/40 backdrop-blur-xs"
-          contentClassName="fixed left-1/2 top-[16%] z-[90] w-[92vw] max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-xl shadow-[0_32px_90px_-20px_rgba(15,23,42,0.45)] focus:outline-none"
-        >
-          <div className="flex items-center border-b border-slate-100 px-4">
-            <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2.5" />
-            <Command.Input
-              placeholder="Jump to any setting module..."
-              className="h-12 w-full bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none"
-            />
-            <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono font-bold text-slate-500">
-              ESC
-            </kbd>
-          </div>
-          <Command.List className="max-h-80 overflow-y-auto p-2">
-            <Command.Empty className="py-8 text-center text-xs font-semibold text-slate-400">
-              No matching setting found.
-            </Command.Empty>
-            {hubCards.map((card) => (
-              <Command.Item
-                key={card.id}
-                value={`${card.title} ${card.description} ${card.badge || ''}`}
-                onSelect={() => handleCardSelect(card)}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 cursor-pointer aria-selected:bg-indigo-50 aria-selected:text-indigo-900 transition-colors"
-              >
-                <div
-                  className={cn(
-                    'w-8 h-8 rounded-lg bg-gradient-to-br text-white flex items-center justify-center shrink-0',
-                    card.iconGrad
-                  )}
-                >
-                  {React.cloneElement(card.icon as React.ReactElement<any>, {
-                    className: 'w-4 h-4',
-                  })}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-slate-900 truncate">{card.title}</p>
-                  <p className="text-[11px] text-slate-500 truncate">{card.description}</p>
-                </div>
-                {card.badge && (
-                  <Badge variant={card.badgeVariant || 'default'} className="shrink-0">
-                    {card.badge}
-                  </Badge>
-                )}
-              </Command.Item>
-            ))}
-          </Command.List>
-        </Command.Dialog>
       </div>
     </TooltipProvider>
   );
 };
 
-/* ───────────────────────── Lightweight Animated Counter (Vite 8 ESM-safe) ───────────────────────── */
-
-const AnimatedNumber: React.FC<{
-  value: number;
-  duration?: number;
-  separator?: string;
-}> = ({ value, duration = 500, separator = '' }) => {
-  const [display, setDisplay] = useState(0);
-  const prevRef = useRef(0);
-
-  useEffect(() => {
-    const startVal = prevRef.current;
-    const targetVal = Number.isFinite(value) ? value : 0;
-    if (startVal === targetVal) {
-      setDisplay(targetVal);
-      return;
-    }
-    const startTime = performance.now();
-    let rafId = 0;
-
-    const tick = (now: number) => {
-      const progress = Math.min((now - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(startVal + (targetVal - startVal) * eased);
-      setDisplay(current);
-      if (progress < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        prevRef.current = targetVal;
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [value, duration]);
-
-  const formatted = separator
-    ? display.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator)
-    : display.toString();
-
-  return <>{formatted}</>;
-};
-
-/* ───────────────────────── Spotlight Card (Magic UI / Linear style) ───────────────────────── */
+/* ───────────────────────── Compact Spotlight Card (Minimal & Crisp) ───────────────────────── */
 
 const SpotlightSettingsCard: React.FC<{
   card: HubCardDef;
@@ -1012,19 +786,19 @@ const SpotlightSettingsCard: React.FC<{
     <motion.button
       ref={ref}
       type="button"
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32, ease: EASE_OUT, delay: Math.min(index * 0.03, 0.24) }}
-      whileHover={{ y: -4 }}
-      whileTap={{ scale: 0.985 }}
+      transition={{ duration: 0.28, ease: EASE_OUT, delay: Math.min(index * 0.025, 0.2) }}
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.975 }}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setSpot((s) => ({ ...s, active: false }))}
       onClick={onClick}
       className={cn(
         'group relative text-left bg-white/95 backdrop-blur rounded-2xl border overflow-hidden flex flex-col cursor-pointer transition-all duration-200',
         card.isDanger
-          ? 'border-rose-200 hover:border-rose-400 shadow-2xs hover:shadow-[0_18px_38px_-16px_rgba(225,29,72,0.28)]'
-          : 'border-slate-200/90 hover:border-indigo-300 shadow-2xs hover:shadow-[0_18px_38px_-16px_rgba(79,70,229,0.22)]'
+          ? 'border-rose-200/90 hover:border-rose-400 shadow-[0_2px_10px_-4px_rgba(225,29,72,0.12)] hover:shadow-[0_14px_30px_-14px_rgba(225,29,72,0.3)]'
+          : 'border-slate-200/85 hover:border-indigo-300 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] hover:shadow-[0_14px_30px_-14px_rgba(79,70,229,0.24)]'
       )}
     >
       {/* Pointer-tracking Spotlight Glow */}
@@ -1033,35 +807,49 @@ const SpotlightSettingsCard: React.FC<{
         className="pointer-events-none absolute -inset-px transition-opacity duration-300"
         style={{
           opacity: spot.active ? 1 : 0,
-          background: `radial-gradient(240px circle at ${spot.x}px ${spot.y}px, ${card.spotlightColor}, transparent 70%)`,
+          background: `radial-gradient(180px circle at ${spot.x}px ${spot.y}px, ${card.spotlightColor}, transparent 72%)`,
         }}
       />
 
-      {/* Crisp Top Accent Bar */}
+      {/* Crisp Top Gradient Accent Line */}
       <div className={cn('relative h-[3px] w-full bg-gradient-to-r', card.accentBar)} />
 
-      <div className="relative p-5 flex-1 flex flex-col gap-3.5">
+      <div className="relative p-4 flex flex-col gap-3.5">
+        {/* Top Row: Gradient Squircle Icon + Live Badge / Corner Arrow */}
         <div className="flex items-start justify-between gap-2">
           <div
             className={cn(
-              'w-11 h-11 rounded-xl bg-gradient-to-br text-white flex items-center justify-center shadow-md shrink-0 transition-transform duration-200 group-hover:scale-105',
+              'w-10 h-10 rounded-xl bg-gradient-to-br text-white flex items-center justify-center shadow-md shrink-0 transition-transform duration-200 group-hover:scale-105',
               card.iconGrad
             )}
           >
             {card.icon}
           </div>
-          {card.badge && (
-            <Badge variant={card.badgeVariant || 'default'} className="tabular-nums">
-              {card.isDanger && <AlertTriangle className="w-3 h-3" />}
+
+          {card.badge ? (
+            <Badge
+              variant={card.badgeVariant || 'default'}
+              className="tabular-nums px-2 py-0.5 text-[10px]"
+            >
+              {card.isDanger && <AlertTriangle className="w-2.5 h-2.5" />}
               {card.badge}
             </Badge>
+          ) : (
+            <span className="w-6 h-6 rounded-lg bg-slate-50 border border-slate-100 text-slate-400 group-hover:bg-indigo-50 group-hover:border-indigo-200 group-hover:text-indigo-600 flex items-center justify-center transition-all duration-200">
+              {card.isExternal ? (
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5" />
+              )}
+            </span>
           )}
         </div>
 
-        <div className="flex-1 min-w-0">
+        {/* Clean Bold Title + Hover Arrow */}
+        <div className="flex items-center justify-between gap-2 min-w-0">
           <h3
             className={cn(
-              'text-sm sm:text-[15px] font-bold tracking-tight leading-snug transition-colors',
+              'text-[13px] sm:text-[13.5px] font-bold tracking-tight leading-tight truncate transition-colors',
               card.isDanger
                 ? 'text-rose-700 group-hover:text-rose-800'
                 : 'text-slate-900 group-hover:text-indigo-700'
@@ -1069,22 +857,15 @@ const SpotlightSettingsCard: React.FC<{
           >
             {card.title}
           </h3>
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed line-clamp-2">
-            {card.description}
-          </p>
-        </div>
-
-        <div
-          className={cn(
-            'pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold transition-colors',
-            card.isDanger ? 'text-rose-600' : 'text-slate-500 group-hover:text-indigo-600'
-          )}
-        >
-          <span>{card.isExternal ? 'Open Page' : 'Open Settings'}</span>
-          {card.isExternal ? (
-            <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          ) : (
-            <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+          {card.badge && (
+            <span
+              className={cn(
+                'shrink-0 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200',
+                card.isDanger ? 'text-rose-500' : 'text-indigo-500'
+              )}
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </span>
           )}
         </div>
       </div>
