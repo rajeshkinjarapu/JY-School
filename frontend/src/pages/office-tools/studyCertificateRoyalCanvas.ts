@@ -168,29 +168,41 @@ export async function renderRoyalStudyCertCanvas(
     ctx.fillText(data.udiseCode.trim(), px(87.0), ty(30.25));
   }
 
-  // ── 3–5. Hybrid Fixed-Size Word-Wrap Paragraph 1 (NEVER shrinks font size!) ──
+  // ── 3–7. Unified Full-Body Serif Word-Wrap Engine + Dynamic Royal Navy/Gold Table ──
+  // Renders ALL 3 paragraphs + expandable table in identical matching serif font,
+  // with a locked uniform font size that NEVER shrinks for long student names!
   {
-    const paraLeft = px(6.1);
-    const paraRight = px(93.9);
+    const paraLeft = px(5.8);
+    const paraRight = px(94.2);
     const paraWidth = paraRight - paraLeft;
-    const firstIndent = px(6.8);
-    const fontSize = 46; // Locked uniform size for every student (short or long!)
-    const lineHeight = py(2.98);
+    const firstIndent = px(6.5);
+    const fontSize = 52; // Larger, uniform locked royal serif size
+    const lineHeight = py(2.85);
+    const paraGap = py(1.30);
 
-    // Mask ONLY Paragraph 1 inside the original artwork cleanly
+    // Mask the body + printed 3-row table zone cleanly while keeping
+    // header/pills above and watermark/signature/QR/Place/Date below intact!
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(px(5.4), ty(33.4), px(89.2), py(9.9));
+    ctx.fillRect(px(5.1), ty(32.9), px(89.8), py(40.2));
 
     const relRaw = String(data.relationPhrase || '').toUpperCase();
     const gRaw = String(data.gender || '').toUpperCase();
-    const isFemale = gRaw.startsWith('F') || gRaw === 'GIRL' || relRaw.includes('D/O') && !relRaw.includes('S/O');
-    const isMale = gRaw.startsWith('M') || gRaw === 'BOY' || relRaw.includes('S/O') && !relRaw.includes('D/O');
+    const isFemale =
+      gRaw.startsWith('F') || gRaw === 'GIRL' || (relRaw.includes('D/O') && !relRaw.includes('S/O'));
+    const isMale =
+      gRaw.startsWith('M') || gRaw === 'BOY' || (relRaw.includes('S/O') && !relRaw.includes('D/O'));
     const honorific = isFemale ? 'Ms.' : isMale ? 'Mr.' : 'Mr. / Ms.';
     const relation = isFemale ? 'D/o' : isMale ? 'S/o' : 'S/o / D/o';
+    const pronoun = isFemale ? 'She' : isMale ? 'He' : 'He / She';
 
-    const sName = data.studentName ? data.studentName.trim().toUpperCase() : '________________________';
-    const fName = data.fatherName ? data.fatherName.trim().toUpperCase() : '________________________';
+    const sName = data.studentName
+      ? data.studentName.trim().toUpperCase()
+      : '________________________';
+    const fName = data.fatherName
+      ? data.fatherName.trim().toUpperCase()
+      : '________________________';
     const dobText = data.dob ? data.dob.trim() : '____________';
+    const conductWord = (data.conduct || 'Excellent').trim();
 
     interface WordTok {
       text: string;
@@ -211,169 +223,174 @@ export async function renderRoyalStudyCertCanvas(
       });
     };
 
-    const tokens: WordTok[] = [];
-    pushWords(tokens, 'This is to certify that', { color: INK });
-    pushWords(tokens, honorific, { bold: true, color: INK });
-    pushWords(tokens, sName, { bold: true, underline: true, color: NAVY, noSpaceAfter: true });
-    tokens.push({ text: ',', color: INK });
-    pushWords(tokens, relation, { bold: true, color: INK });
-    pushWords(tokens, fName, { bold: true, underline: true, color: NAVY, noSpaceAfter: true });
-    tokens.push({ text: ',', color: INK });
-    pushWords(tokens, 'is / was a bonafide student of this institution with Date of Birth', { color: INK });
-    pushWords(tokens, dobText, { bold: true, underline: true, color: NAVY, noSpaceAfter: true });
-    tokens.push({ text: '.', color: INK });
-
     const measureTok = (tok: WordTok) => {
       ctx.font = `italic ${tok.bold ? '700' : '400'} ${fontSize}px ${SERIF}`;
       return ctx.measureText(tok.text).width;
     };
+
     ctx.font = `italic 400 ${fontSize}px ${SERIF}`;
     const spaceW = ctx.measureText(' ').width;
 
-    // Wrap into lines (fixed font size!)
-    const lines: WordTok[][] = [];
-    let currentLine: WordTok[] = [];
-    let currentW = firstIndent;
+    const layoutParagraph = (tokens: WordTok[]): WordTok[][] => {
+      const lines: WordTok[][] = [];
+      let currentLine: WordTok[] = [];
+      let currentW = firstIndent;
 
-    for (const tok of tokens) {
-      const w = measureTok(tok);
-      const prev = currentLine[currentLine.length - 1];
-      const gap = prev && !prev.noSpaceAfter ? spaceW : 0;
-      if (currentLine.length > 0 && currentW + gap + w > paraWidth) {
-        lines.push(currentLine);
-        currentLine = [tok];
-        currentW = w;
-      } else {
-        currentLine.push(tok);
-        currentW += gap + w;
-      }
-    }
-    if (currentLine.length > 0) lines.push(currentLine);
-
-    // Draw lines cleanly with natural underline spans beneath Name, Father & DOB
-    const startY = ty(35.35);
-    const activeLineHeight = lines.length >= 4 ? py(2.60) : lineHeight;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-
-    lines.forEach((line, lIdx) => {
-      const baselineY = startY + lIdx * activeLineHeight;
-      const isLastLine = lIdx === lines.length - 1;
-      const baseX = lIdx === 0 ? paraLeft + firstIndent : paraLeft;
-      const availW = paraRight - baseX;
-
-      let textTotalW = 0;
-      let spaceCount = 0;
-      line.forEach((tok, i) => {
-        textTotalW += measureTok(tok);
-        if (i < line.length - 1 && !tok.noSpaceAfter) spaceCount++;
-      });
-
-      const extraSpace =
-        !isLastLine && spaceCount >= 3
-          ? Math.min(spaceW * 0.9, Math.max(0, (availW - textTotalW - spaceCount * spaceW) / spaceCount))
-          : 0;
-      const effectiveGap = spaceW + extraSpace;
-
-      let x = baseX;
-      line.forEach((tok, i) => {
+      for (const tok of tokens) {
         const w = measureTok(tok);
-        ctx.font = `italic ${tok.bold ? '700' : '400'} ${fontSize}px ${SERIF}`;
-        ctx.fillStyle = tok.color || INK;
-        ctx.fillText(tok.text, x, baselineY);
-
-        if (tok.underline) {
-          const nextTok = line[i + 1];
-          const bridgeNext = Boolean(nextTok && nextTok.underline && !tok.noSpaceAfter);
-          const uEnd = x + w + (bridgeNext ? effectiveGap : 0);
-          ctx.save();
-          ctx.strokeStyle = NAVY;
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(x - 2, baselineY + 8);
-          ctx.lineTo(uEnd + 2, baselineY + 8);
-          ctx.stroke();
-          ctx.restore();
+        const prev = currentLine[currentLine.length - 1];
+        const gap = prev && !prev.noSpaceAfter ? spaceW : 0;
+        if (currentLine.length > 0 && currentW + gap + w > paraWidth) {
+          lines.push(currentLine);
+          currentLine = [tok];
+          currentW = w;
+        } else {
+          currentLine.push(tok);
+          currentW += gap + w;
         }
+      }
+      if (currentLine.length > 0) lines.push(currentLine);
+      return lines;
+    };
 
-        x += w + (i < line.length - 1 && !tok.noSpaceAfter ? effectiveGap : 0);
+    const drawParagraphLines = (lines: WordTok[][], startBaselineY: number, lh: number): number => {
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      lines.forEach((line, lIdx) => {
+        const baselineY = startBaselineY + lIdx * lh;
+        const isLastLine = lIdx === lines.length - 1;
+        const baseX = lIdx === 0 ? paraLeft + firstIndent : paraLeft;
+        const availW = paraRight - baseX;
+
+        let textTotalW = 0;
+        let spaceCount = 0;
+        line.forEach((tok, i) => {
+          textTotalW += measureTok(tok);
+          if (i < line.length - 1 && !tok.noSpaceAfter) spaceCount++;
+        });
+
+        const extraSpace =
+          !isLastLine && spaceCount >= 3
+            ? Math.min(spaceW * 0.95, Math.max(0, (availW - textTotalW - spaceCount * spaceW) / spaceCount))
+            : 0;
+        const effectiveGap = spaceW + extraSpace;
+
+        let x = baseX;
+        line.forEach((tok, i) => {
+          const w = measureTok(tok);
+          ctx.font = `italic ${tok.bold ? '700' : '400'} ${fontSize}px ${SERIF}`;
+          ctx.fillStyle = tok.color || INK;
+          ctx.fillText(tok.text, x, baselineY);
+
+          if (tok.underline) {
+            const nextTok = line[i + 1];
+            const bridgeNext = Boolean(nextTok && nextTok.underline && !tok.noSpaceAfter);
+            const uEnd = x + w + (bridgeNext ? effectiveGap : 0);
+            ctx.save();
+            ctx.strokeStyle = NAVY;
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.moveTo(x - 2, baselineY + 8);
+            ctx.lineTo(uEnd + 2, baselineY + 8);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          x += w + (i < line.length - 1 && !tok.noSpaceAfter ? effectiveGap : 0);
+        });
       });
-    });
-  }
 
-  // ── 6. Conduct highlight underline on printed "Excellent / Good / Satisfactory" ──
-  const condLower = String(data.conduct || '').toLowerCase();
-  let hlX1 = 0;
-  let hlX2 = 0;
-  if (condLower.includes('excel')) {
-    hlX1 = 16.4;
-    hlX2 = 24.8;
-  } else if (condLower.includes('good')) {
-    hlX1 = 26.8;
-    hlX2 = 31.4;
-  } else if (condLower.includes('satis')) {
-    hlX1 = 33.3;
-    hlX2 = 44.4;
-  }
-  if (hlX2 > hlX1) {
-    ctx.save();
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(px(hlX1), ty(48.15));
-    ctx.lineTo(px(hlX2), ty(48.15));
-    ctx.stroke();
-    ctx.restore();
-  }
+      return startBaselineY + lines.length * lh;
+    };
 
-  // ── 7. Academic Register Table ──
-  const rows = data.academicRows || [];
-  if (rows.length <= 3) {
-    // Draw dead-center vertically inside the 3 exact printed rounded rows!
-    const rowCentersY = [65.98, 68.52, 71.08];
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'center';
-    rows.forEach((row, idx) => {
-      const cy = ty(rowCentersY[idx]);
-      ctx.fillStyle = INK;
-      ctx.font = `700 44px ${SANS}`;
-      ctx.fillText(String(idx + 1), px(9.2), cy);
+    // Build all 3 paragraphs identically in matching royal serif
+    const p1Tokens: WordTok[] = [];
+    pushWords(p1Tokens, 'This is to certify that', { color: INK });
+    pushWords(p1Tokens, honorific, { bold: true, color: INK });
+    pushWords(p1Tokens, sName, { bold: true, underline: true, color: NAVY, noSpaceAfter: true });
+    p1Tokens.push({ text: ',', color: INK });
+    pushWords(p1Tokens, relation, { bold: true, color: INK });
+    pushWords(p1Tokens, fName, { bold: true, underline: true, color: NAVY, noSpaceAfter: true });
+    p1Tokens.push({ text: ',', color: INK });
+    pushWords(p1Tokens, 'is / was a bonafide student of this institution with Date of Birth', { color: INK });
+    pushWords(p1Tokens, dobText, { bold: true, underline: true, color: NAVY, noSpaceAfter: true });
+    p1Tokens.push({ text: '.', color: INK });
 
-      fitText(ctx, row.year || '', px(28.0), (s) => `700 ${s}px ${SANS}`, 44, 28);
-      ctx.fillStyle = NAVY;
-      ctx.fillText(row.year || '', px(28.1), cy);
+    const p2Tokens: WordTok[] = [];
+    pushWords(
+      p2Tokens,
+      'During the period of study, the student’s conduct, character, discipline, and behavior were found to be',
+      { color: INK }
+    );
+    pushWords(p2Tokens, conductWord, { bold: true, color: NAVY, noSpaceAfter: true });
+    p2Tokens.push({ text: '.', color: INK });
+    pushWords(
+      p2Tokens,
+      `${pronoun} consistently maintained good moral values and complied with the rules and regulations of the institution.`,
+      { color: INK }
+    );
 
-      fitText(ctx, row.className || '', px(18.0), (s) => `700 ${s}px ${SANS}`, 44, 28);
-      ctx.fillStyle = INK;
-      ctx.fillText(row.className || '', px(53.25), cy);
+    const p3Tokens: WordTok[] = [];
+    pushWords(
+      p3Tokens,
+      `${pronoun} studied the following classes during the academic years noted below, as recorded in the school register.`,
+      { color: INK }
+    );
 
-      fitText(ctx, row.remarks || '', px(29.0), (s) => `600 ${s}px ${SANS}`, 42, 26);
-      ctx.fillStyle = '#1E293B';
-      ctx.fillText(row.remarks || '', px(78.85), cy);
-    });
-  } else {
-    // 4+ rows: cleanly cover printed 3-row table & draw dynamic matching navy-gold rounded table
+    const p1Lines = layoutParagraph(p1Tokens);
+    const p2Lines = layoutParagraph(p2Tokens);
+    const p3Lines = layoutParagraph(p3Tokens);
+
+    const totalParaLines = p1Lines.length + p2Lines.length + p3Lines.length;
+    const activeLH = totalParaLines >= 10 ? py(2.58) : lineHeight;
+    const activeGap = totalParaLines >= 10 ? py(0.95) : paraGap;
+
+    let cursorY = ty(35.35);
+    cursorY = drawParagraphLines(p1Lines, cursorY, activeLH);
+    cursorY += activeGap;
+    cursorY = drawParagraphLines(p2Lines, cursorY, activeLH);
+    cursorY += activeGap;
+    cursorY = drawParagraphLines(p3Lines, cursorY, activeLH);
+
+    // ── Dynamic Expandable Academic Register Table (Matching Serif Font!) ──
+    const inputRows = Array.isArray(data.academicRows) ? data.academicRows : [];
+    const displayRows = [...inputRows];
+    while (displayRows.length < 3) {
+      displayRows.push({ year: '', className: '', remarks: '' });
+    }
+
     const tx = px(5.4);
-    const tyTop = ty(60.3);
     const tw = px(89.2);
-    const th = py(11.6);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(tx - 6, tyTop - 6, tw + 12, th + 12);
+    const tableTop = Math.max(cursorY + py(0.35), ty(59.0));
+    const maxBottomY = ty(76.2); // Safely above watermark/QR/signature footer!
+    const availableH = Math.max(py(10.0), maxBottomY - tableTop);
 
-    const headerH = py(3.2);
-    const bodyRowH = (th - headerH) / rows.length;
-    const cols = [0, px(7.4), px(37.8), px(57.7), tw];
+    const headerH = py(3.25);
+    const idealRowH = py(2.72);
+    const bodyRowH = Math.min(idealRowH, Math.max(py(1.75), (availableH - headerH) / displayRows.length));
+    const th = headerH + bodyRowH * displayRows.length;
+
+    // Mask slightly behind table in case 4+ rows extend below original y=73.1%
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(tx - 6, tableTop - 6, tw + 12, th + 12);
+
+    const cols = [0, px(7.6), px(38.0), px(57.8), tw];
     const headers = ['Sl.\nNo.', 'ACADEMIC YEAR', 'CLASS', 'REMARKS'];
 
     ctx.save();
-    drawRoundedRect(ctx, tx, tyTop, tw, th, 28);
+    drawRoundedRect(ctx, tx, tableTop, tw, th, 26);
     ctx.clip();
 
-    // Header fill
-    ctx.fillStyle = NAVY;
-    ctx.fillRect(tx, tyTop, tw, headerH);
+    // Header gradient bar (Royal Navy + Gold trim)
+    const hGrad = ctx.createLinearGradient(tx, tableTop, tx + tw, tableTop);
+    hGrad.addColorStop(0, '#071F56');
+    hGrad.addColorStop(0.5, '#0B2C78');
+    hGrad.addColorStop(1, '#071F56');
+    ctx.fillStyle = hGrad;
+    ctx.fillRect(tx, tableTop, tw, headerH);
     ctx.fillStyle = GOLD;
-    ctx.fillRect(tx, tyTop + headerH - 6, tw, 6);
+    ctx.fillRect(tx, tableTop + headerH - 6, tw, 6);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
@@ -381,19 +398,23 @@ export async function renderRoyalStudyCertCanvas(
     headers.forEach((h, i) => {
       const cx = tx + (cols[i] + cols[i + 1]) / 2;
       if (h.includes('\n')) {
-        const lines = h.split('\n');
+        const parts = h.split('\n');
         ctx.font = `700 32px ${SERIF}`;
-        ctx.fillText(lines[0], cx, tyTop + headerH * 0.36);
-        ctx.fillText(lines[1], cx, tyTop + headerH * 0.68);
+        ctx.fillText(parts[0], cx, tableTop + headerH * 0.35);
+        ctx.fillText(parts[1], cx, tableTop + headerH * 0.69);
       } else {
-        ctx.font = `700 36px ${SERIF}`;
-        ctx.fillText(h, cx, tyTop + headerH / 2);
+        ctx.font = `700 37px ${SERIF}`;
+        ctx.fillText(h, cx, tableTop + headerH / 2 - 2);
       }
     });
 
-    // Body rows
-    rows.forEach((row, rIdx) => {
-      const ry = tyTop + headerH + rIdx * bodyRowH;
+    // Body rows (matching SERIF font!)
+    const rowFontBase = Math.min(44, Math.max(26, Math.round(bodyRowH * 0.46)));
+    displayRows.forEach((row, rIdx) => {
+      const ry = tableTop + headerH + rIdx * bodyRowH;
+      ctx.fillStyle = rIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+      ctx.fillRect(tx, ry, tw, bodyRowH);
+
       if (rIdx > 0) {
         ctx.strokeStyle = '#94A3B8';
         ctx.lineWidth = 2;
@@ -402,31 +423,40 @@ export async function renderRoyalStudyCertCanvas(
         ctx.lineTo(tx + tw, ry);
         ctx.stroke();
       }
+
+      const isFilled = Boolean(row.year || row.className || row.remarks);
       const cy = ry + bodyRowH / 2;
-      const vals = [String(rIdx + 1), row.year || '', row.className || '', row.remarks || ''];
+      const vals = [isFilled ? String(rIdx + 1) : '', row.year || '', row.className || '', row.remarks || ''];
+
       vals.forEach((v, cIdx) => {
+        if (!v) return;
         const cx = tx + (cols[cIdx] + cols[cIdx + 1]) / 2;
-        const maxW = cols[cIdx + 1] - cols[cIdx] - 24;
-        fitText(ctx, v, maxW, (s) => `700 ${s}px ${SANS}`, Math.min(40, bodyRowH * 0.45), 20);
+        const maxW = cols[cIdx + 1] - cols[cIdx] - 28;
+        fitText(ctx, v, maxW, (s) => `${cIdx === 3 ? '600' : '700'} ${s}px ${SERIF}`, rowFontBase, 22);
         ctx.fillStyle = cIdx === 1 ? NAVY : INK;
         ctx.fillText(v, cx, cy);
       });
     });
 
-    // Vertical column dividers
+    // Gold vertical dividers
     ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.6;
     for (let c = 1; c < cols.length - 1; c++) {
       ctx.beginPath();
-      ctx.moveTo(tx + cols[c], tyTop);
-      ctx.lineTo(tx + cols[c], tyTop + th);
+      ctx.moveTo(tx + cols[c], tableTop);
+      ctx.lineTo(tx + cols[c], tableTop + th);
       ctx.stroke();
     }
     ctx.restore();
 
+    // Outer Royal Navy + Inner Gold Double Rounded Frame
     ctx.strokeStyle = '#8C6B23';
-    ctx.lineWidth = 4;
-    drawRoundedRect(ctx, tx, tyTop, tw, th, 28);
+    ctx.lineWidth = 4.5;
+    drawRoundedRect(ctx, tx, tableTop, tw, th, 26);
+    ctx.stroke();
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 1.6;
+    drawRoundedRect(ctx, tx - 3, tableTop - 3, tw + 6, th + 6, 28);
     ctx.stroke();
   }
 

@@ -1,5 +1,11 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 29, 2026): Royal Study Certificate — Full-Body Matching `52px` Serif + Dynamic Expandable Table (`studyCertificateRoyalCanvas.ts`)**
+> - **మార్పు:**
+>   1. **3 పారాగ్రాఫ్‌లూ ఒకే లాక్డ్ `52px` Serif (`Georgia / Times New Roman`):** `This is to certify...`, `During the period of study...`, `He / She studied...` — పొడవైన పేర్లకూ **1px తగ్గదు**, జెండర్-స్మార్ట్ `Mr./Ms.`, `S/o/D/o`, `He/She`, మరియు హైలైట్ చేసిన `Conduct` పదం.
+>   2. **డైనమిక్ Royal Navy & Gold రౌండెడ్ టేబుల్:** `+ Add` ద్వారా **ఎన్ని వరుసలైనా (1–10+)** ఆటోమేటిక్‌గా పారాగ్రాఫ్‌ల కిందే నీట్‌గా సర్దుకుంటుంది, హెడర్ & డేటా **రెండూ ఒకే Matching Serif ఫాంట్**, మరియు ఫూటర్/సంతకం/QR ను తాకకుండా `y <= 76.2%` లోపు సేఫ్‌గా ఉంటుంది!
+> - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
+
 > ✅ **DONE (User Request — December 29, 2026): Royal Study Certificate — Fixed-Size Hybrid Word-Wrap Paragraph (`studyCertificateRoyalCanvas.ts`)**
 > - **మార్పు:** పేరు ఎంత పొడవుగా ఉన్నా **ఫాంట్ సైజు 1px కూడా తగ్గకుండా (`46px` locked italic serif)** మొదటి పారాగ్రాఫ్‌ను మాత్రమే (`y=33.4%..43.3%`) క్లీన్ వైట్‌తో కవర్ చేసి MS Word లాగా **word-wrap + continuous underlines + gender-smart `Mr./Ms.` & `S/o/D/o`** గీసే ఇంజిన్ అమర్చాము.
 > - **Deploy అవసరం:** Local `git push` → VPS `git pull` + `frontend` `npm run build` + `pm2 restart frontend`.
