@@ -483,7 +483,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           _local?.resume();
           break;
         case 'room:force_sold':
-          _local?.finalize(forcedUnsold: false);
+          _local?.sellNowWithBotCompetition();
           break;
         case 'room:mark_unsold':
           _local?.finalize(forcedUnsold: true);

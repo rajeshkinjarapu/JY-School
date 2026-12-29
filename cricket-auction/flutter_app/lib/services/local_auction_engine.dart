@@ -221,6 +221,82 @@ class LocalAuctionEngine {
     _scheduleEnd();
   }
 
+  double _calcBotMaxWilling(AuctionTeam t, AuctionPlayer p) {
+    final roleCount = t.players.where((pl) => pl.role == p.role).length;
+    double roleBoost = 1.0;
+    if (p.role == 'WK' && roleCount < 1) roleBoost = 1.35;
+    if (p.role == 'AR' && roleCount < 3) roleBoost = 1.22;
+    if ((p.role == 'BAT' || p.role == 'BOWL') && roleCount < 4) roleBoost = 1.15;
+    if (roleCount >= 5) roleBoost = 0.6;
+    final style = t.botStyle == 'AGGRESSIVE'
+        ? 1.2
+        : t.botStyle == 'SNIPER'
+            ? 1.08
+            : t.botStyle == 'VALUE_HUNTER'
+                ? 0.88
+                : 1.0;
+    final rNorm = max(0.45, (p.rating - 60) / 40.0);
+    return max(
+      p.basePrice * 1.1,
+      rules.purse * (0.04 + rNorm * 0.14) * roleBoost * style * (0.85 + _rng.nextDouble() * 0.3),
+    );
+  }
+
+  /// Resolves "Sell Now" fairly in Solo vs Bots mode:
+  /// Runs the remaining AI bot competition instantly up to the player's true highest competing bid
+  /// so superstars can never be stolen cheaply, then triggers SOLD! at that final highest bid.
+  void sellNowWithBotCompetition() {
+    _cancelTimers();
+    if (_disposed || currentPlayer == null) return;
+    final p = currentPlayer!;
+
+    // Lock each eligible bot's realistic max valuation for this lot
+    final botCaps = <String, double>{};
+    for (final t in teams) {
+      if (!t.isBot) continue;
+      if (canBidError(t.id, p.basePrice) != null) continue;
+      botCaps[t.id] = _calcBotMaxWilling(t, p);
+    }
+
+    // Run instant fair bidding war until no eligible bot wants to outbid the leader
+    int safety = 0;
+    while (safety < 160) {
+      safety++;
+      final amt = nextBidAmount;
+      final contenders = <AuctionTeam>[];
+      for (final t in teams) {
+        if (!t.isBot || currentHighestTeamId == t.id) continue;
+        final cap = botCaps[t.id];
+        if (cap == null || amt > cap) continue;
+        if (canBidError(t.id, amt) != null) continue;
+        contenders.add(t);
+      }
+      if (contenders.isEmpty) break;
+      // Highest remaining cap leads, matching real auction dynamics
+      contenders.sort((a, b) => (botCaps[b.id] ?? 0).compareTo(botCaps[a.id] ?? 0));
+      final pick = contenders.length >= 2 ? contenders[_rng.nextInt(2)] : contenders.first;
+      currentBid = amt;
+      currentHighestTeamId = pick.id;
+      bidHistory.insert(
+        0,
+        BidEntry(
+          id: 'b-${DateTime.now().microsecondsSinceEpoch}-$safety',
+          teamId: pick.id,
+          teamCode: pick.code,
+          teamName: pick.name,
+          teamColor: pick.color,
+          amount: amt,
+          bidderName: '${pick.code} AI',
+          isBot: true,
+          at: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+      if (bidHistory.length > 40) bidHistory.removeLast();
+    }
+
+    finalize(forcedUnsold: currentHighestTeamId == null);
+  }
+
   void finalize({bool forcedUnsold = false}) {
     _cancelTimers();
     if (_disposed || currentPlayer == null) return;
@@ -397,24 +473,7 @@ class LocalAuctionEngine {
       for (final t in teams) {
         if (!t.isBot || currentHighestTeamId == t.id) continue;
         if (canBidError(t.id, amt) != null) continue;
-        final roleCount = t.players.where((pl) => pl.role == p.role).length;
-        double roleBoost = 1.0;
-        if (p.role == 'WK' && roleCount < 1) roleBoost = 1.35;
-        if (p.role == 'AR' && roleCount < 3) roleBoost = 1.22;
-        if ((p.role == 'BAT' || p.role == 'BOWL') && roleCount < 4) roleBoost = 1.15;
-        if (roleCount >= 5) roleBoost = 0.6;
-        final style = t.botStyle == 'AGGRESSIVE'
-            ? 1.2
-            : t.botStyle == 'SNIPER'
-                ? 1.08
-                : t.botStyle == 'VALUE_HUNTER'
-                    ? 0.88
-                    : 1.0;
-        final rNorm = max(0.45, (p.rating - 60) / 40.0);
-        final maxWilling = max(
-          p.basePrice * 1.1,
-          rules.purse * (0.04 + rNorm * 0.14) * roleBoost * style * (0.85 + _rng.nextDouble() * 0.3),
-        );
+        final maxWilling = _calcBotMaxWilling(t, p);
         if (amt <= maxWilling) interested.add(t);
       }
       if (interested.isNotEmpty) {
