@@ -11,6 +11,7 @@ import '../services/voice_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/team_logo_badge.dart';
 import 'results_screen.dart';
+import 'winner_screen.dart';
 
 class AuctionRoomScreen extends StatefulWidget {
   final bool isSolo;
@@ -65,6 +66,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   late TabController _tabCtrl;
   int _navIndex = 0;
   String? _expandedTeamId;
+  bool _openedWinner = false;
   int _lastStampAt = 0;
   String? _lastSpokenPlayerId;
   String? _lastSpokenBidId;
@@ -184,6 +186,48 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       }
     }
     setState(() => _room = snap);
+
+    if (snap.status == 'COMPLETED' && !_openedWinner) {
+      _openedWinner = true;
+      _sound.stop();
+      if (snap.evaluations.isNotEmpty && snap.evaluations.first.qualified) {
+        _voice.speak('Auction complete! Congratulations to ${snap.evaluations.first.name}, our auction champion!');
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openWinnerPage(snap);
+      });
+    }
+  }
+
+  void _openWinnerPage(AuctionRoomSnapshot r) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WinnerScreen(
+          snapshot: r,
+          userTeamId: _myTeam?.id,
+          onExecuteTrade: ({required fromTeamId, required toTeamId, required offerIds, required requestIds}) async {
+            if (widget.isSolo) {
+              final err = _local?.executeTrade(
+                fromTeamId: fromTeamId,
+                toTeamId: toTeamId,
+                offerIds: offerIds,
+                requestIds: requestIds,
+              );
+              if (err != null) throw Exception(err);
+              return _local!.snapshot();
+            }
+            return _socket!.proposeTrade(
+              code: r.code,
+              fromTeamId: fromTeamId,
+              toTeamId: toTeamId,
+              offerPlayerIds: offerIds,
+              requestPlayerIds: requestIds,
+            );
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _openVoiceSheet() async {
@@ -1093,16 +1137,27 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
           children: [
+            FilledButton.icon(
+              onPressed: () => _openWinnerPage(r),
+              style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: _navyDark),
+              icon: const Icon(Icons.emoji_events_rounded),
+              label: const Text('VIEW CHAMPION', style: TextStyle(fontWeight: FontWeight.w900)),
+            ),
             FilledButton.icon(
               onPressed: _openResults,
               style: FilledButton.styleFrom(backgroundColor: _navy, foregroundColor: _gold),
               icon: const Icon(Icons.leaderboard_rounded),
-              label: const Text('VIEW SUMMARY', style: TextStyle(fontWeight: FontWeight.w900)),
+              label: const Text('RATINGS & XI', style: TextStyle(fontWeight: FontWeight.w900)),
             ),
             if (r.unsoldCount > 0)
               OutlinedButton.icon(
-                onPressed: () => _host('room:restart_unsold'),
+                onPressed: () {
+                  _openedWinner = false;
+                  _host('room:restart_unsold');
+                },
                 icon: const Icon(Icons.replay_rounded),
                 label: Text('UNSOLD ROUND (${r.unsoldCount})'),
               ),
