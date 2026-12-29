@@ -367,7 +367,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   }
 
   Future<void> _toggleVoiceRecord() async {
-    if (widget.isSolo || _sendingVoice) return;
+    if (_sendingVoice) return;
     if (_voiceChat.isRecording) {
       await _finishAndSendVoiceNote();
       return;
@@ -384,12 +384,22 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
   Future<void> _finishAndSendVoiceNote() async {
     final r = _room;
-    if (r == null || widget.isSolo || _sendingVoice) return;
+    if (r == null || _sendingVoice) return;
     setState(() => _sendingVoice = true);
     try {
       final note = await _voiceChat.stopAndEncode();
       if (note == null) {
         if (mounted) _showMsg('Voice clip too short or could not record. Try again.');
+        return;
+      }
+      if (widget.isSolo) {
+        final localId = _voiceChat.storeLocalClip(note.bytes);
+        final secs = (note.durationMs / 1000).round().clamp(1, 15);
+        _local?.sendChat(
+          'Voice note (${secs}s)',
+          voiceClipId: localId,
+          voiceDurationMs: note.durationMs,
+        );
         return;
       }
       _socket?.sendVoiceNote(
@@ -709,40 +719,39 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         style: AppFonts.display(size: 19, color: Colors.white, tabular: false),
                       ),
                     ),
-                    if (!widget.isSolo)
-                      GestureDetector(
-                        onTap: _toggleVoiceRecord,
-                        child: Container(
-                          margin: const EdgeInsets.only(right: 2),
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: _voiceChat.isRecording
-                                ? const Color(0xFFDC2626)
-                                : Colors.white.withOpacity(0.14),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: _voiceChat.isRecording ? Colors.white : _gold.withOpacity(0.6),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _voiceChat.isRecording ? Icons.stop_rounded : Icons.mic_rounded,
-                                color: Colors.white,
-                                size: 17,
-                              ),
-                              if (_voiceChat.isRecording) ...[
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${_voiceChat.recordElapsedSeconds}s',
-                                  style: AppFonts.display(size: 11, color: Colors.white),
-                                ),
-                              ],
-                            ],
+                    GestureDetector(
+                      onTap: _toggleVoiceRecord,
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _voiceChat.isRecording
+                              ? const Color(0xFFDC2626)
+                              : Colors.white.withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: _voiceChat.isRecording ? Colors.white : _gold.withOpacity(0.6),
                           ),
                         ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _voiceChat.isRecording ? Icons.stop_rounded : Icons.mic_rounded,
+                              color: Colors.white,
+                              size: 17,
+                            ),
+                            if (_voiceChat.isRecording) ...[
+                              const SizedBox(width: 4),
+                              Text(
+                                '${_voiceChat.recordElapsedSeconds}s',
+                                style: AppFonts.display(size: 11, color: Colors.white),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
+                    ),
                     GestureDetector(
                       onLongPress: _openVoiceSheet,
                       child: IconButton(
@@ -2268,10 +2277,10 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${p.country} • ★ ${p.rating}${p.statsSummary.isNotEmpty ? ' • ${p.statsSummary}' : ''}',
+                            p.country,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 10, color: _muted, fontWeight: FontWeight.w700),
+                            style: const TextStyle(fontSize: 10.5, color: _muted, fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),
@@ -2301,53 +2310,54 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   Widget _buildChatTab(AuctionRoomSnapshot r) {
     return Column(
       children: [
-        // Compact Voice Chat status bar (Online rooms only)
-        if (!widget.isSolo)
-          Container(
-            margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _border),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  _voiceChat.isMuted ? Icons.voice_over_off_rounded : Icons.record_voice_over_rounded,
-                  size: 18,
-                  color: _voiceChat.isMuted ? _muted : _emerald,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _voiceChat.isMuted
-                        ? 'Friends voice auto-play muted'
-                        : 'Push-to-Talk Voice Chat ON (Tap mic to speak)',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _ink),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () => _voiceChat.toggleMute(),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _voiceChat.isMuted ? const Color(0xFFF1F5F9) : const Color(0xFFECFDF5),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      _voiceChat.isMuted ? 'UNMUTE' : 'AUTO-PLAY',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w900,
-                        color: _voiceChat.isMuted ? _muted : _emerald,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        // Compact Voice Chat status bar
+        Container(
+          margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _border),
           ),
+          child: Row(
+            children: [
+              Icon(
+                _voiceChat.isMuted ? Icons.voice_over_off_rounded : Icons.record_voice_over_rounded,
+                size: 18,
+                color: _voiceChat.isMuted ? _muted : _emerald,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  widget.isSolo
+                      ? 'Voice Mic Test (Solo) • Live in Online Rooms!'
+                      : (_voiceChat.isMuted
+                          ? 'Friends voice auto-play muted'
+                          : 'Push-to-Talk Voice Chat ON (Tap mic to speak)'),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _ink),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => _voiceChat.toggleMute(),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _voiceChat.isMuted ? const Color(0xFFF1F5F9) : const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    _voiceChat.isMuted ? 'UNMUTE' : 'AUTO-PLAY',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      color: _voiceChat.isMuted ? _muted : _emerald,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
 
         // Full-Screen Chat & Voice Bubbles
         Expanded(
@@ -2564,29 +2574,27 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 )
               : Row(
                   children: [
-                    if (!widget.isSolo) ...[
-                      GestureDetector(
-                        onTap: _toggleVoiceRecord,
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF059669)]),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(color: _emerald.withOpacity(0.28), blurRadius: 8, offset: const Offset(0, 3)),
-                            ],
-                          ),
-                          child: _sendingVoice
-                              ? const Padding(
-                                  padding: EdgeInsets.all(12),
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.mic_rounded, color: Colors.white, size: 22),
+                    GestureDetector(
+                      onTap: _toggleVoiceRecord,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF059669)]),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(color: _emerald.withOpacity(0.28), blurRadius: 8, offset: const Offset(0, 3)),
+                          ],
                         ),
+                        child: _sendingVoice
+                            ? const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.mic_rounded, color: Colors.white, size: 22),
                       ),
-                      const SizedBox(width: 8),
-                    ],
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: _chatCtrl,

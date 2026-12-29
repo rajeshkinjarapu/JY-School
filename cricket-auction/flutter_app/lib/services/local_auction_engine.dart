@@ -437,14 +437,17 @@ class LocalAuctionEngine {
     nextPlayer();
   }
 
-  void sendChat(String text) {
+  void sendChat(String text, {String? voiceClipId, int voiceDurationMs = 0}) {
     final clean = text.trim();
     if (clean.isEmpty) return;
     chat.add(
       ChatMessage(
         id: 'c-${DateTime.now().microsecondsSinceEpoch}',
         sender: AppConfig.userName,
+        senderId: AppConfig.clientId,
         text: clean,
+        voiceClipId: voiceClipId,
+        voiceDurationMs: voiceDurationMs,
         at: DateTime.now().millisecondsSinceEpoch,
         isSystem: false,
       ),

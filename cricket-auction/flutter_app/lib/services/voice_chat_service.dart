@@ -7,11 +7,13 @@ import '../config/app_config.dart';
 import 'file_bytes_loader.dart';
 
 class RecordedVoiceNote {
+  final Uint8List bytes;
   final String audioBase64;
   final String mimeType;
   final int durationMs;
 
   const RecordedVoiceNote({
+    required this.bytes,
     required this.audioBase64,
     required this.mimeType,
     required this.durationMs,
@@ -32,6 +34,7 @@ class VoiceChatService {
   DateTime? _recordStartedAt;
   Timer? _tickTimer;
   StreamSubscription<void>? _completeSub;
+  final Map<String, Uint8List> _localClips = {};
   VoidCallback? onStateChanged;
   VoidCallback? onAutoStopLimit;
 
@@ -129,6 +132,7 @@ class VoiceChatService {
         return null;
       }
       return RecordedVoiceNote(
+        bytes: bytes,
         audioBase64: base64Encode(bytes),
         mimeType: kIsWeb ? 'audio/webm' : 'audio/mp4',
         durationMs: elapsedMs.clamp(500, 15000).toInt(),
@@ -147,15 +151,29 @@ class VoiceChatService {
     await playClip(clipId);
   }
 
+  String storeLocalClip(Uint8List bytes) {
+    final id = 'local-${DateTime.now().microsecondsSinceEpoch}';
+    if (_localClips.length >= 30) {
+      _localClips.remove(_localClips.keys.first);
+    }
+    _localClips[id] = bytes;
+    return id;
+  }
+
   Future<void> playClip(String clipId) async {
     init();
     try {
       await _player.stop();
       playingClipId = clipId;
       onStateChanged?.call();
-      final url = '${AppConfig.serverUrl}/api/voice-clips/${Uri.encodeComponent(clipId)}';
       await _player.setReleaseMode(ReleaseMode.stop);
       await _player.setVolume(1.0);
+      final localBytes = _localClips[clipId];
+      if (localBytes != null) {
+        await _player.play(BytesSource(localBytes));
+        return;
+      }
+      final url = '${AppConfig.serverUrl}/api/voice-clips/${Uri.encodeComponent(clipId)}';
       await _player.play(UrlSource(url));
     } catch (_) {
       playingClipId = null;
