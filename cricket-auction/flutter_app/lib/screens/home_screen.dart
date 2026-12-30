@@ -10,6 +10,7 @@ import 'lobby_screen.dart';
 import 'login_screen.dart';
 import 'players_directory_screen.dart';
 import 'profile_screen.dart';
+import 'rooms_screen.dart';
 import 'rules_screen.dart';
 import 'solo_setup_screen.dart';
 
@@ -35,7 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<PublicRoomSummary> _publicRooms = [];
   bool _loadingRooms = false;
   bool? _serverOnline;
-  int _navIndex = 0; // 0: Home, 1: Players, 2: Rules, 3: Wallet, 4: Profile
+  int _navIndex = 0; // 0: Home, 1: Rooms, 2: Players, 3: Wallet, 4: Profile
   int _walletRefreshTick = 0;
 
   @override
@@ -176,9 +177,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String _appBarTitle() {
     switch (_navIndex) {
       case 1:
-        return 'Auction Players (${205 + AppConfig.customPlayers.length})';
+        return 'Public Rooms (${_publicRooms.length})';
       case 2:
-        return 'Auction Rules';
+        return 'Auction Players (${205 + AppConfig.customPlayers.length})';
       case 3:
         return 'My Wallet';
       case 4:
@@ -335,7 +336,26 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: AppFonts.display(size: 19, color: Colors.white, letterSpacing: 0.2),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      if (_navIndex == 0)
+                        IconButton(
+                          tooltip: 'Auction Rules',
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const RulesScreen()),
+                            );
+                          },
+                          icon: Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: Colors.white.withOpacity(0.18)),
+                            ),
+                            child: const Icon(Icons.menu_book_rounded, color: _gold, size: 18),
+                          ),
+                        ),
+                      const SizedBox(width: 4),
                     ],
                   ),
                 ),
@@ -346,8 +366,21 @@ class _HomeScreenState extends State<HomeScreen> {
             index: _navIndex,
             children: [
               _buildHomeTab(),
+              RoomsScreen(
+                rooms: _publicRooms,
+                loading: _loadingRooms,
+                serverOnline: _serverOnline,
+                onRefresh: _refreshStatus,
+                onOpenRoom: (r) => _joinByCode(r.code, r.status == 'COMPLETED' ? 0 : r.entryFee),
+                onDeleteRoom: _confirmDeleteRoom,
+                onHostRoom: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CreateRoomScreen()),
+                  ).then((_) => _refreshStatus());
+                },
+              ),
               const PlayersDirectoryScreen(embedded: true),
-              const RulesScreen(embedded: true),
               ProfileScreen(
                 embedded: true,
                 showUserHeader: false,
@@ -367,12 +400,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildBottomNav() {
     final lowCoins = !AppConfig.isAdmin && AppConfig.coins < AppConfig.entryFee;
-    final items = <(IconData, IconData, String, bool)>[
-      (Icons.home_outlined, Icons.home_rounded, 'Home', false),
-      (Icons.groups_outlined, Icons.groups_rounded, 'Players', false),
-      (Icons.menu_book_outlined, Icons.menu_book_rounded, 'Rules', false),
-      (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Wallet', lowCoins),
-      (Icons.person_outline_rounded, Icons.person_rounded, 'Profile', false),
+    final activeRoomsCount = _publicRooms.where((r) => r.status != 'COMPLETED').length;
+    final items = <(IconData, IconData, String, bool, int)>[
+      (Icons.home_outlined, Icons.home_rounded, 'Home', false, 0),
+      (Icons.meeting_room_outlined, Icons.meeting_room_rounded, 'Rooms', false, activeRoomsCount),
+      (Icons.groups_outlined, Icons.groups_rounded, 'Players', false, 0),
+      (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Wallet', lowCoins, 0),
+      (Icons.person_outline_rounded, Icons.person_rounded, 'Profile', false, 0),
     ];
 
     return Container(
@@ -404,6 +438,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       _navIndex = i;
                       if (i == 3) _walletRefreshTick++;
                     });
+                    if (i == 1) _refreshStatus();
                   },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
@@ -423,7 +458,32 @@ class _HomeScreenState extends State<HomeScreen> {
                               size: 22,
                               color: active ? _gold : _muted,
                             ),
-                            if (item.$4 && !active)
+                            if (item.$5 > 0)
+                              Positioned(
+                                right: -9,
+                                top: -5,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: active ? _gold : _emerald,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: active ? _navy : Colors.white,
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    item.$5 > 9 ? '9+' : '${item.$5}',
+                                    style: TextStyle(
+                                      fontSize: 8.2,
+                                      fontWeight: FontWeight.w900,
+                                      color: active ? _navyDark : Colors.white,
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else if (item.$4 && !active)
                               Positioned(
                                 right: -3,
                                 top: -2,
@@ -625,7 +685,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   iconColor: const Color(0xFF2563EB),
                   title: 'Auction Players List (${212 + AppConfig.customPlayers.length})',
                   subtitle: 'Browse stats, roles & base prices',
-                  onTap: () => setState(() => _navIndex = 1),
+                  onTap: () => setState(() => _navIndex = 2),
                 ),
                 const Divider(height: 1, indent: 60, color: _border),
                 _ProfileMenuTile(
@@ -634,7 +694,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   iconColor: const Color(0xFF7C3AED),
                   title: 'Auction Rules & Payouts',
                   subtitle: 'Squad limits, points formula & rewards',
-                  onTap: () => setState(() => _navIndex = 2),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const RulesScreen()),
+                  ),
                 ),
                 const Divider(height: 1, indent: 60, color: _border),
                 _ProfileMenuTile(
@@ -919,257 +982,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
-
-                // Public Live Rooms Section
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Active Public Rooms', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _ink)),
-                    if (_loadingRooms)
-                      const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: _navy))
-                    else
-                      Text(
-                        '${_publicRooms.length} rooms',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _muted),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                if (_publicRooms.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: _border),
-                    ),
-                    child: Text(
-                      _serverOnline == false
-                          ? 'Unable to connect right now. Pull to refresh or play Solo offline.'
-                          : 'No active public rooms right now. Tap "Host Room" to create one!',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: _muted, fontSize: 12.5, fontWeight: FontWeight.w600),
-                    ),
-                  )
-                else
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFCBD5E1), width: 1.15),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _navyDark.withOpacity(0.06),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16.8),
-                      child: Table(
-                        columnWidths: const {
-                          0: FlexColumnWidth(3.2),
-                          1: FlexColumnWidth(1.4),
-                          2: FlexColumnWidth(1.25),
-                          3: FlexColumnWidth(2.05),
-                        },
-                        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                        border: const TableBorder(
-                          horizontalInside: BorderSide(color: _border, width: 1),
-                          verticalInside: BorderSide(color: _border, width: 1),
-                        ),
-                        children: [
-                          const TableRow(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(colors: [_navyDark, _navy]),
-                            ),
-                            children: [
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                child: Text(
-                                  'ROOM',
-                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
-                                ),
-                              ),
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-                                child: Text(
-                                  'TEAMS',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
-                                ),
-                              ),
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-                                child: Text(
-                                  'FEE',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
-                                ),
-                              ),
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                                child: Text(
-                                  'ACTION',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
-                                ),
-                              ),
-                            ],
-                          ),
-                          ..._publicRooms.asMap().entries.map((entry) {
-                            final idx = entry.key;
-                            final r = entry.value;
-                            final isLive = r.status == 'LIVE';
-                            return TableRow(
-                              decoration: BoxDecoration(
-                                color: idx.isEven ? Colors.white : const Color(0xFFF8FAFC),
-                              ),
-                              children: [
-                                // ROOM cell: Name + Code + Status + Voice icon
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        r.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.2, color: _ink),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Wrap(
-                                        spacing: 4,
-                                        runSpacing: 3,
-                                        crossAxisAlignment: WrapCrossAlignment.center,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1.5),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFEEF2FF),
-                                              borderRadius: BorderRadius.circular(5),
-                                            ),
-                                            child: Text(
-                                              r.code,
-                                              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: _navy, letterSpacing: 0.4),
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1.5),
-                                            decoration: BoxDecoration(
-                                              color: isLive ? const Color(0xFFECFDF5) : const Color(0xFFFEF3C7),
-                                              borderRadius: BorderRadius.circular(999),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Container(
-                                                  width: 5,
-                                                  height: 5,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: isLive ? _emerald : const Color(0xFFD97706),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 3),
-                                                Text(
-                                                  r.status,
-                                                  style: TextStyle(
-                                                    fontSize: 8.2,
-                                                    fontWeight: FontWeight.w900,
-                                                    color: isLive ? _emerald : const Color(0xFF92400E),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          if (r.liveVoiceEnabled)
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFE0F2FE),
-                                                borderRadius: BorderRadius.circular(5),
-                                              ),
-                                              child: const Icon(Icons.headset_mic_rounded, size: 10, color: Color(0xFF0369A1)),
-                                            ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                // TEAMS cell
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        '${r.humanTeams}/${r.teamsCount}',
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ink),
-                                      ),
-                                      const SizedBox(height: 1),
-                                      Text(
-                                        '${r.soldPlayers}/${r.totalPlayers}',
-                                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: _muted),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                // FEE cell
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                                  child: Center(
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: r.entryFee == 0 ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
-                                        borderRadius: BorderRadius.circular(7),
-                                        border: Border.all(
-                                          color: r.entryFee == 0 ? _emerald.withOpacity(0.4) : const Color(0xFFFCD34D),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        r.entryFee == 0 ? 'FREE' : '${r.entryFee} C',
-                                        style: TextStyle(
-                                          fontSize: 9.2,
-                                          fontWeight: FontWeight.w900,
-                                          color: r.entryFee == 0 ? _emerald : const Color(0xFF92400E),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                // ACTION cell
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                                  child: Center(
-                                    child: SizedBox(
-                                      height: 31,
-                                      child: FilledButton(
-                                        onPressed: () => _joinByCode(r.code, r.entryFee),
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor: _navy,
-                                          foregroundColor: _gold,
-                                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                                          minimumSize: Size.zero,
-                                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                                        ),
-                                        child: const Text('OPEN', style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900)),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          }),
-                        ],
-                      ),
-                    ),
-                  ),
               ],
       ),
     );

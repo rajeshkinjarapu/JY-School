@@ -1,5 +1,19 @@
 # JY School Project State
 
+> ✅ **DONE (Bug Fix — December 30, 2026): Agora Live Voice `-17` (`ERR_JOIN_CHANNEL_REJECTED`) 3-Stage Self-Healing Fix (`Shorebird OTA Patch`!)**
+> - **Root Cause:** VPS లో `TOKEN_OK len= 179 prefix= 007e` (సర్వర్ 100% ఓకే), కానీ Android ఫోన్‌లో `-17` వస్తోంది — `leaveChannel()` ను `onLeaveChannel` కోసం వెయిట్ చేయకుండా కాల్ చేయడం, disconnected engine పై అనవసర `leaveChannel()`, మరియు `-17` పునరావృతమైతే పూర్తి `release() → rebuild` రికవరీ లేకపోవడం.
+> - **Fix ([agora_voice_service.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/services/agora_voice_service.dart)):**
+>   1. `static bool _isEngineInChannel` + `static Completer<void>? _leaveCompleter` తో నిజమైన `onLeaveChannel` callback కోసం wait.
+>   2. `getConnectionState()` చెక్ చేసి disconnected గా ఉంటే అనవసర `leaveChannel()` స్కిప్.
+>   3. **3-Stage Auto-Recovery:** Normal Join → (`-17` వస్తే) `leaveChannel() + onLeaveChannel wait` → (ఇంకా `-17` వస్తే) పూర్తి `release()` + కొత్త engine (`channelProfileCommunication`) + `joinChannel()`!
+>   4. Async `onError(errJoinChannelRejected)` ఆటో-రిట్రై + harmless transition callback filter + diagnostic tag (`[st=... ch=... uid=... tok=...]`).
+
+> ✅ **DONE (User Request — December 30, 2026): Dedicated `Rooms` Bottom-Nav Tab + Premium Table/Box Design + Creator & Winner Banner (`Shorebird OTA Patch` + VPS `src/`)**
+> - [server.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/server/src/server.js) (`GET /api/rooms`): ప్రతి రూమ్‌కు శుభ్రమైన `hostName` (రూమ్ క్రియేట్ చేసిన వారు), మరియు `COMPLETED` రూమ్‌లకు **`winnerName`, `winnerTeamCode`, `winnerScore`, `winnerPrize`** (Paid prize లేదా Free room top qualified evaluation నుండి) పంపుతున్నాము.
+> - [auction_models.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/models/auction_models.dart): `PublicRoomSummary` లో `hostName`, `createdAt`, `winnerName`, `winnerTeamCode`, `winnerScore`, `winnerPrize` జతచేశాము.
+> - [rooms_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/rooms_screen.dart): కొత్త ప్రీమియం `RoomsScreen` — Filter Stat Tiles (`ALL | LIVE | LOBBY | DONE`), Search Bar (`room / code / creator / winner`), Quick `+ HOST` బటన్, Royal Navy & Gold Header Table Box (`ROOM & HOST | TEAMS | FEE | ACTION`), Creator పేరు (`By <hostName>`), Status/Code/Headset బ్యాడ్జీలు, Host/Admin Delete ఆప్షన్, మరియు `COMPLETED` రూమ్‌లకు ఫుల్-విడ్త్ గోల్డ్ **`Winner: <name> (<code>) • <score> PTS • +<prize> C`** బ్యానర్!
+> - [home_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/home_screen.dart): Home ట్యాబ్ నుండి `Active Public Rooms` తొలగించి, Bottom Navigation Bar ను **`Home | Rooms | Players | Wallet | Profile`** గా అప్‌డేట్ చేశాము (`Rooms` పై యాక్టివ్ కౌంట్ బ్యాడ్జ్, `Rules` ను Home AppBar బుక్ ఐకాన్ + Profile మెనూలో ఉంచాము; `COMPLETED` రూమ్‌లపై `VIEW` క్లిక్ చేసినప్పుడు కాయిన్ గేట్ దాటుతుంది).
+
 > ✅ **DONE (User Request — December 30, 2026): Web Admin Light Theme + Excel Bulk Import + Drag/Drop & Ctrl+V Photo Manager (VPS Only!)**
 > - [public/index.html](file:///d:/JY%20School/JY-School-main/cricket-auction/server/public/index.html): **ప్రీమియం లైట్ థీమ్** (`#F1F5F9` + వైట్ కార్డులు + Royal Navy & Gold Header), **Excel/CSV Bulk Import** (SheetJS + CSV fallback + Sample Template + Live Preview!), మరియు **4-in-1 Photo Manager** (**Upload File + Drag & Drop on Modal/Card + `Ctrl+V` Clipboard Paste + Paste URL**!).
 > - [server.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/server.js): **`POST /api/admin/custom-players/bulk`** API (duplicate-safe, max 300 rows/batch).

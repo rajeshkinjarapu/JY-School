@@ -1683,24 +1683,59 @@ app.get('/api/rooms', (_req, res) => {
     .filter((r) => r.isPublic || r.status === 'LIVE' || r.status === 'LOBBY')
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
     .slice(0, 40)
-    .map((r) => ({
-      code: r.code,
-      name: r.name,
-      mode: r.mode,
-      isPublic: r.isPublic,
-      hostName: r.hostName,
-      hostClientId: r.hostClientId || null,
-      status: r.status,
-      teamsCount: r.teams.length,
-      humanTeams: r.teams.filter((t) => !t.isBot && t.ownerClientId).length,
-      totalPlayers: r.players.length,
-      soldPlayers: r.players.filter((p) => p.status === 'SOLD').length,
-      entryFee: r.entryFee !== undefined ? Number(r.entryFee) : store.getCoinSettings().entryFee,
-      isFreeRoom: (r.entryFee !== undefined ? Number(r.entryFee) : store.getCoinSettings().entryFee) === 0,
-      liveVoiceEnabled: Boolean(r.liveVoiceEnabled),
-      currencyMode: r.rules.currencyMode,
-      createdAt: r.createdAt,
-    }));
+    .map((r) => {
+      const entryFee = r.entryFee !== undefined ? Number(r.entryFee) : store.getCoinSettings().entryFee;
+      let winnerName = null;
+      let winnerTeamCode = null;
+      let winnerScore = null;
+      let winnerPrize = 0;
+
+      if (r.status === 'COMPLETED') {
+        const evals = engine.computeEvaluations(r);
+        if (r.prizeResult && r.prizeResult.status === 'PAID' && Array.isArray(r.prizeResult.winners) && r.prizeResult.winners.length > 0) {
+          const champ = r.prizeResult.winners[0];
+          const matchEval = evals.find((e) => e.code === champ.teamCode);
+          winnerName = champ.ownerName || matchEval?.ownerName || champ.teamCode || 'Winner';
+          winnerTeamCode = champ.teamCode || matchEval?.code || null;
+          winnerScore = matchEval ? Number(matchEval.overallScore) : null;
+          winnerPrize = Number(champ.coins) || 0;
+        } else {
+          const top =
+            evals.find((e) => e.qualified && e.playerCount > 0 && e.ownerName && e.ownerName !== 'Unclaimed') ||
+            evals.find((e) => e.playerCount > 0 && e.ownerName && e.ownerName !== 'Unclaimed') ||
+            evals.find((e) => e.playerCount > 0) ||
+            null;
+          if (top) {
+            winnerName = top.ownerName && top.ownerName !== 'Unclaimed' ? top.ownerName : top.name;
+            winnerTeamCode = top.code || null;
+            winnerScore = Number(top.overallScore);
+          }
+        }
+      }
+
+      return {
+        code: r.code,
+        name: r.name,
+        mode: r.mode,
+        isPublic: r.isPublic,
+        hostName: (r.hostName && String(r.hostName).trim()) ? String(r.hostName).trim() : 'Host',
+        hostClientId: r.hostClientId || null,
+        status: r.status,
+        teamsCount: r.teams.length,
+        humanTeams: r.teams.filter((t) => !t.isBot && t.ownerClientId).length,
+        totalPlayers: r.players.length,
+        soldPlayers: r.players.filter((p) => p.status === 'SOLD').length,
+        entryFee,
+        isFreeRoom: entryFee === 0,
+        liveVoiceEnabled: Boolean(r.liveVoiceEnabled),
+        currencyMode: r.rules.currencyMode,
+        createdAt: r.createdAt,
+        winnerName,
+        winnerTeamCode,
+        winnerScore,
+        winnerPrize,
+      };
+    });
   res.json({ ok: true, rooms: list });
 });
 

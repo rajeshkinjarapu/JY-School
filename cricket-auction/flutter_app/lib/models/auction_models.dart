@@ -678,6 +678,7 @@ class PublicRoomSummary {
   final String name;
   final String mode;
   final String status;
+  final String hostName;
   final String? hostClientId;
   final int teamsCount;
   final int humanTeams;
@@ -685,12 +686,18 @@ class PublicRoomSummary {
   final int soldPlayers;
   final int entryFee;
   final bool liveVoiceEnabled;
+  final int? createdAt;
+  final String? winnerName;
+  final String? winnerTeamCode;
+  final int? winnerScore;
+  final int winnerPrize;
 
   const PublicRoomSummary({
     required this.code,
     required this.name,
     required this.mode,
     required this.status,
+    this.hostName = 'Host',
     this.hostClientId,
     required this.teamsCount,
     required this.humanTeams,
@@ -698,6 +705,11 @@ class PublicRoomSummary {
     required this.soldPlayers,
     this.entryFee = 10,
     this.liveVoiceEnabled = false,
+    this.createdAt,
+    this.winnerName,
+    this.winnerTeamCode,
+    this.winnerScore,
+    this.winnerPrize = 0,
   });
 
   factory PublicRoomSummary.fromJson(Map<String, dynamic> j) => PublicRoomSummary(
@@ -705,6 +717,9 @@ class PublicRoomSummary {
         name: j['name']?.toString() ?? '',
         mode: j['mode']?.toString() ?? 'IPL',
         status: j['status']?.toString() ?? 'LOBBY',
+        hostName: (j['hostName']?.toString().trim().isNotEmpty == true)
+            ? j['hostName'].toString().trim()
+            : 'Host',
         hostClientId: j['hostClientId']?.toString(),
         teamsCount: (j['teamsCount'] as num?)?.toInt() ?? 0,
         humanTeams: (j['humanTeams'] as num?)?.toInt() ?? 0,
@@ -712,5 +727,10 @@ class PublicRoomSummary {
         soldPlayers: (j['soldPlayers'] as num?)?.toInt() ?? 0,
         entryFee: (j['entryFee'] as num?)?.toInt() ?? 10,
         liveVoiceEnabled: j['liveVoiceEnabled'] == true,
+        createdAt: (j['createdAt'] as num?)?.toInt(),
+        winnerName: j['winnerName']?.toString(),
+        winnerTeamCode: j['winnerTeamCode']?.toString(),
+        winnerScore: (j['winnerScore'] as num?)?.toInt(),
+        winnerPrize: (j['winnerPrize'] as num?)?.toInt() ?? 0,
       );
 }
