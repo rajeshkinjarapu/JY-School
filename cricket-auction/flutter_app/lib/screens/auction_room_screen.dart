@@ -2521,63 +2521,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 36),
       children: [
-        // Live Top Points Leaderboard Banner
-        if (hasAnyPoints)
-          Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFFFFBEB), Color(0xFFFFFFFF)]),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _gold.withOpacity(0.65), width: 1.3),
-              boxShadow: [
-                BoxShadow(color: _gold.withOpacity(0.10), blurRadius: 10, offset: const Offset(0, 3)),
-              ],
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.emoji_events_rounded, color: Color(0xFFD97706), size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        const Text(
-                          'TOP POINTS:  ',
-                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E), letterSpacing: 0.6),
-                        ),
-                        ...ranked.take(3).toList().asMap().entries.map((entry) {
-                          final rk = entry.key + 1;
-                          final tm = entry.value;
-                          final pts = evalByTeam[tm.id]?.overallScore ?? 0;
-                          if (pts <= 0) return const SizedBox.shrink();
-                          return Container(
-                            margin: const EdgeInsets.only(right: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: rk == 1 ? _gold.withOpacity(0.28) : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: rk == 1 ? _gold : _border),
-                            ),
-                            child: Text(
-                              '#$rk ${tm.code} • $pts',
-                              style: AppFonts.display(
-                                size: 10.5,
-                                color: rk == 1 ? const Color(0xFF78350F) : _ink,
-                              ),
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-        // Ranked Team Cards (Taller height + Players/OS on bottom row + Live Points!)
+        // Ranked Team Cards (Taller height + 4-column mini-table + Live Points!)
         ...ranked.asMap().entries.map((entry) {
           final idx = entry.key;
           final rank = idx + 1;
