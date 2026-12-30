@@ -35,7 +35,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   bool _isPublic = true;
   bool _creating = false;
 
-  int get _minEntryFee => AppConfig.isAdmin ? 0 : (AppConfig.entryFee > 0 ? AppConfig.entryFee : 10);
+  bool get _canBeFree => AppConfig.isAdmin || _mode == 'MEGA';
+  int get _minEntryFee => _canBeFree ? 0 : (AppConfig.entryFee > 0 ? AppConfig.entryFee : 10);
   int get _selectedEntryFee {
     final raw = _entryFeeCtrl.text.trim();
     if (raw.isEmpty) return _minEntryFee;
@@ -47,7 +48,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   @override
   void initState() {
     super.initState();
-    _entryFeeCtrl.text = AppConfig.isAdmin ? '0' : '$_minEntryFee';
+    _entryFeeCtrl.text = _canBeFree ? '0' : '$_minEntryFee';
     _entryFeeCtrl.addListener(_refreshUi);
     _customPurseCtrl.addListener(_refreshUi);
     _customPlayersCtrl.addListener(_refreshUi);
@@ -98,6 +99,12 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     setState(() {
       _mode = preset.id;
       _nameCtrl.text = preset.label;
+      if (_canBeFree) {
+        if (!AppConfig.isAdmin) _entryFeeCtrl.text = '0';
+      } else {
+        final cur = int.tryParse(_entryFeeCtrl.text.trim()) ?? 0;
+        if (cur < _minEntryFee) _entryFeeCtrl.text = '$_minEntryFee';
+      }
     });
   }
 
@@ -107,7 +114,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            AppConfig.isAdmin
+            _canBeFree
                 ? 'Entry fee must be between 0 (FREE) and 10,000 coins.'
                 : 'Entry fee must be between $_minEntryFee and 10,000 coins.',
           ),
@@ -500,14 +507,18 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              AppConfig.isAdmin
+                              _canBeFree
                                   ? 'Entry Fee (0 = Players Join FREE)'
                                   : 'Entry Fee (Min $_minEntryFee Coins)',
                               style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted),
                             ),
                             Text(
-                              AppConfig.isAdmin ? 'Admin Room' : 'Wallet: ${AppConfig.coins}',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppConfig.isAdmin ? _emerald : _navy),
+                              AppConfig.isAdmin
+                                  ? 'Admin Room'
+                                  : _mode == 'MEGA'
+                                      ? 'FREE Mega'
+                                      : 'Wallet: ${AppConfig.coins}',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: _canBeFree ? _emerald : _navy),
                             ),
                           ],
                         ),
@@ -515,7 +526,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                         Wrap(
                           spacing: 7,
                           runSpacing: 6,
-                          children: (AppConfig.isAdmin ? [0, 10, 20, 50, 100, 200, 500] : [10, 20, 50, 100, 200, 500])
+                          children: (_canBeFree ? [0, 10, 20, 50, 100, 200, 500] : [10, 20, 50, 100, 200, 500])
                               .where((v) => v >= _minEntryFee)
                               .map((v) {
                             final isFree = v == 0;
@@ -545,8 +556,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           ],
                           style: const TextStyle(color: _ink, fontSize: 14.5, fontWeight: FontWeight.w900),
                           decoration: _lightInput(
-                            label: AppConfig.isAdmin ? 'Room Entry Fee (0 = FREE)' : 'Custom Room Entry Fee (Coins)',
-                            hint: AppConfig.isAdmin ? '0 for Free Join, or enter coins' : 'Enter $_minEntryFee or more',
+                            label: _canBeFree ? 'Room Entry Fee (0 = FREE)' : 'Custom Room Entry Fee (Coins)',
+                            hint: _canBeFree ? '0 for Free Join, or enter coins' : 'Enter $_minEntryFee or more',
                             icon: Icons.monetization_on_rounded,
                           ),
                         ),

@@ -793,11 +793,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: _ActionTile(
                         icon: Icons.add_circle_rounded,
                         title: 'Host Room',
-                        subtitle: AppConfig.isAdmin ? 'Admin Free' : '${AppConfig.entryFee} Coins Entry',
+                        subtitle: AppConfig.isAdmin ? 'Admin Free' : 'FREE Mega • ${AppConfig.entryFee}+ Paid',
                         gradient: const [Color(0xFFF5B700), Color(0xFFD97706)],
                         darkText: true,
                         onTap: () {
-                          if (!_hasEnoughCoins()) return;
                           Navigator.push(
                             context,
                             MaterialPageRoute(builder: (_) => const CreateRoomScreen()),
