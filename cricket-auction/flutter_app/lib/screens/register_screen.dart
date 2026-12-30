@@ -119,6 +119,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await _socket.register(name: name, mobile: mobile, pin: pin);
       if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Welcome! 1,000 Free Coins added to your wallet!',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+          backgroundColor: _emerald,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const ProfileScreen(isOnboarding: true)),
@@ -249,9 +260,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   spacing: 8,
                                   runSpacing: 6,
                                   children: [
+                                    _FeaturePill(icon: Icons.card_giftcard_rounded, label: '1,000 Free Coins', color: Color(0xFFB45309), bg: Color(0xFFFEF3C7)),
                                     _FeaturePill(icon: Icons.bolt_rounded, label: 'Live Bids', color: Color(0xFFD97706), bg: Color(0xFFFFFBEB)),
                                     _FeaturePill(icon: Icons.groups_rounded, label: 'Claim Team', color: _emerald, bg: Color(0xFFECFDF5)),
-                                    _FeaturePill(icon: Icons.rocket_launch_rounded, label: 'Instant Join', color: _navy, bg: Color(0xFFEEF2FF)),
                                   ],
                                 ),
                                 const SizedBox(height: 22),

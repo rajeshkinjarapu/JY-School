@@ -400,6 +400,8 @@ app.get('/api/health', (_req, res) => {
 // AUTHENTICATION API (Role-based: ADMIN / PLAYER)
 // ─────────────────────────────────────────────────────────────────────────────
 
+const WELCOME_BONUS_COINS = 1000;
+
 app.post('/api/auth/register', (req, res) => {
   const rawName = String(req.body?.name || '').trim();
   const mobile = auth.normalizeMobile(req.body?.mobile);
@@ -430,9 +432,20 @@ app.post('/api/auth/register', (req, res) => {
     createdAt: Date.now(),
   };
   store.createUser(user);
+  store.adjustUserCoins(user.id, WELCOME_BONUS_COINS, {
+    type: 'WELCOME_BONUS',
+    ref: 'SIGNUP',
+    note: `Free Welcome Bonus on registration (${WELCOME_BONUS_COINS} Coins)`,
+    createdBy: 'System',
+  });
 
   const token = auth.signToken(user);
-  return res.status(201).json({ ok: true, token, user: auth.sanitizeUser(user) });
+  return res.status(201).json({
+    ok: true,
+    token,
+    welcomeBonus: WELCOME_BONUS_COINS,
+    user: auth.sanitizeUser(user),
+  });
 });
 
 app.post('/api/auth/login', (req, res) => {
@@ -610,10 +623,20 @@ app.post('/api/admin/users', auth.requireAdmin, (req, res) => {
     createdAt: Date.now(),
   };
   store.createUser(user);
+  if (role === 'PLAYER') {
+    store.adjustUserCoins(user.id, WELCOME_BONUS_COINS, {
+      type: 'WELCOME_BONUS',
+      ref: 'SIGNUP',
+      note: `Free Welcome Bonus on registration (${WELCOME_BONUS_COINS} Coins)`,
+      createdBy: req.user.name || 'System',
+    });
+  }
   return res.status(201).json({
     ok: true,
     user: auth.sanitizeUser(user),
-    message: `Created ${role} account for ${rawName}.`,
+    message: role === 'PLAYER'
+      ? `Created ${role} account for ${rawName} with ${WELCOME_BONUS_COINS} free welcome coins.`
+      : `Created ${role} account for ${rawName}.`,
   });
 });
 

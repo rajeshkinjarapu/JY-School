@@ -1,5 +1,9 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Automatic `1,000 Free Welcome Coins` on Every New Registration (`VPS src/` + `Shorebird OTA Patch`!)**
+> - [server.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/server/src/server.js): `WELCOME_BONUS_COINS = 1000` — `/api/auth/register` మరియు `/api/admin/users` (`PLAYER`) లో రిజిస్టర్ అయ్యే ప్రతి కొత్త యూజర్‌కు `store.adjustUserCoins(..., { type: 'WELCOME_BONUS', ref: 'SIGNUP' })` ద్వారా `1,000 Free Coins` లెడ్జర్ ఎంట్రీతో ఆటోమేటిక్‌గా జమ అవుతాయి!
+> - [register_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/register_screen.dart): **`1,000 Free Coins`** గోల్డ్ పిల్ & రిజిస్ట్రేషన్ సక్సెస్ టోస్ట్!
+
 > ✅ **DONE (User Request — December 30, 2026): `Auction Rules` Book — Larger Text, Taller Tables & Gold Header Accent (`Shorebird OTA Patch`!)**
 > - [rules_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/rules_screen.dart): Hero, Section Headers (`14.5 → 16.5px`), Icons (`36 → 42px`), అన్ని టేబుల్ హెడర్ల ఎత్తు (`vertical: 9 → 13.5`) + గోల్డ్ బాటమ్ లైన్, టేబుల్ రో ఎత్తు (`vertical: 9 → 14`) + ఫాంట్లు (`10.2 → 11.4–13px`), Rule/Policy/Feature కార్డులు & Info strips అన్నీ పెద్ద, స్పష్టమైన సైజ్‌లలో అప్‌గ్రేడ్ చేశాము; `205 Stars` → **`212 Stars`** సింక్!
 
