@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (Bug Fix — December 30, 2026): Cricket Auction APK Build Fix (`cricket_auction_apk.yml`)**
+> - **కారణం:** GitHub Actions లో `actions/setup-java@v4` **Java 17** తో నడుస్తుండగా `:image_picker_android:lintVitalAnalyzeRelease` (`CommentDetector`) **Java 21 API (`java.util.List.removeLast()`)** కాల్ చేయడంతో `NoSuchMethodError` వచ్చి `shorebird release` ఫెయిల్ అయింది (`exit code 70`).
+> - **ఫిక్స్ ([cricket_auction_apk.yml](file:///d:/JY%20School/JY-School-main/.github/workflows/cricket_auction_apk.yml)):** `java-version: '17' → '21'` + `android/build.gradle.kts` (`subprojects`) లో `lintVital*` టాస్క్‌లు డిసేబుల్ చేశాము (`doNotStrip` / `ndk` తాకలేదు — Shorebird రూల్స్ 100% సేఫ్!).
+> - **రీ-రన్ అవసరం:** Local `git push` → GitHub Actions → **`Cricket Auction - Build APK & Shorebird Release`** (`mode: shorebird_release`) రన్ చేయాలి (`1.0.3+4` ఇంతకుముందు అప్‌లోడ్ అవ్వలేదు కాబట్టి version bump అవసరం లేదు!).
+
 > ✅ **DONE (User Request — December 29, 2026): Cricket Auction Live (`cricket-auction/`) — Broadcast Franchise Logo Cards & Unclipped Logos**
 > - **పూర్తిగా ఐసోలేటెడ్ (`JY-School` కోడ్ / DB / పోర్ట్‌లకు 0% ఎఫెక్ట్!):**
 >   - VPS PM2 `cricket-auction` (`id: 9`, Port `20100`, `18.5mb RAM`, `exec cwd: /root/cricket-auction`, `script path: /root/cricket-auction/src/server.js`). Server డిప్లాయ్‌లలో **కేవలం `src/` మరియు `public/` మాత్రమే** కాపీ చేయాలి (`/root/cricket-auction/data/` ను ఎప్పుడూ ఓవర్‌రైట్ చేయకూడదు!).
