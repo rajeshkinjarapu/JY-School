@@ -1,4 +1,8 @@
 const express = require('express');
+const fs = require('fs');
+const os = require('os');
+const crypto = require('crypto');
+const { execFile } = require('child_process');
 const http = require('http');
 const path = require('path');
 const cors = require('cors');
@@ -670,11 +674,6 @@ app.get('/api/team-logo', async (req, res) => {
 });
 
 // CORS-free player portrait proxy (Wikipedia + in-memory cache for Chrome & Android)
-const fs = require('fs');
-const os = require('os');
-const crypto = require('crypto');
-const { execFile } = require('child_process');
-
 const ALLOWED_NEURAL_VOICES = new Set([
   'en-IN-NeerjaNeural',
   'en-IN-NeerjaExpressiveNeural',
