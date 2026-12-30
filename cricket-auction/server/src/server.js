@@ -837,9 +837,107 @@ app.get('/api/presets', (_req, res) => {
   res.json({
     ok: true,
     iplTeams: IPL_TEAMS,
-    iplPlayers: IPL_PLAYERS,
+    iplPlayers: [...IPL_PLAYERS, ...store.listCustomPlayers()],
     customTeams: CUSTOM_TOURNAMENT_TEAMS,
   });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CUSTOM AUCTION PLAYERS (Admin-added cricketers persisted in data/auction_db.json)
+// ─────────────────────────────────────────────────────────────────────────────
+
+app.get('/api/custom-players', (_req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  const players = store.listCustomPlayers();
+  res.json({ ok: true, count: players.length, players });
+});
+
+app.post('/api/admin/custom-players', auth.requireAdmin, (req, res) => {
+  const name = String(req.body?.name || '').trim().slice(0, 60);
+  if (name.length < 2) {
+    return res.status(400).json({ ok: false, message: 'Player name must be at least 2 characters.' });
+  }
+  const lower = name.toLowerCase();
+  const existsBuiltIn = IPL_PLAYERS.some((p) => String(p.name || '').trim().toLowerCase() === lower);
+  const existsCustom = Boolean(store.getCustomPlayerByName(name));
+  if (existsBuiltIn || existsCustom) {
+    return res.status(409).json({ ok: false, message: `"${name}" is already in the auction pool.` });
+  }
+
+  const rawRole = String(req.body?.role || 'BAT').trim().toUpperCase();
+  const role = ['BAT', 'BOWL', 'AR', 'WK'].includes(rawRole) ? rawRole : 'BAT';
+  const country = String(req.body?.country || 'India').trim().slice(0, 40) || 'India';
+  const overseas = req.body?.overseas !== undefined
+    ? Boolean(req.body.overseas)
+    : country.toLowerCase() !== 'india';
+  const basePrice = Math.max(20, Math.min(5000, Math.round(Number(req.body?.basePrice) || 50)));
+  const rating = Math.max(50, Math.min(99, Math.round(Number(req.body?.rating) || 78)));
+  const defaultSetByRole = { BAT: 'Batters', BOWL: 'Bowlers', AR: 'All-Rounders', WK: 'Wicketkeepers' };
+  const rawSet = String(req.body?.set || '').trim();
+  const set = ['Marquee', 'Batters', 'Bowlers', 'All-Rounders', 'Wicketkeepers'].includes(rawSet)
+    ? rawSet
+    : defaultSetByRole[role];
+
+  const rawStats = req.body?.stats && typeof req.body.stats === 'object' ? req.body.stats : {};
+  const stats = {};
+  const m = Number(rawStats.m);
+  const r = Number(rawStats.r);
+  const w = Number(rawStats.w);
+  const sr = Number(rawStats.sr);
+  const econ = Number(rawStats.econ);
+  if (Number.isFinite(m) && m > 0) stats.m = Math.round(m);
+  if (Number.isFinite(r) && r >= 0 && rawStats.r !== '' && rawStats.r !== null && rawStats.r !== undefined) stats.r = Math.round(r);
+  if (Number.isFinite(w) && w >= 0 && rawStats.w !== '' && rawStats.w !== null && rawStats.w !== undefined) stats.w = Math.round(w);
+  if (Number.isFinite(sr) && sr > 0) stats.sr = Number(sr.toFixed(1));
+  if (Number.isFinite(econ) && econ > 0) stats.econ = Number(econ.toFixed(2));
+
+  const traits = Array.isArray(req.body?.traits)
+    ? req.body.traits.map((t) => String(t).trim()).filter(Boolean).slice(0, 5)
+    : ['Emerging Star'];
+
+  const player = {
+    id: `cp-${Date.now()}-${uuidv4().slice(0, 6)}`,
+    name,
+    role,
+    country,
+    overseas,
+    basePrice,
+    set,
+    rating,
+    stats: Object.keys(stats).length > 0 ? stats : null,
+    traits,
+    isCustom: true,
+    createdBy: req.user.name || 'Admin',
+    createdAt: Date.now(),
+  };
+
+  store.addCustomPlayer(player);
+  return res.status(201).json({
+    ok: true,
+    player,
+    message: `Added "${name}" to the auction pool!`,
+  });
+});
+
+app.delete('/api/admin/custom-players/:id', auth.requireAdmin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const removed = store.deleteCustomPlayerById(id);
+  if (!removed) {
+    return res.status(404).json({ ok: false, message: 'Custom player not found.' });
+  }
+  const slug = slugPlayerName(removed.name);
+  if (slug) {
+    ensureCustomPhotosDir();
+    for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+      const oldPath = path.join(CUSTOM_PHOTOS_DIR, `${slug}.${ext}`);
+      try { if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath); } catch (_) {}
+    }
+    const key = String(removed.name || '').toLowerCase();
+    customPhotoVersions.delete(key);
+    saveCustomPhotoManifest();
+    photoBytesCache.delete(key);
+  }
+  return res.json({ ok: true, id, name: removed.name, message: `Removed "${removed.name}".` });
 });
 
 const TEAM_WIKI_TITLES = {

@@ -498,6 +498,77 @@ class SocketService {
     AppConfig.playerPhotoVersions.remove(name.trim().toLowerCase());
   }
 
+  Future<List<AuctionPlayer>> fetchCustomPlayers() async {
+    try {
+      final uri = Uri.parse('${AppConfig.serverUrl}/api/custom-players');
+      final res = await http.get(uri).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final body = _decodeJson(res);
+        final raw = body['players'];
+        if (raw is List) {
+          final parsed = raw
+              .whereType<Map>()
+              .map((m) => AuctionPlayer.fromJson(Map<String, dynamic>.from(m)))
+              .toList();
+          AppConfig.customPlayers = parsed;
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return AppConfig.customPlayers;
+  }
+
+  Future<AuctionPlayer> addAdminCustomPlayer({
+    required String name,
+    required String role,
+    required String country,
+    required bool overseas,
+    required int basePrice,
+    required String set,
+    required int rating,
+    Map<String, dynamic>? stats,
+    List<String>? traits,
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/custom-players');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({
+            'name': name.trim(),
+            'role': role.toUpperCase(),
+            'country': country.trim(),
+            'overseas': overseas,
+            'basePrice': basePrice,
+            'set': set,
+            'rating': rating,
+            if (stats != null && stats.isNotEmpty) 'stats': stats,
+            if (traits != null && traits.isNotEmpty) 'traits': traits,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to add player');
+    }
+    final player = AuctionPlayer.fromJson(Map<String, dynamic>.from(body['player'] as Map));
+    AppConfig.customPlayers = [...AppConfig.customPlayers, player];
+    return player;
+  }
+
+  Future<void> deleteAdminCustomPlayer(String id, String name) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/custom-players/${Uri.encodeComponent(id)}');
+    final res = await http
+        .delete(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 10));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to delete player');
+    }
+    AppConfig.customPlayers = AppConfig.customPlayers.where((p) => p.id != id).toList();
+    AppConfig.playerPhotoVersions.remove(name.trim().toLowerCase());
+  }
+
   Future<AuctionRoomSnapshot> createRoom({
     required String name,
     required String mode,

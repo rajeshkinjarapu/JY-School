@@ -110,6 +110,9 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         await _socketService.fetchPlayerPhotoManifest();
       } catch (_) {}
+      try {
+        await _socketService.fetchCustomPlayers();
+      } catch (_) {}
     }
     if (!mounted) return;
     setState(() {
@@ -173,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _appBarTitle() {
     switch (_navIndex) {
       case 1:
-        return 'Auction Players (205)';
+        return 'Auction Players (${205 + AppConfig.customPlayers.length})';
       case 2:
         return 'Auction Rules';
       case 3:
@@ -620,7 +623,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.groups_rounded,
                   iconBg: const Color(0xFFEFF6FF),
                   iconColor: const Color(0xFF2563EB),
-                  title: 'Auction Players List (205)',
+                  title: 'Auction Players List (${205 + AppConfig.customPlayers.length})',
                   subtitle: 'Browse stats, roles & base prices',
                   onTap: () => setState(() => _navIndex = 1),
                 ),

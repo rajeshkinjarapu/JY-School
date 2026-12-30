@@ -537,12 +537,13 @@ function createRoom(options = {}) {
     players: [],
   }));
 
+  const allCatalogPlayers = [...IPL_PLAYERS, ...store.listCustomPlayers()];
   const rawPlayers =
     Array.isArray(options.players) && options.players.length > 0
       ? options.players
       : isCustom
-        ? IPL_PLAYERS.slice(0, 24)
-        : IPL_PLAYERS;
+        ? allCatalogPlayers.slice(0, 24)
+        : allCatalogPlayers;
 
   const retainedNames = new Set();
   const formattedAll = rawPlayers.map((p, idx) => ({

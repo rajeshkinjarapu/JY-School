@@ -8,6 +8,7 @@ let roomsMap = new Map();
 let usersMap = new Map(); // id -> user
 let coinTransactions = [];
 let coinRequests = [];
+let customPlayers = [];
 let adminCommissionTotal = 0;
 let adminFundAdded = 0;
 let adminFundWithdrawn = 0;
@@ -52,6 +53,7 @@ function loadStore() {
     const users = Array.isArray(parsed?.users) ? parsed.users : [];
     coinTransactions = Array.isArray(parsed?.coinTransactions) ? parsed.coinTransactions : [];
     coinRequests = Array.isArray(parsed?.coinRequests) ? parsed.coinRequests : [];
+    customPlayers = Array.isArray(parsed?.customPlayers) ? parsed.customPlayers : [];
     adminCommissionTotal = Math.max(0, Math.floor(Number(parsed?.adminCommissionTotal) || 0));
     adminFundAdded = Math.max(0, Math.floor(Number(parsed?.adminFundAdded) || 0));
     adminFundWithdrawn = Math.max(0, Math.floor(Number(parsed?.adminFundWithdrawn) || 0));
@@ -103,13 +105,14 @@ function loadStore() {
         usersMap.set(String(u.id), u);
       }
     }
-    console.log(`[Store] Loaded ${roomsMap.size} room(s), ${usersMap.size} user(s), ${coinRequests.length} coin request(s) from ${DB_FILE}`);
+    console.log(`[Store] Loaded ${roomsMap.size} room(s), ${usersMap.size} user(s), ${coinRequests.length} coin request(s), ${customPlayers.length} custom player(s) from ${DB_FILE}`);
   } catch (err) {
     console.error('[Store] Failed loading store, starting fresh:', err.message);
     roomsMap = new Map();
     usersMap = new Map();
     coinTransactions = [];
     coinRequests = [];
+    customPlayers = [];
     coinSettings = defaultCoinSettings();
   }
   return roomsMap;
@@ -128,6 +131,7 @@ function flushStoreSync() {
       adminFundWithdrawn,
       coinRequests: coinRequests.slice(-1000),
       coinTransactions: coinTransactions.slice(-5000),
+      customPlayers,
     };
     const tmpFile = `${DB_FILE}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(payload), 'utf8');
@@ -224,6 +228,35 @@ function deleteUserById(id) {
 
 function listUsers() {
   return Array.from(usersMap.values());
+}
+
+// ── Admin-Added Custom Auction Players (persistent in data/auction_db.json) ──
+function listCustomPlayers() {
+  return customPlayers.slice();
+}
+
+function getCustomPlayerById(id) {
+  return customPlayers.find((p) => p && String(p.id) === String(id || '')) || null;
+}
+
+function getCustomPlayerByName(name) {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return null;
+  return customPlayers.find((p) => p && String(p.name || '').trim().toLowerCase() === key) || null;
+}
+
+function addCustomPlayer(player) {
+  customPlayers.push(player);
+  flushStoreSync();
+  return player;
+}
+
+function deleteCustomPlayerById(id) {
+  const idx = customPlayers.findIndex((p) => p && String(p.id) === String(id || ''));
+  if (idx === -1) return null;
+  const [removed] = customPlayers.splice(idx, 1);
+  flushStoreSync();
+  return removed;
 }
 
 // ── Coins Wallet, Ledger, Requests & Settings ──
@@ -511,6 +544,11 @@ module.exports = {
   updateUserProfile,
   deleteUserById,
   listUsers,
+  listCustomPlayers,
+  getCustomPlayerById,
+  getCustomPlayerByName,
+  addCustomPlayer,
+  deleteCustomPlayerById,
   getCoinSettings,
   updateCoinSettings,
   getUserCoins,

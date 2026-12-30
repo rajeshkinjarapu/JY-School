@@ -35,8 +35,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   int _tabIndex = 0; // 0 = Users & Coins, 1 = Top-Up Requests, 2 = Fund & Setup, 3 = Players (200)
   final TextEditingController _playerSearchCtrl = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
-  late final List<AuctionPlayer> _allPlayers = IplPreset.buildPlayers();
-  String _playerFilter = 'ALL'; // ALL, CUSTOM, AUTO
+  late final List<AuctionPlayer> _builtInPlayers = IplPreset.buildPlayers();
+  List<AuctionPlayer> get _allPlayers => [..._builtInPlayers, ...AppConfig.customPlayers];
+  String _playerFilter = 'ALL'; // ALL, ADDED, CUSTOM, AUTO
   String? _uploadingPlayerName;
   List<Map<String, dynamic>> _users = [];
   List<Map<String, dynamic>> _requests = [];
@@ -81,6 +82,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       final reqRes = await _socket.fetchAdminCoinRequests();
       final settingsBody = await _socket.fetchAdminCoinSettings();
       await _socket.fetchPlayerPhotoManifest();
+      await _socket.fetchCustomPlayers();
       final settings = Map<String, dynamic>.from((settingsBody['settings'] as Map?) ?? {});
       final fund = Map<String, dynamic>.from((settingsBody['adminFund'] as Map?) ?? {});
       final counts = Map<String, dynamic>.from((usersRes['counts'] as Map?) ?? {});
@@ -1002,15 +1004,490 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     );
   }
 
+  Future<void> _deleteCustomPlayer(AuctionPlayer p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Remove Player?', style: TextStyle(fontWeight: FontWeight.w900, color: _ink)),
+          content: Text('Remove "${p.name}" from the auction pool? Existing live rooms keep their squads.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Remove', style: TextStyle(fontWeight: FontWeight.w900)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _socket.deleteAdminCustomPlayer(p.id, p.name);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Removed ${p.name} from auction pool')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
+  void _openAddPlayerSheet() {
+    final nameCtrl = TextEditingController();
+    final countryCtrl = TextEditingController(text: 'India');
+    final matchesCtrl = TextEditingController();
+    final runsCtrl = TextEditingController();
+    final wktsCtrl = TextEditingController();
+    final srCtrl = TextEditingController();
+    final econCtrl = TextEditingController();
+    String role = 'BAT';
+    String setName = 'Batters';
+    bool overseas = false;
+    int basePrice = 50;
+    double rating = 80;
+    Uint8List? photoBytes;
+    bool saving = false;
+    String? inlineErr;
+
+    String defaultSetFor(String r) {
+      switch (r) {
+        case 'BOWL':
+          return 'Bowlers';
+        case 'AR':
+          return 'All-Rounders';
+        case 'WK':
+          return 'Wicketkeepers';
+        default:
+          return 'Batters';
+      }
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) {
+            Future<void> pickPhoto(ImageSource source) async {
+              try {
+                final XFile? picked = await _imagePicker.pickImage(
+                  source: source,
+                  maxWidth: 480,
+                  maxHeight: 600,
+                  imageQuality: 78,
+                );
+                if (picked == null) return;
+                final bytes = await picked.readAsBytes();
+                setSheet(() => photoBytes = bytes);
+              } catch (_) {}
+            }
+
+            Future<void> savePlayer() async {
+              final cleanName = nameCtrl.text.trim();
+              final cleanCountry = countryCtrl.text.trim().isEmpty ? 'India' : countryCtrl.text.trim();
+              if (cleanName.length < 2) {
+                setSheet(() => inlineErr = 'Enter player name (min 2 characters).');
+                return;
+              }
+              final stats = <String, dynamic>{};
+              final m = int.tryParse(matchesCtrl.text.trim());
+              final r = int.tryParse(runsCtrl.text.trim());
+              final w = int.tryParse(wktsCtrl.text.trim());
+              final sr = double.tryParse(srCtrl.text.trim());
+              final econ = double.tryParse(econCtrl.text.trim());
+              if (m != null && m > 0) stats['m'] = m;
+              if (r != null && r >= 0) stats['r'] = r;
+              if (w != null && w >= 0) stats['w'] = w;
+              if (sr != null && sr > 0) stats['sr'] = sr;
+              if (econ != null && econ > 0) stats['econ'] = econ;
+
+              setSheet(() {
+                saving = true;
+                inlineErr = null;
+              });
+              try {
+                final created = await _socket.addAdminCustomPlayer(
+                  name: cleanName,
+                  role: role,
+                  country: cleanCountry,
+                  overseas: overseas,
+                  basePrice: basePrice,
+                  set: setName,
+                  rating: rating.round(),
+                  stats: stats,
+                );
+                if (photoBytes != null) {
+                  try {
+                    await _socket.uploadAdminPlayerPhoto(
+                      name: created.name,
+                      imageBase64: base64Encode(photoBytes!),
+                    );
+                  } catch (_) {}
+                }
+                if (!mounted) return;
+                if (ctx.mounted) Navigator.pop(ctx);
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Added "${created.name}" to the auction pool!'),
+                    backgroundColor: _emerald,
+                  ),
+                );
+              } catch (e) {
+                setSheet(() {
+                  saving = false;
+                  inlineErr = e.toString().replaceFirst('Exception: ', '');
+                });
+              }
+            }
+
+            return SafeArea(
+              bottom: true,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(18, 12, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(999)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Add New Cricketer',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _ink),
+                          ),
+                        ),
+                        IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
+                      ],
+                    ),
+                    const Text(
+                      'Saved permanently on VPS — automatically included in all new auctions.',
+                      style: TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 12),
+                    // Optional Photo Row
+                    Row(
+                      children: [
+                        Container(
+                          width: 58,
+                          height: 70,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEEF2FF),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: _border),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: photoBytes != null
+                              ? Image.memory(photoBytes!, fit: BoxFit.cover, alignment: Alignment.topCenter)
+                              : const Icon(Icons.person_add_alt_1_rounded, color: _navy, size: 26),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => pickPhoto(ImageSource.gallery),
+                                icon: const Icon(Icons.photo_library_rounded, size: 16),
+                                label: const Text('Gallery', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () => pickPhoto(ImageSource.camera),
+                                icon: const Icon(Icons.camera_alt_rounded, size: 16),
+                                label: const Text('Camera', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: nameCtrl,
+                      textCapitalization: TextCapitalization.words,
+                      style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700),
+                      decoration: InputDecoration(
+                        labelText: 'Player Name *',
+                        hintText: 'e.g. Suresh Raina',
+                        prefixIcon: const Icon(Icons.sports_cricket_rounded, size: 19, color: _navy),
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text('Role', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted)),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: ['BAT', 'BOWL', 'AR', 'WK'].map((r) {
+                        final active = role == r;
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Center(
+                                child: Text(r, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: active ? Colors.white : _ink)),
+                              ),
+                              selected: active,
+                              selectedColor: _navy,
+                              backgroundColor: const Color(0xFFF1F5F9),
+                              showCheckmark: false,
+                              onSelected: (_) => setSheet(() {
+                                role = r;
+                                if (setName != 'Marquee') setName = defaultSetFor(r);
+                              }),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: TextField(
+                            controller: countryCtrl,
+                            textCapitalization: TextCapitalization.words,
+                            onChanged: (v) {
+                              final isInd = v.trim().toLowerCase() == 'india';
+                              setSheet(() => overseas = !isInd);
+                            },
+                            style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700),
+                            decoration: InputDecoration(
+                              labelText: 'Country',
+                              filled: true,
+                              fillColor: const Color(0xFFF8FAFC),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: _border),
+                            ),
+                            child: Row(
+                              children: [
+                                const Expanded(
+                                  child: Text('OS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ink)),
+                                ),
+                                Switch(
+                                  value: overseas,
+                                  activeColor: _navy,
+                                  onChanged: (v) => setSheet(() => overseas = v),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    const Text('Base Price', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted)),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [(50, '₹50L'), (75, '₹75L'), (100, '₹1 Cr'), (150, '₹1.5 Cr'), (200, '₹2 Cr')].map((bp) {
+                        final active = basePrice == bp.$1;
+                        return ChoiceChip(
+                          label: Text(bp.$2, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: active ? Colors.white : _ink)),
+                          selected: active,
+                          selectedColor: _emerald,
+                          showCheckmark: false,
+                          onSelected: (_) => setSheet(() => basePrice = bp.$1),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Set', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted)),
+                        DropdownButton<String>(
+                          value: setName,
+                          underline: const SizedBox.shrink(),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _navy),
+                          items: const ['Marquee', 'Batters', 'Bowlers', 'All-Rounders', 'Wicketkeepers']
+                              .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setSheet(() => setName = v);
+                          },
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Hidden Rating (Blind Mode)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(8)),
+                          child: Text('${rating.round()} / 99', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _navy)),
+                        ),
+                      ],
+                    ),
+                    Slider(
+                      value: rating,
+                      min: 60,
+                      max: 96,
+                      divisions: 36,
+                      activeColor: _navy,
+                      onChanged: (v) => setSheet(() => rating = v),
+                    ),
+                    const Text('Stats (Optional — used for Winner Scoring)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _muted)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: matchesCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: 'Matches',
+                              isDense: true,
+                              filled: true,
+                              fillColor: const Color(0xFFF8FAFC),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: TextField(
+                            controller: runsCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: 'Runs',
+                              isDense: true,
+                              filled: true,
+                              fillColor: const Color(0xFFF8FAFC),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: TextField(
+                            controller: wktsCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: 'Wickets',
+                              isDense: true,
+                              filled: true,
+                              fillColor: const Color(0xFFF8FAFC),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: srCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              labelText: 'Strike Rate',
+                              isDense: true,
+                              filled: true,
+                              fillColor: const Color(0xFFF8FAFC),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: econCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              labelText: 'Economy',
+                              isDense: true,
+                              filled: true,
+                              fillColor: const Color(0xFFF8FAFC),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (inlineErr != null) ...[
+                      const SizedBox(height: 8),
+                      Text(inlineErr!, style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626), fontWeight: FontWeight.w700)),
+                    ],
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: FilledButton.icon(
+                        onPressed: saving ? null : savePlayer,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _navy,
+                          foregroundColor: _gold,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        icon: saving
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
+                            : const Icon(Icons.add_circle_rounded, size: 19),
+                        label: Text(
+                          saving ? 'SAVING...' : 'ADD TO AUCTION POOL',
+                          style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.4),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildPlayersTab() {
     final q = _playerSearchCtrl.text.trim().toLowerCase();
+    final addedCount = AppConfig.customPlayers.length;
     final customCount = _allPlayers.where((p) => AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase())).length;
     final autoCount = _allPlayers.length - customCount;
 
     final list = _allPlayers.where((p) {
-      final isCustom = AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase());
-      if (_playerFilter == 'CUSTOM' && !isCustom) return false;
-      if (_playerFilter == 'AUTO' && isCustom) return false;
+      final isCustomPhoto = AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase());
+      final isAdded = p.id.startsWith('cp-');
+      if (_playerFilter == 'ADDED' && !isAdded) return false;
+      if (_playerFilter == 'CUSTOM' && !isCustomPhoto) return false;
+      if (_playerFilter == 'AUTO' && isCustomPhoto) return false;
       if (q.isNotEmpty) {
         return p.name.toLowerCase().contains(q) ||
             p.role.toLowerCase().contains(q) ||
@@ -1028,37 +1505,60 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Column(
                 children: [
-                  TextField(
-                    controller: _playerSearchCtrl,
-                    onChanged: (_) => setState(() {}),
-                    style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700),
-                    decoration: InputDecoration(
-                      hintText: 'Search player, role or country...',
-                      prefixIcon: const Icon(Icons.search_rounded, color: _navy),
-                      suffixIcon: _playerSearchCtrl.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18, color: _muted),
-                              onPressed: () {
-                                _playerSearchCtrl.clear();
-                                setState(() {});
-                              },
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _navy, width: 1.6)),
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _playerSearchCtrl,
+                          onChanged: (_) => setState(() {}),
+                          style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700),
+                          decoration: InputDecoration(
+                            hintText: 'Search player, role or country...',
+                            prefixIcon: const Icon(Icons.search_rounded, color: _navy),
+                            suffixIcon: _playerSearchCtrl.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.close_rounded, size: 18, color: _muted),
+                                    onPressed: () {
+                                      _playerSearchCtrl.clear();
+                                      setState(() {});
+                                    },
+                                  )
+                                : null,
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _navy, width: 1.6)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 46,
+                        child: FilledButton.icon(
+                          onPressed: _openAddPlayerSheet,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _emerald,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 19),
+                          label: const Text('ADD', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 9),
                   Row(
                     children: [
                       _adminPhotoFilterChip('ALL', 'All (${_allPlayers.length})'),
-                      const SizedBox(width: 7),
-                      _adminPhotoFilterChip('CUSTOM', 'Custom ($customCount)'),
-                      const SizedBox(width: 7),
-                      _adminPhotoFilterChip('AUTO', 'Default ($autoCount)'),
+                      const SizedBox(width: 6),
+                      _adminPhotoFilterChip('ADDED', 'Added ($addedCount)'),
+                      const SizedBox(width: 6),
+                      _adminPhotoFilterChip('CUSTOM', 'Photo ($customCount)'),
+                      const SizedBox(width: 6),
+                      _adminPhotoFilterChip('AUTO', 'Auto ($autoCount)'),
                     ],
                   ),
                 ],
@@ -1072,6 +1572,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               separatorBuilder: (_, __) => const SizedBox(height: 9),
               itemBuilder: (_, idx) {
                 final p = list[idx];
+                final isAdded = p.id.startsWith('cp-');
                 final isCustom = AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase());
                 final isBusy = _uploadingPlayerName == p.name;
                 final photoUrl = AppConfig.playerPhotoUrl(p.name);
@@ -1127,25 +1628,49 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                               style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 5),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: isCustom ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                isCustom ? 'CUSTOM PHOTO' : 'AUTO / DEFAULT',
-                                style: TextStyle(
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: isCustom ? _emerald : _muted,
+                            Wrap(
+                              spacing: 5,
+                              runSpacing: 3,
+                              children: [
+                                if (isAdded)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFEF3C7),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: const Text(
+                                      'ADDED',
+                                      style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E)),
+                                    ),
+                                  ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: isCustom ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    isCustom ? 'CUSTOM PHOTO' : 'AUTO / DEFAULT',
+                                    style: TextStyle(
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: isCustom ? _emerald : _muted,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
+                      if (isAdded)
+                        IconButton(
+                          onPressed: isBusy ? null : () => _deleteCustomPlayer(p),
+                          icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 20),
+                          tooltip: 'Remove Player',
+                        ),
                       SizedBox(
                         height: 36,
                         child: FilledButton.icon(

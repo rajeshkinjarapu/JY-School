@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/auction_models.dart';
 
 class AppConfig {
   static const String serverUrl = 'http://66.116.252.191:20100';
@@ -18,6 +19,7 @@ class AppConfig {
   static int coins = 0;
   static int entryFee = 10;
   static Map<String, int> playerPhotoVersions = {};
+  static List<AuctionPlayer> customPlayers = [];
 
   static String playerPhotoUrl(String name) {
     final clean = name.trim();

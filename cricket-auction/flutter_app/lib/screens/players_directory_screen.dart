@@ -22,18 +22,12 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
   static const _gold = Color(0xFFF5B700);
   static const _emerald = Color(0xFF059669);
 
-  late final List<AuctionPlayer> _allPlayers;
+  List<AuctionPlayer> get _allPlayers => [...IplPreset.buildPlayers(), ...AppConfig.customPlayers];
   final TextEditingController _searchCtrl = TextEditingController();
   String _search = '';
   String _roleFilter = 'ALL'; // ALL, MARQUEE, BAT, WK, AR, BOWL
   String _originFilter = 'ALL'; // ALL, IND, OS
   String _sortBy = 'PRICE_DESC'; // PRICE_DESC, PRICE_ASC, NAME_ASC, MATCHES_DESC
-
-  @override
-  void initState() {
-    super.initState();
-    _allPlayers = IplPreset.buildPlayers();
-  }
 
   @override
   void dispose() {
