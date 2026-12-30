@@ -8,6 +8,10 @@
 > - [players_directory_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/players_directory_screen.dart): ప్రతి ప్లేయర్ ఫోటో కింద కలర్-కోడెడ్ **`★ rating`** బ్యాడ్జ్ (`90+` Gold, `85+` Emerald, `78+` Royal Navy, మిగతావి Slate), **`Points High`** (`RATING_DESC`) sort option, Player Details sheet లో **`Points / Rating: ★ X / 100`**, మరియు `Blind Mode` మెసేజ్ తొలగింపు (`★ Points Shown`).
 > - [home_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/home_screen.dart): Header టైటిల్ `Auction Players (205)` → **`(212)`** సింక్ చేశాము.
 
+> ✅ **DONE (User Request — December 30, 2026): Shown Player Points/Rating (`★ 94`) + `Points High` Sort in `Auction Players` (`Shorebird OTA Patch`!)**
+> - [players_directory_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/players_directory_screen.dart): ప్రతి ప్లేయర్ ఫోటో కింద కలర్-కోడెడ్ **`★ rating`** బ్యాడ్జ్ (`90+` Gold, `85+` Emerald, `78+` Royal Navy, మిగతావి Slate), **`Points High`** (`RATING_DESC`) sort option, Player Details sheet లో **`Points / Rating: ★ X / 100`**, మరియు `Blind Mode` మెసేజ్ తొలగింపు (`★ Points Shown`).
+> - [home_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/home_screen.dart): Header టైటిల్ `Auction Players (205)` → **`(212)`** సింక్ చేశాము.
+
 > ✅ **DONE (User Request — December 30, 2026): Ultra-Clean Contextual Auction Room Header (`Shorebird OTA Patch`!)**
 > - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart): Header లో 4 కిక్కిరిసిన ఐకాన్లను తొలగించి **ఒకే ఒక రాయల్ `[🏆]` ఐకాన్** ఉంచాము:
 >   - **`● 3/5 Online`:** `Title` కిందే ట్యాపబుల్ Subtitle (`_buildHeaderSubtitle`; `COMPLETED` అయితే `Completed • 84/100 Sold` మాత్రమే).
