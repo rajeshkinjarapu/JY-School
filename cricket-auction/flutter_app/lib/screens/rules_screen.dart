@@ -461,8 +461,8 @@ class _RulesScreenState extends State<RulesScreen> {
           accent: _purple,
           title: t ? 'విజేత పాయింట్లు & బ్లైండ్ మోడ్' : 'Winner Points & Blind Mode',
           subtitle: t
-              ? 'లైవ్ ఆక్షన్‌లో ★ రేటింగ్‌లు కనిపించవు. ముగిశాక 5 అంశాలపై ర్యాంక్ ఇస్తారు:'
-              : 'Player ★ ratings stay hidden during live bidding. Teams are scored on 5 factors:',
+              ? 'లైవ్ ఆక్షన్‌లో ★ రేటింగ్‌లు కనిపించవు. ముగిశాక 4 అంశాలపై ర్యాంక్ ఇస్తారు:'
+              : 'Player ★ ratings stay hidden during live bidding. Teams are scored on 4 factors:',
           isTelugu: t,
           child: Column(
             children: [
@@ -564,8 +564,8 @@ class _RulesScreenState extends State<RulesScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        t ? '0 నుండి +8' : '0 to +8 PTS',
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white),
+                        t ? 'డ్రా అయితేనే' : 'TIE-BREAK',
+                        style: const TextStyle(fontSize: 9.8, fontWeight: FontWeight.w900, color: Colors.white),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -574,13 +574,13 @@ class _RulesScreenState extends State<RulesScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            t ? 'స్మార్ట్ పర్స్ బోనస్' : 'Smart Purse Bonus',
+                            t ? 'మిగిలిన పర్స్ — బోనస్ లేదు' : 'Leftover Purse — Tie-Breaker Only',
                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ink),
                           ),
                           Text(
                             t
-                                ? 'క్వాలిఫై అయిన స్క్వాడ్‌లో మిగిల్చిన డబ్బుకు అదనపు పాయింట్లు.'
-                                : 'Extra points for unspent purse (qualified squads only).',
+                                ? 'డబ్బు దాచుకుంటే అదనపు పాయింట్లు రావు! ఇద్దరికీ సమాన స్కోరు వస్తేనే మిగిలిన పర్స్ చూస్తారు.'
+                                : 'No extra points for hoarding budget! Remaining purse counts only to break equal-score ties.',
                             style: TextStyle(
                               fontSize: 10.6,
                               fontWeight: FontWeight.w600,

@@ -1,5 +1,8 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Purse Bonus Hoarding Fix (`purseBonus = 0`, Tie-Breaker Only)**
+> - [auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js), [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart), [rules_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/rules_screen.dart): `+8` పర్స్ బోనస్ తీసేసి **`purseBonus = 0`** చేశాము (`40% Stats + 35% Balance + 15% Value + 10% Chemistry`). మిగిలిన పర్స్ ఇప్పుడు కేవలం **Tie-Breaker** (సమాన స్కోరు వస్తేనే) మరియు `Moneyball Master` అవార్డుకు మాత్రమే వాడబడుతుంది!
+
 > ✅ **DONE (User Request — December 30, 2026): Fixed 3-Player Retentions for `MINI 2027` (`₹120 Cr → ₹43 Cr Cut → ₹77 Cr Left`)**
 > - **10 Teams × 3 Exact Players (`₹18 / ₹14 / ₹11 Cr`):** `RCB` (`Virat Kohli`, `Rajat Patidar`, `Josh Hazlewood`), `PBKS` (`Shreyas Iyer`, `Hardik Pandya`, `Marcus Stoinis`), `CSK` (`Ruturaj Gaikwad`, `Sanju Samson`, `Shivam Dube`), `MI` (`Jasprit Bumrah`, `Suryakumar Yadav`, `Rohit Sharma`), `KKR` (`Sunil Narine`, `Rinku Singh`, `Varun Chakravarthy`), `SRH` (`Pat Cummins`, `Heinrich Klaasen`, `Abhishek Sharma`), `RR` (`Yashasvi Jaiswal`, `Vaibhav Suryavanshi`, `Ravindra Jadeja`), `DC` (`Axar Patel`, `KL Rahul`, `Rishabh Pant`), `LSG` (`Nicholas Pooran`, `Aiden Markram`, `Prince Yadav`), `GT` (`Shubman Gill`, `Rashid Khan`, `Mohammed Siraj`).
 > - **`Prince Yadav`** ను `IPL_PLAYERS` (`204 → 205` active players) + `WIKI_NAME_ALIASES` లో యాడ్ చేశాము; `MINI` mode `purse: 13000 → 12000` (`₹120 Cr` so every team starts with exactly **`₹77 Cr`**!).

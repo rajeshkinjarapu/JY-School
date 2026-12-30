@@ -725,15 +725,13 @@ class LocalAuctionEngine {
       chemistryScore = min(100, chemistryScore);
 
       final qualified = count >= rules.minSquad;
-      // Smart Purse Bonus (+0 to +8 PTS — QUALIFIED TEAMS ONLY!)
-      final purseBonus = qualified && rules.purse > 0
-          ? min(8, ((max(0, t.purse) / rules.purse) * 20.0).round())
-          : 0;
+      // Leftover purse gives 0 bonus points (prevents cheap-player hoarding); used ONLY as tie-breaker!
+      const purseBonus = 0;
 
       final baseScore = count == 0
           ? 0
           : (statsScore * 0.40 + bal * 0.35 + valueScore * 0.15 + chemistryScore * 0.10).round();
-      final overall = count == 0 ? 0 : min(99, baseScore + purseBonus);
+      final overall = count == 0 ? 0 : min(99, baseScore);
       final grade = overall >= 90
           ? 'A+'
           : overall >= 82

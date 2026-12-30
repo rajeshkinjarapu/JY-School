@@ -201,17 +201,14 @@ function computeEvaluations(room) {
       chemistryScore = Math.min(100, chemistryScore);
 
       const qualified = count >= minReq;
-      // 4. Smart Purse Bonus (+0 to +8 PTS — QUALIFIED TEAMS ONLY!)
-      const purseBonus =
-        qualified && totalPurse > 0
-          ? Math.min(8, Math.round((Math.max(0, team.purse) / totalPurse) * 20))
-          : 0;
+      // Leftover purse gives 0 bonus points (prevents cheap-player hoarding); used ONLY as tie-breaker!
+      const purseBonus = 0;
 
       const baseScore =
         count === 0
           ? 0
           : Math.round(statsScore * 0.4 + balance * 0.35 + valueScore * 0.15 + chemistryScore * 0.1);
-      const overallScore = count === 0 ? 0 : Math.min(99, baseScore + purseBonus);
+      const overallScore = count === 0 ? 0 : Math.min(99, baseScore);
 
       let grade = 'C';
       if (overallScore >= 90) grade = 'A+';
