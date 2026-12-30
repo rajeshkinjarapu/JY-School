@@ -166,9 +166,6 @@ app.post('/api/auth/login', (req, res) => {
   if (!user) {
     return res.status(401).json({ ok: false, message: 'Account not found. Please register first.' });
   }
-  if (user.role === 'BOT' || user.isAiBot) {
-    return res.status(403).json({ ok: false, message: 'This is a dedicated AI Bot account managed by Admin.' });
-  }
 
   if (user.pinHash) {
     if (!pin) {
@@ -1053,9 +1050,6 @@ io.on('connection', (socket) => {
     if (!team) return typeof cb === 'function' && cb({ ok: false, message: 'Team not found.' });
 
     const cId = socket.data.user?.uid || clientId || socket.data.clientId || socket.id;
-    if (team.isAiBot && team.ownerClientId) {
-      return typeof cb === 'function' && cb({ ok: false, message: 'This franchise is occupied by Kiran (AI BOT). Ask Host to remove it first.' });
-    }
     if (!team.isBot && team.ownerClientId && team.ownerClientId !== cId) {
       return typeof cb === 'function' && cb({ ok: false, message: 'Team already claimed by another owner.' });
     }
@@ -1107,47 +1101,21 @@ io.on('connection', (socket) => {
     if (typeof cb === 'function') cb({ ok: true });
   });
 
-  socket.on('room:add_ai_bot', ({ code, teamId } = {}, cb) => {
-    const room = store.getRoom(code || socket.data.roomCode);
-    if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
-    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
-    const res = engine.addAiBotToRoom(room, teamId);
-    if (!res.ok) {
-      socket.emit('room:error', { message: res.message });
-      return typeof cb === 'function' && cb(res);
-    }
-    emitRoom(room);
-    if (typeof cb === 'function') cb({ ok: true, teamId: res.team.id });
-  });
-
-  socket.on('room:remove_ai_bot', ({ code } = {}, cb) => {
-    const room = store.getRoom(code || socket.data.roomCode);
-    if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
-    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
-    const res = engine.removeAiBotFromRoom(room);
-    if (!res.ok) {
-      socket.emit('room:error', { message: res.message });
-      return typeof cb === 'function' && cb(res);
-    }
-    emitRoom(room);
-    if (typeof cb === 'function') cb({ ok: true });
-  });
-
   socket.on('room:start', ({ code } = {}, cb) => {
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
     if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     if (room.status === 'LOBBY') {
-      const claimedTeams = room.teams.filter((t) => t.ownerClientId && (!t.isBot || t.isAiBot));
+      const claimedTeams = room.teams.filter((t) => t.ownerClientId && !t.isBot);
       if (claimedTeams.length < 2) {
-        const msg = 'At least 2 teams must join before starting the auction.';
+        const msg = 'At least 2 players must claim a team before starting the auction.';
         socket.emit('room:error', { message: msg });
         if (typeof cb === 'function') cb({ ok: false, message: msg });
         return;
       }
 
-      // Remove all unclaimed teams so ONLY joined players & visibly-badged AI BOT enter the auction
-      const removedIds = new Set(room.teams.filter((t) => !t.ownerClientId || (t.isBot && !t.isAiBot)).map((t) => t.id));
+      // Remove all unclaimed teams so ONLY joined players' franchises enter the auction
+      const removedIds = new Set(room.teams.filter((t) => !t.ownerClientId || t.isBot).map((t) => t.id));
       if (removedIds.size > 0) {
         for (const p of room.players) {
           if (p.isRetained && removedIds.has(p.soldToTeamId)) {

@@ -1993,28 +1993,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                       ],
                     ),
                     const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            b.bidderName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _ink),
-                          ),
-                        ),
-                        if (b.isBot) ...[
-                          const SizedBox(width: 5),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0A1638),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: const Text('AI BOT', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFFF5B700))),
-                          ),
-                        ],
-                      ],
+                    Text(
+                      b.bidderName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _ink),
                     ),
                   ],
                 ),
@@ -2304,28 +2287,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
-                                      child: Row(
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              t.ownerName ?? 'Open',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted),
-                                            ),
-                                          ),
-                                          if (t.isBot && t.ownerName != null) ...[
-                                            const SizedBox(width: 4),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFF0A1638),
-                                                borderRadius: BorderRadius.circular(5),
-                                              ),
-                                              child: const Text('AI', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFFF5B700))),
-                                            ),
-                                          ],
-                                        ],
+                                      child: Text(
+                                        t.ownerName ?? 'Open',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted),
                                       ),
                                     ),
                                     Icon(

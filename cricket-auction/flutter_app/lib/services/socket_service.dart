@@ -569,44 +569,6 @@ class SocketService {
     _socket?.emit('room:start', {'code': code});
   }
 
-  void addAiBot(String code, {String? teamId, void Function(String? err)? onDone}) {
-    final sock = _socket;
-    if (sock == null || !sock.connected) {
-      onDone?.call('Disconnected from server.');
-      return;
-    }
-    sock.emitWithAck(
-      'room:add_ai_bot',
-      {'code': code, if (teamId != null) 'teamId': teamId},
-      ack: (res) {
-        if (res is Map && res['ok'] != true) {
-          onDone?.call(res['message']?.toString() ?? 'Could not add AI Bot');
-        } else {
-          onDone?.call(null);
-        }
-      },
-    );
-  }
-
-  void removeAiBot(String code, {void Function(String? err)? onDone}) {
-    final sock = _socket;
-    if (sock == null || !sock.connected) {
-      onDone?.call('Disconnected from server.');
-      return;
-    }
-    sock.emitWithAck(
-      'room:remove_ai_bot',
-      {'code': code},
-      ack: (res) {
-        if (res is Map && res['ok'] != true) {
-          onDone?.call(res['message']?.toString() ?? 'Could not remove AI Bot');
-        } else {
-          onDone?.call(null);
-        }
-      },
-    );
-  }
-
   void placeBid(String code, String teamId, {void Function(String? err)? onDone}) {
     final sock = _socket;
     if (sock == null || !sock.connected) {

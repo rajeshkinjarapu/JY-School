@@ -4,14 +4,6 @@ const path = require('path');
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DB_FILE = path.join(DATA_DIR, 'auction_db.json');
 
-const CHAMPION_AI_BOT = {
-  id: 'ai-bot-kiran',
-  name: 'Kiran',
-  mobile: '9876543210',
-  role: 'BOT',
-  isAiBot: true,
-};
-
 let roomsMap = new Map();
 let usersMap = new Map(); // id -> user
 let coinTransactions = [];
@@ -83,14 +75,14 @@ function loadStore() {
           r.status = 'PAUSED';
           r.endsAt = null;
         }
-        // Preserve dedicated visibly-badged Champion AI Bot teams across restarts
-        const hasAiBot = Array.isArray(r.teams) && r.teams.some((t) => t.isAiBot === true);
+        // Online rooms are strictly real-members only (disable any legacy bots)
         if (r.rules) {
-          r.rules.enableBots = hasAiBot;
+          r.rules.enableBots = false;
         }
         if (Array.isArray(r.teams)) {
           for (const t of r.teams) {
-            t.isBot = t.isAiBot === true;
+            t.isBot = false;
+            delete t.isAiBot;
           }
         }
         if (!Array.isArray(r.chargedUsers)) {
@@ -101,13 +93,16 @@ function loadStore() {
     }
     for (const u of users) {
       if (u && u.id) {
+        // Remove retired Kiran AI Bot account cleanly if present
+        if (u.id === 'ai-bot-kiran' || u.isAiBot === true || u.role === 'BOT') {
+          continue;
+        }
         if (typeof u.coins !== 'number' || !Number.isFinite(u.coins)) {
           u.coins = 0;
         }
         usersMap.set(String(u.id), u);
       }
     }
-    ensureChampionAiUser();
     console.log(`[Store] Loaded ${roomsMap.size} room(s), ${usersMap.size} user(s), ${coinRequests.length} coin request(s) from ${DB_FILE}`);
   } catch (err) {
     console.error('[Store] Failed loading store, starting fresh:', err.message);
@@ -116,30 +111,8 @@ function loadStore() {
     coinTransactions = [];
     coinRequests = [];
     coinSettings = defaultCoinSettings();
-    ensureChampionAiUser();
   }
   return roomsMap;
-}
-
-function ensureChampionAiUser() {
-  const existing = usersMap.get(CHAMPION_AI_BOT.id);
-  if (!existing) {
-    usersMap.set(CHAMPION_AI_BOT.id, {
-      id: CHAMPION_AI_BOT.id,
-      name: CHAMPION_AI_BOT.name,
-      mobile: CHAMPION_AI_BOT.mobile,
-      role: CHAMPION_AI_BOT.role,
-      isAiBot: true,
-      coins: 0,
-      createdAt: Date.now(),
-    });
-  } else {
-    existing.name = CHAMPION_AI_BOT.name;
-    existing.mobile = CHAMPION_AI_BOT.mobile;
-    existing.role = CHAMPION_AI_BOT.role;
-    existing.isAiBot = true;
-    existing.coins = 0;
-  }
 }
 
 function flushStoreSync() {
@@ -511,7 +484,6 @@ function transferCoinsAtomic({ fromUserId, toUserId, amount, feePct = 0, note = 
 }
 
 module.exports = {
-  CHAMPION_AI_BOT,
   loadStore,
   flushStoreSync,
   scheduleSave,
