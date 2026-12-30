@@ -185,18 +185,42 @@ class LocalAuctionEngine {
     }
   }
 
+  String? _autoCompleteReason(List<AuctionPlayer> pending) {
+    if (teams.isNotEmpty && teams.every((t) => t.players.length >= rules.maxSquad)) {
+      return 'All teams completed their full squad — Auction Completed!';
+    }
+    if (pending.isEmpty) {
+      return 'Auction Completed! Check Final Squads & Leaderboard.';
+    }
+    final anyCanBuy = teams.any((t) {
+      if (t.players.length >= rules.maxSquad) return false;
+      final osCount = t.overseasCount;
+      final neededAfter = max(0, rules.minSquad - (t.players.length + 1));
+      final reserve = neededAfter * 50;
+      return pending.any((p) {
+        if (p.overseas && osCount >= rules.maxOverseas) return false;
+        return t.purse >= p.basePrice && (t.purse - p.basePrice) >= reserve;
+      });
+    });
+    if (!anyCanBuy) {
+      return 'No team can buy any remaining player — Auction Completed!';
+    }
+    return null;
+  }
+
   void nextPlayer() {
     _cancelTimers();
     if (_disposed) return;
     final pending = players.where((p) => p.status == 'PENDING').toList();
-    if (pending.isEmpty) {
+    final doneReason = _autoCompleteReason(pending);
+    if (doneReason != null) {
       currentPlayer = null;
       currentBid = 0;
       currentHighestTeamId = null;
       endsAt = null;
       bidHistory.clear();
       status = 'COMPLETED';
-      _addSystem('Auction Completed! Check Final Squads & Leaderboard.');
+      _addSystem(doneReason);
       _emit();
       return;
     }

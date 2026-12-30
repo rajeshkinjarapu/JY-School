@@ -684,9 +684,46 @@ function pickNextPlayer(room) {
   return pending[0];
 }
 
+function getAutoCompleteReason(room) {
+  const teams = Array.isArray(room.teams) ? room.teams : [];
+  if (teams.length === 0) return null;
+  const maxSquad = Number(room.rules?.maxSquad) || 18;
+  const minSquad = Number(room.rules?.minSquad) || 15;
+  const maxOverseas = Number(room.rules?.maxOverseas ?? 8);
+  const minBase = room.rules?.currencyMode === 'LAKHS' ? 50 : Math.max(10, Number(room.rules?.customIncrement) || 50);
+
+  if (teams.every((t) => (t.players || []).length >= maxSquad)) {
+    return 'All teams completed their full squad — Auction Completed!';
+  }
+
+  const pending = (room.players || []).filter((p) => p.status === 'PENDING');
+  if (pending.length === 0) {
+    return 'Auction Completed! Check Final Squads & Winner Leaderboard.';
+  }
+
+  const anyCanBuy = teams.some((t) => {
+    const sq = Array.isArray(t.players) ? t.players : [];
+    if (sq.length >= maxSquad) return false;
+    const osCount = sq.filter((p) => p.overseas).length;
+    const neededAfter = Math.max(0, minSquad - (sq.length + 1));
+    const reserve = neededAfter * minBase;
+    return pending.some((p) => {
+      if (p.overseas && osCount >= maxOverseas) return false;
+      const base = Number(p.basePrice) || minBase;
+      return t.purse >= base && (t.purse - base) >= reserve;
+    });
+  });
+
+  if (!anyCanBuy) {
+    return 'No team can buy any remaining player — Auction Completed!';
+  }
+  return null;
+}
+
 function startNextPlayer(room, emit) {
   clearTimers(room.code);
-  const next = pickNextPlayer(room);
+  const doneReason = getAutoCompleteReason(room);
+  const next = doneReason ? null : pickNextPlayer(room);
   if (!next) {
     room.currentPlayer = null;
     room.currentBid = 0;
@@ -695,7 +732,7 @@ function startNextPlayer(room, emit) {
     room.endsAt = null;
     room.status = 'COMPLETED';
     settleRoomPrize(room);
-    pushSystemChat(room, 'Auction Completed! Check Final Squads & Winner Leaderboard.');
+    pushSystemChat(room, doneReason || 'Auction Completed! Check Final Squads & Winner Leaderboard.');
     store.setRoom(room);
     emit(room);
     return;
