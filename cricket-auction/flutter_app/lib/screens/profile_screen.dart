@@ -1124,10 +1124,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const Expanded(
                       child: Text('My Profile & Wallet', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 23),
-                      onPressed: _loadWallet,
-                    ),
+                    const SizedBox(width: 8),
                   ],
                 ),
               ),

@@ -492,6 +492,200 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     }
   }
 
+  Future<void> _openEditUserDialog(Map<String, dynamic> user) async {
+    final userId = user['id'].toString();
+    final isDefault = user['isDefaultAdmin'] == true;
+    final isMe = userId == AppConfig.userId;
+    final protectedAcc = isDefault || isMe;
+    final nameCtrl = TextEditingController(text: (user['name'] ?? '').toString());
+    final mobileCtrl = TextEditingController(text: (user['mobile'] ?? '').toString());
+    final pinCtrl = TextEditingController();
+    String selectedRole = (user['role'] ?? 'PLAYER').toString().toUpperCase();
+    bool obscurePin = true;
+    String? inlineErr;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: StatefulBuilder(
+          builder: (ctx, setDlg) => AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            title: const Row(
+              children: [
+                Icon(Icons.edit_note_rounded, color: _navy, size: 24),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Edit Player Account',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink),
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    textCapitalization: TextCapitalization.words,
+                    style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700),
+                    decoration: InputDecoration(
+                      labelText: 'Full Name',
+                      prefixIcon: const Icon(Icons.person_rounded, size: 19, color: _navy),
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: mobileCtrl,
+                    keyboardType: TextInputType.phone,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(10),
+                    ],
+                    style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 0.6),
+                    decoration: InputDecoration(
+                      labelText: '10-Digit Mobile Number',
+                      prefixIcon: const Icon(Icons.phone_android_rounded, size: 19, color: _navy),
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Role', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted)),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Text('PLAYER', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                          selected: selectedRole == 'PLAYER',
+                          selectedColor: const Color(0xFFDCFCE7),
+                          onSelected: protectedAcc ? null : (_) => setDlg(() => selectedRole = 'PLAYER'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Text('ADMIN', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                          selected: selectedRole == 'ADMIN',
+                          selectedColor: const Color(0xFFFEF3C7),
+                          onSelected: protectedAcc ? null : (_) => setDlg(() => selectedRole = 'ADMIN'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: pinCtrl,
+                    obscureText: obscurePin,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                    style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 1.8),
+                    decoration: InputDecoration(
+                      labelText: 'Reset PIN (Optional)',
+                      hintText: 'Leave blank to keep old PIN',
+                      prefixIcon: const Icon(Icons.lock_reset_rounded, size: 19, color: _navy),
+                      suffixIcon: IconButton(
+                        onPressed: () => setDlg(() => obscurePin = !obscurePin),
+                        icon: Icon(
+                          obscurePin ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                          size: 18,
+                          color: _muted,
+                        ),
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                  if (inlineErr != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      inlineErr!,
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626), fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: _navy, foregroundColor: _gold),
+                onPressed: () {
+                  final n = nameCtrl.text.trim();
+                  final m = mobileCtrl.text.trim();
+                  final p = pinCtrl.text.trim();
+                  if (n.length < 2) {
+                    setDlg(() => inlineErr = 'Name must be at least 2 characters.');
+                    return;
+                  }
+                  if (m.length != 10) {
+                    setDlg(() => inlineErr = 'Enter a valid 10-digit mobile number.');
+                    return;
+                  }
+                  if (p.isNotEmpty && !RegExp(r'^\d{4,6}$').hasMatch(p)) {
+                    setDlg(() => inlineErr = 'PIN must be 4 to 6 numeric digits.');
+                    return;
+                  }
+                  Navigator.pop(ctx, true);
+                },
+                icon: const Icon(Icons.save_rounded, size: 17),
+                label: const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (saved != true) return;
+    final cleanName = nameCtrl.text.trim();
+    final cleanMobile = mobileCtrl.text.trim();
+    final cleanPin = pinCtrl.text.trim();
+    try {
+      final res = await _socket.updateAdminUser(
+        userId: userId,
+        name: cleanName,
+        mobile: cleanMobile,
+        role: protectedAcc ? null : selectedRole,
+        newPin: cleanPin.isNotEmpty ? cleanPin : null,
+      );
+      if (isMe && res['user'] is Map) {
+        final u = Map<String, dynamic>.from(res['user'] as Map);
+        await AppConfig.saveSession(
+          token: AppConfig.authToken,
+          id: u['id'].toString(),
+          name: u['name'].toString(),
+          mobile: (u['mobile'] ?? '').toString(),
+          role: u['role'].toString(),
+          userCoins: (u['coins'] as num?)?.toInt() ?? AppConfig.coins,
+        );
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Updated $cleanName successfully!'), backgroundColor: _emerald),
+      );
+      _loadAll();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
   Future<void> _toggleRole(Map<String, dynamic> user) async {
     final currentRole = (user['role'] ?? 'PLAYER').toString().toUpperCase();
     final nextRole = currentRole == 'ADMIN' ? 'PLAYER' : 'ADMIN';
@@ -1106,8 +1300,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           label: const Text('Add / Edit Coins', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                         ),
                       ),
+                      const SizedBox(width: 6),
+                      IconButton(
+                        onPressed: () => _openEditUserDialog(u),
+                        icon: const Icon(Icons.edit_rounded, color: _navy, size: 19),
+                        tooltip: 'Edit Player',
+                      ),
                       if (!protectedAcc) ...[
-                        const SizedBox(width: 6),
                         IconButton(
                           onPressed: () => _toggleRole(u),
                           icon: Icon(isAdm ? Icons.arrow_downward_rounded : Icons.upgrade_rounded, color: _navy, size: 20),

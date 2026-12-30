@@ -204,6 +204,18 @@ function updateUserRole(id, role) {
   return u;
 }
 
+function updateUserProfile(id, patch = {}) {
+  const u = usersMap.get(String(id || ''));
+  if (!u) return null;
+  if (patch.name !== undefined) u.name = String(patch.name).trim();
+  if (patch.mobile !== undefined) u.mobile = String(patch.mobile).trim();
+  if (patch.role !== undefined) u.role = String(patch.role).trim().toUpperCase();
+  if (patch.pinHash !== undefined) u.pinHash = patch.pinHash;
+  u.updatedAt = Date.now();
+  flushStoreSync();
+  return u;
+}
+
 function deleteUserById(id) {
   const ok = usersMap.delete(String(id || ''));
   if (ok) flushStoreSync();
@@ -496,6 +508,7 @@ module.exports = {
   getUserById,
   createUser,
   updateUserRole,
+  updateUserProfile,
   deleteUserById,
   listUsers,
   getCoinSettings,

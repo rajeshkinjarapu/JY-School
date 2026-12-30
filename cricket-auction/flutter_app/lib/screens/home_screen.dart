@@ -332,12 +332,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: AppFonts.display(size: 19, color: Colors.white, letterSpacing: 0.2),
                         ),
                       ),
-                      if (_navIndex == 0 || _navIndex == 3 || _navIndex == 4)
-                        IconButton(
-                          onPressed: _onRefreshTap,
-                          icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 23),
-                          tooltip: 'Refresh',
-                        ),
+                      const SizedBox(width: 8),
                     ],
                   ),
                 ),
@@ -955,88 +950,236 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   )
                 else
-                  ..._publicRooms.map(
-                    (r) => Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _border),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _ink.withOpacity(0.04),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFCBD5E1), width: 1.15),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _navyDark.withOpacity(0.06),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16.8),
+                      child: Table(
+                        columnWidths: const {
+                          0: FlexColumnWidth(3.2),
+                          1: FlexColumnWidth(1.4),
+                          2: FlexColumnWidth(1.25),
+                          3: FlexColumnWidth(2.05),
+                        },
+                        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                        border: const TableBorder(
+                          horizontalInside: BorderSide(color: _border, width: 1),
+                          verticalInside: BorderSide(color: _border, width: 1),
+                        ),
                         children: [
-                          Container(
-                            width: 44,
-                            height: 44,
+                          const TableRow(
                             decoration: BoxDecoration(
-                              color: r.status == 'LIVE' ? const Color(0xFFECFDF5) : const Color(0xFFFEF3C7),
-                              borderRadius: BorderRadius.circular(14),
+                              gradient: LinearGradient(colors: [_navyDark, _navy]),
                             ),
-                            child: Icon(
-                              r.status == 'LIVE' ? Icons.bolt_rounded : Icons.meeting_room_rounded,
-                              color: r.status == 'LIVE' ? _emerald : const Color(0xFFB45309),
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(r.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink)),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${r.code} • ${r.status} • ${r.soldPlayers}/${r.totalPlayers} sold • ${r.teamsCount} teams',
-                                  style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w600),
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                child: Text(
+                                  'ROOM',
+                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
                                 ),
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: r.entryFee == 0 ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: r.entryFee == 0 ? _emerald.withOpacity(0.45) : const Color(0xFFFCD34D),
+                              ),
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                                child: Text(
+                                  'TEAMS',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
+                                ),
+                              ),
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                                child: Text(
+                                  'FEE',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
+                                ),
+                              ),
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                child: Text(
+                                  'ACTION',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                          ..._publicRooms.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final r = entry.value;
+                            final isLive = r.status == 'LIVE';
+                            final canDelete = AppConfig.isAdmin || r.hostClientId == AppConfig.userId;
+                            return TableRow(
+                              decoration: BoxDecoration(
+                                color: idx.isEven ? Colors.white : const Color(0xFFF8FAFC),
+                              ),
+                              children: [
+                                // ROOM cell: Name + Code + Status + Voice icon
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        r.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.2, color: _ink),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Wrap(
+                                        spacing: 4,
+                                        runSpacing: 3,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1.5),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFEEF2FF),
+                                              borderRadius: BorderRadius.circular(5),
+                                            ),
+                                            child: Text(
+                                              r.code,
+                                              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: _navy, letterSpacing: 0.4),
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1.5),
+                                            decoration: BoxDecoration(
+                                              color: isLive ? const Color(0xFFECFDF5) : const Color(0xFFFEF3C7),
+                                              borderRadius: BorderRadius.circular(999),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Container(
+                                                  width: 5,
+                                                  height: 5,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color: isLive ? _emerald : const Color(0xFFD97706),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 3),
+                                                Text(
+                                                  r.status,
+                                                  style: TextStyle(
+                                                    fontSize: 8.2,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: isLive ? _emerald : const Color(0xFF92400E),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          if (r.liveVoiceEnabled)
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFE0F2FE),
+                                                borderRadius: BorderRadius.circular(5),
+                                              ),
+                                              child: const Icon(Icons.headset_mic_rounded, size: 10, color: Color(0xFF0369A1)),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                // TEAMS cell
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        '${r.humanTeams}/${r.teamsCount}',
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ink),
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Text(
+                                        '${r.soldPlayers}/${r.totalPlayers}',
+                                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: _muted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                // FEE cell
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                                  child: Center(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: r.entryFee == 0 ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                                        borderRadius: BorderRadius.circular(7),
+                                        border: Border.all(
+                                          color: r.entryFee == 0 ? _emerald.withOpacity(0.4) : const Color(0xFFFCD34D),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        r.entryFee == 0 ? 'FREE' : '${r.entryFee} C',
+                                        style: TextStyle(
+                                          fontSize: 9.2,
+                                          fontWeight: FontWeight.w900,
+                                          color: r.entryFee == 0 ? _emerald : const Color(0xFF92400E),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  child: Text(
-                                    r.entryFee == 0 ? 'FREE JOIN' : 'Entry: ${r.entryFee} Coins',
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: r.entryFee == 0 ? _emerald : const Color(0xFF92400E),
-                                    ),
+                                ),
+                                // ACTION cell
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Flexible(
+                                        child: SizedBox(
+                                          height: 31,
+                                          child: FilledButton(
+                                            onPressed: () => _joinByCode(r.code, r.entryFee),
+                                            style: FilledButton.styleFrom(
+                                              backgroundColor: _navy,
+                                              foregroundColor: _gold,
+                                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                                              minimumSize: Size.zero,
+                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                                            ),
+                                            child: const Text('OPEN', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                                          ),
+                                        ),
+                                      ),
+                                      if (canDelete) ...[
+                                        const SizedBox(width: 2),
+                                        InkWell(
+                                          borderRadius: BorderRadius.circular(8),
+                                          onTap: () => _confirmDeleteRoom(r),
+                                          child: const Padding(
+                                            padding: EdgeInsets.all(4),
+                                            child: Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 17),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
                               ],
-                            ),
-                          ),
-                          FilledButton(
-                            onPressed: () => _joinByCode(r.code, r.entryFee),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _navy,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            child: const Text('OPEN', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
-                          ),
-                          if (AppConfig.isAdmin || r.hostClientId == AppConfig.userId) ...[
-                            const SizedBox(width: 2),
-                            IconButton(
-                              onPressed: () => _confirmDeleteRoom(r),
-                              icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 21),
-                              tooltip: 'Delete Room',
-                            ),
-                          ],
+                            );
+                          }),
                         ],
                       ),
                     ),

@@ -128,6 +128,34 @@ class SocketService {
     }
   }
 
+  Future<Map<String, dynamic>> updateAdminUser({
+    required String userId,
+    required String name,
+    required String mobile,
+    String? role,
+    String? newPin,
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/users/${Uri.encodeComponent(userId)}');
+    final payload = <String, dynamic>{
+      'name': name.trim(),
+      'mobile': mobile.trim(),
+      if (role != null) 'role': role.toUpperCase(),
+      if (newPin != null && newPin.trim().isNotEmpty) 'newPin': newPin.trim(),
+    };
+    final res = await http
+        .patch(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode(payload),
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to update player');
+    }
+    return body;
+  }
+
   Future<void> deleteUser(String userId) async {
     final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/users/${Uri.encodeComponent(userId)}');
     final res = await http

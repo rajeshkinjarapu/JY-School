@@ -489,6 +489,69 @@ app.patch('/api/admin/users/:id/role', auth.requireAdmin, (req, res) => {
   res.json({ ok: true, user: auth.sanitizeUser(updated) });
 });
 
+app.patch('/api/admin/users/:id', auth.requireAdmin, (req, res) => {
+  const targetId = String(req.params.id || '').trim();
+  const target = store.getUserById(targetId);
+  if (!target) {
+    return res.status(404).json({ ok: false, message: 'User not found.' });
+  }
+
+  const patch = {};
+
+  if (req.body?.name !== undefined) {
+    const cleanName = String(req.body.name || '').trim();
+    if (cleanName.length < 2) {
+      return res.status(400).json({ ok: false, message: 'Name must be at least 2 characters.' });
+    }
+    patch.name = cleanName.slice(0, 60);
+  }
+
+  if (req.body?.mobile !== undefined) {
+    const mobile = auth.normalizeMobile(req.body.mobile);
+    if (!auth.isValidMobile(mobile)) {
+      return res.status(400).json({ ok: false, message: 'Enter a valid 10-digit mobile number.' });
+    }
+    const existing = store.getUserByMobile(mobile);
+    if (existing && existing.id !== target.id) {
+      return res.status(409).json({ ok: false, message: 'This mobile number is already used by another account.' });
+    }
+    patch.mobile = mobile;
+  }
+
+  if (req.body?.role !== undefined) {
+    const nextRole = String(req.body.role || '').trim().toUpperCase();
+    if (nextRole !== 'ADMIN' && nextRole !== 'PLAYER') {
+      return res.status(400).json({ ok: false, message: 'Invalid role. Choose ADMIN or PLAYER.' });
+    }
+    if (target.isDefaultAdmin && nextRole !== 'ADMIN') {
+      return res.status(403).json({ ok: false, message: 'Default Admin role cannot be downgraded.' });
+    }
+    if (target.id === req.user.uid && nextRole !== 'ADMIN') {
+      return res.status(400).json({ ok: false, message: 'You cannot remove your own Admin role.' });
+    }
+    patch.role = nextRole;
+  }
+
+  const rawPin = req.body?.newPin !== undefined ? String(req.body.newPin || '').trim() : '';
+  if (rawPin.length > 0) {
+    if (!auth.isValidPin(rawPin)) {
+      return res.status(400).json({ ok: false, message: 'PIN must be 4 to 6 numeric digits.' });
+    }
+    patch.pinHash = auth.hashPin(rawPin);
+  }
+
+  if (Object.keys(patch).length === 0) {
+    return res.status(400).json({ ok: false, message: 'No changes provided.' });
+  }
+
+  const updated = store.updateUserProfile(targetId, patch);
+  return res.json({
+    ok: true,
+    user: auth.sanitizeUser(updated),
+    message: `Updated ${updated.name} successfully.`,
+  });
+});
+
 app.delete('/api/admin/users/:id', auth.requireAdmin, (req, res) => {
   const targetId = String(req.params.id || '').trim();
   const target = store.getUserById(targetId);
