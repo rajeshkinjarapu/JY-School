@@ -41,12 +41,12 @@ jobs:
             echo "::notice::Skipping Cricket Auction Shorebird patch — add GitHub Secret CRICKET_AUCTION_SHOREBIRD_APP_ID (or commit cricket-auction/flutter_app/shorebird.yaml) to enable OTA patches."
           fi
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         if: steps.check.outputs.ready == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Flutter (stable)
         if: steps.check.outputs.ready == 'true'
@@ -74,22 +74,31 @@ jobs:
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
               text = f.read()
-          if "android.permission.INTERNET" not in text:
-              text = text.replace(
-                  "<application",
-                  '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application',
-                  1,
-              )
+          for perm in [
+              "android.permission.INTERNET",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.BLUETOOTH",
+              "android.permission.BLUETOOTH_CONNECT",
+          ]:
+              if perm not in text:
+                  text = text.replace(
+                      "<application",
+                      f'    <uses-permission android:name="{perm}"/>\n    <application',
+                      1,
+                  )
           if "usesCleartextTraffic" not in text:
               text = text.replace(
                   "<application",
                   '<application\n        android:usesCleartextTraffic="true"',
                   1,
               )
-          text = re.sub(r'android:label="[^"]*"', 'android:label="Cricket Auction Live"', text, count=1)
+          text = re.sub(r'android:label="[^"]*"', 'android:label="IPL Auction"', text, count=1)
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(text)
 
+          # Prevent upstream Android Lint crash & upgrade legacy plugin compileSdk (e.g. iris_method_channel 31 -> 35)
           root_gradle_kts = "android/build.gradle.kts"
           if os.path.exists(root_gradle_kts):
               with open(root_gradle_kts, "r", encoding="utf-8") as f:
@@ -136,11 +145,17 @@ jobs:
                   '    } else {\n'
                   '        afterEvaluate { upgradeLegacyCompileSdk() }\n'
                   '    }\n'
+                  '    tasks.configureEach {\n'
+                  '        if (name.startsWith("lintVital")) {\n'
+                  '            enabled = false\n'
+                  '        }\n'
+                  '    }\n'
                   '}\n'
               )
-              if "upgradeLegacyCompileSdk" not in gtxt:
-                  with open(root_gradle_kts, "a", encoding="utf-8") as f:
-                      f.write(snippet)
+              if 'upgradeLegacyCompileSdk' not in gtxt:
+                  gtxt = gtxt + snippet
+                  with open(root_gradle_kts, "w", encoding="utf-8") as f:
+                      f.write(gtxt)
           PY
 
           if [ "${{ steps.check.outputs.has_file }}" = "false" ]; then
