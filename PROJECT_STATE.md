@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Cricket Auction — 208-Player IPL 2027 Pool (20 New Top Stars Added, 12 Retired Removed, Pathirana Upgraded)**
+> - [iplPreset.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/data/iplPreset.js) & [ipl_preset.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/data/ipl_preset.dart) **100% సింక్ (`200 − 12 + 20 = 208`)**:
+>   - **12 Officially Retired Removed (Group A):** `MS Dhoni`, `Andre Russell`, `Glenn Maxwell`, `Faf du Plessis`, `Ajinkya Rahane`, `Mitchell Marsh`, `Liam Livingstone`, `Marco Jansen`, `Dinesh Karthik`, `Wriddhiman Saha`, `Piyush Chawla`, `Kedar Jadhav`.
+>   - **Upgraded:** `Matheesha Pathirana` (`Bowlers 87 → Marquee 91`, base `200L` — ₹28 Cr IPL 2027 record buy).
+>   - **20 New IPL 2027 Stars Added:** `Vaibhav Suryavanshi (90)`, `Sonny Baker (88)`, `Siddharth Joon (86)`, `Nahid Rana (86)`, `Bailapudi Yeswanth (85)`, `Priyansh Arya (85)`, `Pathum Nissanka (84)`, `Dan Lawrence (84)`, `Kusal Mendis (83)`, `Michael Bracewell (83)`, `Will O'Rourke (83)`, `Allah Ghazanfar (82)`, `Anshul Kamboj (82)`, `Digvesh Singh Rathi (82)`, `Bevon Jacobs (81)`, `James Coles (81)`, `Uday Saharan (80)`, `Wiaan Mulder (80)`, `Tom Curran (79)`, `Sam Billings (79)`.
+>   - `MINI_RETENTIONS` 100% సేఫ్!
+> - **Deploy:** Local `git push` (Shorebird Patch OTA ఆటో-రన్ అవుతుంది — కొత్త APK అవసరం లేదు!) → VPS `git pull` + `cp` `src/auctionEngine.js` & `src/data/iplPreset.js` to `/root/cricket-auction/src/` (`data/` ఓవర్‌రైట్ చేయకూడదు!) + `pm2 restart cricket-auction`.
+
 > ✅ **DONE (User Request — December 30, 2026): Cricket Auction — Top-Rated Players First in Scaled Pools (`scalePoolForTeams`)**
 > - [auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js) (`sortByRatingDesc`) & [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart) (`sortTopRated`):
 >   - 2 teams (`37` players in `CLASSIC_11`, `46` in `MEGA`) / 4 teams (`59` / `82`) లో `shuffleInPlace` బదులు **`Marquee`, `WK`, `BAT`, `AR`, `BOWL`, `leftover` అన్ని బకెట్లను `rating DESC` తో సార్ట్** చేసి (same-rating tie-break మాత్రమే random), రోల్ బ్యాలెన్స్ కాపాడి, **చివరలోనే** `chosenPending` ని shuffle చేస్తాము.
