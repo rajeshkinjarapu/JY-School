@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (Bug Fix — December 30, 2026): Cricket Auction — Smart Multi-Source Player Photo Resolver & Persistent Disk Cache (`server.js`)**
+> - VPS చెక్‌లో **`TOTAL: 204 | MISSING: 79`** రావడంతో [server.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/server.js) ను అప్‌గ్రేడ్ చేశాము (**APK అవసరం లేదు!**):
+>   1. **Known Alias Map** (`Varun Chakaravarthy`, `Dwaine Pretorius`, `Srikar Bharat`, `Allah Mohammad Ghazanfar`, `Digvesh Rathi`, `Rasikh Dar`, `Thangarasu Natarajan`, `Vijaykumar Vyshak`, `Kuldeep Sen` మొ.).
+>   2. **Wikipedia Search API (`generator=search` + `pageimages`) fallback** + disambiguation skip.
+>   3. Misses ను శాశ్వతంగా క్యాష్ చేయకుండా **10-min retry TTL** + RAM cache `200 → 300`.
+>   4. **Persistent Disk Cache (`data/player_photos_cache/`)** — PM2 రీస్టార్ట్ అయినా ఫోటోలు పోవు!
+> - **Deploy:** Local `git push` → VPS `git pull` + `cp src/server.js` to `/root/cricket-auction/src/server.js` (`data/` ఓవర్‌రైట్ చేయకూడదు!) + `pm2 restart cricket-auction` + throttled pre-warm check.
+
 > ✅ **DONE (Bug Fix — December 30, 2026): Cricket Auction — Automatic Accelerated Unsold Round (`auctionEngine.js`, `local_auction_engine.dart`)**
 > - **కారణం:** `PENDING` అయిపోగానే (లేదా హై `basePrice` `PENDING` ప్లేయర్ వద్ద `anyCanBuy = false` రాగానే) `UNSOLD` ప్లేయర్లను చెక్ చేయకుండానే ఆక్షన్ మధ్యలో `COMPLETED` అయిపోయేది (`restartUnsoldRound` మాన్యువల్‌గా మాత్రమే ఉండేది).
 > - **ఫిక్స్ ([auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js), [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart)):**

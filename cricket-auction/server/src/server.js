@@ -19,40 +19,201 @@ const PORT = parseInt(process.env.PORT || '20100', 10);
 store.loadStore();
 auth.seedDefaultAdmin(store);
 
-// Cache player portrait URLs from Wikipedia to avoid repeated lookups (persisted in memory)
-const photoUrlCache = new Map();
+// Cache player portrait URLs from Wikipedia to avoid repeated lookups (failure retries after 10 min)
+const photoUrlCache = new Map(); // key -> { url: string | null, ts: number }
 const photoBytesCache = new Map(); // nameKey -> { buf, contentType, ts }
+const AUTO_PHOTOS_CACHE_DIR = path.join(__dirname, '..', 'data', 'player_photos_cache');
 const PHOTO_HEADERS = {
   'User-Agent': 'CricketAuctionLive/1.0 (https://github.com/rajeshkinjarapu/JY-School)',
   Accept: 'application/json',
 };
 
+// Known Wikipedia title aliases for abbreviated/alternate IPL player names
+const WIKI_NAME_ALIASES = {
+  'varun chakravarthy': ['Varun Chakaravarthy', 'Varun Chakravarthy'],
+  'dwayne pretorius': ['Dwaine Pretorius'],
+  'ks bharat': ['Srikar Bharat', 'K. S. Bharat'],
+  'allah ghazanfar': ['Allah Mohammad Ghazanfar', 'AM Ghazanfar'],
+  'digvesh singh rathi': ['Digvesh Rathi', 'Digvesh Singh Rathi'],
+  't natarajan': ['Thangarasu Natarajan', 'T. Natarajan'],
+  'rasikh salam': ['Rasikh Salam', 'Rasikh Dar'],
+  'mitchell santner': ['Mitchell Santner'],
+  'daryl mitchell': ['Daryl Mitchell (cricketer)'],
+  'anrich nortje': ['Anrich Nortje'],
+  'kusal mendis': ['Kusal Mendis'],
+  'pathum nissanka': ['Pathum Nissanka'],
+  'tim david': ['Tim David'],
+  'tristan stubbs': ['Tristan Stubbs'],
+  'shardul thakur': ['Shardul Thakur'],
+  'maheesh theekshana': ['Maheesh Theekshana'],
+  'alzarri joseph': ['Alzarri Joseph'],
+  'rahmanullah gurbaz': ['Rahmanullah Gurbaz'],
+  'dewald brevis': ['Dewald Brevis'],
+  'finn allen': ['Finn Allen (cricketer)'],
+  'rovman powell': ['Rovman Powell'],
+  'naveen-ul-haq': ['Naveen-ul-Haq'],
+  'romario shepherd': ['Romario Shepherd'],
+  'azmatullah omarzai': ['Azmatullah Omarzai'],
+  'matheesha pathirana': ['Matheesha Pathirana'],
+  'ravi bishnoi': ['Ravi Bishnoi'],
+  'rajat patidar': ['Rajat Patidar'],
+  'riyan parag': ['Riyan Parag'],
+  'nitish rana': ['Nitish Rana'],
+  'sandeep sharma': ['Sandeep Sharma'],
+  'rahul chahar': ['Rahul Chahar'],
+  'deepak hooda': ['Deepak Hooda'],
+  'avesh khan': ['Avesh Khan'],
+  'mukesh kumar': ['Mukesh Kumar (cricketer)'],
+  'harshit rana': ['Harshit Rana'],
+  'mayank yadav': ['Mayank Yadav'],
+  'noor ahmad': ['Noor Ahmad'],
+  'shashank singh': ['Shashank Singh'],
+  'nehal wadhera': ['Nehal Wadhera'],
+  'abhishek porel': ['Abhishek Porel'],
+  'prabhsimran singh': ['Prabhsimran Singh'],
+  'rahul tewatia': ['Rahul Tewatia'],
+  'rahul tripathi': ['Rahul Tripathi'],
+  'harpreet brar': ['Harpreet Brar'],
+  'mohsin khan': ['Mohsin Khan (cricketer)'],
+  'yash dayal': ['Yash Dayal'],
+  'yash thakur': ['Yash Thakur'],
+  'akash madhwal': ['Akash Madhwal'],
+  'vaibhav arora': ['Vaibhav Arora'],
+  'mayank markande': ['Mayank Markande'],
+  'chetan sakariya': ['Chetan Sakariya'],
+  'simarjeet singh': ['Simarjeet Singh'],
+  'vyshak vijaykumar': ['Vijaykumar Vyshak', 'Vyshak Vijaykumar'],
+  'vidwath kaverappa': ['Vidwath Kaverappa'],
+  'shivam mavi': ['Shivam Mavi'],
+  'navdeep saini': ['Navdeep Saini'],
+  'kuldip sen': ['Kuldeep Sen', 'Kuldip Sen'],
+  'anuj rawat': ['Anuj Rawat'],
+  'vishnu vinod': ['Vishnu Vinod'],
+  'kumar kushagra': ['Kumar Kushagra'],
+  'abdul samad': ['Abdul Samad (cricketer)'],
+  'abhinav manohar': ['Abhinav Manohar'],
+  'yash dhull': ['Yash Dhull'],
+  'priyam garg': ['Priyam Garg'],
+  'ayush badoni': ['Ayush Badoni'],
+  'ashutosh sharma': ['Ashutosh Sharma (cricketer)'],
+  'angkrish raghuvanshi': ['Angkrish Raghuvanshi'],
+  'mahipal lomror': ['Mahipal Lomror'],
+  'ramandeep singh': ['Ramandeep Singh (cricketer)'],
+  'naman dhir': ['Naman Dhir'],
+  'swapnil singh': ['Swapnil Singh'],
+  'lalit yadav': ['Lalit Yadav (Delhi cricketer)'],
+  'rishi dhawan': ['Rishi Dhawan'],
+  'rajvardhan hangargekar': ['Rajvardhan Hangargekar'],
+  'krishnappa gowtham': ['Krishnappa Gowtham'],
+  'arshad khan': ['Arshad Khan (Indian cricketer)'],
+  'nuwan thushara': ['Nuwan Thushara'],
+  'priyansh arya': ['Priyansh Arya'],
+  'uday saharan': ['Uday Saharan'],
+  'siddharth joon': ['Siddharth Joon'],
+  'bailapudi yeswanth': ['Bailapudi Yeswanth'],
+};
+
+function ensureAutoPhotosCacheDir() {
+  if (!fs.existsSync(AUTO_PHOTOS_CACHE_DIR)) {
+    fs.mkdirSync(AUTO_PHOTOS_CACHE_DIR, { recursive: true });
+  }
+}
+
+function findAutoCachedPhoto(name) {
+  ensureAutoPhotosCacheDir();
+  const slug = slugPlayerName(name);
+  if (!slug) return null;
+  for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+    const fp = path.join(AUTO_PHOTOS_CACHE_DIR, `${slug}.${ext}`);
+    if (fs.existsSync(fp)) {
+      const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+      return { fp, mime };
+    }
+  }
+  return null;
+}
+
+function saveAutoCachedPhoto(name, buf, contentType) {
+  try {
+    ensureAutoPhotosCacheDir();
+    const slug = slugPlayerName(name);
+    if (!slug || !buf || !buf.length) return;
+    const ct = String(contentType || '').toLowerCase();
+    const ext = ct.includes('png') ? 'png' : ct.includes('webp') ? 'webp' : 'jpg';
+    const fp = path.join(AUTO_PHOTOS_CACHE_DIR, `${slug}.${ext}`);
+    fs.writeFileSync(fp, buf);
+  } catch (_) {}
+}
+
+async function fetchWikiSummaryThumb(title) {
+  try {
+    const apiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(title).trim().replace(/\s+/g, '_'))}`;
+    const r = await fetch(apiUrl, { headers: PHOTO_HEADERS });
+    if (!r.ok) return null;
+    const data = await r.json();
+    // Skip disambiguation pages so we never show wrong images
+    if (data?.type === 'disambiguation') return null;
+    return data?.thumbnail?.source || data?.originalimage?.source || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function searchWikiCricketerThumb(playerName) {
+  try {
+    const q = `${playerName.trim()} cricketer`;
+    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&prop=pageimages|description&piprop=thumbnail&pithumbsize=480&format=json`;
+    const r = await fetch(searchUrl, { headers: PHOTO_HEADERS });
+    if (!r.ok) return null;
+    const data = await r.json();
+    const pages = Object.values(data?.query?.pages || {});
+    if (pages.length === 0) return null;
+    // Prefer cricketer pages that have a thumbnail image
+    const surname = playerName.trim().toLowerCase().split(/\s+/).pop() || '';
+    const scorePage = (p) => {
+      const t = String(p.title || '').toLowerCase();
+      const d = String(p.description || '').toLowerCase();
+      return (t.includes(surname) ? 3 : 0) + (d.includes('cricketer') ? 2 : 0) - (Number(p.index) || 10) * 0.1;
+    };
+    const ranked = pages
+      .filter((p) => p?.thumbnail?.source)
+      .sort((a, b) => scorePage(b) - scorePage(a));
+    return ranked[0]?.thumbnail?.source || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function resolveWikiThumb(playerName) {
   const key = String(playerName || '').trim().toLowerCase();
   if (!key) return null;
-  if (photoUrlCache.has(key)) return photoUrlCache.get(key);
-
-  const candidates = [
-    playerName.trim(),
-    `${playerName.trim()} (cricketer)`,
-  ];
-
-  for (const title of candidates) {
-    try {
-      const apiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
-      const r = await fetch(apiUrl, { headers: PHOTO_HEADERS });
-      if (!r.ok) continue;
-      const data = await r.json();
-      const thumb = data?.thumbnail?.source || data?.originalimage?.source || null;
-      if (thumb) {
-        photoUrlCache.set(key, thumb);
-        return thumb;
-      }
-    } catch (_) {}
+  const cached = photoUrlCache.get(key);
+  if (cached) {
+    // Cache hits for 24h; retry misses after 10 minutes
+    const ttl = cached.url ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000;
+    if (Date.now() - cached.ts < ttl) return cached.url;
   }
 
-  photoUrlCache.set(key, null);
-  return null;
+  const clean = playerName.trim();
+  const aliases = WIKI_NAME_ALIASES[key] || [];
+  const candidates = Array.from(new Set([
+    ...aliases,
+    clean,
+    `${clean} (cricketer)`,
+  ]));
+
+  for (const title of candidates) {
+    const thumb = await fetchWikiSummaryThumb(title);
+    if (thumb) {
+      photoUrlCache.set(key, { url: thumb, ts: Date.now() });
+      return thumb;
+    }
+  }
+
+  // Fallback: Wikipedia Search API with pageimages (catches middle names & alternate spellings!)
+  const searched = await searchWikiCricketerThumb(clean);
+  photoUrlCache.set(key, { url: searched, ts: Date.now() });
+  return searched;
 }
 
 const app = express();
@@ -949,7 +1110,7 @@ app.get('/api/player-photo', async (req, res) => {
       return res.sendFile(custom.fp);
     }
 
-    // 2. Priority 2: Bounded RAM cache -> Wikipedia auto-photo fallback
+    // 2. Priority 2: Bounded RAM cache (300 entries > 204 players)
     const cached = photoBytesCache.get(key);
     if (cached && Date.now() - cached.ts < 24 * 60 * 60 * 1000) {
       res.setHeader('Content-Type', cached.contentType);
@@ -958,11 +1119,21 @@ app.get('/api/player-photo', async (req, res) => {
       return res.send(cached.buf);
     }
 
+    // 3. Priority 3: Persistent auto-cached portrait on disk (survives PM2 restarts!)
+    const diskCached = findAutoCachedPhoto(name);
+    if (diskCached) {
+      res.setHeader('Content-Type', diskCached.mime);
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      return res.sendFile(diskCached.fp);
+    }
+
+    // 4. Priority 4: Multi-strategy Wikipedia Summary + Search API lookup
     const thumbUrl = await resolveWikiThumb(name);
     if (!thumbUrl) return res.status(404).json({ ok: false, message: 'Photo not found' });
 
     const imgRes = await fetch(thumbUrl, {
-      headers: { 'User-Agent': 'CricketAuctionLive/1.0' },
+      headers: { 'User-Agent': 'CricketAuctionLive/1.0 (https://github.com/rajeshkinjarapu/JY-School)' },
     });
     if (!imgRes.ok) return res.status(404).json({ ok: false, message: 'Image fetch failed' });
 
@@ -970,12 +1141,13 @@ app.get('/api/player-photo', async (req, res) => {
     const arrBuf = await imgRes.arrayBuffer();
     const buf = Buffer.from(arrBuf);
 
-    // Keep cache bounded (~200 players max to stay well inside 200M PM2 RAM cap!)
-    if (photoBytesCache.size >= 200) {
+    // Keep RAM cache sized above full 204-player pool
+    if (photoBytesCache.size >= 300) {
       const oldestKey = photoBytesCache.keys().next().value;
       if (oldestKey) photoBytesCache.delete(oldestKey);
     }
     photoBytesCache.set(key, { buf, contentType, ts: Date.now() });
+    saveAutoCachedPhoto(name, buf, contentType);
 
     res.setHeader('Content-Type', contentType);
     res.setHeader('Cache-Control', 'public, max-age=604800');
