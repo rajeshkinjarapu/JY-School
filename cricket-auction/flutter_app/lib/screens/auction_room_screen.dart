@@ -907,10 +907,16 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               ),
 
-            if (_navIndex == 2) ...[
+            if (_navIndex == 2)
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(0, 6, 0, 26),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
             // Elevated White Live Stage Hero Card
             Container(
-              margin: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+              margin: const EdgeInsets.fromLTRB(12, 8, 12, 12),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
@@ -1019,7 +1025,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 r.status != 'COMPLETED' &&
                 r.currentPlayer != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: _AdminFairValueMeter(
                   player: r.currentPlayer!,
                   currentBid: r.currentHighestTeamId != null ? r.currentBid : r.currentPlayer!.basePrice,
@@ -1027,52 +1033,162 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               ),
 
-            // CENTER BID & PASS ACTION BAR (Right under Player Card!)
+            // PREMIUM SMOOTH BID & PASS ACTION BAR (Perfect Broadcast Fit!)
             if (myTeam != null && r.status != 'COMPLETED')
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 9),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Row(
                   children: [
-                    SizedBox(
-                      height: 58,
-                      child: OutlinedButton(
-                        onPressed: (r.status == 'LIVE' && !iAmHighest) ? _passLot : null,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _ink,
-                          backgroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.6),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                    // Sleek PASS Button
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      height: 66,
+                      decoration: BoxDecoration(
+                        color: (r.status == 'LIVE' && !iAmHighest) ? Colors.white : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: (r.status == 'LIVE' && !iAmHighest) ? const Color(0xFFCBD5E1) : _border,
+                          width: 1.5,
                         ),
-                        child: Text(
-                          widget.isSolo
-                              ? 'PASS'
-                              : 'PASS${r.passedBy.isNotEmpty ? ' (${r.passedBy.length}/${r.passRequired})' : ''}',
-                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, letterSpacing: 0.4),
+                        boxShadow: (r.status == 'LIVE' && !iAmHighest)
+                            ? [BoxShadow(color: _navyDark.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))]
+                            : null,
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: (r.status == 'LIVE' && !iAmHighest) ? _passLot : null,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.block_rounded,
+                                  size: 16,
+                                  color: (r.status == 'LIVE' && !iAmHighest) ? const Color(0xFF475569) : const Color(0xFF94A3B8),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  widget.isSolo
+                                      ? 'PASS'
+                                      : 'PASS${r.passedBy.isNotEmpty ? ' ${r.passedBy.length}/${r.passRequired}' : ''}',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.5,
+                                    color: (r.status == 'LIVE' && !iAmHighest) ? _ink : const Color(0xFF94A3B8),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 11),
+
+                    // Ultra-Smooth Gradient BID Button
                     Expanded(
-                      child: SizedBox(
-                        height: 58,
-                        child: FilledButton.icon(
-                          onPressed: (r.status == 'LIVE' && !iAmHighest) ? _bid : null,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: iAmHighest ? _gold : _emerald,
-                            foregroundColor: iAmHighest ? _navyDark : Colors.white,
-                            disabledBackgroundColor: iAmHighest ? _gold.withOpacity(0.92) : const Color(0xFFE2E8F0),
-                            disabledForegroundColor: iAmHighest ? _navyDark : _muted,
-                            elevation: 4,
-                            shadowColor: (iAmHighest ? _gold : _emerald).withOpacity(0.45),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          ),
-                          icon: Icon(iAmHighest ? Icons.verified_rounded : Icons.gavel_rounded, size: 22),
-                          label: Text(
-                            iAmHighest
-                                ? 'HIGHEST (${AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode)})'
-                                : 'BID  ${AuctionFormatters.formatMoney(r.nextBidAmount, r.rules.currencyMode)}',
-                            style: AppFonts.display(size: 18.5, letterSpacing: 0.5),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        height: 66,
+                        decoration: BoxDecoration(
+                          gradient: iAmHighest
+                              ? const LinearGradient(
+                                  colors: [Color(0xFFFDE047), Color(0xFFF5B700), Color(0xFFD97706)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                )
+                              : (r.status == 'LIVE')
+                                  ? const LinearGradient(
+                                      colors: [Color(0xFF10B981), Color(0xFF059669), Color(0xFF047857)],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    )
+                                  : const LinearGradient(
+                                      colors: [Color(0xFFE2E8F0), Color(0xFFCBD5E1)],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: iAmHighest
+                                  ? const Color(0xFFF59E0B).withOpacity(0.42)
+                                  : (r.status == 'LIVE')
+                                      ? _emerald.withOpacity(0.38)
+                                      : Colors.transparent,
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: (r.status == 'LIVE' && !iAmHighest) ? _bid : null,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: iAmHighest
+                                          ? _navyDark.withOpacity(0.12)
+                                          : (r.status == 'LIVE')
+                                              ? Colors.white.withOpacity(0.2)
+                                              : Colors.black.withOpacity(0.06),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      iAmHighest ? Icons.verified_rounded : Icons.gavel_rounded,
+                                      size: 20,
+                                      color: iAmHighest ? _navyDark : (r.status == 'LIVE' ? Colors.white : _muted),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 11),
+                                  Flexible(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          iAmHighest ? 'YOU LEAD THIS BID' : 'TAP TO BID',
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 0.9,
+                                            color: iAmHighest
+                                                ? _navyDark.withOpacity(0.75)
+                                                : (r.status == 'LIVE' ? Colors.white.withOpacity(0.85) : _muted),
+                                          ),
+                                        ),
+                                        Text(
+                                          iAmHighest
+                                              ? AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode)
+                                              : AuctionFormatters.formatMoney(r.nextBidAmount, r.rules.currencyMode),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppFonts.display(
+                                            size: 21,
+                                            height: 1.08,
+                                            color: iAmHighest ? _navyDark : (r.status == 'LIVE' ? Colors.white : _muted),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1194,24 +1310,29 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                   },
                 ),
               ),
-            ], // End Bids-only Live Stage + Bid Bar + Host Bar
+                    ],
+                  ),
+                ),
+              ), // End Bids-only Live Stage + Bid Bar + Host Bar
 
-            const SizedBox(height: 6),
-            Expanded(
-              child: Container(
-                color: _bgCanvas,
-                child: TabBarView(
-                  controller: _tabCtrl,
-                  children: [
-                    _buildPoolTab(r),
-                    _buildTeamsTab(r),
-                    _buildBidsTab(r),
-                    _buildMySquadTab(r, myTeam),
-                    _buildChatTab(r),
-                  ],
+            if (_navIndex != 2) ...[
+              const SizedBox(height: 6),
+              Expanded(
+                child: Container(
+                  color: _bgCanvas,
+                  child: TabBarView(
+                    controller: _tabCtrl,
+                    children: [
+                      _buildPoolTab(r),
+                      _buildTeamsTab(r),
+                      const SizedBox.shrink(),
+                      _buildMySquadTab(r, myTeam),
+                      _buildChatTab(r),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
 
             // PREMIUM 5-TAB BOTTOM NAVIGATION BAR (Pool | Teams | [BIDS] | Squad | Chat) wrapped in SafeArea!
             Container(
