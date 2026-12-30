@@ -27,6 +27,43 @@ class AgoraVoiceService {
     onStateChanged?.call();
   }
 
+  String _formatAgoraError(Object err) {
+    if (err is AgoraRtcException) {
+      if (err.code == -7) {
+        return 'Voice engine not initialized (-7). Please check Agora App ID & try again.';
+      }
+      if (err.code == -109 || err.code == -110) {
+        return 'Voice token invalid or expired (${err.code}). Please check server Agora Certificate.';
+      }
+      return 'Voice error (${err.code}): ${err.message ?? 'Please try again.'}';
+    }
+    return err.toString().replaceFirst('Exception: ', '');
+  }
+
+  Future<void> _resetEngine() async {
+    final eng = _engine;
+    _engine = null;
+    if (eng != null) {
+      try {
+        await eng.leaveChannel();
+      } catch (_) {}
+      try {
+        await eng.release();
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _applyPostJoinAudio() async {
+    final eng = _engine;
+    if (eng == null || !joined) return;
+    try {
+      await eng.setEnableSpeakerphone(speakerOn);
+    } catch (_) {}
+    try {
+      await eng.muteLocalAudioStream(muted);
+    } catch (_) {}
+  }
+
   Future<String?> joinRoom(String roomCode) async {
     if (kIsWeb) {
       return 'Live Voice Call is supported on the Android app.';
@@ -42,6 +79,8 @@ class AgoraVoiceService {
       final micStatus = await Permission.microphone.request();
       if (!micStatus.isGranted) {
         lastError = 'Microphone permission is required for Live Voice.';
+        joining = false;
+        _notify();
         return lastError;
       }
       try {
@@ -55,20 +94,33 @@ class AgoraVoiceService {
       final token = data['token']?.toString() ?? '';
       final uid = (data['uid'] as num?)?.toInt() ?? 0;
 
-      if (appId.isEmpty || channel.isEmpty) {
-        lastError = 'Agora configuration is incomplete on server.';
+      if (appId.length < 10 || channel.isEmpty) {
+        lastError = 'Agora configuration is incomplete on server. Check AGORA_APP_ID.';
+        joining = false;
+        _notify();
         return lastError;
       }
 
-      // 3. Initialize Audio-Only Agora RTC Engine
+      // 3. Initialize Audio-Only Agora RTC Engine safely
       if (_engine == null) {
         final eng = createAgoraRtcEngine();
-        await eng.initialize(
-          RtcEngineContext(
-            appId: appId,
-            channelProfile: ChannelProfileType.channelProfileCommunication,
-          ),
-        );
+        try {
+          await eng.initialize(
+            RtcEngineContext(
+              appId: appId,
+              channelProfile: ChannelProfileType.channelProfileCommunication,
+            ),
+          );
+        } catch (e) {
+          try {
+            await eng.release();
+          } catch (_) {}
+          lastError = _formatAgoraError(e);
+          joining = false;
+          _notify();
+          return lastError;
+        }
+
         eng.registerEventHandler(
           RtcEngineEventHandler(
             onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
@@ -78,6 +130,8 @@ class AgoraVoiceService {
               localUid = connection.localUid ?? uid;
               lastError = null;
               _notify();
+              // Configure speakerphone & mic strictly AFTER joining the channel
+              _applyPostJoinAudio();
             },
             onLeaveChannel: (RtcConnection connection, RtcStats stats) {
               joined = false;
@@ -118,43 +172,71 @@ class AgoraVoiceService {
               }
             },
             onError: (ErrorCodeType err, String msg) {
-              lastError = msg.isNotEmpty ? msg : err.name;
-              joining = false;
+              final text = msg.isNotEmpty ? msg : err.name;
+              lastError = 'Voice error (${err.name}): $text';
+              if (err == ErrorCodeType.errInvalidToken ||
+                  err == ErrorCodeType.errTokenExpired ||
+                  err == ErrorCodeType.errNotInitialized) {
+                joining = false;
+                joined = false;
+              }
               _notify();
             },
           ),
         );
-        await eng.enableAudio();
-        await eng.setAudioProfile(
-          profile: AudioProfileType.audioProfileSpeechStandard,
-          scenario: AudioScenarioType.audioScenarioGameStreaming,
-        );
-        await eng.setDefaultAudioRouteToSpeakerphone(true);
-        await eng.enableAudioVolumeIndication(
-          interval: 300,
-          smooth: 3,
-          reportVad: true,
-        );
+
+        // Optional audio tuning wrapped individually so one unsupported call never aborts join
+        try {
+          await eng.enableAudio();
+        } catch (_) {}
+        try {
+          await eng.setAudioProfile(
+            profile: AudioProfileType.audioProfileSpeechStandard,
+            scenario: AudioScenarioType.audioScenarioGameStreaming,
+          );
+        } catch (_) {}
+        try {
+          await eng.setDefaultAudioRouteToSpeakerphone(true);
+        } catch (_) {}
+        try {
+          await eng.enableAudioVolumeIndication(
+            interval: 300,
+            smooth: 3,
+            reportVad: true,
+          );
+        } catch (_) {}
+
         _engine = eng;
       }
 
       muted = false;
       speakerOn = true;
-      await _engine!.setEnableSpeakerphone(true);
-      await _engine!.muteLocalAudioStream(false);
-      await _engine!.joinChannel(
-        token: token,
-        channelId: channel,
-        uid: uid,
-        options: const ChannelMediaOptions(
-          clientRoleType: ClientRoleType.clientRoleBroadcaster,
-          publishMicrophoneTrack: true,
-          autoSubscribeAudio: true,
-        ),
-      );
+
+      // Join channel FIRST — speakerphone & mute are applied safely inside onJoinChannelSuccess!
+      try {
+        await _engine!.joinChannel(
+          token: token,
+          channelId: channel,
+          uid: uid,
+          options: const ChannelMediaOptions(
+            clientRoleType: ClientRoleType.clientRoleBroadcaster,
+            publishMicrophoneTrack: true,
+            autoSubscribeAudio: true,
+          ),
+        );
+      } catch (e) {
+        if (e is AgoraRtcException && e.code == -7) {
+          await _resetEngine();
+        }
+        lastError = _formatAgoraError(e);
+        joining = false;
+        joined = false;
+        _notify();
+        return lastError;
+      }
       return null;
     } catch (e) {
-      lastError = e.toString().replaceFirst('Exception: ', '');
+      lastError = _formatAgoraError(e);
       joining = false;
       joined = false;
       _notify();
@@ -204,16 +286,7 @@ class AgoraVoiceService {
 
   Future<void> dispose() async {
     onStateChanged = null;
-    final eng = _engine;
-    _engine = null;
-    if (eng != null) {
-      try {
-        await eng.leaveChannel();
-      } catch (_) {}
-      try {
-        await eng.release();
-      } catch (_) {}
-    }
+    await _resetEngine();
     joined = false;
     joining = false;
     speakingUids.clear();

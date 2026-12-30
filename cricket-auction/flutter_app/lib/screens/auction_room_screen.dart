@@ -81,6 +81,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   String _poolQuery = '';
   String? _floatingReaction;
   Timer? _reactionTimer;
+  VoidCallback? _voiceSheetRefresh;
 
   @override
   void initState() {
@@ -92,6 +93,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     };
     _agoraVoice.onStateChanged = () {
       if (mounted) setState(() {});
+      _voiceSheetRefresh?.call();
     };
     _voiceChat.onAutoStopLimit = () => _finishAndSendVoiceNote();
     _tabCtrl.addListener(() {
@@ -624,127 +626,235 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     }
   }
 
-  Widget _buildLiveVoiceStrip(AuctionRoomSnapshot r) {
+  Future<void> _onHeaderVoiceTap(AuctionRoomSnapshot r) async {
+    if (!_agoraVoice.joined) {
+      if (_agoraVoice.joining) return;
+      final err = await _agoraVoice.joinRoom(r.code);
+      if (err != null && mounted) _showMsg(err);
+      return;
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) {
+            _voiceSheetRefresh = () {
+              if (ctx.mounted) setSheet(() {});
+            };
+            final muted = _agoraVoice.muted;
+            final speakerOn = _agoraVoice.speakerOn;
+            final speaking = _agoraVoice.isSomeoneSpeaking;
+            return SafeArea(
+              bottom: true,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(999)),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: speaking ? const Color(0xFFDCFCE7) : const Color(0xFFEEF2FF),
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: Icon(
+                            Icons.headset_mic_rounded,
+                            color: speaking ? _emerald : _navy,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Live Voice Call',
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink),
+                              ),
+                              Text(
+                                speaking
+                                    ? 'Speaking now • ${_agoraVoice.participantCount} in call'
+                                    : 'Connected • ${_agoraVoice.participantCount} in call',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: speaking ? _emerald : _muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: _emerald.withOpacity(0.45)),
+                          ),
+                          child: const Text(
+                            'LIVE',
+                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: _emerald),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                await _agoraVoice.toggleMute();
+                                if (ctx.mounted) setSheet(() {});
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: muted ? const Color(0xFFDC2626) : _navy,
+                                backgroundColor: muted ? const Color(0xFFFEF2F2) : const Color(0xFFF8FAFC),
+                                side: BorderSide(color: muted ? const Color(0xFFFCA5A5) : _border),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                              ),
+                              icon: Icon(muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 19),
+                              label: Text(
+                                muted ? 'Unmute' : 'Mute',
+                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                await _agoraVoice.toggleSpeaker();
+                                if (ctx.mounted) setSheet(() {});
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: speakerOn ? _navy : _muted,
+                                backgroundColor: const Color(0xFFF8FAFC),
+                                side: const BorderSide(color: _border),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                              ),
+                              icon: Icon(
+                                speakerOn ? Icons.volume_up_rounded : Icons.phone_in_talk_rounded,
+                                size: 19,
+                              ),
+                              label: Text(
+                                speakerOn ? 'Speaker' : 'Earpiece',
+                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: FilledButton.icon(
+                        onPressed: () async {
+                          await _agoraVoice.leave();
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                        ),
+                        icon: const Icon(Icons.call_end_rounded, size: 19),
+                        label: const Text('LEAVE VOICE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ).whenComplete(() {
+      _voiceSheetRefresh = null;
+    });
+  }
+
+  Widget _buildHeaderVoiceBtn(AuctionRoomSnapshot r) {
     final joined = _agoraVoice.joined;
     final joining = _agoraVoice.joining;
     final muted = _agoraVoice.muted;
-    final speakerOn = _agoraVoice.speakerOn;
     final speaking = _agoraVoice.isSomeoneSpeaking;
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: joined
-              ? (speaking
-                  ? [const Color(0xFF065F46), const Color(0xFF047857)]
-                  : [_navyDark, const Color(0xFF102A6E)])
-              : [Colors.white, const Color(0xFFF0FDF4)],
-        ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: joined
-              ? (speaking ? const Color(0xFF34D399) : _gold.withOpacity(0.55))
-              : const Color(0xFFBBF7D0),
-          width: speaking ? 1.6 : 1.1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (speaking ? _emerald : _navyDark).withOpacity(0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
+    return Padding(
+      padding: const EdgeInsets.only(right: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => _onHeaderVoiceTap(r),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
               color: joined
-                  ? (speaking ? const Color(0xFF6EE7B7) : const Color(0xFF34D399))
-                  : _emerald,
+                  ? (muted
+                      ? const Color(0xFFDC2626).withOpacity(0.28)
+                      : speaking
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF059669))
+                  : Colors.white.withOpacity(0.14),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: joined
+                    ? (muted ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7))
+                    : Colors.white.withOpacity(0.28),
+                width: speaking ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (joining)
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: _gold),
+                  )
+                else
+                  Icon(
+                    joined
+                        ? (muted ? Icons.mic_off_rounded : Icons.headset_mic_rounded)
+                        : Icons.headset_mic_rounded,
+                    color: joined ? Colors.white : const Color(0xFF6EE7B7),
+                    size: 16,
+                  ),
+                if (joined) ...[
+                  const SizedBox(width: 4),
+                  Text(
+                    '${_agoraVoice.participantCount}',
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white),
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              joined
-                  ? (speaking
-                      ? 'Live Voice • Speaking (${_agoraVoice.participantCount})'
-                      : 'Live Voice ON • ${_agoraVoice.participantCount} in call')
-                  : 'Admin Live Voice Room',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: joined ? Colors.white : const Color(0xFF065F46),
-              ),
-            ),
-          ),
-          if (!joined)
-            SizedBox(
-              height: 30,
-              child: FilledButton.icon(
-                onPressed: joining
-                    ? null
-                    : () async {
-                        final err = await _agoraVoice.joinRoom(r.code);
-                        if (err != null && mounted) _showMsg(err);
-                      },
-                style: FilledButton.styleFrom(
-                  backgroundColor: _emerald,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                icon: Icon(joining ? Icons.hourglass_top_rounded : Icons.headset_mic_rounded, size: 15),
-                label: Text(
-                  joining ? 'Joining...' : 'Join Voice',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
-                ),
-              ),
-            )
-          else ...[
-            IconButton(
-              onPressed: _agoraVoice.toggleMute,
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                color: muted ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7),
-                size: 19,
-              ),
-              tooltip: muted ? 'Unmute Mic' : 'Mute Mic',
-            ),
-            IconButton(
-              onPressed: _agoraVoice.toggleSpeaker,
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                speakerOn ? Icons.volume_up_rounded : Icons.phone_in_talk_rounded,
-                color: Colors.white,
-                size: 18,
-              ),
-              tooltip: speakerOn ? 'Speaker On' : 'Earpiece',
-            ),
-            IconButton(
-              onPressed: _agoraVoice.leave,
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              padding: EdgeInsets.zero,
-              icon: const Icon(Icons.call_end_rounded, color: Color(0xFFF87171), size: 19),
-              tooltip: 'Leave Voice',
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -851,6 +961,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         style: AppFonts.display(size: 19, color: Colors.white, tabular: false),
                       ),
                     ),
+                    if (!widget.isSolo && r.liveVoiceEnabled) _buildHeaderVoiceBtn(r),
                     GestureDetector(
                       onLongPress: _openVoiceSheet,
                       child: IconButton(
@@ -882,8 +993,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         ),
         body: Column(
           children: [
-            // Admin-Only Agora Live Voice Room Strip (zero UI / zero minutes on non-admin or solo rooms!)
-            if (!widget.isSolo && r.liveVoiceEnabled) _buildLiveVoiceStrip(r),
             // Premium Franchise Purse & Progress Strip (Shown on BIDS & SQUAD; hidden on Pool/Teams/Chat for true full-page view!)
             if (_navIndex == 2 || _navIndex == 3)
             Container(

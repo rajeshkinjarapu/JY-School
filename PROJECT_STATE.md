@@ -1,5 +1,9 @@
 # JY School Project State
 
+> ✅ **DONE (Bug Fix — December 30, 2026): Agora Live Voice `-7` Fix + Compact Header Voice Button (Shorebird OTA Patch!)**
+> - **Root Cause (`AgoraRtcException(-7, null)` = `ERR_NOT_INITIALIZED`):** [agora_voice_service.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/agora_voice_service.dart) లో `setEnableSpeakerphone(true)` & `muteLocalAudioStream(false)` ను `joinChannel()` కంటే ముందే కాల్ చేశాము! వాటిని **`onJoinChannelSuccess`** లోకి మార్చి, init failure రీసెట్ (`_resetEngine`), individual `try/catch` ఆడియో ట్యూనింగ్ & readable error messages జతచేశాము.
+> - **Header Voice Button ([auction_room_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart)):** పైనున్న పెద్ద `Admin Live Voice Room [Join Voice]` స్ట్రిప్ తొలగించి, Header లో `[🔊] [🏆]` పక్కనే కాంపాక్ట్ **`_buildHeaderVoiceBtn`** పెట్టాము (Join అయ్యాక గ్రీన్ + కౌంట్ → ట్యాప్ చేస్తే live-synced **Mute / Speaker / Leave Call** BottomSheet!).
+
 > ✅ **DONE (User Request — December 30, 2026): Safe `Delete Room` Move (Option 2 — `⋮` More Menu Only)**
 > - [home_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/home_screen.dart) (Dashboard Public Rooms Table నుండి `Delete` తొలగింపు), [lobby_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/lobby_screen.dart) (Header రెడ్ `Delete` → `⋮` More Menu లో `Delete Room`), [auction_room_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart) (Online Host `More` Menu లో `Delete Room`), [players_directory_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/players_directory_screen.dart) (టాప్ బ్లూ సమ్మరీ బాక్స్ తొలగింపు).
 
