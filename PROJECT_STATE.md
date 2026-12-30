@@ -1,9 +1,9 @@
 # JY School Project State
 
-> ✅ **DONE (User Request — December 30, 2026): Cricket Auction App Name → `IPL Auction`**
-> - [cricket_auction_apk.yml](file:///d:/JY%20School/JY-School-main/.github/workflows/cricket_auction_apk.yml) (`android:label="IPL Auction"`), [main.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/main.dart) (`title: 'IPL Auction'`), [login_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/login_screen.dart), [home_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/home_screen.dart), [winner_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/winner_screen.dart) (`Powered by IPL Auction`).
-> - `rules_screen.dart` Box/Table రీడిజైన్ యూజర్ OK కోసం వేచి ఉంది (ఇంకా మార్చలేదు).
-> - `v1.0.4+5` APK ఇంకా బిల్డ్ కాలేదు కాబట్టి వెర్షన్ బంప్ అవసరం లేదు — Git Push చేసి `shorebird_release` రన్ చేయాలి.
+> ✅ **DONE (User Request — December 30, 2026): Cricket Auction App Name → `IPL Auction` + Premium Box/Table Rules Page**
+> - **App Name:** [cricket_auction_apk.yml](file:///d:/JY%20School/JY-School-main/.github/workflows/cricket_auction_apk.yml) (`android:label="IPL Auction"`), [main.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/main.dart) (`title: 'IPL Auction'`), [login_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/login_screen.dart), [home_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/home_screen.dart), [winner_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/winner_screen.dart) (`Powered by IPL Auction`).
+> - **Rules Page Redesign ([rules_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/rules_screen.dart)):** Hero Banner + 4 Quick Stat Boxes (`204 Active Stars`, `5 Game Modes`, `0% Commission`, `R2+ Auto Unsold`), native `Table` grid layouts (Formats & Squad Limits, 204-Player Dynamic Pool, Winner Points + Stacked Bar + `0 to +8 PTS` Smart Purse Bonus, Prize Payout Split), equal-height 2×3 Bidding Rule Boxes, 2×2 Coin Policy Tiles, 2×2 Live Room Feature Boxes (**Admin Live Voice Agora HD**, Voice Notes, Caller & Anthems, Trade Window).
+> - `v1.0.4+5` APK ఇంకా బిల్డ్ కాలేదు కాబట్టి వెర్షన్ బంప్ అవసరం లేదు — అన్నీ ఒకే `shorebird_release` బిల్డ్ లో వెళ్తాయి.
 
 > ✅ **DONE (User Request — December 30, 2026): Cricket Auction `v1.0.4+5` — Admin-Only Agora Live Voice + Champion Card PNG Share**
 > - **Server (`cricket-auction/server/`):**
