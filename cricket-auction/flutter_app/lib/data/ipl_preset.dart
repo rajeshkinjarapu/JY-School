@@ -50,8 +50,8 @@ class IplPreset {
     AuctionModePreset(
       id: 'MINI',
       label: 'Mini 2027',
-      shortDesc: '₹130 Cr • 15–18 • Retentions',
-      purse: 13000,
+      shortDesc: '₹120 Cr • 3 Retained • ₹77 Cr Left',
+      purse: 12000,
       minSquad: 15,
       maxSquad: 18,
       maxOverseas: 8,
@@ -89,17 +89,18 @@ class IplPreset {
     ),
   ];
 
+  // Fixed 3 retained players per team for MINI 2027 mode (₹18 + ₹14 + ₹11 = ₹43 Cr deducted from ₹120 Cr -> ₹77 Cr left)
   static const Map<String, List<(String, int)>> miniRetentions = {
-    'CSK': [('Ruturaj Gaikwad', 1800), ('Sanju Samson', 1800), ('Shivam Dube', 1200), ('Noor Ahmad', 1000)],
-    'MI': [('Jasprit Bumrah', 1800), ('Suryakumar Yadav', 1635), ('Hardik Pandya', 1635), ('Tilak Varma', 800)],
-    'RCB': [('Virat Kohli', 2100), ('Josh Hazlewood', 1250), ('Phil Salt', 1150)],
-    'KKR': [('Sunil Narine', 1200), ('Rinku Singh', 1300), ('Varun Chakravarthy', 1200), ('Harshit Rana', 400)],
-    'SRH': [('Heinrich Klaasen', 2300), ('Pat Cummins', 1800), ('Travis Head', 1400), ('Abhishek Sharma', 1400)],
-    'RR': [('Yashasvi Jaiswal', 1800), ('Ravindra Jadeja', 1400), ('Sam Curran', 900)],
-    'DC': [('Axar Patel', 1650), ('Kuldeep Yadav', 1325), ('KL Rahul', 1400)],
-    'PBKS': [('Shreyas Iyer', 2675), ('Arshdeep Singh', 1800), ('Yuzvendra Chahal', 1800)],
-    'LSG': [('Rishabh Pant', 2700), ('Nicholas Pooran', 2100), ('Ravi Bishnoi', 1100), ('Mayank Yadav', 1100)],
-    'GT': [('Rashid Khan', 1800), ('Shubman Gill', 1650), ('Sai Sudharsan', 850), ('Mohammed Siraj', 1225)],
+    'RCB': [('Virat Kohli', 1800), ('Rajat Patidar', 1400), ('Josh Hazlewood', 1100)],
+    'PBKS': [('Shreyas Iyer', 1800), ('Hardik Pandya', 1400), ('Marcus Stoinis', 1100)],
+    'CSK': [('Ruturaj Gaikwad', 1800), ('Sanju Samson', 1400), ('Shivam Dube', 1100)],
+    'MI': [('Jasprit Bumrah', 1800), ('Suryakumar Yadav', 1400), ('Rohit Sharma', 1100)],
+    'KKR': [('Sunil Narine', 1800), ('Rinku Singh', 1400), ('Varun Chakravarthy', 1100)],
+    'SRH': [('Pat Cummins', 1800), ('Heinrich Klaasen', 1400), ('Abhishek Sharma', 1100)],
+    'RR': [('Yashasvi Jaiswal', 1800), ('Vaibhav Suryavanshi', 1400), ('Ravindra Jadeja', 1100)],
+    'DC': [('Axar Patel', 1800), ('KL Rahul', 1400), ('Rishabh Pant', 1100)],
+    'LSG': [('Nicholas Pooran', 1800), ('Aiden Markram', 1400), ('Prince Yadav', 1100)],
+    'GT': [('Shubman Gill', 1800), ('Rashid Khan', 1400), ('Mohammed Siraj', 1100)],
   };
 
   static AuctionModePreset modeById(String id) {
@@ -360,6 +361,7 @@ class IplPreset {
       ('Will O\'Rourke', 'BOWL', 'New Zealand', true, 200, 'Bowlers', 83, {'m': 14, 'w': 20, 'econ': 8.20}, ['Express Pace', 'Bounce']),
       ('Allah Ghazanfar', 'BOWL', 'Afghanistan', true, 100, 'Bowlers', 82, {'m': 14, 'w': 21, 'econ': 7.35}, ['Spinner', 'Mystery']),
       ('Digvesh Singh Rathi', 'BOWL', 'India', false, 50, 'Bowlers', 82, {'m': 14, 'w': 18, 'econ': 7.62}, ['Spinner', 'Mystery', 'Emerging Star']),
+      ('Prince Yadav', 'BOWL', 'India', false, 50, 'Bowlers', 78, {'m': 14, 'w': 12, 'econ': 9.10}, ['Express Pace', 'Emerging Star']),
     ];
     int i = 0;
     return specs.map((p) {

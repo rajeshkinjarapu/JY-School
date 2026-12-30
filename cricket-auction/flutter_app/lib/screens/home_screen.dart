@@ -173,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _appBarTitle() {
     switch (_navIndex) {
       case 1:
-        return 'Auction Players (204)';
+        return 'Auction Players (205)';
       case 2:
         return 'Auction Rules';
       case 3:
@@ -620,7 +620,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.groups_rounded,
                   iconBg: const Color(0xFFEFF6FF),
                   iconColor: const Color(0xFF2563EB),
-                  title: 'Auction Players List (204)',
+                  title: 'Auction Players List (205)',
                   subtitle: 'Browse stats, roles & base prices',
                   onTap: () => setState(() => _navIndex = 1),
                 ),

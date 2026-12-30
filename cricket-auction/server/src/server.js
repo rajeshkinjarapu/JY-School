@@ -111,6 +111,7 @@ const WIKI_NAME_ALIASES = {
   'uday saharan': ['Uday Saharan'],
   'siddharth joon': ['Siddharth Joon'],
   'bailapudi yeswanth': ['Bailapudi Yeswanth'],
+  'prince yadav': ['Prince Yadav (cricketer)', 'Prince Yadav'],
 };
 
 function ensureAutoPhotosCacheDir() {

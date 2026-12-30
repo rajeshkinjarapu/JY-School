@@ -13,7 +13,7 @@ const TEAM_SLOGANS = {
 
 const MODE_CONFIGS = {
   MEGA: { label: 'IPL Mega Auction', purse: 12000, minSquad: 15, maxSquad: 18, maxOverseas: 8, currencyMode: 'LAKHS' },
-  MINI: { label: 'IPL Mini 2027', purse: 13000, minSquad: 15, maxSquad: 18, maxOverseas: 8, currencyMode: 'LAKHS' },
+  MINI: { label: 'IPL Mini 2027', purse: 12000, minSquad: 15, maxSquad: 18, maxOverseas: 8, currencyMode: 'LAKHS' },
   CLASSIC_11: { label: '11-Player Classic', purse: 9000, minSquad: 11, maxSquad: 11, maxOverseas: 4, currencyMode: 'LAKHS' },
   SPRINT_5: { label: '5-Player Sprint', purse: 6000, minSquad: 5, maxSquad: 5, maxOverseas: 2, currencyMode: 'LAKHS' },
   CUSTOM: { label: 'Local Tournament', purse: 5000, minSquad: 6, maxSquad: 15, maxOverseas: 15, currencyMode: 'POINTS' },
@@ -257,65 +257,60 @@ const IPL_PLAYERS = [
   { name: 'Will O\'Rourke', role: 'BOWL', country: 'New Zealand', overseas: true, basePrice: 200, set: 'Bowlers', rating: 83, stats: { m: 14, w: 20, econ: 8.20 }, traits: ['Express Pace', 'Bounce'] },
   { name: 'Allah Ghazanfar', role: 'BOWL', country: 'Afghanistan', overseas: true, basePrice: 100, set: 'Bowlers', rating: 82, stats: { m: 14, w: 21, econ: 7.35 }, traits: ['Spinner', 'Mystery'] },
   { name: 'Digvesh Singh Rathi', role: 'BOWL', country: 'India', overseas: false, basePrice: 50, set: 'Bowlers', rating: 82, stats: { m: 14, w: 18, econ: 7.62 }, traits: ['Spinner', 'Mystery', 'Emerging Star'] },
+  { name: 'Prince Yadav', role: 'BOWL', country: 'India', overseas: false, basePrice: 50, set: 'Bowlers', rating: 78, stats: { m: 14, w: 12, econ: 9.10 }, traits: ['Express Pace', 'Emerging Star'] },
 ];
 
-// Core retained players for MINI 2027 mode (deducted from ₹130 Cr cap = 13000 Lakhs)
+// Fixed 3 retained players per team for MINI 2027 mode (₹18 + ₹14 + ₹11 = ₹43 Cr deducted from ₹120 Cr -> ₹77 Cr left)
 const MINI_RETENTIONS = {
+  RCB: [
+    { name: 'Virat Kohli', price: 1800 },
+    { name: 'Rajat Patidar', price: 1400 },
+    { name: 'Josh Hazlewood', price: 1100 },
+  ],
+  PBKS: [
+    { name: 'Shreyas Iyer', price: 1800 },
+    { name: 'Hardik Pandya', price: 1400 },
+    { name: 'Marcus Stoinis', price: 1100 },
+  ],
   CSK: [
     { name: 'Ruturaj Gaikwad', price: 1800 },
-    { name: 'Sanju Samson', price: 1800 },
-    { name: 'Shivam Dube', price: 1200 },
-    { name: 'Noor Ahmad', price: 1000 },
+    { name: 'Sanju Samson', price: 1400 },
+    { name: 'Shivam Dube', price: 1100 },
   ],
   MI: [
     { name: 'Jasprit Bumrah', price: 1800 },
-    { name: 'Suryakumar Yadav', price: 1635 },
-    { name: 'Hardik Pandya', price: 1635 },
-    { name: 'Tilak Varma', price: 800 },
-  ],
-  RCB: [
-    { name: 'Virat Kohli', price: 2100 },
-    { name: 'Josh Hazlewood', price: 1250 },
-    { name: 'Phil Salt', price: 1150 },
+    { name: 'Suryakumar Yadav', price: 1400 },
+    { name: 'Rohit Sharma', price: 1100 },
   ],
   KKR: [
-    { name: 'Sunil Narine', price: 1200 },
-    { name: 'Rinku Singh', price: 1300 },
-    { name: 'Varun Chakravarthy', price: 1200 },
-    { name: 'Harshit Rana', price: 400 },
+    { name: 'Sunil Narine', price: 1800 },
+    { name: 'Rinku Singh', price: 1400 },
+    { name: 'Varun Chakravarthy', price: 1100 },
   ],
   SRH: [
-    { name: 'Heinrich Klaasen', price: 2300 },
     { name: 'Pat Cummins', price: 1800 },
-    { name: 'Travis Head', price: 1400 },
-    { name: 'Abhishek Sharma', price: 1400 },
+    { name: 'Heinrich Klaasen', price: 1400 },
+    { name: 'Abhishek Sharma', price: 1100 },
   ],
   RR: [
     { name: 'Yashasvi Jaiswal', price: 1800 },
-    { name: 'Ravindra Jadeja', price: 1400 },
-    { name: 'Sam Curran', price: 900 },
+    { name: 'Vaibhav Suryavanshi', price: 1400 },
+    { name: 'Ravindra Jadeja', price: 1100 },
   ],
   DC: [
-    { name: 'Axar Patel', price: 1650 },
-    { name: 'Kuldeep Yadav', price: 1325 },
+    { name: 'Axar Patel', price: 1800 },
     { name: 'KL Rahul', price: 1400 },
-  ],
-  PBKS: [
-    { name: 'Shreyas Iyer', price: 2675 },
-    { name: 'Arshdeep Singh', price: 1800 },
-    { name: 'Yuzvendra Chahal', price: 1800 },
+    { name: 'Rishabh Pant', price: 1100 },
   ],
   LSG: [
-    { name: 'Rishabh Pant', price: 2700 },
-    { name: 'Nicholas Pooran', price: 2100 },
-    { name: 'Ravi Bishnoi', price: 1100 },
-    { name: 'Mayank Yadav', price: 1100 },
+    { name: 'Nicholas Pooran', price: 1800 },
+    { name: 'Aiden Markram', price: 1400 },
+    { name: 'Prince Yadav', price: 1100 },
   ],
   GT: [
-    { name: 'Rashid Khan', price: 1800 },
-    { name: 'Shubman Gill', price: 1650 },
-    { name: 'Sai Sudharsan', price: 850 },
-    { name: 'Mohammed Siraj', price: 1225 },
+    { name: 'Shubman Gill', price: 1800 },
+    { name: 'Rashid Khan', price: 1400 },
+    { name: 'Mohammed Siraj', price: 1100 },
   ],
 };
 

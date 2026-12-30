@@ -167,7 +167,7 @@ class _RulesScreenState extends State<RulesScreen> {
                 children: [
                   Expanded(
                     child: _HeroStatBox(
-                      value: '204',
+                      value: '205',
                       label: t ? 'యాక్టివ్ స్టార్స్' : 'ACTIVE STARS',
                       color: _gold,
                       isTelugu: t,
@@ -245,8 +245,8 @@ class _RulesScreenState extends State<RulesScreen> {
                 ),
                 _formatTableRow(
                   mode: 'Mini 2027',
-                  tag: t ? 'రిటెన్షన్స్' : 'Retentions',
-                  purse: '₹130 Cr',
+                  tag: t ? '3 రిటైన్ • ₹77 Cr మిగులు' : '3 Retained • ₹77 Cr Left',
+                  purse: '₹120 Cr',
                   squad: '15–18',
                   os: '8 OS',
                   tint: true,
@@ -286,7 +286,7 @@ class _RulesScreenState extends State<RulesScreen> {
           number: '02',
           icon: Icons.groups_rounded,
           accent: _emerald,
-          title: t ? 'ఆటగాళ్ల సంఖ్య (204 స్టార్స్)' : 'Dynamic Player Pool (204 Stars)',
+          title: t ? 'ఆటగాళ్ల సంఖ్య (205 స్టార్స్)' : 'Dynamic Player Pool (205 Stars)',
           subtitle: t
               ? 'జట్ల సంఖ్యను బట్టి ఆటోమేటిక్‌గా టాప్-రేటింగ్ IPL 2027 ఆటగాళ్లను ఎంచుకుంటుంది.'
               : 'Pool auto-scales to room size and prioritizes top-rated active IPL 2027 players.',
