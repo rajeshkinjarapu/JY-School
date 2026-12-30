@@ -23,6 +23,40 @@ function shuffleInPlace(arr) {
   return arr;
 }
 
+function getAuctionSet(player) {
+  const role = String(player?.role || '').toUpperCase();
+  const traits = Array.isArray(player?.traits)
+    ? player.traits.map((t) => String(t).toLowerCase())
+    : [];
+  const hasDeath = traits.some((t) => t.includes('death'));
+  const hasSpin = traits.some((t) => t.includes('spin'));
+
+  if (role === 'WK') return { key: 'WK', rank: 1, label: 'SET 1 • WICKET-KEEPERS' };
+  if (role === 'BAT') return { key: 'BAT', rank: 2, label: 'SET 2 • BATSMEN' };
+  if (role === 'AR') return { key: 'AR', rank: 3, label: 'SET 3 • ALL-ROUNDERS' };
+  if (role === 'BOWL') {
+    if (hasDeath) return { key: 'DEATH', rank: 4, label: 'SET 4 • DEATH OVER BOWLERS' };
+    if (hasSpin) return { key: 'SPIN', rank: 6, label: 'SET 6 • SPINNERS' };
+    return { key: 'PACE', rank: 5, label: 'SET 5 • PACE & POWERPLAY BOWLERS' };
+  }
+  return { key: 'OTHER', rank: 7, label: 'SET 7 • SPECIALIST POOL' };
+}
+
+function orderPlayersByAuctionSet(players) {
+  const buckets = new Map();
+  for (const p of players || []) {
+    const { rank } = getAuctionSet(p);
+    if (!buckets.has(rank)) buckets.set(rank, []);
+    buckets.get(rank).push(p);
+  }
+  const ordered = [];
+  const ranks = [...buckets.keys()].sort((a, b) => a - b);
+  for (const r of ranks) {
+    ordered.push(...shuffleInPlace(buckets.get(r)));
+  }
+  return ordered;
+}
+
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
@@ -598,7 +632,9 @@ function createRoom(options = {}) {
     }
   }
 
-  const players = shuffleInPlace(formattedAll);
+  const lockedInitial = formattedAll.filter((p) => p.isRetained || p.status === 'SOLD');
+  const pendingInitial = formattedAll.filter((p) => !p.isRetained && p.status !== 'SOLD');
+  const players = [...lockedInitial, ...orderPlayersByAuctionSet(pendingInitial)];
 
   const code = generateRoomCode();
   const room = {
@@ -610,6 +646,7 @@ function createRoom(options = {}) {
     hostClientId: options.hostClientId || null,
     status: 'LOBBY',
     round: 1,
+    currentSetKey: null,
     rules,
     teams,
     players,
@@ -735,7 +772,10 @@ function tryAutoUnsoldRound(room) {
       p.status = 'UNSOLD';
     }
   }
-  shuffleInPlace(room.players);
+  const lockedUnsold = room.players.filter((p) => p.status !== 'PENDING');
+  const revivedPending = room.players.filter((p) => p.status === 'PENDING');
+  room.players = [...lockedUnsold, ...orderPlayersByAuctionSet(revivedPending)];
+  room.currentSetKey = null;
   room.round = currentRound + 1;
   room.roundSoldCount = 0;
   pushSystemChat(
@@ -804,6 +844,12 @@ function startNextPlayer(room, emit) {
   room.lastResult = null;
   room.status = 'LIVE';
   room.endsAt = Date.now() + room.rules.timerSeconds * 1000;
+  const nextSet = getAuctionSet(next);
+  if (room.currentSetKey !== nextSet.key) {
+    room.currentSetKey = nextSet.key;
+    const prefix = Number(room.round) > 1 ? `Round ${room.round} — ` : '';
+    pushSystemChat(room, `--- ${prefix}NOW ENTERING ${nextSet.label} ---`);
+  }
   store.setRoom(room);
   emit(room);
   scheduleCountdownEnd(room, emit);
@@ -945,7 +991,10 @@ function restartUnsoldRound(room, emit) {
     }
   }
   if (count === 0) return { ok: false, reason: 'No unsold players available.' };
-  shuffleInPlace(room.players);
+  const nonPending = room.players.filter((p) => p.status !== 'PENDING');
+  const pendingRevived = room.players.filter((p) => p.status === 'PENDING');
+  room.players = [...nonPending, ...orderPlayersByAuctionSet(pendingRevived)];
+  room.currentSetKey = null;
   room.round += 1;
   room.roundSoldCount = 0;
   pushSystemChat(room, `Accelerated Unsold Round ${room.round} started (${count} players)!`);
@@ -1057,6 +1106,10 @@ function scalePoolForTeams(room) {
   );
 
   if (room.players.length <= targetTotal) {
+    const lockedAll = room.players.filter((p) => p.isRetained || p.status === 'SOLD');
+    const pendingAll = room.players.filter((p) => !p.isRetained && p.status !== 'SOLD');
+    room.players = [...lockedAll, ...orderPlayersByAuctionSet(pendingAll)];
+    room.currentSetKey = null;
     store.setRoom(room);
     return room.players.length;
   }
@@ -1067,6 +1120,8 @@ function scalePoolForTeams(room) {
   const needPending = Math.max(0, targetTotal - locked.length);
 
   if (pending.length <= needPending) {
+    room.players = [...locked, ...orderPlayersByAuctionSet(pending)];
+    room.currentSetKey = null;
     store.setRoom(room);
     return room.players.length;
   }
@@ -1111,8 +1166,9 @@ function scalePoolForTeams(room) {
     }
   }
 
-  // Shuffle only the final top-rated pool so auction order stays unpredictable
-  room.players = [...locked, ...shuffleInPlace(chosenPending)];
+  // Order final top-rated pool strictly by Option A Set Order (shuffled inside each set)
+  room.players = [...locked, ...orderPlayersByAuctionSet(chosenPending)];
+  room.currentSetKey = null;
   store.setRoom(room);
   return room.players.length;
 }

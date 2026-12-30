@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Set-by-Set Auction Player Order (Option A — Online + Solo + UI Badge)**
+> - **Exact Order (ప్రతి సెట్ లోపల మాత్రమే Shuffle):** `SET 1 • Wicket-Keepers (WK)` → `SET 2 • Batsmen (BAT)` → `SET 3 • All-Rounders (AR)` → `SET 4 • Death Over Bowlers (Death Specialist)` → `SET 5 • Pace & Powerplay Bowlers` → `SET 6 • Spinners`.
+> - **Online Server ([auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js)):** `getAuctionSet`, `orderPlayersByAuctionSet` జతచేసి `createRoom`, `scalePoolForTeams`, `tryAutoUnsoldRound`, `restartUnsoldRound`, మరియు `startNextPlayer` (సెట్ మారినప్పుడు చాట్‌లో `NOW ENTERING SET X...`) అప్‌డేట్ చేశాము.
+> - **Flutter App (`Shorebird OTA Patch`, కొత్త APK అవసరం లేదు!):** [auction_models.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/models/auction_models.dart) (`auctionSetKey`/`Rank`/`Label`/`ShortLabel`), [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart) (`_orderByAuctionSet` + `_lastSetKey`), [auction_room_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart) (Traits రో లో రాయల్ నేవీ + గోల్డ్ **`SET X`** బ్యాడ్జ్ పిల్!).
+
 > ✅ **DONE (Bug Fix — December 30, 2026): Agora `-17` Self-Healing Shared Singleton Engine (`Shorebird OTA Patch`!)**
 > - [agora_voice_service.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/agora_voice_service.dart): `static _sharedEngine` (destructive `release()` తొలగింపు!), pre-join `leaveChannel()` + `220ms`, `-17` auto-retry (`450ms`), `channelProfileLiveBroadcasting` + `audioScenarioDefault`, `32-char hex App ID` validation, `10s Join Timeout` (`Completer`), `onConnectionStateChanged` & immediate `onError` spinner reset.
 

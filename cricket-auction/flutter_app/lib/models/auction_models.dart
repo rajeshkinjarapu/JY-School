@@ -127,6 +127,81 @@ class AuctionPlayer {
     }
     return parts.join(' • ');
   }
+
+  /// Option A Set-by-Set Auction Order:
+  /// 1=WK, 2=BAT, 3=AR, 4=Death Over Bowlers, 5=Pace & Powerplay Bowlers, 6=Spinners
+  String get auctionSetKey {
+    final r = role.toUpperCase();
+    final lowerTraits = traits.map((t) => t.toLowerCase()).toList();
+    final hasDeath = lowerTraits.any((t) => t.contains('death'));
+    final hasSpin = lowerTraits.any((t) => t.contains('spin'));
+    if (r == 'WK') return 'WK';
+    if (r == 'BAT') return 'BAT';
+    if (r == 'AR') return 'AR';
+    if (r == 'BOWL') {
+      if (hasDeath) return 'DEATH';
+      if (hasSpin) return 'SPIN';
+      return 'PACE';
+    }
+    return 'OTHER';
+  }
+
+  int get auctionSetRank {
+    switch (auctionSetKey) {
+      case 'WK':
+        return 1;
+      case 'BAT':
+        return 2;
+      case 'AR':
+        return 3;
+      case 'DEATH':
+        return 4;
+      case 'PACE':
+        return 5;
+      case 'SPIN':
+        return 6;
+      default:
+        return 7;
+    }
+  }
+
+  String get auctionSetLabel {
+    switch (auctionSetKey) {
+      case 'WK':
+        return 'SET 1 • WICKET-KEEPERS';
+      case 'BAT':
+        return 'SET 2 • BATSMEN';
+      case 'AR':
+        return 'SET 3 • ALL-ROUNDERS';
+      case 'DEATH':
+        return 'SET 4 • DEATH OVER BOWLERS';
+      case 'PACE':
+        return 'SET 5 • PACE & POWERPLAY BOWLERS';
+      case 'SPIN':
+        return 'SET 6 • SPINNERS';
+      default:
+        return 'SET 7 • SPECIALIST POOL';
+    }
+  }
+
+  String get auctionSetShortLabel {
+    switch (auctionSetKey) {
+      case 'WK':
+        return 'SET 1 • WK';
+      case 'BAT':
+        return 'SET 2 • BATTERS';
+      case 'AR':
+        return 'SET 3 • ALL-ROUNDERS';
+      case 'DEATH':
+        return 'SET 4 • DEATH OVERS';
+      case 'PACE':
+        return 'SET 5 • PACE';
+      case 'SPIN':
+        return 'SET 6 • SPINNERS';
+      default:
+        return 'SET 7 • POOL';
+    }
+  }
 }
 
 class AuctionTeam {

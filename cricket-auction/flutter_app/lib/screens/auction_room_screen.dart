@@ -2124,17 +2124,34 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ),
           ],
         ),
-        // Full-Width Single-Line Player Traits Strip (zero wasted vertical space!)
-        if (p.traits.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: p.traits
-                    .take(3)
-                    .map(
+        // Full-Width Single-Line Set Badge + Player Traits Strip (zero wasted vertical space!)
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [_navyDark, _navy]),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: _gold.withOpacity(0.75), width: 1),
+                  ),
+                  child: Text(
+                    p.auctionSetShortLabel,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      color: _gold,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                ...p.traits.take(3).map(
                       (tr) => Container(
                         margin: const EdgeInsets.only(right: 6),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
@@ -2149,12 +2166,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                           style: const TextStyle(fontSize: 10, color: _navy, fontWeight: FontWeight.w800),
                         ),
                       ),
-                    )
-                    .toList(),
-              ),
+                    ),
+              ],
             ),
           ),
-        ],
+        ),
         const SizedBox(height: 9),
 
         // Full-Width Current Bid & Highest Bidder Bar (with Team Logo!)
