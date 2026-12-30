@@ -53,10 +53,11 @@ class LocalAuctionEngine {
       }
     }
     players = IplPreset.buildPlayers();
-    // Apply fixed 3-player retained cores for IPL Mega & Mini 2027 modes (₹43 Cr cut -> ₹77 Cr left)
-    if (mode == 'MINI' || mode == 'MEGA' || mode == 'IPL') {
+    // Apply fixed retained cores: 3 players for MEGA/MINI/CLASSIC_11 (₹43 Cr), 1 main player for SPRINT_5 (₹18 Cr)
+    if (mode == 'MINI' || mode == 'MEGA' || mode == 'IPL' || mode == 'CLASSIC_11' || mode == 'SPRINT_5') {
+      final retainCap = mode == 'SPRINT_5' ? 1 : 3;
       for (final t in teams) {
-        final retList = IplPreset.miniRetentions[t.code] ?? const [];
+        final retList = (IplPreset.miniRetentions[t.code] ?? const []).take(retainCap).toList();
         for (final r in retList) {
           final match = players.cast<AuctionPlayer?>().firstWhere(
                 (p) => p != null && p.status == 'PENDING' && p.name.toLowerCase() == r.$1.toLowerCase(),

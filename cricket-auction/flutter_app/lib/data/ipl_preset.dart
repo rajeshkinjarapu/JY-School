@@ -60,7 +60,7 @@ class IplPreset {
     AuctionModePreset(
       id: 'CLASSIC_11',
       label: '11-Classic',
-      shortDesc: '₹90 Cr • Playing XI',
+      shortDesc: '₹90 Cr • 3 Retained • ₹47 Cr Left',
       purse: 9000,
       minSquad: 11,
       maxSquad: 11,
@@ -70,7 +70,7 @@ class IplPreset {
     AuctionModePreset(
       id: 'SPRINT_5',
       label: '5-Sprint',
-      shortDesc: '₹60 Cr • Blitz Mode',
+      shortDesc: '₹60 Cr • 1 Captain • ₹42 Cr Left',
       purse: 6000,
       minSquad: 5,
       maxSquad: 5,

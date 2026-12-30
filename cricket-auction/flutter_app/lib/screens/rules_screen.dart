@@ -139,7 +139,7 @@ class RulesScreen extends StatelessWidget {
                 ),
                 _formatTableRow(
                   mode: '11-Classic',
-                  tag: 'Best XI',
+                  tag: '3 Retained • ₹47 Cr Left',
                   purse: '₹90 Cr',
                   squad: '11 Exact',
                   os: '4 OS',
@@ -147,7 +147,7 @@ class RulesScreen extends StatelessWidget {
                 ),
                 _formatTableRow(
                   mode: '5-Sprint',
-                  tag: 'Fast Mode',
+                  tag: '1 Captain • ₹42 Cr Left',
                   purse: '₹60 Cr',
                   squad: '5 Exact',
                   os: '2 OS',
@@ -203,7 +203,7 @@ class RulesScreen extends StatelessWidget {
               const _InfoStrip(
                 icon: Icons.star_rounded,
                 accent: _emerald,
-                text: 'Top-rated stars are always picked first for smaller lobbies, then shuffled for live drama. Both IPL Mega & Mini 2027 lock 3 retained players per team (₹18 + ₹14 + ₹11 = ₹43 Cr).',
+                text: 'Top-rated stars are always picked first for smaller lobbies, then shuffled for live drama. Mega, Mini & 11-Classic retain 3 players (₹43 Cr); 5-Sprint retains the #1 main captain (₹18 Cr).',
               ),
             ],
           ),

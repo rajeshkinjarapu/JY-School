@@ -568,10 +568,11 @@ function createRoom(options = {}) {
     soldPrice: null,
   }));
 
-  // Apply fixed 3-player retained cores for IPL Mega & Mini 2027 modes (₹43 Cr cut -> ₹77 Cr left)
-  if (mode === 'MINI' || mode === 'MEGA' || mode === 'IPL') {
+  // Apply fixed retained cores: 3 players for MEGA/MINI/CLASSIC_11 (₹43 Cr), 1 main player for SPRINT_5 (₹18 Cr)
+  if (mode === 'MINI' || mode === 'MEGA' || mode === 'IPL' || mode === 'CLASSIC_11' || mode === 'SPRINT_5') {
+    const retainCap = mode === 'SPRINT_5' ? 1 : 3;
     for (const team of teams) {
-      const retList = MINI_RETENTIONS[team.code] || [];
+      const retList = (MINI_RETENTIONS[team.code] || []).slice(0, retainCap);
       for (const r of retList) {
         const match = formattedAll.find((p) => p.name.toLowerCase() === r.name.toLowerCase());
         if (!match || retainedNames.has(match.name.toLowerCase())) continue;
