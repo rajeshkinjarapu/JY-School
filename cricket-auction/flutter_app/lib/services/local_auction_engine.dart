@@ -651,29 +651,29 @@ class LocalAuctionEngine {
           ? top11.fold<int>(0, (s, p) => s + p.rating) / top11.length
           : 0.0;
 
-      // Hybrid Stats Performance Score (70% real stats + 30% hidden rating)
+      // Per-Match Impact Formula (40% per-match stats + 60% recent rating — fair to young & veteran stars!)
       double statOf(AuctionPlayer p) {
         final s = p.stats;
         if (s == null || s.isEmpty) return p.rating.toDouble();
-        final m = (s['m'] as num?)?.toDouble() ?? 20;
-        final exp = min(12.0, m / 18.0);
+        final m = max(1.0, (s['m'] as num?)?.toDouble() ?? 15.0);
+        final exp = min(5.0, m / 35.0);
         double raw;
         if (p.role == 'BOWL') {
-          final w = (s['w'] as num?)?.toDouble() ?? 20;
+          final wpm = ((s['w'] as num?)?.toDouble() ?? 0.0) / m;
           final econ = (s['econ'] as num?)?.toDouble() ?? 8.5;
-          raw = 50 + min(24.0, w / 6.5) + min(18.0, max(0.0, (10.5 - econ) * 5.2)) + exp;
+          raw = 58 + min(20.0, wpm * 12.5) + min(18.0, max(0.0, (10.2 - econ) * 5.6)) + exp;
         } else if (p.role == 'AR') {
-          final r = (s['r'] as num?)?.toDouble() ?? 400;
-          final w = (s['w'] as num?)?.toDouble() ?? 15;
-          final sr = (s['sr'] as num?)?.toDouble() ?? 125;
-          raw = 52 + min(14.0, r / 200.0) + min(14.0, w / 6.0) + min(10.0, max(0.0, (sr - 110.0) * 0.25)) + exp;
+          final rpm = ((s['r'] as num?)?.toDouble() ?? 0.0) / m;
+          final wpm = ((s['w'] as num?)?.toDouble() ?? 0.0) / m;
+          final sr = (s['sr'] as num?)?.toDouble() ?? 135.0;
+          raw = 58 + min(15.0, rpm * 0.55) + min(15.0, wpm * 13.0) + min(8.0, max(0.0, (sr - 115.0) * 0.18)) + exp;
         } else {
-          final r = (s['r'] as num?)?.toDouble() ?? 800;
-          final sr = (s['sr'] as num?)?.toDouble() ?? 125;
-          raw = 50 + min(22.0, r / 260.0) + min(18.0, max(0.0, (sr - 105.0) * 0.35)) + exp;
+          final rpm = ((s['r'] as num?)?.toDouble() ?? 0.0) / m;
+          final sr = (s['sr'] as num?)?.toDouble() ?? 130.0;
+          raw = 56 + min(20.0, rpm * 0.58) + min(20.0, max(0.0, (sr - 110.0) * 0.34)) + exp;
         }
-        final clamped = raw.clamp(52.0, 99.0).toDouble();
-        return clamped * 0.7 + p.rating * 0.3;
+        final clamped = raw.clamp(55.0, 99.0).toDouble();
+        return clamped * 0.4 + p.rating * 0.6;
       }
 
       final statEntries = t.players.map((p) => (p, statOf(p))).toList();

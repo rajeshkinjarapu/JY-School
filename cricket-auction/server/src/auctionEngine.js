@@ -95,25 +95,26 @@ function computePlayerStatScore(p) {
   const baseRating = Number(p.rating) || 75;
   const s = p.stats;
   if (!s || typeof s !== 'object') return baseRating;
-  const m = Number(s.m) || 20;
-  const expBonus = Math.min(12, m / 18);
+  // Per-Match Impact Formula (fair to BOTH veterans AND recent breakout stars!)
+  const m = Math.max(1, Number(s.m) || 15);
+  const expBonus = Math.min(5, m / 35);
   let raw = baseRating;
   if (p.role === 'BOWL') {
-    const w = Number(s.w) || 20;
+    const wpm = (Number(s.w) || 0) / m;
     const econ = Number(s.econ) || 8.5;
-    raw = 50 + Math.min(24, w / 6.5) + Math.min(18, Math.max(0, (10.5 - econ) * 5.2)) + expBonus;
+    raw = 58 + Math.min(20, wpm * 12.5) + Math.min(18, Math.max(0, (10.2 - econ) * 5.6)) + expBonus;
   } else if (p.role === 'AR') {
-    const r = Number(s.r) || 400;
-    const w = Number(s.w) || 15;
-    const sr = Number(s.sr) || 125;
-    raw = 52 + Math.min(14, r / 200) + Math.min(14, w / 6) + Math.min(10, Math.max(0, (sr - 110) * 0.25)) + expBonus;
+    const rpm = (Number(s.r) || 0) / m;
+    const wpm = (Number(s.w) || 0) / m;
+    const sr = Number(s.sr) || 135;
+    raw = 58 + Math.min(15, rpm * 0.55) + Math.min(15, wpm * 13.0) + Math.min(8, Math.max(0, (sr - 115) * 0.18)) + expBonus;
   } else {
-    const r = Number(s.r) || 800;
-    const sr = Number(s.sr) || 125;
-    raw = 50 + Math.min(22, r / 260) + Math.min(18, Math.max(0, (sr - 105) * 0.35)) + expBonus;
+    const rpm = (Number(s.r) || 0) / m;
+    const sr = Number(s.sr) || 130;
+    raw = 56 + Math.min(20, rpm * 0.58) + Math.min(20, Math.max(0, (sr - 110) * 0.34)) + expBonus;
   }
-  const clamped = Math.max(52, Math.min(99, raw));
-  return clamped * 0.7 + baseRating * 0.3;
+  const clamped = Math.max(55, Math.min(99, raw));
+  return clamped * 0.4 + baseRating * 0.6;
 }
 
 function computeEvaluations(room) {

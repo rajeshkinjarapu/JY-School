@@ -1,5 +1,8 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Per-Match Impact Player Scoring (Option A — 40% Stats / 60% Recent Rating)**
+> - [auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js) & [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart): Career Totals (`r/260`, `w/6.5`) బదులు **`Runs/Match`**, **`Wickets/Match`**, **`Strike Rate`**, **`Economy`**, `expBonus` cap `12 → 5`, **`40% Per-Match Stats + 60% Recent Rating`**. యువ/రీసెంట్ స్టార్లకు పూర్తి న్యాయం (`Pathirana 76.3 → 91.2`, `Vaibhav 78.2 → 92.6`, `Mayank 73.1 → 87.6`, `Bumrah 95.5`, `Kohli 92.4`).
+
 > ✅ **DONE (User Request — December 30, 2026): Purse Bonus Hoarding Fix (`purseBonus = 0`, Tie-Breaker Only)**
 > - [auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js), [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart), [rules_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/rules_screen.dart): `+8` పర్స్ బోనస్ తీసేసి **`purseBonus = 0`** చేశాము (`40% Stats + 35% Balance + 15% Value + 10% Chemistry`). మిగిలిన పర్స్ ఇప్పుడు కేవలం **Tie-Breaker** (సమాన స్కోరు వస్తేనే) మరియు `Moneyball Master` అవార్డుకు మాత్రమే వాడబడుతుంది!
 
