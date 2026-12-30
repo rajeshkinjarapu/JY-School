@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Cricket Auction — Top-Rated Players First in Scaled Pools (`scalePoolForTeams`)**
+> - [auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js) (`sortByRatingDesc`) & [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart) (`sortTopRated`):
+>   - 2 teams (`37` players in `CLASSIC_11`, `46` in `MEGA`) / 4 teams (`59` / `82`) లో `shuffleInPlace` బదులు **`Marquee`, `WK`, `BAT`, `AR`, `BOWL`, `leftover` అన్ని బకెట్లను `rating DESC` తో సార్ట్** చేసి (same-rating tie-break మాత్రమే random), రోల్ బ్యాలెన్స్ కాపాడి, **చివరలోనే** `chosenPending` ని shuffle చేస్తాము.
+> - **Deploy:** Server → `cp src/auctionEngine.js` (లేదా VPS `git pull` + `cp` to `/root/cricket-auction/src/` — **`data/` ఎప్పుడూ ఓవర్‌రైట్ చేయకూడదు!**) + `pm2 restart cricket-auction`. Flutter Solo → **Pure Dart `lib/` కాబట్టి Shorebird Patch OTA ఆటో-డిప్లాయ్** (కొత్త APK అవసరం లేదు!).
+
 > ✅ **DONE (Bug Fix — December 30, 2026): Cricket Auction APK Build Fix (`cricket_auction_apk.yml`)**
 > - **కారణం:** GitHub Actions లో `actions/setup-java@v4` **Java 17** తో నడుస్తుండగా `:image_picker_android:lintVitalAnalyzeRelease` (`CommentDetector`) **Java 21 API (`java.util.List.removeLast()`)** కాల్ చేయడంతో `NoSuchMethodError` వచ్చి `shorebird release` ఫెయిల్ అయింది (`exit code 70`).
 > - **ఫిక్స్ ([cricket_auction_apk.yml](file:///d:/JY%20School/JY-School-main/.github/workflows/cricket_auction_apk.yml)):** `java-version: '17' → '21'` + `android/build.gradle.kts` (`subprojects`) లో `lintVital*` టాస్క్‌లు డిసేబుల్ చేశాము (`doNotStrip` / `ndk` తాకలేదు — Shorebird రూల్స్ 100% సేఫ్!).

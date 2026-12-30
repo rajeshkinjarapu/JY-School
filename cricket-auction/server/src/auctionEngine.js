@@ -1013,8 +1013,13 @@ function scalePoolForTeams(room) {
     return room.players.length;
   }
 
-  // Always keep Marquee players first so star power is guaranteed even in 2-team lobbies
-  const marquee = shuffleInPlace(pending.filter((p) => p.set === 'Marquee'));
+  const sortByRatingDesc = (arr) =>
+    shuffleInPlace([...arr]).sort(
+      (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0)
+    );
+
+  // Always keep top-rated Marquee players first so star power is guaranteed even in 2-team lobbies
+  const marquee = sortByRatingDesc(pending.filter((p) => p.set === 'Marquee'));
   const nonMarquee = pending.filter((p) => p.set !== 'Marquee');
   const chosenPending = marquee.slice(0, needPending);
   const remainingSlots = Math.max(0, needPending - chosenPending.length);
@@ -1022,12 +1027,12 @@ function scalePoolForTeams(room) {
   if (remainingSlots > 0 && nonMarquee.length > 0) {
     const roles = ['WK', 'BAT', 'AR', 'BOWL'];
     const buckets = {
-      WK: shuffleInPlace(nonMarquee.filter((p) => p.role === 'WK')),
-      BAT: shuffleInPlace(nonMarquee.filter((p) => p.role === 'BAT')),
-      AR: shuffleInPlace(nonMarquee.filter((p) => p.role === 'AR')),
-      BOWL: shuffleInPlace(nonMarquee.filter((p) => p.role === 'BOWL')),
+      WK: sortByRatingDesc(nonMarquee.filter((p) => p.role === 'WK')),
+      BAT: sortByRatingDesc(nonMarquee.filter((p) => p.role === 'BAT')),
+      AR: sortByRatingDesc(nonMarquee.filter((p) => p.role === 'AR')),
+      BOWL: sortByRatingDesc(nonMarquee.filter((p) => p.role === 'BOWL')),
     };
-    const others = shuffleInPlace(nonMarquee.filter((p) => !roles.includes(p.role)));
+    const others = sortByRatingDesc(nonMarquee.filter((p) => !roles.includes(p.role)));
     const totalNonMarquee = nonMarquee.length;
     const leftover = [];
 
@@ -1038,16 +1043,17 @@ function scalePoolForTeams(room) {
       leftover.push(...buckets[r].slice(take));
     }
     leftover.push(...others);
-    shuffleInPlace(leftover);
+    const rankedLeftover = sortByRatingDesc(leftover);
 
-    // Fill or trim precisely to needPending
+    // Fill or trim precisely to needPending (highest-rated first)
     if (chosenPending.length < needPending) {
-      chosenPending.push(...leftover.slice(0, needPending - chosenPending.length));
+      chosenPending.push(...rankedLeftover.slice(0, needPending - chosenPending.length));
     } else if (chosenPending.length > needPending) {
       chosenPending.length = needPending;
     }
   }
 
+  // Shuffle only the final top-rated pool so auction order stays unpredictable
   room.players = [...locked, ...shuffleInPlace(chosenPending)];
   store.setRoom(room);
   return room.players.length;

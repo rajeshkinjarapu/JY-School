@@ -114,7 +114,13 @@ class LocalAuctionEngine {
       return;
     }
 
-    final marquee = pending.where((p) => p.set == 'Marquee').toList()..shuffle(_rng);
+    List<AuctionPlayer> sortTopRated(List<AuctionPlayer> list) {
+      final copy = List<AuctionPlayer>.from(list)..shuffle(_rng);
+      copy.sort((a, b) => b.rating.compareTo(a.rating));
+      return copy;
+    }
+
+    final marquee = sortTopRated(pending.where((p) => p.set == 'Marquee').toList());
     final nonMarquee = pending.where((p) => p.set != 'Marquee').toList();
     final chosen = marquee.take(needPending).toList();
     final remainingSlots = max(0, needPending - chosen.length);
@@ -122,9 +128,9 @@ class LocalAuctionEngine {
     if (remainingSlots > 0 && nonMarquee.isNotEmpty) {
       const roles = ['WK', 'BAT', 'AR', 'BOWL'];
       final buckets = <String, List<AuctionPlayer>>{
-        for (final r in roles) r: nonMarquee.where((p) => p.role == r).toList()..shuffle(_rng),
+        for (final r in roles) r: sortTopRated(nonMarquee.where((p) => p.role == r).toList()),
       };
-      final others = nonMarquee.where((p) => !roles.contains(p.role)).toList()..shuffle(_rng);
+      final others = sortTopRated(nonMarquee.where((p) => !roles.contains(p.role)).toList());
       final totalNonMarquee = nonMarquee.length;
       final leftover = <AuctionPlayer>[];
 
@@ -136,15 +142,16 @@ class LocalAuctionEngine {
         leftover.addAll(b.skip(take));
       }
       leftover.addAll(others);
-      leftover.shuffle(_rng);
+      final rankedLeftover = sortTopRated(leftover);
 
       if (chosen.length < needPending) {
-        chosen.addAll(leftover.take(needPending - chosen.length));
+        chosen.addAll(rankedLeftover.take(needPending - chosen.length));
       } else if (chosen.length > needPending) {
         chosen.removeRange(needPending, chosen.length);
       }
     }
 
+    // Shuffle only the final top-rated pool so auction order stays unpredictable
     chosen.shuffle(_rng);
     players = [...locked, ...chosen];
   }
