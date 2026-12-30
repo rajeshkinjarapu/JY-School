@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (Bug Fix — December 30, 2026): Cricket Auction — Automatic Accelerated Unsold Round (`auctionEngine.js`, `local_auction_engine.dart`)**
+> - **కారణం:** `PENDING` అయిపోగానే (లేదా హై `basePrice` `PENDING` ప్లేయర్ వద్ద `anyCanBuy = false` రాగానే) `UNSOLD` ప్లేయర్లను చెక్ చేయకుండానే ఆక్షన్ మధ్యలో `COMPLETED` అయిపోయేది (`restartUnsoldRound` మాన్యువల్‌గా మాత్రమే ఉండేది).
+> - **ఫిక్స్ ([auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js), [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart)):**
+>   1. `canAnyTeamBuyPlayer()` / `_canAnyTeamBuyPlayer()` ద్వారా **మొదటి affordable `PENDING` ప్లేయర్‌ను** పిక్ చేస్తుంది (హై-ప్రైస్ ప్లేయర్ వద్ద మధ్యలో ఆగదు!).
+>   2. `PENDING` అయిపోతే లేదా ఏదీ కొనలేకపోతే, ఆటోమేటిక్‌గా **`tryAutoUnsoldRound()` / `_tryAutoUnsoldRound()`** ద్వారా కొనే అర్హత ఉన్న **`UNSOLD` ప్లేయర్లనే** `Accelerated Unsold Round` (`Round 2+`) లోకి తీసుకొస్తుంది!
+>   3. **Infinite Loop గార్డ్:** `Round 2` ఎప్పుడూ ఆటో-స్టార్ట్ అవుతుంది; తర్వాతి రౌండ్లు (cap: `Round 4`) మునుపటి రౌండ్‌లో కనీసం 1 ప్లేయర్ అమ్ముడుపోతేనే (`roundSoldCount > 0`) వస్తాయి.
+> - **Deploy:** Local `git push` (**Shorebird Patch OTA** ఆటో-రన్ — కొత్త APK అవసరం లేదు!) → VPS `git pull` + `cp` `src/auctionEngine.js` & `src/data/iplPreset.js` to `/root/cricket-auction/src/` (`data/` సేఫ్!) + `pm2 restart cricket-auction`.
+
 > ✅ **DONE (User Request — December 30, 2026): Cricket Auction — 204-Player IPL 2027 Pool (20 New Top Stars Added, 16 Retired/Inactive Removed, Pathirana Upgraded)**
 > - [iplPreset.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/data/iplPreset.js) & [ipl_preset.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/data/ipl_preset.dart) **100% సింక్ (`200 − 16 + 20 = 204`)**:
 >   - **12 Officially Retired Removed (Group A):** `MS Dhoni`, `Andre Russell`, `Glenn Maxwell`, `Faf du Plessis`, `Ajinkya Rahane`, `Mitchell Marsh`, `Liam Livingstone`, `Marco Jansen`, `Dinesh Karthik`, `Wriddhiman Saha`, `Piyush Chawla`, `Kedar Jadhav`.

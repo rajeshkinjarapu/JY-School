@@ -13,6 +13,7 @@ class LocalAuctionEngine {
   final String mode;
   String status = 'LOBBY';
   int round = 1;
+  int _roundSoldCount = 0;
   AuctionPlayer? currentPlayer;
   int currentBid = 0;
   String? currentHighestTeamId;
@@ -192,6 +193,44 @@ class LocalAuctionEngine {
     }
   }
 
+  bool _canAnyTeamBuyPlayer(AuctionPlayer p) {
+    return teams.any((t) {
+      if (t.players.length >= rules.maxSquad) return false;
+      if (p.overseas && t.overseasCount >= rules.maxOverseas) return false;
+      final neededAfter = max(0, rules.minSquad - (t.players.length + 1));
+      final reserve = neededAfter * 50;
+      return t.purse >= p.basePrice && (t.purse - p.basePrice) >= reserve;
+    });
+  }
+
+  bool _tryAutoUnsoldRound() {
+    if (teams.isEmpty || teams.every((t) => t.players.length >= rules.maxSquad)) {
+      return false;
+    }
+    // Always auto-trigger Round 2 once Round 1 finishes; subsequent rounds only if sales occurred (cap at 4)
+    if (round >= 4) return false;
+    if (round >= 2 && _roundSoldCount == 0) return false;
+
+    final buyableUnsold = players
+        .where((p) => p.status == 'UNSOLD' && _canAnyTeamBuyPlayer(p))
+        .toList();
+    if (buyableUnsold.isEmpty) return false;
+
+    final reviveIds = buyableUnsold.map((p) => p.id).toSet();
+    for (final p in players) {
+      if (reviveIds.contains(p.id)) {
+        p.status = 'PENDING';
+      } else if (p.status == 'PENDING' && !_canAnyTeamBuyPlayer(p)) {
+        p.status = 'UNSOLD';
+      }
+    }
+    players.shuffle(_rng);
+    round += 1;
+    _roundSoldCount = 0;
+    _addSystem('Accelerated Unsold Round $round started automatically (${buyableUnsold.length} eligible players)!');
+    return true;
+  }
+
   String? _autoCompleteReason(List<AuctionPlayer> pending) {
     if (teams.isNotEmpty && teams.every((t) => t.players.length >= rules.maxSquad)) {
       return 'All teams completed their full squad — Auction Completed!';
@@ -199,16 +238,7 @@ class LocalAuctionEngine {
     if (pending.isEmpty) {
       return 'Auction Completed! Check Final Squads & Leaderboard.';
     }
-    final anyCanBuy = teams.any((t) {
-      if (t.players.length >= rules.maxSquad) return false;
-      final osCount = t.overseasCount;
-      final neededAfter = max(0, rules.minSquad - (t.players.length + 1));
-      final reserve = neededAfter * 50;
-      return pending.any((p) {
-        if (p.overseas && osCount >= rules.maxOverseas) return false;
-        return t.purse >= p.basePrice && (t.purse - p.basePrice) >= reserve;
-      });
-    });
+    final anyCanBuy = pending.any(_canAnyTeamBuyPlayer);
     if (!anyCanBuy) {
       return 'No team can buy any remaining player — Auction Completed!';
     }
@@ -218,20 +248,42 @@ class LocalAuctionEngine {
   void nextPlayer() {
     _cancelTimers();
     if (_disposed) return;
-    final pending = players.where((p) => p.status == 'PENDING').toList();
-    final doneReason = _autoCompleteReason(pending);
-    if (doneReason != null) {
+    var pending = players.where((p) => p.status == 'PENDING').toList();
+    var doneReason = _autoCompleteReason(pending);
+    AuctionPlayer? nextCandidate = doneReason != null
+        ? null
+        : pending.cast<AuctionPlayer?>().firstWhere(
+              (p) => p != null && _canAnyTeamBuyPlayer(p),
+              orElse: () => null,
+            );
+
+    // Before ending, automatically launch Accelerated Unsold Round if teams can still buy unsold players
+    if (nextCandidate == null) {
+      final allFull = teams.isNotEmpty && teams.every((t) => t.players.length >= rules.maxSquad);
+      if (!allFull && _tryAutoUnsoldRound()) {
+        pending = players.where((p) => p.status == 'PENDING').toList();
+        doneReason = _autoCompleteReason(pending);
+        nextCandidate = doneReason != null
+            ? null
+            : pending.cast<AuctionPlayer?>().firstWhere(
+                  (p) => p != null && _canAnyTeamBuyPlayer(p),
+                  orElse: () => null,
+                );
+      }
+    }
+
+    if (nextCandidate == null) {
       currentPlayer = null;
       currentBid = 0;
       currentHighestTeamId = null;
       endsAt = null;
       bidHistory.clear();
       status = 'COMPLETED';
-      _addSystem(doneReason);
+      _addSystem(doneReason ?? 'Auction Completed! Check Final Squads & Leaderboard.');
       _emit();
       return;
     }
-    currentPlayer = pending.first;
+    currentPlayer = nextCandidate;
     currentBid = currentPlayer!.basePrice;
     currentHighestTeamId = null;
     bidHistory.clear();
@@ -411,6 +463,7 @@ class LocalAuctionEngine {
         price: currentBid,
       );
       status = 'SOLD_FLASH';
+      _roundSoldCount += 1;
       _addSystem('SOLD! ${p.name} to ${t.name}!');
     } else {
       p.status = 'UNSOLD';

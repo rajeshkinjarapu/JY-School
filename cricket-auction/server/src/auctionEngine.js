@@ -680,19 +680,74 @@ function scheduleCountdownEnd(room, emit) {
   roomTimers.set(room.code, timer);
 }
 
+function canAnyTeamBuyPlayer(room, player) {
+  const teams = Array.isArray(room.teams) ? room.teams : [];
+  if (teams.length === 0 || !player) return false;
+  const maxSquad = Number(room.rules?.maxSquad) || 18;
+  const minSquad = Number(room.rules?.minSquad) || 15;
+  const maxOverseas = Number(room.rules?.maxOverseas ?? 8);
+  const minBase = room.rules?.currencyMode === 'LAKHS' ? 50 : Math.max(10, Number(room.rules?.customIncrement) || 50);
+  const base = Number(player.basePrice) || minBase;
+
+  return teams.some((t) => {
+    const sq = Array.isArray(t.players) ? t.players : [];
+    if (sq.length >= maxSquad) return false;
+    const osCount = sq.filter((p) => p.overseas).length;
+    if (player.overseas && osCount >= maxOverseas) return false;
+    const neededAfter = Math.max(0, minSquad - (sq.length + 1));
+    const reserve = neededAfter * minBase;
+    return t.purse >= base && (t.purse - base) >= reserve;
+  });
+}
+
 function pickNextPlayer(room) {
-  const pending = room.players.filter((p) => p.status === 'PENDING');
+  const pending = (room.players || []).filter((p) => p.status === 'PENDING');
   if (pending.length === 0) return null;
-  return pending[0];
+  // Pick the first pending player at least one team can legally afford
+  const affordable = pending.find((p) => canAnyTeamBuyPlayer(room, p));
+  return affordable || null;
+}
+
+function tryAutoUnsoldRound(room) {
+  const teams = Array.isArray(room.teams) ? room.teams : [];
+  if (teams.length === 0) return false;
+  const maxSquad = Number(room.rules?.maxSquad) || 18;
+  if (teams.every((t) => (t.players || []).length >= maxSquad)) return false;
+
+  const currentRound = Number(room.round) || 1;
+  const prevRoundSold = Number(room.roundSoldCount) || 0;
+  // Always auto-trigger Round 2 once Round 1 finishes; subsequent rounds only if sales occurred (cap at 4)
+  if (currentRound >= 4) return false;
+  if (currentRound >= 2 && prevRoundSold === 0) return false;
+
+  const buyableUnsold = (room.players || []).filter(
+    (p) => p.status === 'UNSOLD' && canAnyTeamBuyPlayer(room, p)
+  );
+  if (buyableUnsold.length === 0) return false;
+
+  const reviveIds = new Set(buyableUnsold.map((p) => p.id));
+  for (const p of room.players) {
+    if (reviveIds.has(p.id)) {
+      p.status = 'PENDING';
+    } else if (p.status === 'PENDING' && !canAnyTeamBuyPlayer(room, p)) {
+      // Park currently unaffordable pending lots as UNSOLD so counts stay clean
+      p.status = 'UNSOLD';
+    }
+  }
+  shuffleInPlace(room.players);
+  room.round = currentRound + 1;
+  room.roundSoldCount = 0;
+  pushSystemChat(
+    room,
+    `Accelerated Unsold Round ${room.round} started automatically (${buyableUnsold.length} eligible players)!`
+  );
+  return true;
 }
 
 function getAutoCompleteReason(room) {
   const teams = Array.isArray(room.teams) ? room.teams : [];
   if (teams.length === 0) return null;
   const maxSquad = Number(room.rules?.maxSquad) || 18;
-  const minSquad = Number(room.rules?.minSquad) || 15;
-  const maxOverseas = Number(room.rules?.maxOverseas ?? 8);
-  const minBase = room.rules?.currencyMode === 'LAKHS' ? 50 : Math.max(10, Number(room.rules?.customIncrement) || 50);
 
   if (teams.every((t) => (t.players || []).length >= maxSquad)) {
     return 'All teams completed their full squad — Auction Completed!';
@@ -703,19 +758,7 @@ function getAutoCompleteReason(room) {
     return 'Auction Completed! Check Final Squads & Winner Leaderboard.';
   }
 
-  const anyCanBuy = teams.some((t) => {
-    const sq = Array.isArray(t.players) ? t.players : [];
-    if (sq.length >= maxSquad) return false;
-    const osCount = sq.filter((p) => p.overseas).length;
-    const neededAfter = Math.max(0, minSquad - (sq.length + 1));
-    const reserve = neededAfter * minBase;
-    return pending.some((p) => {
-      if (p.overseas && osCount >= maxOverseas) return false;
-      const base = Number(p.basePrice) || minBase;
-      return t.purse >= base && (t.purse - base) >= reserve;
-    });
-  });
-
+  const anyCanBuy = pending.some((p) => canAnyTeamBuyPlayer(room, p));
   if (!anyCanBuy) {
     return 'No team can buy any remaining player — Auction Completed!';
   }
@@ -724,8 +767,20 @@ function getAutoCompleteReason(room) {
 
 function startNextPlayer(room, emit) {
   clearTimers(room.code);
-  const doneReason = getAutoCompleteReason(room);
-  const next = doneReason ? null : pickNextPlayer(room);
+  let doneReason = getAutoCompleteReason(room);
+  let next = doneReason ? null : pickNextPlayer(room);
+
+  // Before ending, automatically launch Accelerated Unsold Round if teams can still buy unsold players
+  if (!next) {
+    const teams = Array.isArray(room.teams) ? room.teams : [];
+    const maxSquad = Number(room.rules?.maxSquad) || 18;
+    const allFull = teams.length > 0 && teams.every((t) => (t.players || []).length >= maxSquad);
+    if (!allFull && tryAutoUnsoldRound(room)) {
+      doneReason = getAutoCompleteReason(room);
+      next = doneReason ? null : pickNextPlayer(room);
+    }
+  }
+
   if (!next) {
     room.currentPlayer = null;
     room.currentBid = 0;
@@ -790,6 +845,7 @@ function finalizeCurrentPlayer(room, emit, forcedUnsold = false) {
         at: Date.now(),
       };
       room.status = 'SOLD_FLASH';
+      room.roundSoldCount = (Number(room.roundSoldCount) || 0) + 1;
       pushSystemChat(room, `SOLD! ${player.name} to ${team.name} (${team.code})!`);
     }
   } else {
@@ -890,6 +946,7 @@ function restartUnsoldRound(room, emit) {
   if (count === 0) return { ok: false, reason: 'No unsold players available.' };
   shuffleInPlace(room.players);
   room.round += 1;
+  room.roundSoldCount = 0;
   pushSystemChat(room, `Accelerated Unsold Round ${room.round} started (${count} players)!`);
   startNextPlayer(room, emit);
   return { ok: true, count };
