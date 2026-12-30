@@ -1,5 +1,12 @@
 # JY School Project State
 
+> ✅ **DONE (Bug Fix — December 30, 2026): Agora `-17` Self-Healing Shared Singleton Engine (`Shorebird OTA Patch`!)**
+> - [agora_voice_service.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/agora_voice_service.dart): `static _sharedEngine` (destructive `release()` తొలగింపు!), pre-join `leaveChannel()` + `220ms`, `-17` auto-retry (`450ms`), `channelProfileLiveBroadcasting` + `audioScenarioDefault`, `32-char hex App ID` validation, `10s Join Timeout` (`Completer`), `onConnectionStateChanged` & immediate `onError` spinner reset.
+
+> ✅ **DONE (Config — December 30, 2026): Agora Live Voice Real Keys Configured on VPS PM2 Env (No Secrets in Git)**
+> - VPS `pm2 env 9` లో పాత placeholder (`YOUR_AGORA_APP_ID` / తెలుగు టెక్స్ట్) వల్ల `AgoraRtcException(-7)` & infinite loading వచ్చిందని గుర్తించాము.
+> - యూజర్ తీసుకున్న నిజమైన 32-char `App ID` & `Primary Certificate` కోసం exact `pm2 restart cricket-auction --update-env && pm2 save` కమాండ్ ఇవ్వబడింది *(Keys Git లో పెట్టలేదు — 100% సేఫ్!)*.
+
 > ✅ **DONE (User Request — December 30, 2026): Real-Time Online / Offline Player Presence (Lobby + Auction Header + Teams + Chat)**
 > - **Server ([server.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/server.js)):** `getOnlineUserIds()` ద్వారా ప్రతి `room:state` snapshot లో **`onlineUserIds`** పంపుతున్నాము; `disconnect` లో 4s reconnect grace తో Chat లో `"went offline."` / `"is back online!"` సిస్టమ్ మెసేజ్!
 > - **Flutter (`Shorebird OTA Patch`, కొత్త APK అవసరం లేదు!):** [auction_models.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/models/auction_models.dart), [lobby_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/lobby_screen.dart) (పచ్చ/ఎరుపు డాట్), [auction_room_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart) (Header **`● 3/4`** ట్యాపబుల్ చిప్ + `Live Players Status` BottomSheet + `Teams` ట్యాబ్‌లో `●` / `LEFT` బ్యాడ్జ్).
