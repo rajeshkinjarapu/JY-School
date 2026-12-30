@@ -720,39 +720,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                       ),
                     ),
                     GestureDetector(
-                      onTap: _toggleVoiceRecord,
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 2),
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: _voiceChat.isRecording
-                              ? const Color(0xFFDC2626)
-                              : Colors.white.withOpacity(0.14),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: _voiceChat.isRecording ? Colors.white : _gold.withOpacity(0.6),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              _voiceChat.isRecording ? Icons.stop_rounded : Icons.mic_rounded,
-                              color: Colors.white,
-                              size: 17,
-                            ),
-                            if (_voiceChat.isRecording) ...[
-                              const SizedBox(width: 4),
-                              Text(
-                                '${_voiceChat.recordElapsedSeconds}s',
-                                style: AppFonts.display(size: 11, color: Colors.white),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
                       onLongPress: _openVoiceSheet,
                       child: IconButton(
                         onPressed: () async {
