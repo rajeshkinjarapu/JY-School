@@ -1,5 +1,9 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Web Admin Light Theme + Excel Bulk Import + Drag/Drop & Ctrl+V Photo Manager (VPS Only!)**
+> - [public/index.html](file:///d:/JY%20School/JY-School-main/cricket-auction/server/public/index.html): **ప్రీమియం లైట్ థీమ్** (`#F1F5F9` + వైట్ కార్డులు + Royal Navy & Gold Header), **Excel/CSV Bulk Import** (SheetJS + CSV fallback + Sample Template + Live Preview!), మరియు **4-in-1 Photo Manager** (**Upload File + Drag & Drop on Modal/Card + `Ctrl+V` Clipboard Paste + Paste URL**!).
+> - [server.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/server.js): **`POST /api/admin/custom-players/bulk`** API (duplicate-safe, max 300 rows/batch).
+
 > ✅ **DONE (User Request — December 30, 2026): Web Admin Console — Add/Edit/Delete Users & Cricketers + Photo Manager (VPS Only, No APK!)**
 > - **`store.js` & `server.js`:** `updateCustomPlayer`, `POST /api/admin/users`, `PATCH /api/admin/custom-players/:id` (rename photo safe), మరియు `POST /api/admin/player-photo-url` (`http/https` + SSRF guard + `360×440` JPG compression → `/root/cricket-auction/data/player_photos/`).
 > - **`public/index.html` (`http://66.116.252.191:20100`):** 2 Admin Tabs — **`Registered Users`** (Search, Add, Edit, Reset PIN, Delete) మరియు **`Cricketers & Photos`** (Search, Role/`Custom Only`/`Missing Photo`/`Scan Missing`, Add/Edit/Delete Custom Cricketers, మరియు ప్రతి ప్లేయర్‌కూ **Upload File + Paste URL + Reset Photo** మోడల్!). Branding `IPL Auction` & `Mini 2027 ₹120 Cr` అప్‌డేట్ పూర్తయింది.

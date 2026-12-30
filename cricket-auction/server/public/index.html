@@ -1556,8 +1556,8 @@
         box.innerHTML = j.rooms.map(rm => `
           <div class="room-row">
             <div>
-              <div style="font-weight:900;font-size:14px">${esc(rm.name)} <span style="font-size:10px;padding:2px 7px;border-radius:999px;margin-left:5px;background:${rm.entryFee === 0 ? 'rgba(16,185,129,0.2)' : 'rgba(245,183,0,0.2)'};color:${rm.entryFee === 0 ? '#6ee7b7' : 'var(--gold-2)'}">${rm.entryFee === 0 ? 'FREE JOIN' : rm.entryFee + ' Coins'}</span></div>
-              <div style="font-size:11px;color:#94a3b8">${esc(rm.code)} • ${esc(rm.status)} • ${rm.soldPlayers}/${rm.totalPlayers} sold</div>
+              <div style="font-weight:900;font-size:14px;color:#0f172a">${esc(rm.name)} <span style="font-size:10px;padding:2px 7px;border-radius:999px;margin-left:5px;background:${rm.entryFee === 0 ? '#d1fae5' : '#fef3c7'};color:${rm.entryFee === 0 ? '#065f46' : '#92400e'}">${rm.entryFee === 0 ? 'FREE JOIN' : rm.entryFee + ' Coins'}</span></div>
+              <div style="font-size:11px;color:#64748b">${esc(rm.code)} • ${esc(rm.status)} • ${rm.soldPlayers}/${rm.totalPlayers} sold</div>
             </div>
             <div style="display:flex;gap:6px">
               <button class="secondary" style="padding:6px 12px;font-size:12px" onclick="quickJoin('${esc(rm.code)}')">Open</button>
