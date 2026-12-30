@@ -107,6 +107,9 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         await _socketService.fetchMyWallet();
       } catch (_) {}
+      try {
+        await _socketService.fetchPlayerPhotoManifest();
+      } catch (_) {}
     }
     if (!mounted) return;
     setState(() {
@@ -669,7 +672,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 18),
           const Center(
             child: Text(
-              'Cricket Auction Live • v1.0.2+3',
+              'Cricket Auction Live • v1.0.3+4',
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _muted),
             ),
           ),

@@ -17,6 +17,15 @@ class AppConfig {
   static String userRole = ''; // 'ADMIN' or 'PLAYER'
   static int coins = 0;
   static int entryFee = 10;
+  static Map<String, int> playerPhotoVersions = {};
+
+  static String playerPhotoUrl(String name) {
+    final clean = name.trim();
+    final key = clean.toLowerCase();
+    final ver = playerPhotoVersions[key];
+    final base = '$serverUrl/api/player-photo?name=${Uri.encodeComponent(clean)}';
+    return ver != null ? '$base&v=$ver' : base;
+  }
 
   static bool get isLoggedIn => authToken.isNotEmpty && userId.isNotEmpty && userRole.isNotEmpty;
   static bool get isAdmin => userRole == 'ADMIN';

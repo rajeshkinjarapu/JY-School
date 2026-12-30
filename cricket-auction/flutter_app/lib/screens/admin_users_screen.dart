@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import '../config/app_config.dart';
+import '../data/ipl_preset.dart';
+import '../models/auction_models.dart';
 import '../services/socket_service.dart';
 
 class AdminUsersScreen extends StatefulWidget {
@@ -28,7 +32,12 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   final TextEditingController _commCtrl = TextEditingController(text: '5');
   final TextEditingController _transferFeeCtrl = TextEditingController(text: '0');
 
-  int _tabIndex = 0; // 0 = Users & Coins, 1 = Top-Up Requests, 2 = Fund & Setup
+  int _tabIndex = 0; // 0 = Users & Coins, 1 = Top-Up Requests, 2 = Fund & Setup, 3 = Players (200)
+  final TextEditingController _playerSearchCtrl = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
+  late final List<AuctionPlayer> _allPlayers = IplPreset.buildPlayers();
+  String _playerFilter = 'ALL'; // ALL, CUSTOM, AUTO
+  String? _uploadingPlayerName;
   List<Map<String, dynamic>> _users = [];
   List<Map<String, dynamic>> _requests = [];
   int _pendingRequests = 0;
@@ -53,6 +62,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _playerSearchCtrl.dispose();
     _upiCtrl.dispose();
     _payeeCtrl.dispose();
     _feeCtrl.dispose();
@@ -70,6 +80,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       final usersRes = await _socket.fetchAdminUsers();
       final reqRes = await _socket.fetchAdminCoinRequests();
       final settingsBody = await _socket.fetchAdminCoinSettings();
+      await _socket.fetchPlayerPhotoManifest();
       final settings = Map<String, dynamic>.from((settingsBody['settings'] as Map?) ?? {});
       final fund = Map<String, dynamic>.from((settingsBody['adminFund'] as Map?) ?? {});
       final counts = Map<String, dynamic>.from((usersRes['counts'] as Map?) ?? {});
@@ -612,16 +623,17 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           top: false,
           child: Column(
             children: [
-              // 3-Tab Segmented Switcher
+              // 4-Tab Segmented Switcher
               Container(
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: _border)),
                 child: Row(
                   children: [
                     _AdminTabBtn(label: 'Users ($_total)', active: _tabIndex == 0, onTap: () => setState(() => _tabIndex = 0)),
-                    _AdminTabBtn(label: 'Requests${_pendingRequests > 0 ? ' ($_pendingRequests)' : ''}', active: _tabIndex == 1, onTap: () => setState(() => _tabIndex = 1)),
-                    _AdminTabBtn(label: 'Fund & Setup', active: _tabIndex == 2, onTap: () => setState(() => _tabIndex = 2)),
+                    _AdminTabBtn(label: 'Req${_pendingRequests > 0 ? ' ($_pendingRequests)' : ''}', active: _tabIndex == 1, onTap: () => setState(() => _tabIndex = 1)),
+                    _AdminTabBtn(label: 'Players', active: _tabIndex == 3, onTap: () => setState(() => _tabIndex = 3)),
+                    _AdminTabBtn(label: 'Fund', active: _tabIndex == 2, onTap: () => setState(() => _tabIndex = 2)),
                   ],
                 ),
               ),
@@ -634,9 +646,357 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                             ? _buildUsersTab(filtered)
                             : _tabIndex == 1
                                 ? _buildRequestsTab()
-                                : _buildSettingsTab(),
+                                : _tabIndex == 3
+                                    ? _buildPlayersTab()
+                                    : _buildSettingsTab(),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadPhoto(AuctionPlayer p, ImageSource source) async {
+    try {
+      // On-device auto-compression: even 15-25 MB DSLR photos become ~25-45 KB instantly!
+      final XFile? picked = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 480,
+        maxHeight: 600,
+        imageQuality: 78,
+      );
+      if (picked == null) return;
+      if (!mounted) return;
+      setState(() => _uploadingPlayerName = p.name);
+      final bytes = await picked.readAsBytes();
+      final b64 = base64Encode(bytes);
+      final res = await _socket.uploadAdminPlayerPhoto(name: p.name, imageBase64: b64);
+      final finalBytes = (res['bytes'] as num?)?.toInt() ?? bytes.length;
+      final kb = (finalBytes / 1024).toStringAsFixed(0);
+      if (!mounted) return;
+      setState(() => _uploadingPlayerName = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Updated ${p.name} photo ($kb KB compressed)!'),
+          backgroundColor: _emerald,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _uploadingPlayerName = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: const Color(0xFFDC2626),
+        ),
+      );
+    }
+  }
+
+  Future<void> _resetPlayerPhoto(AuctionPlayer p) async {
+    setState(() => _uploadingPlayerName = p.name);
+    try {
+      await _socket.deleteAdminPlayerPhoto(p.name);
+      if (!mounted) return;
+      setState(() => _uploadingPlayerName = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Reset ${p.name} to default auto-photo')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _uploadingPlayerName = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: const Color(0xFFDC2626),
+        ),
+      );
+    }
+  }
+
+  void _openChangePhotoSheet(AuctionPlayer p) {
+    final hasCustom = AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase());
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: SafeArea(
+          bottom: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(999)),
+                ),
+                const SizedBox(height: 14),
+                Text('Update Photo — ${p.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink)),
+                const SizedBox(height: 4),
+                const Text(
+                  'Any file size is automatically resized & compressed to ~25–40 KB.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 50,
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _pickAndUploadPhoto(p, ImageSource.gallery);
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _navy,
+                            foregroundColor: _gold,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          icon: const Icon(Icons.photo_library_rounded, size: 19),
+                          label: const Text('GALLERY', style: TextStyle(fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SizedBox(
+                        height: 50,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _pickAndUploadPhoto(p, ImageSource.camera);
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _navy,
+                            side: const BorderSide(color: _navy, width: 1.4),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          icon: const Icon(Icons.camera_alt_rounded, size: 19),
+                          label: const Text('CAMERA', style: TextStyle(fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (hasCustom) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _resetPlayerPhoto(p);
+                      },
+                      icon: const Icon(Icons.restart_alt_rounded, color: Color(0xFFDC2626), size: 19),
+                      label: const Text('RESET TO AUTO PHOTO', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w900)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlayersTab() {
+    final q = _playerSearchCtrl.text.trim().toLowerCase();
+    final customCount = _allPlayers.where((p) => AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase())).length;
+    final autoCount = _allPlayers.length - customCount;
+
+    final list = _allPlayers.where((p) {
+      final isCustom = AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase());
+      if (_playerFilter == 'CUSTOM' && !isCustom) return false;
+      if (_playerFilter == 'AUTO' && isCustom) return false;
+      if (q.isNotEmpty) {
+        return p.name.toLowerCase().contains(q) ||
+            p.role.toLowerCase().contains(q) ||
+            p.country.toLowerCase().contains(q);
+      }
+      return true;
+    }).toList();
+
+    return RefreshIndicator(
+      onRefresh: _loadAll,
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _playerSearchCtrl,
+                    onChanged: (_) => setState(() {}),
+                    style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700),
+                    decoration: InputDecoration(
+                      hintText: 'Search player, role or country...',
+                      prefixIcon: const Icon(Icons.search_rounded, color: _navy),
+                      suffixIcon: _playerSearchCtrl.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 18, color: _muted),
+                              onPressed: () {
+                                _playerSearchCtrl.clear();
+                                setState(() {});
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _navy, width: 1.6)),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  Row(
+                    children: [
+                      _adminPhotoFilterChip('ALL', 'All (${_allPlayers.length})'),
+                      const SizedBox(width: 7),
+                      _adminPhotoFilterChip('CUSTOM', 'Custom ($customCount)'),
+                      const SizedBox(width: 7),
+                      _adminPhotoFilterChip('AUTO', 'Default ($autoCount)'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
+            sliver: SliverList.separated(
+              itemCount: list.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 9),
+              itemBuilder: (_, idx) {
+                final p = list[idx];
+                final isCustom = AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase());
+                final isBusy = _uploadingPlayerName == p.name;
+                final photoUrl = AppConfig.playerPhotoUrl(p.name);
+
+                return Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: isCustom ? _emerald.withOpacity(0.5) : _border, width: isCustom ? 1.4 : 1),
+                    boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.03), blurRadius: 8, offset: const Offset(0, 3))],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEF2FF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: _border),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.network(
+                          photoUrl,
+                          key: ValueKey(photoUrl),
+                          width: 56,
+                          height: 70,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          errorBuilder: (_, __, ___) => Center(
+                            child: Text(
+                              p.role,
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: _navy),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              p.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${p.role} • ${p.country}',
+                              style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isCustom ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                isCustom ? 'CUSTOM PHOTO' : 'AUTO / DEFAULT',
+                                style: TextStyle(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: isCustom ? _emerald : _muted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 36,
+                        child: FilledButton.icon(
+                          onPressed: isBusy ? null : () => _openChangePhotoSheet(p),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _navy,
+                            foregroundColor: _gold,
+                            padding: const EdgeInsets.symmetric(horizontal: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                          ),
+                          icon: isBusy
+                              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
+                              : const Icon(Icons.photo_camera_rounded, size: 15),
+                          label: Text(isBusy ? '...' : 'CHANGE', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _adminPhotoFilterChip(String value, String label) {
+    final active = _playerFilter == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _playerFilter = value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active ? _navy : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: active ? _navy : _border),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: active ? Colors.white : _ink),
           ),
         ),
       ),

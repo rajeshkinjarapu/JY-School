@@ -53,8 +53,96 @@ async function resolveWikiThumb(playerName) {
 
 const app = express();
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '5mb' }));
+app.use((req, res, next) => {
+  if (req.path === '/api/admin/player-photo') return next();
+  return express.json({ limit: '5mb' })(req, res, next);
+});
 app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// Persistent custom player photo storage (lives inside data/ so deploys NEVER wipe uploads!)
+const CUSTOM_PHOTOS_DIR = path.join(__dirname, '..', 'data', 'player_photos');
+const customPhotoVersions = new Map(); // lowerName -> timestamp ms
+function ensureCustomPhotosDir() {
+  if (!fs.existsSync(CUSTOM_PHOTOS_DIR)) {
+    fs.mkdirSync(CUSTOM_PHOTOS_DIR, { recursive: true });
+  }
+}
+function slugPlayerName(name) {
+  return String(name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+function findCustomPhotoFile(name) {
+  ensureCustomPhotosDir();
+  const slug = slugPlayerName(name);
+  if (!slug) return null;
+  for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+    const fp = path.join(CUSTOM_PHOTOS_DIR, `${slug}.${ext}`);
+    if (fs.existsSync(fp)) {
+      const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+      return { fp, mime, ext };
+    }
+  }
+  return null;
+}
+function loadCustomPhotoManifest() {
+  ensureCustomPhotosDir();
+  customPhotoVersions.clear();
+  try {
+    const manifestPath = path.join(CUSTOM_PHOTOS_DIR, 'manifest.json');
+    if (fs.existsSync(manifestPath)) {
+      const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      if (parsed && typeof parsed === 'object') {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (v) customPhotoVersions.set(String(k).toLowerCase(), Number(v) || Date.now());
+        }
+      }
+    }
+  } catch (_) {}
+}
+function saveCustomPhotoManifest() {
+  ensureCustomPhotosDir();
+  try {
+    const obj = {};
+    for (const [k, v] of customPhotoVersions.entries()) obj[k] = v;
+    fs.writeFileSync(path.join(CUSTOM_PHOTOS_DIR, 'manifest.json'), JSON.stringify(obj, null, 2));
+  } catch (_) {}
+}
+loadCustomPhotoManifest();
+
+function compressPlayerPhotoViaPython(inputPath, outputPath) {
+  return new Promise((resolve) => {
+    const py = [
+      'import sys',
+      'from PIL import Image, ImageOps',
+      'src, dst = sys.argv[1], sys.argv[2]',
+      'img = Image.open(src)',
+      'img = ImageOps.exif_transpose(img)',
+      'if img.mode in ("RGBA", "LA", "P"):',
+      '    bg = Image.new("RGB", img.size, (255, 255, 255))',
+      '    if img.mode == "P": img = img.convert("RGBA")',
+      '    bg.paste(img, mask=img.split()[-1] if img.mode in ("RGBA","LA") else None)',
+      '    img = bg',
+      'else:',
+      '    img = img.convert("RGB")',
+      'tw, th = 360, 440',
+      'sw, sh = img.size',
+      'scale = max(tw / sw, th / sh)',
+      'nw, nh = max(tw, int(sw * scale)), max(th, int(sh * scale))',
+      'img = img.resize((nw, nh), Image.Resampling.LANCZOS)',
+      'left = max(0, (nw - tw) // 2)',
+      'top = max(0, int((nh - th) * 0.15))',
+      'img = img.crop((left, top, left + tw, top + th))',
+      'img.save(dst, "JPEG", quality=80, optimize=True)',
+    ].join('\n');
+    execFile('python3', ['-c', py, inputPath, outputPath], { timeout: 15000 }, (err) => {
+      resolve(!err && fs.existsSync(outputPath));
+    });
+  });
+}
 
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -728,12 +816,108 @@ app.get('/api/team-song', (req, res) => {
   return res.sendFile(foundPath);
 });
 
+app.get('/api/player-photos/manifest', (_req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  const versions = {};
+  for (const [k, v] of customPhotoVersions.entries()) versions[k] = v;
+  return res.json({ ok: true, count: Object.keys(versions).length, versions });
+});
+
+app.post(
+  '/api/admin/player-photo',
+  express.json({ limit: '30mb' }),
+  auth.requireAdmin,
+  async (req, res) => {
+    try {
+      const name = String(req.body?.name || '').trim();
+      const rawB64 = String(req.body?.imageBase64 || '').trim();
+      if (!name || !rawB64) {
+        return res.status(400).json({ ok: false, message: 'Player name and image are required.' });
+      }
+      const slug = slugPlayerName(name);
+      if (!slug) return res.status(400).json({ ok: false, message: 'Invalid player name.' });
+
+      const cleanB64 = rawB64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+      const rawBuf = Buffer.from(cleanB64, 'base64');
+      if (!rawBuf.length) return res.status(400).json({ ok: false, message: 'Empty image file.' });
+      if (rawBuf.length > 25 * 1024 * 1024) {
+        return res.status(413).json({ ok: false, message: 'Max image upload size is 25 MB.' });
+      }
+
+      ensureCustomPhotosDir();
+      // Remove any previous custom photo extensions for this player
+      for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+        const oldPath = path.join(CUSTOM_PHOTOS_DIR, `${slug}.${ext}`);
+        try { if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath); } catch (_) {}
+      }
+
+      const tmpIn = path.join(os.tmpdir(), `ca-photo-in-${slug}-${Date.now()}`);
+      const finalJpg = path.join(CUSTOM_PHOTOS_DIR, `${slug}.jpg`);
+      fs.writeFileSync(tmpIn, rawBuf);
+
+      const compressed = await compressPlayerPhotoViaPython(tmpIn, finalJpg);
+      let outBytes = rawBuf.length;
+      if (compressed) {
+        try { fs.unlinkSync(tmpIn); } catch (_) {}
+        outBytes = fs.statSync(finalJpg).size;
+      } else {
+        // Fallback: save raw bytes if Pillow isn't installed yet (Flutter already pre-compressed!)
+        fs.renameSync(tmpIn, finalJpg);
+        outBytes = rawBuf.length;
+      }
+
+      const key = name.toLowerCase();
+      const version = Date.now();
+      customPhotoVersions.set(key, version);
+      saveCustomPhotoManifest();
+      photoBytesCache.delete(key);
+
+      return res.json({
+        ok: true,
+        name,
+        version,
+        bytes: outBytes,
+        compressed,
+        url: `/api/player-photo?name=${encodeURIComponent(name)}&v=${version}`,
+      });
+    } catch (err) {
+      return res.status(500).json({ ok: false, message: err?.message || 'Failed to save player photo.' });
+    }
+  }
+);
+
+app.delete('/api/admin/player-photo', auth.requireAdmin, (req, res) => {
+  const name = String(req.query.name || '').trim();
+  if (!name) return res.status(400).json({ ok: false, message: 'name query param required' });
+  const slug = slugPlayerName(name);
+  ensureCustomPhotosDir();
+  for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+    const oldPath = path.join(CUSTOM_PHOTOS_DIR, `${slug}.${ext}`);
+    try { if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath); } catch (_) {}
+  }
+  const key = name.toLowerCase();
+  customPhotoVersions.delete(key);
+  saveCustomPhotoManifest();
+  photoBytesCache.delete(key);
+  return res.json({ ok: true, name });
+});
+
 app.get('/api/player-photo', async (req, res) => {
   const name = String(req.query.name || '').trim();
   if (!name) return res.status(400).json({ ok: false, message: 'name query param required' });
   const key = name.toLowerCase();
 
   try {
+    // 1. Priority 1: Admin-uploaded persistent custom photo
+    const custom = findCustomPhotoFile(name);
+    if (custom) {
+      res.setHeader('Content-Type', custom.mime);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      return res.sendFile(custom.fp);
+    }
+
+    // 2. Priority 2: Bounded RAM cache -> Wikipedia auto-photo fallback
     const cached = photoBytesCache.get(key);
     if (cached && Date.now() - cached.ts < 24 * 60 * 60 * 1000) {
       res.setHeader('Content-Type', cached.contentType);

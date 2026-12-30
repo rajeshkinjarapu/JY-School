@@ -1437,7 +1437,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               rating: p.rating,
               photoUrl: (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
                   ? p.photoUrl!.trim()
-                  : '${AppConfig.serverUrl}/api/player-photo?name=${Uri.encodeComponent(p.name)}',
+                  : AppConfig.playerPhotoUrl(p.name),
               accentColor: roleCol,
             ),
             const SizedBox(width: 13),

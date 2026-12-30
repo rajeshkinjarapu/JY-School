@@ -85,7 +85,7 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
     if (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty) {
       return p.photoUrl!.trim();
     }
-    return '${AppConfig.serverUrl}/api/player-photo?name=${Uri.encodeComponent(p.name)}';
+    return AppConfig.playerPhotoUrl(p.name);
   }
 
   String _statSummary(AuctionPlayer p) {

@@ -411,6 +411,65 @@ class SocketService {
     }
   }
 
+  Future<Map<String, int>> fetchPlayerPhotoManifest() async {
+    try {
+      final uri = Uri.parse('${AppConfig.serverUrl}/api/player-photos/manifest');
+      final res = await http.get(uri).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final body = _decodeJson(res);
+        final raw = body['versions'];
+        if (raw is Map) {
+          final parsed = <String, int>{};
+          raw.forEach((k, v) {
+            final ts = (v as num?)?.toInt() ?? 0;
+            if (ts > 0) parsed[k.toString().toLowerCase()] = ts;
+          });
+          AppConfig.playerPhotoVersions = parsed;
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return AppConfig.playerPhotoVersions;
+  }
+
+  Future<Map<String, dynamic>> uploadAdminPlayerPhoto({
+    required String name,
+    required String imageBase64,
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/player-photo');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({
+            'name': name.trim(),
+            'imageBase64': imageBase64,
+          }),
+        )
+        .timeout(const Duration(seconds: 30));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Photo upload failed');
+    }
+    final ver = (body['version'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch;
+    AppConfig.playerPhotoVersions[name.trim().toLowerCase()] = ver;
+    return body;
+  }
+
+  Future<void> deleteAdminPlayerPhoto(String name) async {
+    final uri = Uri.parse(
+      '${AppConfig.serverUrl}/api/admin/player-photo?name=${Uri.encodeComponent(name.trim())}',
+    );
+    final res = await http
+        .delete(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 10));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to reset photo');
+    }
+    AppConfig.playerPhotoVersions.remove(name.trim().toLowerCase());
+  }
+
   Future<AuctionRoomSnapshot> createRoom({
     required String name,
     required String mode,
