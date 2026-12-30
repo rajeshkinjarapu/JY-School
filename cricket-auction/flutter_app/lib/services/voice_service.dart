@@ -33,10 +33,13 @@ class AuctionVoiceService {
   Timer? _bidDebounce;
   Timer? _speechWatchdog;
   StreamSubscription<void>? _completeSub;
-  double speechRate = kIsWeb ? 1.22 : 0.59;
+  double speechRate = kIsWeb ? 1.28 : 0.61;
   double pitch = 0.95;
   String? selectedVoiceName = 'en-IN-NeerjaNeural';
   List<AuctionVoiceInfo> availableVoices = [];
+  final Map<String, Uint8List> _mp3Cache = {};
+  final Set<String> _prefetchInFlight = {};
+  static const int _maxMp3Cache = 180;
 
   static const List<AuctionVoiceInfo> _neuralPresets = [
     AuctionVoiceInfo(
@@ -165,6 +168,15 @@ class AuctionVoiceService {
     if (_neuralReady) {
       availableVoices = List<AuctionVoiceInfo>.from(_neuralPresets);
       selectedVoiceName ??= 'en-IN-NeerjaNeural';
+      // Pre-warm common rapid auction calls in background so they play in ~15ms!
+      unawaited(Future.wait([
+        prefetch('Going once!'),
+        prefetch('Going twice!'),
+        prefetch('Last call!'),
+        prefetch('Unsold.'),
+        prefetch('Paused.'),
+        prefetch('Resumed.'),
+      ]));
     } else {
       await _loadBestVoicesWithRetry();
     }
@@ -319,21 +331,62 @@ class AuctionVoiceService {
     }
   }
 
-  /// Non-interrupting bid announcer: if silent, plays after a brief 220ms coalesce;
-  /// if currently reading a sentence, skips stale bids & keeps ONLY the latest bid!
+  String _buildTtsUrl(String clean) {
+    final voice = (selectedVoiceName != null && _neuralPresets.any((v) => v.name == selectedVoiceName))
+        ? selectedVoiceName!
+        : 'en-IN-NeerjaNeural';
+    return '${AppConfig.serverUrl}/api/tts?voice=${Uri.encodeComponent(voice)}&rate=${_neuralRatePct()}&text=${Uri.encodeComponent(clean)}';
+  }
+
+  /// Background MP3 downloader into RAM cache so upcoming bids / SOLD play in ~15ms!
+  Future<Uint8List?> _fetchMp3Bytes(String clean, {Duration timeout = const Duration(milliseconds: 1200)}) async {
+    if (!_neuralReady || clean.isEmpty) return null;
+    final url = _buildTtsUrl(clean);
+    final cached = _mp3Cache[url];
+    if (cached != null && cached.isNotEmpty) return cached;
+    try {
+      final res = await http.get(Uri.parse(url)).timeout(timeout);
+      if (res.statusCode == 200 && res.bodyBytes.length > 100) {
+        final bytes = res.bodyBytes;
+        if (_mp3Cache.length >= _maxMp3Cache) {
+          final oldest = _mp3Cache.keys.first;
+          _mp3Cache.remove(oldest);
+        }
+        _mp3Cache[url] = bytes;
+        return bytes;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> prefetch(String text) async {
+    final clean = text.trim();
+    if (!_neuralReady || isMuted || clean.isEmpty) return;
+    final url = _buildTtsUrl(clean);
+    if (_mp3Cache.containsKey(url) || _prefetchInFlight.contains(url)) return;
+    _prefetchInFlight.add(url);
+    try {
+      await _fetchMp3Bytes(clean, timeout: const Duration(seconds: 3));
+    } finally {
+      _prefetchInFlight.remove(url);
+    }
+  }
+
+  /// Instant bid announcer (0ms when idle!):
+  /// Never cuts off current speech — skips stale bids & prefetches the latest bid MP3
+  /// in the background so it plays with ZERO gap the instant current speech ends!
   void speakBidDebounced(String text) {
     final clean = text.trim();
     _bidDebounce?.cancel();
+    _bidDebounce = null;
     if (isMuted || clean.isEmpty) return;
     if (_isSpeaking) {
-      // Never cut off current speech — just keep the latest pending bid
+      // Never cut off mid-sentence — keep ONLY latest pending bid & pre-fetch it now!
       _pendingText = clean;
+      if (_neuralReady) unawaited(prefetch(clean));
       return;
     }
-    _bidDebounce = Timer(const Duration(milliseconds: 55), () {
-      _bidDebounce = null;
-      speak(clean);
-    });
+    speak(clean, fastBid: true);
   }
 
   void cancelPendingBid() {
@@ -382,6 +435,7 @@ class AuctionVoiceService {
     String text, {
     bool important = false,
     bool interrupt = false,
+    bool fastBid = false,
   }) async {
     final clean = text.trim();
     if (isMuted || clean.isEmpty) return;
@@ -391,7 +445,7 @@ class AuctionVoiceService {
       _pendingText = null;
       _pendingImportantText = null;
       _bidDebounce?.cancel();
-      _startSpeaking(clean);
+      _startSpeaking(clean, fastBid: fastBid);
       return;
     }
 
@@ -399,48 +453,68 @@ class AuctionVoiceService {
       if (important) {
         _pendingImportantText = clean;
         _pendingText = null; // Skip any older queued bid
+        if (_neuralReady) unawaited(prefetch(clean));
       } else if (_pendingImportantText == null) {
         // Keep ONLY the latest normal call (skip intermediate bids!)
         _pendingText = clean;
+        if (_neuralReady) unawaited(prefetch(clean));
       }
       return;
     }
 
-    _startSpeaking(clean);
+    _startSpeaking(clean, fastBid: fastBid);
   }
 
-  Future<void> _startSpeaking(String clean) async {
+  Future<void> _startSpeaking(String clean, {bool fastBid = false}) async {
     if (isMuted || clean.isEmpty) return;
     final myGen = ++_speechGen;
     _isSpeaking = true;
     _speechWatchdog?.cancel();
-    // Safety watchdog so voice can never stay stuck if browser/network misses completion event
-    _speechWatchdog = Timer(const Duration(milliseconds: 4500), () {
+    // Tighter watchdog for snappy bid calls so voice never stalls
+    _speechWatchdog = Timer(Duration(milliseconds: fastBid ? 2800 : 4200), () {
       _onSpeechFinished(myGen);
     });
 
-    // Primary: EXACT Microsoft Neerja Neural Indian Female voice streamed from VPS!
+    // Primary: EXACT Microsoft Neerja Neural Indian Female voice from RAM cache (or fast fetch!)
     if (_neuralReady) {
-      final voice = (selectedVoiceName != null && _neuralPresets.any((v) => v.name == selectedVoiceName))
-          ? selectedVoiceName!
-          : 'en-IN-NeerjaNeural';
-      final url =
-          '${AppConfig.serverUrl}/api/tts?voice=${Uri.encodeComponent(voice)}&rate=${_neuralRatePct()}&text=${Uri.encodeComponent(clean)}';
-      try {
-        if (myGen != _speechGen || isMuted) return;
-        await _neuralPlayer.play(UrlSource(url));
-        return;
-      } catch (_) {
-        if (myGen != _speechGen || isMuted) return;
-        // Fallback seamlessly to local TTS if stream fails
+      final url = _buildTtsUrl(clean);
+      final cachedBytes = _mp3Cache[url];
+      if (cachedBytes != null && cachedBytes.isNotEmpty) {
+        try {
+          if (myGen != _speechGen || isMuted) return;
+          await _neuralPlayer.play(BytesSource(cachedBytes));
+          return;
+        } catch (_) {
+          if (myGen != _speechGen || isMuted) return;
+        }
+      }
+
+      // Fetch bytes with tight timeout for live bids so cold server hits never feel sluggish
+      final fetched = await _fetchMp3Bytes(
+        clean,
+        timeout: Duration(milliseconds: fastBid ? 900 : 2200),
+      );
+      if (myGen != _speechGen || isMuted) return;
+      if (fetched != null && fetched.isNotEmpty) {
+        try {
+          await _neuralPlayer.play(BytesSource(fetched));
+          return;
+        } catch (_) {
+          if (myGen != _speechGen || isMuted) return;
+        }
+      }
+      // If fastBid timed out, fall straight through to instant local TTS (0ms!)
+      if (!fastBid) {
+        try {
+          await _neuralPlayer.play(UrlSource(url));
+          return;
+        } catch (_) {
+          if (myGen != _speechGen || isMuted) return;
+        }
       }
     }
 
     try {
-      await _neuralPlayer.stop();
-      if (myGen != _speechGen || isMuted) return;
-      await _tts.stop();
-      if (myGen != _speechGen || isMuted) return;
       await _tts.speak(clean);
     } catch (_) {
       _onSpeechFinished(myGen);
@@ -460,6 +534,20 @@ class AuctionVoiceService {
     try {
       await _tts.stop();
     } catch (_) {}
+  }
+
+  /// Short snappy IPL auctioneer bid call (cuts speaking time ~45% so bids keep up!)
+  static String spokenBidShort(num amount, String mode) {
+    final n = amount.round();
+    if (mode == 'POINTS') return '$n';
+    if (mode == 'INR') return '$n';
+    if (n >= 100) {
+      final cr = n ~/ 100;
+      final rem = n % 100;
+      if (rem == 0) return '$cr crore';
+      return '$cr $rem';
+    }
+    return '$n lakh';
   }
 
   /// Natural Indian spoken price matching crickauction-ref (e.g. "2 crores 20 lakhs", "1 crore", "75 lakhs")

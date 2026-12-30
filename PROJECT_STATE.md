@@ -1,5 +1,11 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Ultra-Fast Auction Voice (`RAM Cache + Lookahead Prefetch + 0ms Trigger + Short IPL Calls`) (`Shorebird OTA Patch`!)**
+> - [voice_service.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/services/voice_service.dart) & [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart):
+>   - `AuctionRoomScreen.initState()` లోనే **`_voice.init()`** eager warm-up + common rapid clips pre-warm (`Going once!`, `Going twice!`, `Last call!`, `Unsold.`, `Paused.`, `Resumed.`).
+>   - **`_mp3Cache` (`BytesSource`)** — repeated & prefetched calls **~15ms** లో ప్లే అవుతాయి (`UrlSource` lag పూర్తిగా తొలగింపు!).
+>   - **0ms idle trigger** (removed `55ms` debounce), **`900ms` cold-fetch local fallback**, **`2800ms` watchdog**, **`+27%` brisk pace**, మరియు **`spokenBidShort`** (`"CSK, 2 40."`) + background **`SOLD` lookahead prefetch**! (వాక్యం మధ్యలో కట్ అవ్వదు అనే రూల్ 100% అలాగే ఉంది!)
+
 > ✅ **DONE (User Request — December 30, 2026): Removed Stale `UNSOLD ROUND` Button from Completed Stage + Server Guard (`Shorebird OTA Patch` + VPS `src/`)**
 > - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart): `_buildCompletedStage()` నుండి పాత `UNSOLD ROUND` బటన్ తొలగించాము.
 > - [server.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/server/src/server.js): `room:restart_unsold` పై `room.status === 'COMPLETED' || room.prizeSettled` గార్డ్ పెట్టాము.

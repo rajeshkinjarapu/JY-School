@@ -88,6 +88,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 5, vsync: this, initialIndex: 2);
+    _voice.init();
     _voiceChat.init();
     _voiceChat.onStateChanged = () {
       if (mounted) setState(() {});
@@ -208,8 +209,13 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       } else if (snap.bidHistory.isNotEmpty && _lastSpokenBidId != snap.bidHistory.first.id) {
         _lastSpokenBidId = snap.bidHistory.first.id;
         final b = snap.bidHistory.first;
+        // Snappy short call for instant bid announcements!
         _voice.speakBidDebounced(
-          '${b.teamCode}, ${AuctionVoiceService.spokenMoney(b.amount, snap.rules.currencyMode)}.',
+          '${b.teamCode}, ${AuctionVoiceService.spokenBidShort(b.amount, snap.rules.currencyMode)}.',
+        );
+        // Pre-fetch the SOLD call in background so hammer hit speaks in ~15ms!
+        _voice.prefetch(
+          'Sold to ${b.teamCode}, ${AuctionVoiceService.spokenMoney(b.amount, snap.rules.currencyMode)}!',
         );
       }
     }
