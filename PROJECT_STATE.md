@@ -1,5 +1,8 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Safe `Delete Room` Move (Option 2 — `⋮` More Menu Only)**
+> - [home_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/home_screen.dart) (Dashboard Public Rooms Table నుండి `Delete` తొలగింపు), [lobby_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/lobby_screen.dart) (Header రెడ్ `Delete` → `⋮` More Menu లో `Delete Room`), [auction_room_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart) (Online Host `More` Menu లో `Delete Room`), [players_directory_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/players_directory_screen.dart) (టాప్ బ్లూ సమ్మరీ బాక్స్ తొలగింపు).
+
 > ✅ **DONE (User Request — December 30, 2026): Fixed Retentions Across ALL 4 IPL Modes (`11-Classic` = 3, `5-Sprint` = 1 Captain)**
 > - [auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js), [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart), [ipl_preset.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/data/ipl_preset.dart), [rules_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/rules_screen.dart):
 >   - `IPL Mega` / `Mini 2027`: 3 Retained (`₹43 Cr` cut → **`₹77 Cr` left**).

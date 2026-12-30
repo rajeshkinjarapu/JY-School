@@ -1385,7 +1385,13 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                               color: Colors.white,
                               elevation: 8,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              onSelected: _host,
+                              onSelected: (v) {
+                                if (v == 'room:delete') {
+                                  _confirmDeleteRoom();
+                                } else {
+                                  _host(v);
+                                }
+                              },
                               itemBuilder: (_) => [
                                 PopupMenuItem(
                                   value: 'room:undo_bid',
@@ -1416,6 +1422,17 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                       Icon(Icons.skip_next_rounded, size: 18, color: _ink),
                                       SizedBox(width: 10),
                                       Text('Next Player', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink)),
+                                    ],
+                                  ),
+                                ),
+                                const PopupMenuDivider(),
+                                const PopupMenuItem(
+                                  value: 'room:delete',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                                      SizedBox(width: 10),
+                                      Text('Delete Room', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFDC2626))),
                                     ],
                                   ),
                                 ),

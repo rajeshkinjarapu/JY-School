@@ -350,31 +350,6 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
             child: Column(
               children: [
-                // Summary Strip Card
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [_navyDark, _navy], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: _gold.withOpacity(0.45), width: 1.2),
-                    boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.14), blurRadius: 12, offset: const Offset(0, 5))],
-                  ),
-                  child: Row(
-                    children: [
-                      _CountPill(label: 'TOTAL', value: '$total', color: _gold),
-                      _vDiv(),
-                      _CountPill(label: 'BAT', value: '$batCount', color: const Color(0xFF93C5FD)),
-                      _vDiv(),
-                      _CountPill(label: 'WK', value: '$wkCount', color: const Color(0xFFC4B5FD)),
-                      _vDiv(),
-                      _CountPill(label: 'AR', value: '$arCount', color: const Color(0xFF6EE7B7)),
-                      _vDiv(),
-                      _CountPill(label: 'BOWL', value: '$bowlCount', color: const Color(0xFFFDBA74)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
                 // Search Box
                 TextField(
                   controller: _searchCtrl,

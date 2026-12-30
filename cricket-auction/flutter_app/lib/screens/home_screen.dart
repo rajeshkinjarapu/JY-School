@@ -1023,7 +1023,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             final idx = entry.key;
                             final r = entry.value;
                             final isLive = r.status == 'LIVE';
-                            final canDelete = AppConfig.isAdmin || r.hostClientId == AppConfig.userId;
                             return TableRow(
                               decoration: BoxDecoration(
                                 color: idx.isEven ? Colors.white : const Color(0xFFF8FAFC),
@@ -1145,39 +1144,23 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 // ACTION cell
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Flexible(
-                                        child: SizedBox(
-                                          height: 31,
-                                          child: FilledButton(
-                                            onPressed: () => _joinByCode(r.code, r.entryFee),
-                                            style: FilledButton.styleFrom(
-                                              backgroundColor: _navy,
-                                              foregroundColor: _gold,
-                                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                                              minimumSize: Size.zero,
-                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                                            ),
-                                            child: const Text('OPEN', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-                                          ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                  child: Center(
+                                    child: SizedBox(
+                                      height: 31,
+                                      child: FilledButton(
+                                        onPressed: () => _joinByCode(r.code, r.entryFee),
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: _navy,
+                                          foregroundColor: _gold,
+                                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                                          minimumSize: Size.zero,
+                                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                                         ),
+                                        child: const Text('OPEN', style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900)),
                                       ),
-                                      if (canDelete) ...[
-                                        const SizedBox(width: 2),
-                                        InkWell(
-                                          borderRadius: BorderRadius.circular(8),
-                                          onTap: () => _confirmDeleteRoom(r),
-                                          child: const Padding(
-                                            padding: EdgeInsets.all(4),
-                                            child: Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 17),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ],

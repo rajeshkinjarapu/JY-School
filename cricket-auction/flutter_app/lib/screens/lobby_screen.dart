@@ -174,10 +174,30 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       ),
                     ),
                     if (isHost)
-                      IconButton(
-                        onPressed: _confirmDelete,
-                        icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFCA5A5), size: 23),
-                        tooltip: 'Delete Room',
+                      PopupMenuButton<String>(
+                        color: Colors.white,
+                        elevation: 8,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        icon: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 23),
+                        tooltip: 'More Options',
+                        onSelected: (v) {
+                          if (v == 'delete') _confirmDelete();
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem<String>(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFDC2626)),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Delete Room',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFDC2626)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     Container(
                       margin: const EdgeInsets.only(right: 10),
