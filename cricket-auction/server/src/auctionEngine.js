@@ -372,7 +372,7 @@ function computePrizePool(room) {
   const settings = store.getCoinSettings();
   const charged = Array.isArray(room.chargedUsers) ? room.chargedUsers : [];
   const entryFee = room.entryFee !== undefined ? Math.max(0, Number(room.entryFee) || 0) : Number(settings.entryFee) || 0;
-  const commissionPct = Math.max(0, Math.min(30, Number(settings.adminCommissionPct ?? 5) || 0));
+  const commissionPct = Math.max(0, Math.min(30, Number(settings.adminCommissionPct ?? 0) || 0));
   const grossPool = charged.length * entryFee;
   const adminFee = Math.floor((grossPool * commissionPct) / 100);
   const netPrize = Math.max(0, grossPool - adminFee);
@@ -465,7 +465,9 @@ function settleRoomPrize(room) {
     const summaryText = winners.map((w) => `#${w.rank} ${w.teamCode} (${w.ownerName}): +${w.coins}`).join(' • ');
     pushSystemChat(
       room,
-      `🏆 PRIZES CREDITED: ${summaryText} (Pool ${pool.grossPool} − ${pool.commissionPct}% Admin Fee ${pool.adminFee})`
+      pool.adminFee > 0
+        ? `🏆 PRIZES CREDITED: ${summaryText} (Pool ${pool.grossPool} − ${pool.commissionPct}% Admin Fee ${pool.adminFee})`
+        : `🏆 PRIZES CREDITED: ${summaryText} (100% Prize Pool • 0% Fee!)`
     );
   } else {
     // No qualified winner — auto-refund every paid player fairly!

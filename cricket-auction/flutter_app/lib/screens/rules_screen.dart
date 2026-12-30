@@ -176,9 +176,9 @@ class RulesScreen extends StatelessWidget {
           title: '5. Coins, Entry Fee & Prize Payouts',
           child: Column(
             children: [
-              _BadgeRuleRow(badge: 'FREE', badgeColor: _emerald, title: 'Solo vs Bots & Admin Rooms', desc: 'Practice solo anytime for free. Rooms hosted by Admin are free to join.'),
-              _BadgeRuleRow(badge: '10+ C', badgeColor: Color(0xFFD97706), title: 'Player-Hosted Rooms', desc: 'Minimum 10 coins entry fee (host can set higher). All coins form the Prize Pool.'),
-              _BadgeRuleRow(badge: '5% FEE', badgeColor: Color(0xFFDC2626), title: 'Admin Commission', desc: 'Only 5% platform fee is deducted before distributing the Net Prize Pool.'),
+              _BadgeRuleRow(badge: 'FREE', badgeColor: _emerald, title: 'Solo, IPL Mega & Admin Rooms', desc: 'Solo practice, IPL Mega & Admin-hosted rooms are FREE to join.'),
+              _BadgeRuleRow(badge: '10+ C', badgeColor: Color(0xFFD97706), title: 'Other Player-Hosted Rooms', desc: 'Minimum 10 coins entry fee (host can set higher). All coins form the Prize Pool.'),
+              _BadgeRuleRow(badge: '0% FEE', badgeColor: _emerald, title: 'No Admin Commission', desc: '100% of the Prize Pool goes straight to the winners right now!'),
               _BadgeRuleRow(badge: '0% FEE', badgeColor: Color(0xFF2563EB), title: 'P2P Coin Transfers', desc: 'Send coins directly to friends by mobile number using your Wallet PIN.'),
               SizedBox(height: 8),
               _PayoutGrid(),

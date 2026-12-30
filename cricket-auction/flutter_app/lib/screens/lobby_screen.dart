@@ -265,7 +265,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Prize Pool: ${r.prizePool!.netPrize} Coins (${r.prizePool!.commissionPct}% Fee)',
+                                      r.prizePool!.commissionPct > 0
+                                          ? 'Prize Pool: ${r.prizePool!.netPrize} Coins (${r.prizePool!.commissionPct}% Fee)'
+                                          : 'Prize Pool: ${r.prizePool!.netPrize} Coins (100% • 0% Fee)',
                                       style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF6EE7B7)),
                                     ),
                                     if (r.prizePool!.payoutPlan.isNotEmpty)

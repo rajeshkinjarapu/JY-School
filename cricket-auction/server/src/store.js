@@ -17,7 +17,7 @@ let saveTimer = null;
 function defaultCoinSettings() {
   return {
     entryFee: 10,
-    adminCommissionPct: 5,
+    adminCommissionPct: 0,
     transferFeePct: 0,
     upiId: '',
     payeeName: 'Cricket Auction Live',

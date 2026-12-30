@@ -29,7 +29,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   final TextEditingController _upiCtrl = TextEditingController();
   final TextEditingController _payeeCtrl = TextEditingController();
   final TextEditingController _feeCtrl = TextEditingController(text: '10');
-  final TextEditingController _commCtrl = TextEditingController(text: '5');
+  final TextEditingController _commCtrl = TextEditingController(text: '0');
   final TextEditingController _transferFeeCtrl = TextEditingController(text: '0');
 
   int _tabIndex = 0; // 0 = Users & Coins, 1 = Top-Up Requests, 2 = Fund & Setup, 3 = Players (200)
