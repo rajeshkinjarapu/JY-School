@@ -1,8 +1,9 @@
 # JY School Project State
 
-> ✅ **DONE (User Request — December 30, 2026): Cricket Auction — 208-Player IPL 2027 Pool (20 New Top Stars Added, 12 Retired Removed, Pathirana Upgraded)**
-> - [iplPreset.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/data/iplPreset.js) & [ipl_preset.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/data/ipl_preset.dart) **100% సింక్ (`200 − 12 + 20 = 208`)**:
+> ✅ **DONE (User Request — December 30, 2026): Cricket Auction — 204-Player IPL 2027 Pool (20 New Top Stars Added, 16 Retired/Inactive Removed, Pathirana Upgraded)**
+> - [iplPreset.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/data/iplPreset.js) & [ipl_preset.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/data/ipl_preset.dart) **100% సింక్ (`200 − 16 + 20 = 204`)**:
 >   - **12 Officially Retired Removed (Group A):** `MS Dhoni`, `Andre Russell`, `Glenn Maxwell`, `Faf du Plessis`, `Ajinkya Rahane`, `Mitchell Marsh`, `Liam Livingstone`, `Marco Jansen`, `Dinesh Karthik`, `Wriddhiman Saha`, `Piyush Chawla`, `Kedar Jadhav`.
+>   - **4 Inactive/Opted-Out Removed (Group B):** `David Warner`, `Kane Williamson`, `Moeen Ali`, `Matthew Wade`.
 >   - **Upgraded:** `Matheesha Pathirana` (`Bowlers 87 → Marquee 91`, base `200L` — ₹28 Cr IPL 2027 record buy).
 >   - **20 New IPL 2027 Stars Added:** `Vaibhav Suryavanshi (90)`, `Sonny Baker (88)`, `Siddharth Joon (86)`, `Nahid Rana (86)`, `Bailapudi Yeswanth (85)`, `Priyansh Arya (85)`, `Pathum Nissanka (84)`, `Dan Lawrence (84)`, `Kusal Mendis (83)`, `Michael Bracewell (83)`, `Will O'Rourke (83)`, `Allah Ghazanfar (82)`, `Anshul Kamboj (82)`, `Digvesh Singh Rathi (82)`, `Bevon Jacobs (81)`, `James Coles (81)`, `Uday Saharan (80)`, `Wiaan Mulder (80)`, `Tom Curran (79)`, `Sam Billings (79)`.
 >   - `MINI_RETENTIONS` 100% సేఫ్!

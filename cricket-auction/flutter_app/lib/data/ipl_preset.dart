@@ -209,7 +209,6 @@ class IplPreset {
       ('Shimron Hetmyer', 'BAT', 'West Indies', true, 100, 'Batters', 84, {'m': 72, 'r': 1243, 'sr': 153.1}, ['Finisher', 'Power Hitter']),
       ('Nitish Rana', 'BAT', 'India', false, 100, 'Batters', 82, {'m': 107, 'r': 2636, 'sr': 135.0}, ['Left-Hander', 'Accelerator']),
       ('Rahul Tripathi', 'BAT', 'India', false, 75, 'Batters', 81, {'m': 95, 'r': 2236, 'sr': 139.3}, ['Aggressive', 'Anchor']),
-      ('Kane Williamson', 'BAT', 'New Zealand', true, 150, 'Batters', 84, {'m': 79, 'r': 2128, 'sr': 125.6}, ['Anchor', 'Captain']),
       ('Aiden Markram', 'BAT', 'South Africa', true, 150, 'Batters', 84, {'m': 44, 'r': 995, 'sr': 129.7}, ['Captain', 'Anchor']),
       ('Tim David', 'BAT', 'Australia', true, 100, 'Batters', 83, {'m': 38, 'r': 659, 'sr': 170.3}, ['Finisher', 'Power Hitter']),
       ('Jake Fraser-McGurk', 'BAT', 'Australia', true, 100, 'Batters', 82, {'m': 9, 'r': 330, 'sr': 234.0}, ['Powerplay Opener', 'Power Hitter']),
@@ -219,7 +218,6 @@ class IplPreset {
       ('Harry Brook', 'BAT', 'England', true, 150, 'Batters', 82, {'m': 11, 'r': 190, 'sr': 123.4}, ['Accelerator', 'Middle-Order']),
       ('Rachin Ravindra', 'BAT', 'New Zealand', true, 100, 'Batters', 83, {'m': 10, 'r': 222, 'sr': 160.9}, ['Powerplay Opener', 'Left-Hander']),
       ('Daryl Mitchell', 'BAT', 'New Zealand', true, 100, 'Batters', 82, {'m': 15, 'r': 351, 'sr': 142.7}, ['Anchor', 'Consistent']),
-      ('David Warner', 'BAT', 'Australia', true, 200, 'Batters', 86, {'m': 184, 'r': 6565, 'sr': 139.8}, ['Powerplay Opener', 'Captain']),
       ('Steve Smith', 'BAT', 'Australia', true, 150, 'Batters', 82, {'m': 103, 'r': 2485, 'sr': 128.1}, ['Anchor', 'Captain']),
       ('Glenn Phillips', 'BAT', 'New Zealand', true, 100, 'Batters', 83, {'m': 8, 'r': 65, 'sr': 118.2}, ['Power Hitter', 'Finisher']),
       ('Finn Allen', 'BAT', 'New Zealand', true, 75, 'Batters', 79, {'m': 15, 'r': 340, 'sr': 162.5}, ['Powerplay Opener', 'Aggressive']),
@@ -253,7 +251,6 @@ class IplPreset {
       ('Jonny Bairstow', 'WK', 'England', true, 150, 'Wicketkeepers', 85, {'m': 50, 'r': 1589, 'sr': 144.5}, ['Powerplay Opener', 'Power Hitter']),
       ('Josh Inglis', 'WK', 'Australia', true, 100, 'Wicketkeepers', 82, {'m': 18, 'r': 480, 'sr': 152.4}, ['Powerplay Opener', 'Keeper']),
       ('Ryan Rickelton', 'WK', 'South Africa', true, 75, 'Wicketkeepers', 80, {'m': 14, 'r': 360, 'sr': 148.0}, ['Powerplay Opener', 'Left-Hander']),
-      ('Matthew Wade', 'WK', 'Australia', true, 75, 'Wicketkeepers', 77, {'m': 15, 'r': 179, 'sr': 111.2}, ['Keeper', 'Left-Hander']),
       ('Shai Hope', 'WK', 'West Indies', true, 75, 'Wicketkeepers', 79, {'m': 9, 'r': 183, 'sr': 150.0}, ['Anchor', 'Keeper']),
       ('Anuj Rawat', 'WK', 'India', false, 50, 'Wicketkeepers', 75, {'m': 24, 'r': 318, 'sr': 119.1}, ['Keeper', 'Left-Hander']),
       ('KS Bharat', 'WK', 'India', false, 50, 'Wicketkeepers', 74, {'m': 10, 'r': 199, 'sr': 122.1}, ['Anchor', 'Keeper']),
@@ -261,7 +258,6 @@ class IplPreset {
       ('Kumar Kushagra', 'WK', 'India', false, 50, 'Wicketkeepers', 73, {'m': 4, 'r': 10, 'sr': 90.0}, ['Emerging Star', 'Keeper']),
 
       // Expanded All-Rounders Pool (+32)
-      ('Moeen Ali', 'AR', 'England', true, 100, 'All-Rounders', 81, {'m': 67, 'r': 1162, 'w': 35}, ['Spinner', 'Power Hitter']),
       ('Krunal Pandya', 'AR', 'India', false, 100, 'All-Rounders', 83, {'m': 127, 'r': 1647, 'w': 76}, ['Spinner', 'Economy']),
       ('Shardul Thakur', 'AR', 'India', false, 100, 'All-Rounders', 81, {'m': 95, 'r': 307, 'w': 94}, ['Pace AR', 'Wicket-Taker']),
       ('Rahul Tewatia', 'AR', 'India', false, 75, 'All-Rounders', 82, {'m': 93, 'r': 1013, 'w': 32}, ['Finisher', 'Spinner']),

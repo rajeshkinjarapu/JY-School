@@ -106,7 +106,6 @@ const IPL_PLAYERS = [
   { name: 'Shimron Hetmyer', role: 'BAT', country: 'West Indies', overseas: true, basePrice: 100, set: 'Batters', rating: 84, stats: { m: 72, r: 1243, sr: 153.1 }, traits: ['Finisher', 'Power Hitter'] },
   { name: 'Nitish Rana', role: 'BAT', country: 'India', overseas: false, basePrice: 100, set: 'Batters', rating: 82, stats: { m: 107, r: 2636, sr: 135.0 }, traits: ['Left-Hander', 'Accelerator'] },
   { name: 'Rahul Tripathi', role: 'BAT', country: 'India', overseas: false, basePrice: 75, set: 'Batters', rating: 81, stats: { m: 95, r: 2236, sr: 139.3 }, traits: ['Aggressive', 'Anchor'] },
-  { name: 'Kane Williamson', role: 'BAT', country: 'New Zealand', overseas: true, basePrice: 150, set: 'Batters', rating: 84, stats: { m: 79, r: 2128, sr: 125.6 }, traits: ['Anchor', 'Captain'] },
   { name: 'Aiden Markram', role: 'BAT', country: 'South Africa', overseas: true, basePrice: 150, set: 'Batters', rating: 84, stats: { m: 44, r: 995, sr: 129.7 }, traits: ['Captain', 'Anchor'] },
   { name: 'Tim David', role: 'BAT', country: 'Australia', overseas: true, basePrice: 100, set: 'Batters', rating: 83, stats: { m: 38, r: 659, sr: 170.3 }, traits: ['Finisher', 'Power Hitter'] },
   { name: 'Jake Fraser-McGurk', role: 'BAT', country: 'Australia', overseas: true, basePrice: 100, set: 'Batters', rating: 82, stats: { m: 9, r: 330, sr: 234.0 }, traits: ['Powerplay Opener', 'Power Hitter'] },
@@ -116,7 +115,6 @@ const IPL_PLAYERS = [
   { name: 'Harry Brook', role: 'BAT', country: 'England', overseas: true, basePrice: 150, set: 'Batters', rating: 82, stats: { m: 11, r: 190, sr: 123.4 }, traits: ['Accelerator', 'Middle-Order'] },
   { name: 'Rachin Ravindra', role: 'BAT', country: 'New Zealand', overseas: true, basePrice: 100, set: 'Batters', rating: 83, stats: { m: 10, r: 222, sr: 160.9 }, traits: ['Powerplay Opener', 'Left-Hander'] },
   { name: 'Daryl Mitchell', role: 'BAT', country: 'New Zealand', overseas: true, basePrice: 100, set: 'Batters', rating: 82, stats: { m: 15, r: 351, sr: 142.7 }, traits: ['Anchor', 'Consistent'] },
-  { name: 'David Warner', role: 'BAT', country: 'Australia', overseas: true, basePrice: 200, set: 'Batters', rating: 86, stats: { m: 184, r: 6565, sr: 139.8 }, traits: ['Powerplay Opener', 'Captain'] },
   { name: 'Steve Smith', role: 'BAT', country: 'Australia', overseas: true, basePrice: 150, set: 'Batters', rating: 82, stats: { m: 103, r: 2485, sr: 128.1 }, traits: ['Anchor', 'Captain'] },
   { name: 'Glenn Phillips', role: 'BAT', country: 'New Zealand', overseas: true, basePrice: 100, set: 'Batters', rating: 83, stats: { m: 8, r: 65, sr: 118.2 }, traits: ['Power Hitter', 'Finisher'] },
   { name: 'Finn Allen', role: 'BAT', country: 'New Zealand', overseas: true, basePrice: 75, set: 'Batters', rating: 79, stats: { m: 15, r: 340, sr: 162.5 }, traits: ['Powerplay Opener', 'Aggressive'] },
@@ -150,7 +148,6 @@ const IPL_PLAYERS = [
   { name: 'Jonny Bairstow', role: 'WK', country: 'England', overseas: true, basePrice: 150, set: 'Wicketkeepers', rating: 85, stats: { m: 50, r: 1589, sr: 144.5 }, traits: ['Powerplay Opener', 'Power Hitter'] },
   { name: 'Josh Inglis', role: 'WK', country: 'Australia', overseas: true, basePrice: 100, set: 'Wicketkeepers', rating: 82, stats: { m: 18, r: 480, sr: 152.4 }, traits: ['Powerplay Opener', 'Keeper'] },
   { name: 'Ryan Rickelton', role: 'WK', country: 'South Africa', overseas: true, basePrice: 75, set: 'Wicketkeepers', rating: 80, stats: { m: 14, r: 360, sr: 148.0 }, traits: ['Powerplay Opener', 'Left-Hander'] },
-  { name: 'Matthew Wade', role: 'WK', country: 'Australia', overseas: true, basePrice: 75, set: 'Wicketkeepers', rating: 77, stats: { m: 15, r: 179, sr: 111.2 }, traits: ['Keeper', 'Left-Hander'] },
   { name: 'Shai Hope', role: 'WK', country: 'West Indies', overseas: true, basePrice: 75, set: 'Wicketkeepers', rating: 79, stats: { m: 9, r: 183, sr: 150.0 }, traits: ['Anchor', 'Keeper'] },
   { name: 'Anuj Rawat', role: 'WK', country: 'India', overseas: false, basePrice: 50, set: 'Wicketkeepers', rating: 75, stats: { m: 24, r: 318, sr: 119.1 }, traits: ['Keeper', 'Left-Hander'] },
   { name: 'KS Bharat', role: 'WK', country: 'India', overseas: false, basePrice: 50, set: 'Wicketkeepers', rating: 74, stats: { m: 10, r: 199, sr: 122.1 }, traits: ['Anchor', 'Keeper'] },
@@ -158,7 +155,6 @@ const IPL_PLAYERS = [
   { name: 'Kumar Kushagra', role: 'WK', country: 'India', overseas: false, basePrice: 50, set: 'Wicketkeepers', rating: 73, stats: { m: 4, r: 10, sr: 90.0 }, traits: ['Emerging Star', 'Keeper'] },
 
   // Expanded All-Rounders Pool (+32)
-  { name: 'Moeen Ali', role: 'AR', country: 'England', overseas: true, basePrice: 100, set: 'All-Rounders', rating: 81, stats: { m: 67, r: 1162, w: 35 }, traits: ['Spinner', 'Power Hitter'] },
   { name: 'Krunal Pandya', role: 'AR', country: 'India', overseas: false, basePrice: 100, set: 'All-Rounders', rating: 83, stats: { m: 127, r: 1647, w: 76 }, traits: ['Spinner', 'Economy'] },
   { name: 'Shardul Thakur', role: 'AR', country: 'India', overseas: false, basePrice: 100, set: 'All-Rounders', rating: 81, stats: { m: 95, r: 307, w: 94 }, traits: ['Pace AR', 'Wicket-Taker'] },
   { name: 'Rahul Tewatia', role: 'AR', country: 'India', overseas: false, basePrice: 75, set: 'All-Rounders', rating: 82, stats: { m: 93, r: 1013, w: 32 }, traits: ['Finisher', 'Spinner'] },
