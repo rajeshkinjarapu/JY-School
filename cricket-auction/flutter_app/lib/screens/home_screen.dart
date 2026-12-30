@@ -813,7 +813,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: _ActionTile(
                         icon: Icons.add_circle_rounded,
                         title: 'Host Room',
-                        subtitle: AppConfig.isAdmin ? 'Admin Free' : 'FREE Mega • ${AppConfig.entryFee}+ Paid',
+                        subtitle: AppConfig.isAdmin ? 'Admin Free' : '${AppConfig.entryFee}+ Coins Entry',
                         gradient: const [Color(0xFFF5B700), Color(0xFFD97706)],
                         darkText: true,
                         onTap: () {

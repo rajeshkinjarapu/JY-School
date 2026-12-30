@@ -436,8 +436,8 @@ class RulesScreen extends StatelessWidget {
                       child: _PolicyTile(
                         badge: 'FREE',
                         accent: _emerald,
-                        title: 'Solo, Mega & Admin',
-                        desc: 'Always free to join with no entry fee.',
+                        title: 'Solo & Admin Only',
+                        desc: 'Free practice & Admin-hosted rooms only.',
                       ),
                     ),
                     SizedBox(width: 9),

@@ -1770,11 +1770,9 @@ function canManageRoom(room, user) {
 app.post('/api/rooms', auth.requireAuth, (req, res) => {
   try {
     const isAdminUser = req.user.role === 'ADMIN';
-    const rawMode = String(req.body?.mode || 'MEGA').toUpperCase();
-    const isMegaMode = rawMode === 'MEGA' || rawMode === 'IPL';
-    // Normal players get FREE entry ONLY in IPL Mega mode; all other modes stay paid!
-    const minEntryFee = (isAdminUser || isMegaMode) ? 0 : Math.max(0, Number(store.getCoinSettings().entryFee) || 0);
-    const defaultFee = (isAdminUser || isMegaMode) ? 0 : minEntryFee;
+    // FREE (0 coin) room hosting is strictly Admin-only across ALL modes!
+    const minEntryFee = isAdminUser ? 0 : Math.max(0, Number(store.getCoinSettings().entryFee) || 0);
+    const defaultFee = isAdminUser ? 0 : minEntryFee;
     const requestedFeeRaw = req.body?.entryFee;
     const requestedFee = requestedFeeRaw !== undefined && requestedFeeRaw !== null && requestedFeeRaw !== ''
       ? Math.floor(Number(requestedFeeRaw))
@@ -1782,7 +1780,7 @@ app.post('/api/rooms', auth.requireAuth, (req, res) => {
     if (!Number.isFinite(requestedFee) || requestedFee < minEntryFee || requestedFee > 10000) {
       return res.status(400).json({
         ok: false,
-        message: (isAdminUser || isMegaMode)
+        message: isAdminUser
           ? 'Room entry fee must be between 0 (FREE) and 10,000 coins.'
           : `Room entry fee must be between ${minEntryFee} and 10,000 coins.`,
       });

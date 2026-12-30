@@ -36,7 +36,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   bool _liveVoiceEnabled = true;
   bool _creating = false;
 
-  bool get _canBeFree => AppConfig.isAdmin || _mode == 'MEGA';
+  bool get _canBeFree => AppConfig.isAdmin;
   int get _minEntryFee => _canBeFree ? 0 : (AppConfig.entryFee > 0 ? AppConfig.entryFee : 10);
   int get _selectedEntryFee {
     final raw = _entryFeeCtrl.text.trim();
@@ -515,11 +515,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                               style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted),
                             ),
                             Text(
-                              AppConfig.isAdmin
-                                  ? 'Admin Room'
-                                  : _mode == 'MEGA'
-                                      ? 'FREE Mega'
-                                      : 'Wallet: ${AppConfig.coins}',
+                              AppConfig.isAdmin ? 'Admin Room' : 'Wallet: ${AppConfig.coins}',
                               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: _canBeFree ? _emerald : _navy),
                             ),
                           ],

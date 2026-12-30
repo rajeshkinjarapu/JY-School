@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Admin-Only Free Rooms + One-Time `+1,000 Coins` Script for Existing Players (`VPS src/` + `Shorebird OTA Patch`!)**
+> - [server.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/server/src/server.js) (`POST /api/rooms`): `isMegaMode` మినహాయింపు తొలగించాము — **కేవలం `ADMIN`** మాత్రమే `0 (FREE)` రూమ్ క్రియేట్ చేయగలడు!
+> - [create_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/create_room_screen.dart), [home_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/home_screen.dart), [rules_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/rules_screen.dart): నార్మల్ ప్లేయర్లకు `FREE` ఆప్షన్/లేబుల్ పూర్తిగా తొలగింపు (`Solo & Admin Only`).
+> - పాత `PLAYER` అకౌంట్లందరికీ బ్యాకప్ + duplicate-safe (`WELCOME_BONUS`) వన్-టైమ్ VPS Node కమాండ్ అందించాము!
+
 > ✅ **DONE (User Request — December 30, 2026): Automatic `1,000 Free Welcome Coins` on Every New Registration (`VPS src/` + `Shorebird OTA Patch`!)**
 > - [server.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/server/src/server.js): `WELCOME_BONUS_COINS = 1000` — `/api/auth/register` మరియు `/api/admin/users` (`PLAYER`) లో రిజిస్టర్ అయ్యే ప్రతి కొత్త యూజర్‌కు `store.adjustUserCoins(..., { type: 'WELCOME_BONUS', ref: 'SIGNUP' })` ద్వారా `1,000 Free Coins` లెడ్జర్ ఎంట్రీతో ఆటోమేటిక్‌గా జమ అవుతాయి!
 > - [register_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/register_screen.dart): **`1,000 Free Coins`** గోల్డ్ పిల్ & రిజిస్ట్రేషన్ సక్సెస్ టోస్ట్!
