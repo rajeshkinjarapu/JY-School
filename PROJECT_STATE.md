@@ -1,5 +1,11 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Moved `Delete Room` Out of `Rooms` Table & Inside `VIEW` (`WinnerScreen` & `Completed Stage`) (`Shorebird OTA Patch`!)**
+> - [rooms_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/rooms_screen.dart): టేబుల్ `ACTION` కాలమ్ నుండి రెడ్ **`Del`** బటన్ తొలగించాము — ఇప్పుడు `VIEW` / `OPEN` బటన్ శుభ్రంగా సెంటర్‌లో ఉంది!
+> - [home_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/home_screen.dart): వాడని `_confirmDeleteRoom` & `onDeleteRoom` క్లీనప్ చేశాము.
+> - [winner_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/winner_screen.dart): `VIEW` ఓపెన్ అవ్వగానే వచ్చే `Auction Champion` స్క్రీన్ AppBar లో Host/Admin కి **`⋮` → `Delete Room`** ఆప్షన్ (కన్ఫర్మేషన్ డైలాగ్ + క్లీన్ హోమ్ రిటర్న్) యాడ్ చేశాము.
+> - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart): `_buildCompletedStage` లో కూడా Host/Admin కి **`DELETE ROOM`** బటన్ యాడ్ చేశాము మరియు `_deletingRoom` గార్డ్‌తో డబుల్-పాప్ క్రాష్ లేకుండా `popUntil((route) => route.isFirst)` సెట్ చేశాము.
+
 > ✅ **DONE (Bug Fix — December 30, 2026): Agora Live Voice `-17` (`ERR_JOIN_CHANNEL_REJECTED`) 3-Stage Self-Healing Fix (`Shorebird OTA Patch`!)**
 > - **Root Cause:** VPS లో `TOKEN_OK len= 179 prefix= 007e` (సర్వర్ 100% ఓకే), కానీ Android ఫోన్‌లో `-17` వస్తోంది — `leaveChannel()` ను `onLeaveChannel` కోసం వెయిట్ చేయకుండా కాల్ చేయడం, disconnected engine పై అనవసర `leaveChannel()`, మరియు `-17` పునరావృతమైతే పూర్తి `release() → rebuild` రికవరీ లేకపోవడం.
 > - **Fix ([agora_voice_service.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/services/agora_voice_service.dart)):**

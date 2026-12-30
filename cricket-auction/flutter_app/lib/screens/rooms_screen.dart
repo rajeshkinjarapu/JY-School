@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../config/app_config.dart';
 import '../models/auction_models.dart';
 
 class RoomsScreen extends StatefulWidget {
@@ -8,7 +7,6 @@ class RoomsScreen extends StatefulWidget {
   final bool? serverOnline;
   final Future<void> Function() onRefresh;
   final void Function(PublicRoomSummary room) onOpenRoom;
-  final void Function(PublicRoomSummary room) onDeleteRoom;
   final VoidCallback onHostRoom;
 
   const RoomsScreen({
@@ -18,7 +16,6 @@ class RoomsScreen extends StatefulWidget {
     required this.serverOnline,
     required this.onRefresh,
     required this.onOpenRoom,
-    required this.onDeleteRoom,
     required this.onHostRoom,
   });
 
@@ -50,13 +47,6 @@ class _RoomsScreenState extends State<RoomsScreen> {
 
   bool _isLiveStatus(String s) =>
       s == 'LIVE' || s == 'PAUSED' || s == 'SOLD_FLASH' || s == 'UNSOLD_FLASH';
-
-  bool _canDelete(PublicRoomSummary r) {
-    if (AppConfig.isAdmin) return true;
-    return r.hostClientId != null &&
-        r.hostClientId!.isNotEmpty &&
-        r.hostClientId == AppConfig.userId;
-  }
 
   List<PublicRoomSummary> get _filteredRooms {
     final q = _query.trim().toLowerCase();
@@ -400,7 +390,6 @@ class _RoomsScreenState extends State<RoomsScreen> {
     final isLive = _isLiveStatus(r.status);
     final isLobby = r.status == 'LOBBY';
     final isCompleted = r.status == 'COMPLETED';
-    final canDelete = _canDelete(r);
 
     Color statusBg;
     Color statusDot;
@@ -650,36 +639,6 @@ class _RoomsScreenState extends State<RoomsScreen> {
                             ),
                           ),
                         ),
-                        if (canDelete) ...[
-                          const SizedBox(height: 5),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(6),
-                            onTap: () => widget.onDeleteRoom(r),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFEF2F2),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFFFECACA)),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.delete_outline_rounded, size: 11.5, color: Color(0xFFDC2626)),
-                                  SizedBox(width: 2),
-                                  Text(
-                                    'Del',
-                                    style: TextStyle(
-                                      fontSize: 8.8,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFFDC2626),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),

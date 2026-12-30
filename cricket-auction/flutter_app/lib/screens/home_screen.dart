@@ -130,43 +130,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _confirmDeleteRoom(PublicRoomSummary room) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Theme(
-        data: ThemeData.light(useMaterial3: true),
-        child: AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Delete Room?', style: TextStyle(fontWeight: FontWeight.w900, color: _ink)),
-          content: Text('Delete "${room.name}" (${room.code}) permanently? All active bids will stop.', style: const TextStyle(color: _muted)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await _socketService.deleteRoom(room.code);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Room ${room.code} deleted')),
-      );
-      _refreshStatus();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed: $e'), backgroundColor: const Color(0xFFDC2626)),
-      );
-    }
-  }
-
   void _openProfile() {
     setState(() {
       _navIndex = 3; // Wallet tab
@@ -372,7 +335,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 serverOnline: _serverOnline,
                 onRefresh: _refreshStatus,
                 onOpenRoom: (r) => _joinByCode(r.code, r.status == 'COMPLETED' ? 0 : r.entryFee),
-                onDeleteRoom: _confirmDeleteRoom,
                 onHostRoom: () {
                   Navigator.push(
                     context,

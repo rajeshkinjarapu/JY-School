@@ -20,12 +20,14 @@ class WinnerScreen extends StatefulWidget {
     required List<String> offerIds,
     required List<String> requestIds,
   })? onExecuteTrade;
+  final Future<void> Function()? onDeleteRoom;
 
   const WinnerScreen({
     super.key,
     required this.snapshot,
     this.userTeamId,
     this.onExecuteTrade,
+    this.onDeleteRoom,
   });
 
   @override
@@ -228,6 +230,48 @@ class _WinnerScreenState extends State<WinnerScreen> {
     );
   }
 
+  Future<void> _confirmDeleteRoom() async {
+    final onDelete = widget.onDeleteRoom;
+    if (onDelete == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Delete Room?', style: TextStyle(fontWeight: FontWeight.w900, color: _ink)),
+          content: Text(
+            'Permanently delete "${widget.snapshot.name}" (${widget.snapshot.code})?',
+            style: const TextStyle(color: _muted),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await onDelete();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Room ${widget.snapshot.code} deleted')),
+      );
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed: $e'), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.snapshot;
@@ -314,6 +358,32 @@ class _WinnerScreenState extends State<WinnerScreen> {
                           : const Icon(Icons.share_rounded, color: Color(0xFF6EE7B7), size: 22),
                       tooltip: 'Share Champion Card Image',
                     ),
+                    if (widget.onDeleteRoom != null)
+                      PopupMenuButton<String>(
+                        color: Colors.white,
+                        elevation: 8,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        icon: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 22),
+                        tooltip: 'More Options',
+                        onSelected: (v) {
+                          if (v == 'delete') _confirmDeleteRoom();
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem<String>(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFDC2626)),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Delete Room',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFDC2626)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),

@@ -73,6 +73,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   int _navIndex = 2; // Center tab = Bids!
   String? _expandedTeamId;
   bool _openedWinner = false;
+  bool _deletingRoom = false;
   int _lastStampAt = 0;
   String? _lastSpokenPlayerId;
   String? _lastSpokenBidId;
@@ -117,11 +118,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       _socket = SocketService();
       _socket!.onRoomState = _handleSnapshot;
       _socket!.onRoomDeleted = (delCode) {
-        if (!mounted) return;
+        if (!mounted || _deletingRoom) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Room $delCode was deleted')),
         );
-        Navigator.pop(context);
+        Navigator.of(context).popUntil((route) => route.isFirst);
       };
       _socket!.onError = (msg) {
         if (!mounted) return;
@@ -231,12 +232,24 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   }
 
   void _openWinnerPage(AuctionRoomSnapshot r) {
+    final canDeleteOnline = !widget.isSolo && (AppConfig.isAdmin || r.hostClientId == AppConfig.userId);
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => WinnerScreen(
           snapshot: r,
           userTeamId: _myTeam?.id,
+          onDeleteRoom: canDeleteOnline
+              ? () async {
+                  _deletingRoom = true;
+                  try {
+                    await _socket?.deleteRoom(r.code);
+                  } catch (e) {
+                    _deletingRoom = false;
+                    rethrow;
+                  }
+                }
+              : null,
           onExecuteTrade: ({required fromTeamId, required toTeamId, required offerIds, required requestIds}) async {
             if (widget.isSolo) {
               final err = _local?.executeTrade(
@@ -1946,6 +1959,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
   Widget _buildCompletedStage(AuctionRoomSnapshot r) {
     final winner = r.evaluations.isNotEmpty ? r.evaluations.first : null;
+    final canDeleteOnline = !widget.isSolo && (AppConfig.isAdmin || r.hostClientId == AppConfig.userId);
     return Column(
       children: [
         const Icon(Icons.emoji_events_rounded, size: 46, color: _gold),
@@ -1982,6 +1996,17 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 },
                 icon: const Icon(Icons.replay_rounded),
                 label: Text('UNSOLD ROUND (${r.unsoldCount})'),
+              ),
+            if (canDeleteOnline)
+              OutlinedButton.icon(
+                onPressed: _confirmDeleteRoom,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFDC2626),
+                  backgroundColor: const Color(0xFFFEF2F2),
+                  side: const BorderSide(color: Color(0xFFFECACA)),
+                ),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: const Text('DELETE ROOM', style: TextStyle(fontWeight: FontWeight.w900)),
               ),
           ],
         ),
