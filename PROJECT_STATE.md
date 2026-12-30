@@ -1,5 +1,11 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Tactile Smooth `TAP TO BID` Button + Unified Broadcast Host Control Dock (`Pause | Sell Now | Finish`) (`Shorebird OTA Patch`!)**
+> - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart):
+>   - **`_TactileBidButton`:** Spring-press scale (`0.955`), dynamic 3D bottom bevel lip & shadow tightening, studio glass top gloss sheen, **`AnimatedSwitcher` slide-up price roll**, right-side increment pill (**`+₹20L` / `OPEN` / `★ TOP`**), brief white flash pulse, మరియు medium haptic feedback!
+>   - **`_TactilePassButton`:** Matching `68px` elevated white glass pill with smooth press-scale (`0.94`).
+>   - **Unified Host Control Dock (`Pause | Sell Now | Finish` / `More`):** ఒకే elevated white card dock లో soft-tinted pills (`height: 46`), circular icon badges, active gradients (`Resume` = Royal Navy, `Skip Wait` = Emerald), మరియు press-scale (`0.94`)!
+
 > ✅ **DONE (User Request — December 30, 2026): Moved `Delete Room` Out of `Rooms` Table & Inside `VIEW` (`WinnerScreen` & `Completed Stage`) (`Shorebird OTA Patch`!)**
 > - [rooms_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/rooms_screen.dart): టేబుల్ `ACTION` కాలమ్ నుండి రెడ్ **`Del`** బటన్ తొలగించాము — ఇప్పుడు `VIEW` / `OPEN` బటన్ శుభ్రంగా సెంటర్‌లో ఉంది!
 > - [home_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/home_screen.dart): వాడని `_confirmDeleteRoom` & `onDeleteRoom` క్లీనప్ చేశాము.

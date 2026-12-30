@@ -1476,174 +1476,69 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               ),
 
-            // PREMIUM SMOOTH BID & PASS ACTION BAR (Perfect Broadcast Fit!)
+            // PREMIUM TACTILE BID & PASS ACTION BAR (Studio Spring-Press Feel!)
             if (myTeam != null && r.status != 'COMPLETED')
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: Row(
-                  children: [
-                    // Sleek PASS Button
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      height: 66,
-                      decoration: BoxDecoration(
-                        color: (r.status == 'LIVE' && !iAmHighest) ? Colors.white : const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: (r.status == 'LIVE' && !iAmHighest) ? const Color(0xFFCBD5E1) : _border,
-                          width: 1.5,
-                        ),
-                        boxShadow: (r.status == 'LIVE' && !iAmHighest)
-                            ? [BoxShadow(color: _navyDark.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))]
-                            : null,
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: (r.status == 'LIVE' && !iAmHighest) ? _passLot : null,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.block_rounded,
-                                  size: 16,
-                                  color: (r.status == 'LIVE' && !iAmHighest) ? const Color(0xFF475569) : const Color(0xFF94A3B8),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  widget.isSolo
-                                      ? 'PASS'
-                                      : 'PASS${r.passedBy.isNotEmpty ? ' ${r.passedBy.length}/${r.passRequired}' : ''}',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.5,
-                                    color: (r.status == 'LIVE' && !iAmHighest) ? _ink : const Color(0xFF94A3B8),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 11),
+                padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+                child: Builder(
+                  builder: (_) {
+                    final canBid = r.status == 'LIVE' && !iAmHighest;
+                    final displayAmt = iAmHighest
+                        ? AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode)
+                        : AuctionFormatters.formatMoney(r.nextBidAmount, r.rules.currencyMode);
+                    final incVal = (hiTeam != null && !iAmHighest) ? (r.nextBidAmount - r.currentBid) : 0;
+                    final badgeLabel = iAmHighest
+                        ? '★ TOP'
+                        : (r.status == 'LIVE'
+                            ? (incVal > 0
+                                ? '+${AuctionFormatters.formatMoney(incVal, r.rules.currencyMode).replaceAll(' ', '')}'
+                                : 'OPEN')
+                            : '');
+                    final passLabel = widget.isSolo
+                        ? 'PASS'
+                        : 'PASS${r.passedBy.isNotEmpty ? ' ${r.passedBy.length}/${r.passRequired}' : ''}';
 
-                    // Ultra-Smooth Gradient BID Button
-                    Expanded(
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        height: 66,
-                        decoration: BoxDecoration(
-                          gradient: iAmHighest
-                              ? const LinearGradient(
-                                  colors: [Color(0xFFFDE047), Color(0xFFF5B700), Color(0xFFD97706)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                )
-                              : (r.status == 'LIVE')
-                                  ? const LinearGradient(
-                                      colors: [Color(0xFF10B981), Color(0xFF059669), Color(0xFF047857)],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    )
-                                  : const LinearGradient(
-                                      colors: [Color(0xFFE2E8F0), Color(0xFFCBD5E1)],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: iAmHighest
-                                  ? const Color(0xFFF59E0B).withOpacity(0.42)
-                                  : (r.status == 'LIVE')
-                                      ? _emerald.withOpacity(0.38)
-                                      : Colors.transparent,
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                    return Row(
+                      children: [
+                        _TactilePassButton(
+                          label: passLabel,
+                          enabled: canBid,
+                          onTap: canBid ? _passLot : null,
                         ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: (r.status == 'LIVE' && !iAmHighest) ? _bid : null,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                      color: iAmHighest
-                                          ? _navyDark.withOpacity(0.12)
-                                          : (r.status == 'LIVE')
-                                              ? Colors.white.withOpacity(0.2)
-                                              : Colors.black.withOpacity(0.06),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      iAmHighest ? Icons.verified_rounded : Icons.gavel_rounded,
-                                      size: 20,
-                                      color: iAmHighest ? _navyDark : (r.status == 'LIVE' ? Colors.white : _muted),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 11),
-                                  Flexible(
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          iAmHighest ? 'YOU LEAD THIS BID' : 'TAP TO BID',
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: 0.9,
-                                            color: iAmHighest
-                                                ? _navyDark.withOpacity(0.75)
-                                                : (r.status == 'LIVE' ? Colors.white.withOpacity(0.85) : _muted),
-                                          ),
-                                        ),
-                                        Text(
-                                          iAmHighest
-                                              ? AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode)
-                                              : AuctionFormatters.formatMoney(r.nextBidAmount, r.rules.currencyMode),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: AppFonts.display(
-                                            size: 21,
-                                            height: 1.08,
-                                            color: iAmHighest ? _navyDark : (r.status == 'LIVE' ? Colors.white : _muted),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _TactileBidButton(
+                            enabled: canBid,
+                            isLeading: iAmHighest,
+                            topLabel: iAmHighest ? 'YOU LEAD THIS BID' : (r.status == 'PAUSED' ? 'AUCTION PAUSED' : 'TAP TO BID'),
+                            amountText: displayAmt,
+                            badgeText: badgeLabel,
+                            onTap: canBid ? _bid : null,
                           ),
                         ),
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
 
-            // CLEAN 3-BUTTON EQUAL-WIDTH CONTROL BAR (Zero Horizontal Scroll • Zero Clipping!)
+            // UNIFIED BROADCAST HOST CONTROL DOCK (Pause | Sell Now | Finish / More)
             if (isHost && r.status != 'COMPLETED')
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+              Container(
+                margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _border, width: 1.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _navyDark.withOpacity(0.06),
+                      blurRadius: 16,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
                 child: Builder(
                   builder: (_) {
                     final isFlash = r.status == 'SOLD_FLASH' || r.status == 'UNSOLD_FLASH';
@@ -1658,11 +1553,12 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                             label: isPaused ? 'Resume' : 'Pause',
                             icon: isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                             color: _navy,
+                            tintBg: const Color(0xFFEEF2FF),
                             filled: isPaused,
                             onTap: isFlash ? null : () => _host(isPaused ? 'room:resume' : 'room:pause'),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
 
                         // 2. Context-Smart Primary Host Action (Skip Wait in Flash | Sell Now / SOLD when bid exists)
                         Expanded(
@@ -1670,13 +1566,14 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                             label: isFlash ? 'Skip Wait' : (widget.isSolo ? 'Sell Now' : 'SOLD'),
                             icon: isFlash ? Icons.skip_next_rounded : Icons.gavel_rounded,
                             color: _emerald,
+                            tintBg: const Color(0xFFECFDF5),
                             filled: isFlash,
                             onTap: isFlash
                                 ? () => _host('room:next')
                                 : (hasBid ? () => _host('room:force_sold') : null),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
 
                         // 3. Finish (Solo) OR More ▾ Menu (Online Host)
                         if (widget.isSolo)
@@ -1685,6 +1582,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                               label: 'Finish',
                               icon: Icons.fast_forward_rounded,
                               color: const Color(0xFFB45309),
+                              tintBg: const Color(0xFFFFFBEB),
                               onTap: _confirmFinishSolo,
                             ),
                           )
@@ -1692,8 +1590,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                           Expanded(
                             child: PopupMenuButton<String>(
                               color: Colors.white,
-                              elevation: 8,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              elevation: 10,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                               onSelected: (v) {
                                 if (v == 'room:delete') {
                                   _confirmDeleteRoom();
@@ -1747,19 +1645,31 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                 ),
                               ],
                               child: Container(
-                                height: 38,
+                                height: 46,
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: _border, width: 1.2),
+                                  color: const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: const Color(0xFFCBD5E1), width: 1.1),
                                 ),
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
                                 alignment: Alignment.center,
-                                child: const Row(
+                                child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.more_horiz_rounded, size: 17, color: _ink),
-                                    SizedBox(width: 4),
-                                    Text('More', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _ink)),
+                                    Container(
+                                      width: 24,
+                                      height: 24,
+                                      decoration: BoxDecoration(
+                                        color: _navy.withOpacity(0.1),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(Icons.tune_rounded, size: 14.5, color: _navy),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Text(
+                                      'More',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ink),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -3719,10 +3629,373 @@ class _Badge extends StatelessWidget {
   }
 }
 
-class _ControlBarBtn extends StatelessWidget {
+class _TactilePassButton extends StatefulWidget {
+  final String label;
+  final bool enabled;
+  final VoidCallback? onTap;
+
+  const _TactilePassButton({
+    required this.label,
+    required this.enabled,
+    this.onTap,
+  });
+
+  @override
+  State<_TactilePassButton> createState() => _TactilePassButtonState();
+}
+
+class _TactilePassButtonState extends State<_TactilePassButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool v) {
+    if (_pressed != v && mounted) setState(() => _pressed = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.enabled && widget.onTap != null;
+    return GestureDetector(
+      onTapDown: active ? (_) => _setPressed(true) : null,
+      onTapUp: active
+          ? (_) {
+              _setPressed(false);
+              HapticFeedback.lightImpact();
+              widget.onTap?.call();
+            }
+          : null,
+      onTapCancel: () => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.94 : 1.0,
+        duration: Duration(milliseconds: _pressed ? 80 : 160),
+        curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: 68,
+          constraints: const BoxConstraints(minWidth: 74),
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          decoration: BoxDecoration(
+            color: active
+                ? (_pressed ? const Color(0xFFF8FAFC) : Colors.white)
+                : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: active ? const Color(0xFFCBD5E1) : const Color(0xFFE2E8F0),
+              width: 1.4,
+            ),
+            boxShadow: active && !_pressed
+                ? [
+                    const BoxShadow(
+                      color: Color(0x140A1638),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                    const BoxShadow(
+                      color: Color(0xFFE2E8F0),
+                      blurRadius: 0,
+                      offset: Offset(0, 2.5),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: active ? const Color(0xFFFEF2F2) : const Color(0xFFE2E8F0),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.block_rounded,
+                  size: 14.5,
+                  color: active ? const Color(0xFFDC2626) : const Color(0xFF94A3B8),
+                ),
+              ),
+              const SizedBox(height: 3.5),
+              Text(
+                widget.label,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.45,
+                  color: active ? const Color(0xFF334155) : const Color(0xFF94A3B8),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TactileBidButton extends StatefulWidget {
+  final bool enabled;
+  final bool isLeading;
+  final String topLabel;
+  final String amountText;
+  final String badgeText;
+  final VoidCallback? onTap;
+
+  const _TactileBidButton({
+    required this.enabled,
+    required this.isLeading,
+    required this.topLabel,
+    required this.amountText,
+    required this.badgeText,
+    this.onTap,
+  });
+
+  @override
+  State<_TactileBidButton> createState() => _TactileBidButtonState();
+}
+
+class _TactileBidButtonState extends State<_TactileBidButton> {
+  bool _pressed = false;
+  bool _flash = false;
+  Timer? _flashTimer;
+
+  @override
+  void dispose() {
+    _flashTimer?.cancel();
+    super.dispose();
+  }
+
+  void _setPressed(bool v) {
+    if (_pressed != v && mounted) setState(() => _pressed = v);
+  }
+
+  void _handleTap() {
+    _setPressed(false);
+    HapticFeedback.mediumImpact();
+    _flashTimer?.cancel();
+    setState(() => _flash = true);
+    _flashTimer = Timer(const Duration(milliseconds: 140), () {
+      if (mounted) setState(() => _flash = false);
+    });
+    widget.onTap?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.enabled && widget.onTap != null;
+    final leading = widget.isLeading;
+
+    final gradColors = leading
+        ? const [Color(0xFFFDE047), Color(0xFFF5B700), Color(0xFFD97706)]
+        : active
+            ? const [Color(0xFF10B981), Color(0xFF059669), Color(0xFF047857)]
+            : const [Color(0xFFE2E8F0), Color(0xFFCBD5E1)];
+
+    final lipColor = leading
+        ? const Color(0xFFB45309)
+        : active
+            ? const Color(0xFF065F46)
+            : const Color(0xFF94A3B8).withOpacity(0.35);
+
+    final glowColor = leading
+        ? const Color(0xFFF59E0B).withOpacity(0.38)
+        : active
+            ? const Color(0xFF059669).withOpacity(0.38)
+            : Colors.transparent;
+
+    final fgColor = leading
+        ? const Color(0xFF0A1638)
+        : active
+            ? Colors.white
+            : const Color(0xFF64748B);
+
+    return GestureDetector(
+      onTapDown: active ? (_) => _setPressed(true) : null,
+      onTapUp: active ? (_) => _handleTap() : null,
+      onTapCancel: () => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.955 : 1.0,
+        duration: Duration(milliseconds: _pressed ? 75 : 170),
+        curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          height: 68,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              colors: gradColors,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              if (active || leading)
+                BoxShadow(
+                  color: glowColor,
+                  blurRadius: _pressed ? 8 : 18,
+                  offset: Offset(0, _pressed ? 2 : 7),
+                ),
+              BoxShadow(
+                color: lipColor,
+                blurRadius: 0,
+                offset: Offset(0, _pressed ? 1 : 3.2),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Stack(
+              children: [
+                // Subtle Studio Glass Top Gloss Sheen
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 30,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white.withOpacity(leading ? 0.34 : (active ? 0.22 : 0.12)),
+                          Colors.white.withOpacity(0.0),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                    ),
+                  ),
+                ),
+                // Crisp Tactile Tap Flash Pulse
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: _flash ? 0.32 : 0.0,
+                      duration: const Duration(milliseconds: 130),
+                      child: const ColoredBox(color: Colors.white),
+                    ),
+                  ),
+                ),
+                // Main Button Content
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  child: Row(
+                    children: [
+                      // Circular Gavel / Crown Icon Medallion
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: leading
+                              ? const Color(0xFF0A1638).withOpacity(0.14)
+                              : active
+                                  ? Colors.white.withOpacity(0.22)
+                                  : Colors.black.withOpacity(0.06),
+                          border: Border.all(
+                            color: leading
+                                ? const Color(0xFF0A1638).withOpacity(0.12)
+                                : active
+                                    ? Colors.white.withOpacity(0.32)
+                                    : Colors.transparent,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Icon(
+                          leading ? Icons.verified_rounded : Icons.gavel_rounded,
+                          size: 21,
+                          color: fgColor,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // Label + Sliding Bid Amount Roll
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.topLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 9.0,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.9,
+                                color: fgColor.withOpacity(leading ? 0.78 : (active ? 0.88 : 0.8)),
+                              ),
+                            ),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 190),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeInCubic,
+                              transitionBuilder: (child, anim) {
+                                return FadeTransition(
+                                  opacity: anim,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0, 0.35),
+                                      end: Offset.zero,
+                                    ).animate(anim),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: Text(
+                                widget.amountText,
+                                key: ValueKey('${leading ? 'L' : 'B'}-${widget.amountText}'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.display(
+                                  size: 21.5,
+                                  height: 1.06,
+                                  color: fgColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Right-Side Increment / Status Pill
+                      if (widget.badgeText.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
+                          decoration: BoxDecoration(
+                            color: leading
+                                ? const Color(0xFF0A1638)
+                                : Colors.white.withOpacity(0.22),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: leading
+                                  ? const Color(0xFFFDE047).withOpacity(0.5)
+                                  : Colors.white.withOpacity(0.32),
+                            ),
+                          ),
+                          child: Text(
+                            widget.badgeText,
+                            style: TextStyle(
+                              fontSize: 9.6,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.3,
+                              color: leading ? const Color(0xFFFDE047) : Colors.white,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ControlBarBtn extends StatefulWidget {
   final String label;
   final IconData icon;
   final Color color;
+  final Color? tintBg;
   final bool filled;
   final VoidCallback? onTap;
 
@@ -3730,47 +4003,106 @@ class _ControlBarBtn extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.color,
+    this.tintBg,
     this.filled = false,
     this.onTap,
   });
 
   @override
+  State<_ControlBarBtn> createState() => _ControlBarBtnState();
+}
+
+class _ControlBarBtnState extends State<_ControlBarBtn> {
+  bool _pressed = false;
+
+  void _setPressed(bool v) {
+    if (_pressed != v && mounted) setState(() => _pressed = v);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final disabled = onTap == null;
+    final disabled = widget.onTap == null;
     final fg = disabled
         ? const Color(0xFF94A3B8)
-        : (filled ? Colors.white : color);
+        : (widget.filled ? Colors.white : widget.color);
     final bg = disabled
-        ? const Color(0xFFF1F5F9)
-        : (filled ? color : Colors.white);
+        ? const Color(0xFFF8FAFC)
+        : (widget.filled ? null : (widget.tintBg ?? Colors.white));
     final borderCol = disabled
         ? const Color(0xFFE2E8F0)
-        : (filled ? color : color.withOpacity(0.38));
+        : (widget.filled ? widget.color : widget.color.withOpacity(0.28));
 
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          height: 38,
+    return GestureDetector(
+      onTapDown: disabled ? null : (_) => _setPressed(true),
+      onTapUp: disabled
+          ? null
+          : (_) {
+              _setPressed(false);
+              HapticFeedback.selectionClick();
+              widget.onTap?.call();
+            },
+      onTapCancel: () => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.94 : 1.0,
+        duration: Duration(milliseconds: _pressed ? 70 : 150),
+        curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderCol, width: 1.2),
+            color: bg,
+            gradient: (!disabled && widget.filled)
+                ? LinearGradient(
+                    colors: [
+                      widget.color,
+                      Color.lerp(widget.color, const Color(0xFF0A1638), 0.25) ?? widget.color,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderCol, width: 1.15),
+            boxShadow: (!disabled && widget.filled && !_pressed)
+                ? [
+                    BoxShadow(
+                      color: widget.color.withOpacity(0.28),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
           ),
           alignment: Alignment.center,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 16, color: fg),
-              const SizedBox(width: 5),
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: disabled
+                      ? const Color(0xFFE2E8F0)
+                      : widget.filled
+                          ? Colors.white.withOpacity(0.22)
+                          : widget.color.withOpacity(0.14),
+                ),
+                child: Icon(widget.icon, size: 14.5, color: fg),
+              ),
+              const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  label,
+                  widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg),
+                  style: TextStyle(
+                    fontSize: 11.8,
+                    fontWeight: FontWeight.w900,
+                    color: fg,
+                    letterSpacing: 0.1,
+                  ),
                 ),
               ),
             ],
