@@ -1,5 +1,11 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Smart Generous Auction Pool Scaling (Option 1)**
+> - [auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js) & [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart): Retained ప్లేయర్లను వేరుగా ఉంచి `needPending = Math.max(64, Math.round(totalNeededSlots * 2.5) + 12)` (capped at `pending.length`) అమలు చేశాము.
+>   - **2 Teams:** `CLASSIC_11` = **70** *(6 retained + 64 lots; పాత 37)* | `MEGA/MINI` = **93** *(6 + 87 lots; పాత 46)* | `SPRINT_5` = **66** *(2 + 64 lots)*.
+>   - **4 Teams:** `CLASSIC_11` = **104** *(12 + 92 lots)* | `MEGA/MINI` = **174** *(12 + 162 lots)*.
+>   - **5+ Teams (`MEGA/MINI`) / Solo:** **మొత్తం 205+ players!**
+
 > ✅ **DONE (User Request — December 30, 2026): Set-by-Set Auction Player Order (Option A — Online + Solo + UI Badge)**
 > - **Exact Order (ప్రతి సెట్ లోపల మాత్రమే Shuffle):** `SET 1 • Wicket-Keepers (WK)` → `SET 2 • Batsmen (BAT)` → `SET 3 • All-Rounders (AR)` → `SET 4 • Death Over Bowlers (Death Specialist)` → `SET 5 • Pace & Powerplay Bowlers` → `SET 6 • Spinners`.
 > - **Online Server ([auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js)):** `getAuctionSet`, `orderPlayersByAuctionSet` జతచేసి `createRoom`, `scalePoolForTeams`, `tryAutoUnsoldRound`, `restartUnsoldRound`, మరియు `startNextPlayer` (సెట్ మారినప్పుడు చాట్‌లో `NOW ENTERING SET X...`) అప్‌డేట్ చేశాము.

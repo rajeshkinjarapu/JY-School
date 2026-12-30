@@ -1098,26 +1098,21 @@ function scalePoolForTeams(room) {
   }
 
   const teamCount = Math.max(2, room.teams.length);
-  const minSquad = Number(room.rules?.minSquad) || 15;
   const maxSquad = Number(room.rules?.maxSquad) || 18;
-  const targetTotal = Math.min(
-    room.players.length,
-    Math.max(teamCount * maxSquad + 10, teamCount * minSquad + 15)
-  );
 
-  if (room.players.length <= targetTotal) {
-    const lockedAll = room.players.filter((p) => p.isRetained || p.status === 'SOLD');
-    const pendingAll = room.players.filter((p) => !p.isRetained && p.status !== 'SOLD');
-    room.players = [...lockedAll, ...orderPlayersByAuctionSet(pendingAll)];
-    room.currentSetKey = null;
-    store.setRoom(room);
-    return room.players.length;
-  }
-
-  // Always preserve retained / already sold players (e.g. MINI 2027 cores)
+  // Always preserve retained / already sold players (e.g. fixed team cores)
   const locked = room.players.filter((p) => p.isRetained || p.status === 'SOLD');
   const pending = room.players.filter((p) => !p.isRetained && p.status !== 'SOLD');
-  const needPending = Math.max(0, targetTotal - locked.length);
+
+  // Option 1: Smart Generous Pool sized directly on auctionable (pending) slots,
+  // separate from retained cores so every Option A set (WK/BAT/AR/Death/Pace/Spin) has rich choice!
+  const retainedPerTeam = teamCount > 0 ? Math.floor(locked.length / teamCount) : 0;
+  const buyablePerTeam = Math.max(4, maxSquad - retainedPerTeam);
+  const totalNeededSlots = teamCount * buyablePerTeam;
+  const needPending = Math.min(
+    pending.length,
+    Math.max(64, Math.round(totalNeededSlots * 2.5) + 12)
+  );
 
   if (pending.length <= needPending) {
     room.players = [...locked, ...orderPlayersByAuctionSet(pending)];

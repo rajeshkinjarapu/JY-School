@@ -113,21 +113,19 @@ class LocalAuctionEngine {
   void _scalePoolForTeams() {
     if (players.isEmpty) return;
     final teamCount = max(2, teams.length);
-    final targetTotal = min(
-      players.length,
-      max(teamCount * rules.maxSquad + 10, teamCount * rules.minSquad + 15),
-    );
-    if (players.length <= targetTotal) {
-      final lockedAll = players.where((p) => p.isRetained || p.status == 'SOLD').toList();
-      final pendingAll = players.where((p) => !p.isRetained && p.status != 'SOLD').toList();
-      players = [...lockedAll, ..._orderByAuctionSet(pendingAll)];
-      _lastSetKey = null;
-      return;
-    }
-
     final locked = players.where((p) => p.isRetained || p.status == 'SOLD').toList();
     final pending = players.where((p) => !p.isRetained && p.status != 'SOLD').toList();
-    final needPending = max(0, targetTotal - locked.length);
+
+    // Option 1: Smart Generous Pool sized directly on auctionable (pending) slots,
+    // separate from retained cores so every Option A set (WK/BAT/AR/Death/Pace/Spin) has rich choice!
+    final retainedPerTeam = teamCount > 0 ? (locked.length ~/ teamCount) : 0;
+    final buyablePerTeam = max(4, rules.maxSquad - retainedPerTeam);
+    final totalNeededSlots = teamCount * buyablePerTeam;
+    final needPending = min(
+      pending.length,
+      max(64, (totalNeededSlots * 2.5).round() + 12),
+    );
+
     if (pending.length <= needPending) {
       players = [...locked, ..._orderByAuctionSet(pending)];
       _lastSetKey = null;
