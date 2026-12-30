@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Cricket Auction App Name → `IPL Auction`**
+> - [cricket_auction_apk.yml](file:///d:/JY%20School/JY-School-main/.github/workflows/cricket_auction_apk.yml) (`android:label="IPL Auction"`), [main.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/main.dart) (`title: 'IPL Auction'`), [login_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/login_screen.dart), [home_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/home_screen.dart), [winner_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/winner_screen.dart) (`Powered by IPL Auction`).
+> - `rules_screen.dart` Box/Table రీడిజైన్ యూజర్ OK కోసం వేచి ఉంది (ఇంకా మార్చలేదు).
+> - `v1.0.4+5` APK ఇంకా బిల్డ్ కాలేదు కాబట్టి వెర్షన్ బంప్ అవసరం లేదు — Git Push చేసి `shorebird_release` రన్ చేయాలి.
+
 > ✅ **DONE (User Request — December 30, 2026): Cricket Auction `v1.0.4+5` — Admin-Only Agora Live Voice + Champion Card PNG Share**
 > - **Server (`cricket-auction/server/`):**
 >   - `package.json`: `"agora-token": "^2.0.5"` యాడ్ చేశాము.
@@ -9,7 +14,7 @@
 >   - కొత్త [agora_voice_service.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/agora_voice_service.dart): Audio-only Agora RTC + `onAudioVolumeIndication` speaking detection + `permission_handler` + auto-leave.
 >   - [auction_models.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/models/auction_models.dart), [socket_service.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/socket_service.dart), [create_room_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/create_room_screen.dart) (Admin-only `Live Voice Call` toggle), [auction_room_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart) (`Join Voice | Mute | Speaker | Leave` strip + Auto-Leave on `COMPLETED` & `dispose`).
 >   - [winner_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/winner_screen.dart): `RepaintBoundary` + **`3.0×` HD PNG** + **`share_plus`** (`Share.shareXFiles`) + `Copy Text` icon.
->   - [.github/workflows/cricket_auction_apk.yml](file:///d:/JY%20School/JY-School-main/.github/workflows/cricket_auction_apk.yml): `MODIFY_AUDIO_SETTINGS`, `ACCESS_NETWORK_STATE`, `BLUETOOTH`, `BLUETOOTH_CONNECT` పర్మిషన్లు యాడ్ (Shorebird safe — `doNotStrip`/`ndk` తాకలేదు!).
+>   - [.github/workflows/cricket_auction_apk.yml](file:///d:/JY%20School/JY-School-main/.github/workflows/cricket_auction_apk.yml): `MODIFY_AUDIO_SETTINGS`, `ACCESS_NETWORK_STATE`, `BLUETOOTH`, `BLUETOOTH_CONNECT` పర్మిషన్లు + `:iris_method_channel` (`compileSdk 31 → 35`) ఆటో-అప్‌గ్రేడ్ (Shorebird safe — `doNotStrip`/`ndk` తాకలేదు!).
 > - **Deploy & New APK అవసరం:**
 >   1. Local `git push` → **GitHub Actions → `Cricket Auction - Build APK & Shorebird Release`** (`mode: shorebird_release`) రన్ చేసి కొత్త `v1.0.4+5` APK డౌన్‌లోడ్ చేయాలి!
 >   2. VPS లో `git pull` + `cp` `package.json`, `src/server.js`, `src/auctionEngine.js` to `/root/cricket-auction/` (`data/` సేఫ్!) + `npm install --omit=dev` + `AGORA_APP_ID` / `AGORA_APP_CERTIFICATE` env సెట్ చేసి `pm2 restart cricket-auction --update-env`.

@@ -168,7 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Text(
-                        'Cricket Auction Live',
+                        'IPL Auction',
                         style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 0.3),
                       ),
                     ),

@@ -104,7 +104,7 @@ class _WinnerScreenState extends State<WinnerScreen> {
 
     buf.writeln('');
     buf.writeln('Players Sold: ${r.soldCount}/${r.totalCount}');
-    buf.writeln('Powered by Cricket Auction Live');
+    buf.writeln('Powered by IPL Auction');
     return buf.toString();
   }
 

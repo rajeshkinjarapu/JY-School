@@ -83,7 +83,7 @@ jobs:
           # Set friendly app label
           text = re.sub(
               r'android:label="[^"]*"',
-              'android:label="Cricket Auction Live"',
+              'android:label="IPL Auction"',
               text,
               count=1,
           )
@@ -92,13 +92,53 @@ jobs:
               f.write(text)
           print("AndroidManifest.xml updated cleanly.")
 
-          # Prevent upstream Android Lint crash (CommentDetector / lintVitalAnalyzeRelease)
+          # Prevent upstream Android Lint crash & upgrade legacy plugin compileSdk (e.g. iris_method_channel 31 -> 35)
           root_gradle_kts = "android/build.gradle.kts"
           if os.path.exists(root_gradle_kts):
               with open(root_gradle_kts, "r", encoding="utf-8") as f:
                   gtxt = f.read()
               snippet = (
                   '\nsubprojects {\n'
+                  '    val upgradeLegacyCompileSdk: () -> Unit = {\n'
+                  '        if (name != "app") {\n'
+                  '            val ext = extensions.findByName("android")\n'
+                  '            if (ext != null) {\n'
+                  '                var cur = 0\n'
+                  '                try {\n'
+                  '                    val v = ext.javaClass.getMethod("getCompileSdk").invoke(ext)\n'
+                  '                    if (v is Number) cur = v.toInt()\n'
+                  '                } catch (_: Throwable) {}\n'
+                  '                if (cur == 0) {\n'
+                  '                    try {\n'
+                  '                        val s = ext.javaClass.getMethod("getCompileSdkVersion").invoke(ext)?.toString() ?: ""\n'
+                  '                        val digits = s.filter { it.isDigit() }\n'
+                  '                        if (digits.isNotEmpty()) cur = digits.toInt()\n'
+                  '                    } catch (_: Throwable) {}\n'
+                  '                }\n'
+                  '                if (cur in 1..34) {\n'
+                  '                    try {\n'
+                  '                        ext.javaClass.getMethod("setCompileSdk", Int::class.javaObjectType).invoke(ext, 35)\n'
+                  '                        println("Upgraded compileSdk ($cur -> 35) for :$name")\n'
+                  '                    } catch (_: Throwable) {\n'
+                  '                        try {\n'
+                  '                            ext.javaClass.getMethod("compileSdkVersion", Int::class.javaPrimitiveType).invoke(ext, 35)\n'
+                  '                            println("Upgraded compileSdkVersion ($cur -> 35) for :$name")\n'
+                  '                        } catch (_: Throwable) {\n'
+                  '                            try {\n'
+                  '                                ext.javaClass.getMethod("compileSdkVersion", Int::class.javaObjectType).invoke(ext, 35)\n'
+                  '                                println("Upgraded compileSdkVersion(Integer) ($cur -> 35) for :$name")\n'
+                  '                            } catch (_: Throwable) {}\n'
+                  '                        }\n'
+                  '                    }\n'
+                  '                }\n'
+                  '            }\n'
+                  '        }\n'
+                  '    }\n'
+                  '    if (state.executed) {\n'
+                  '        upgradeLegacyCompileSdk()\n'
+                  '    } else {\n'
+                  '        afterEvaluate { upgradeLegacyCompileSdk() }\n'
+                  '    }\n'
                   '    tasks.configureEach {\n'
                   '        if (name.startsWith("lintVital")) {\n'
                   '            enabled = false\n'
@@ -106,11 +146,11 @@ jobs:
                   '    }\n'
                   '}\n'
               )
-              if 'startsWith("lintVital")' not in gtxt:
+              if 'upgradeLegacyCompileSdk' not in gtxt:
                   gtxt = gtxt + snippet
                   with open(root_gradle_kts, "w", encoding="utf-8") as f:
                       f.write(gtxt)
-                  print("Disabled lintVital tasks in android/build.gradle.kts.")
+                  print("Patched android/build.gradle.kts (lintVital skip + compileSdk >= 35 for plugins).")
           PY
 
       - name: Install Dart dependencies

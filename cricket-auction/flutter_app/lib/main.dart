@@ -17,7 +17,7 @@ class CricketAuctionApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = AppFonts.buildTextTheme();
     return MaterialApp(
-      title: 'Cricket Auction Live',
+      title: 'IPL Auction',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,

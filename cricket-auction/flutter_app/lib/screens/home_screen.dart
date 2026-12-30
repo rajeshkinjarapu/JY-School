@@ -182,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
         return 'My Profile';
       case 0:
       default:
-        return 'Cricket Auction Live';
+        return 'IPL Auction';
     }
   }
 
