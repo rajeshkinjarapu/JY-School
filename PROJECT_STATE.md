@@ -1,5 +1,8 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): `All Teams` Card Bottom 4-Column Bordered Mini-Table (`PLAYERS | OS | OWNER | VIEW ⌄`) (`Shorebird OTA Patch`!)**
+> - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart): ప్రతి టీమ్ కార్డ్ కింద floating pills & empty gap తొలగించి, crisp bordered 4-column mini-table (`PLAYERS` | `OS` rose tint when > 0 | `OWNER` online dot & `LEFT` badge | `VIEW ⌄` / `HIDE ⌃` navy active toggle) డిజైన్ చేశాము.
+
 > ✅ **DONE (User Request — December 30, 2026): Tactile Smooth `TAP TO BID` Button + Unified Broadcast Host Control Dock (`Pause | Sell Now | Finish`) (`Shorebird OTA Patch`!)**
 > - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart):
 >   - **`_TactileBidButton`:** Spring-press scale (`0.955`), dynamic 3D bottom bevel lip & shadow tightening, studio glass top gloss sheen, **`AnimatedSwitcher` slide-up price roll**, right-side increment pill (**`+₹20L` / `OPEN` / `★ TOP`**), brief white flash pulse, మరియు medium haptic feedback!

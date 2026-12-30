@@ -2743,86 +2743,178 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
                                 const SizedBox(height: 10),
 
-                                // ROW 2 (Clean Bottom Row): Players Pill • OS Pill • Owner • Chevron
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF8FAFC),
-                                        borderRadius: BorderRadius.circular(999),
-                                        border: Border.all(color: _border),
-                                      ),
-                                      child: Text(
-                                        '${t.players.length}/${r.rules.maxSquad} Players',
-                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _ink),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFFF1F2),
-                                        borderRadius: BorderRadius.circular(999),
-                                        border: Border.all(color: const Color(0xFFFECDD3)),
-                                      ),
-                                      child: Text(
-                                        'OS ${t.overseasCount}/${r.rules.maxOverseas}',
-                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFBE123C)),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
+                                // ROW 2: Crisp 4-Column Bordered Mini-Table (PLAYERS | OS | MANAGER | VIEW)
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(11),
+                                    border: Border.all(color: const Color(0xFFCBD5E1), width: 1),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: IntrinsicHeight(
                                       child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
                                         children: [
-                                          if (!widget.isSolo && !t.isBot && t.ownerClientId != null && t.ownerClientId!.isNotEmpty) ...[
-                                            Container(
-                                              width: 7,
-                                              height: 7,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: _isTeamOwnerOnline(r, t) ? _emerald : const Color(0xFFDC2626),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 4),
-                                          ],
-                                          Flexible(
-                                            child: Text(
-                                              t.ownerName ?? 'Open',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: (!widget.isSolo && !t.isBot && t.ownerClientId != null && !_isTeamOwnerOnline(r, t))
-                                                    ? const Color(0xFFDC2626)
-                                                    : _muted,
+                                          // Col 1: PLAYERS
+                                          Expanded(
+                                            flex: 22,
+                                            child: Padding(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6.5),
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  const Text(
+                                                    'PLAYERS',
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      fontSize: 7.6,
+                                                      fontWeight: FontWeight.w900,
+                                                      color: _muted,
+                                                      letterSpacing: 0.4,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 1.5),
+                                                  Text(
+                                                    '${t.players.length}/${r.rules.maxSquad}',
+                                                    maxLines: 1,
+                                                    style: AppFonts.display(size: 11.8, color: _ink),
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                           ),
-                                          if (!widget.isSolo && !t.isBot && t.ownerClientId != null && !_isTeamOwnerOnline(r, t)) ...[
-                                            const SizedBox(width: 4),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFFEE2E2),
-                                                borderRadius: BorderRadius.circular(5),
-                                              ),
-                                              child: const Text(
-                                                'LEFT',
-                                                style: TextStyle(fontSize: 7.8, fontWeight: FontWeight.w900, color: Color(0xFFDC2626)),
+                                          const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+                                          // Col 2: OS
+                                          Expanded(
+                                            flex: 18,
+                                            child: Container(
+                                              color: t.overseasCount > 0 ? const Color(0xFFFFF1F2) : Colors.transparent,
+                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6.5),
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  const Text(
+                                                    'OS',
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      fontSize: 7.6,
+                                                      fontWeight: FontWeight.w900,
+                                                      color: Color(0xFFBE123C),
+                                                      letterSpacing: 0.4,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 1.5),
+                                                  Text(
+                                                    '${t.overseasCount}/${r.rules.maxOverseas}',
+                                                    maxLines: 1,
+                                                    style: AppFonts.display(size: 11.8, color: const Color(0xFFBE123C)),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                          ],
+                                          ),
+                                          const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+                                          // Col 3: MANAGER / OWNER
+                                          Expanded(
+                                            flex: 38,
+                                            child: Padding(
+                                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6.5),
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  const Text(
+                                                    'OWNER',
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      fontSize: 7.6,
+                                                      fontWeight: FontWeight.w900,
+                                                      color: _muted,
+                                                      letterSpacing: 0.4,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 1.5),
+                                                  Row(
+                                                    children: [
+                                                      if (!widget.isSolo && !t.isBot && t.ownerClientId != null && t.ownerClientId!.isNotEmpty) ...[
+                                                        Container(
+                                                          width: 6.5,
+                                                          height: 6.5,
+                                                          decoration: BoxDecoration(
+                                                            shape: BoxShape.circle,
+                                                            color: _isTeamOwnerOnline(r, t) ? _emerald : const Color(0xFFDC2626),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 4),
+                                                      ],
+                                                      Flexible(
+                                                        child: Text(
+                                                          t.ownerName ?? 'Open',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 10.8,
+                                                            fontWeight: FontWeight.w900,
+                                                            color: (!widget.isSolo && !t.isBot && t.ownerClientId != null && !_isTeamOwnerOnline(r, t))
+                                                                ? const Color(0xFFDC2626)
+                                                                : (t.ownerName != null ? _ink : _muted),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      if (!widget.isSolo && !t.isBot && t.ownerClientId != null && !_isTeamOwnerOnline(r, t)) ...[
+                                                        const SizedBox(width: 3),
+                                                        Container(
+                                                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.8),
+                                                          decoration: BoxDecoration(
+                                                            color: const Color(0xFFFEE2E2),
+                                                            borderRadius: BorderRadius.circular(4),
+                                                          ),
+                                                          child: const Text(
+                                                            'LEFT',
+                                                            style: TextStyle(fontSize: 7.0, fontWeight: FontWeight.w900, color: Color(0xFFDC2626)),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+                                          // Col 4: SQUAD EXPAND TOGGLE
+                                          Expanded(
+                                            flex: 22,
+                                            child: Container(
+                                              color: expanded ? _navy : Colors.white,
+                                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6.5),
+                                              child: Row(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    expanded ? 'HIDE' : 'VIEW',
+                                                    style: TextStyle(
+                                                      fontSize: 9.2,
+                                                      fontWeight: FontWeight.w900,
+                                                      color: expanded ? _gold : _navy,
+                                                      letterSpacing: 0.35,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 1),
+                                                  Icon(
+                                                    expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                                    size: 16,
+                                                    color: expanded ? _gold : _navy,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),
-                                    Icon(
-                                      expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                                      size: 20,
-                                      color: _muted,
-                                    ),
-                                  ],
+                                  ),
                                 ),
                               ],
                             ),
