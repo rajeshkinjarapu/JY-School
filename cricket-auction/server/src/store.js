@@ -251,6 +251,22 @@ function addCustomPlayer(player) {
   return player;
 }
 
+function updateCustomPlayer(id, patch = {}) {
+  const idx = customPlayers.findIndex((p) => p && String(p.id) === String(id || ''));
+  if (idx === -1) return null;
+  const curr = customPlayers[idx];
+  const updated = {
+    ...curr,
+    ...patch,
+    id: curr.id,
+    isCustom: true,
+    updatedAt: Date.now(),
+  };
+  customPlayers[idx] = updated;
+  flushStoreSync();
+  return updated;
+}
+
 function deleteCustomPlayerById(id) {
   const idx = customPlayers.findIndex((p) => p && String(p.id) === String(id || ''));
   if (idx === -1) return null;
@@ -548,6 +564,7 @@ module.exports = {
   getCustomPlayerById,
   getCustomPlayerByName,
   addCustomPlayer,
+  updateCustomPlayer,
   deleteCustomPlayerById,
   getCoinSettings,
   updateCoinSettings,

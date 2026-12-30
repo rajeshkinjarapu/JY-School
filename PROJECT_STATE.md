@@ -1,5 +1,9 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Web Admin Console — Add/Edit/Delete Users & Cricketers + Photo Manager (VPS Only, No APK!)**
+> - **`store.js` & `server.js`:** `updateCustomPlayer`, `POST /api/admin/users`, `PATCH /api/admin/custom-players/:id` (rename photo safe), మరియు `POST /api/admin/player-photo-url` (`http/https` + SSRF guard + `360×440` JPG compression → `/root/cricket-auction/data/player_photos/`).
+> - **`public/index.html` (`http://66.116.252.191:20100`):** 2 Admin Tabs — **`Registered Users`** (Search, Add, Edit, Reset PIN, Delete) మరియు **`Cricketers & Photos`** (Search, Role/`Custom Only`/`Missing Photo`/`Scan Missing`, Add/Edit/Delete Custom Cricketers, మరియు ప్రతి ప్లేయర్‌కూ **Upload File + Paste URL + Reset Photo** మోడల్!). Branding `IPL Auction` & `Mini 2027 ₹120 Cr` అప్‌డేట్ పూర్తయింది.
+
 > ✅ **DONE (User Request — December 30, 2026): Added 7 Andhra Pradesh (ACA) IPL Players + Photo Aliases (`205 → 212`)**
 > - [iplPreset.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/data/iplPreset.js) & [ipl_preset.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/data/ipl_preset.dart): **`Ashwin Hebbar` (BAT, 82), `Satyanarayana Raju` (BOWL/Death, 80), `SDNV Prasad` (WK, 79), `Shaik Rasheed` (BAT, 79), `Tripurana Vijay` (AR/Spin, 78), `Pyla Avinash` (AR/Pace, 78), `Ricky Bhui` (BAT/Cap, 78)** యాడ్ చేశాము *(మొత్తం 212 Active Players!)*.
 > - [server.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/server.js): `WIKI_NAME_ALIASES` లో ఏడుగురికీ Wikipedia టైటిల్ అలియాసులు జతచేయబడ్డాయి.

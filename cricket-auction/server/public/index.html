@@ -3,28 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cricket Auction Live — Stadium Big Screen</title>
+  <title>IPL Auction — Web Admin &amp; Stadium Big Screen</title>
   <link rel="icon" type="image/png" href="/app-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg: #070d1f;
-      --card: #0f1a36;
-      --card-2: #16244a;
+      --bg: #f1f5f9;
+      --bg-soft: #f8fafc;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --navy: #0e2666;
+      --navy-dark: #0a1638;
       --gold: #f5b700;
-      --gold-2: #fde68a;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --green: #10b981;
-      --red: #ef4444;
-      --border: rgba(245, 183, 0, 0.22);
+      --gold-dark: #b45309;
+      --gold-2: #fef3c7;
+      --text: #0f172a;
+      --text-soft: #334155;
+      --muted: #64748b;
+      --green: #059669;
+      --red: #dc2626;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top, #132557 0%, var(--bg) 55%);
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
     }
@@ -33,86 +40,98 @@
       font-variant-numeric: tabular-nums;
     }
     header {
-      background: rgba(7, 13, 31, 0.9);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      border-bottom: 3px solid var(--gold);
+      padding: 13px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
+      box-shadow: 0 8px 24px -10px rgba(10, 22, 56, 0.35);
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; letter-spacing: 0.5px; color: var(--gold); }
-    .pill { background: var(--card-2); border: 1px solid var(--border); padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; }
-    .container { max-width: 1280px; margin: 0 auto; padding: 20px; }
-    .lobby-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; letter-spacing: 0.4px; color: var(--gold); }
+    .pill { background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.22); padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+    header button.secondary { background: rgba(255,255,255,0.14); color: #ffffff; border: 1px solid rgba(255,255,255,0.26); }
+    header button.secondary:hover { background: rgba(255,255,255,0.22); }
+    .container { max-width: 1320px; margin: 0 auto; padding: 20px; }
+    .lobby-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-top: 8px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 20px;
-      box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 10px 30px -16px rgba(15, 23, 42, 0.14);
     }
-    h2 { font-size: 18px; color: var(--gold-2); margin-bottom: 12px; }
+    h2 { font-size: 18px; color: var(--navy-dark); margin-bottom: 12px; }
     input, select, button {
       font-family: inherit;
-      border-radius: 12px;
+      border-radius: 11px;
       font-size: 14px;
     }
     input, select {
       width: 100%;
-      background: var(--bg);
+      background: var(--bg-soft);
       color: var(--text);
-      border: 1px solid rgba(255,255,255,0.16);
+      border: 1.5px solid var(--border);
       padding: 10px 12px;
       margin-bottom: 10px;
       font-weight: 600;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
+    input:focus, select:focus { outline: none; border-color: var(--navy); background: #fff; box-shadow: 0 0 0 3px rgba(14, 38, 102, 0.1); }
     button {
-      background: linear-gradient(135deg, var(--gold), #d97706);
-      color: #0f172a;
+      background: linear-gradient(135deg, var(--navy), #1a3a8a);
+      color: var(--gold);
       border: none;
-      padding: 11px 18px;
-      font-weight: 900;
+      padding: 10px 17px;
+      font-weight: 800;
       cursor: pointer;
-      transition: transform 0.12s, opacity 0.12s;
+      transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
     }
-    button:hover { transform: translateY(-1px); opacity: 0.96; }
-    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-    button.danger { background: var(--red); color: #fff; }
-    button.green { background: var(--green); color: #052e16; }
+    button:hover { transform: translateY(-1px); opacity: 0.96; box-shadow: 0 6px 14px -6px rgba(14,38,102,0.35); }
+    button.gold { background: linear-gradient(135deg, var(--gold), #d97706); color: var(--navy-dark); }
+    button.secondary { background: #ffffff; color: var(--text-soft); border: 1.5px solid var(--border-strong); box-shadow: none; }
+    button.secondary:hover { background: var(--bg-soft); color: var(--navy-dark); border-color: var(--navy); }
+    button.danger { background: #fef2f2; color: var(--red); border: 1.5px solid #fecaca; box-shadow: none; }
+    button.danger:hover { background: var(--red); color: #fff; border-color: var(--red); }
+    button.green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
     .arena { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
     @media (max-width: 900px) { .arena { grid-template-columns: 1fr; } }
     .player-stage {
       text-align: center;
       padding: 32px 20px;
-      background: linear-gradient(160deg, #162a5f, #0a1430);
-      border: 2px solid var(--gold);
+      background: linear-gradient(160deg, #132a63, #091433);
+      color: #f8fafc;
+      border: 2.5px solid var(--gold);
       border-radius: 26px;
       position: relative;
       overflow: hidden;
+      box-shadow: 0 20px 44px -18px rgba(10, 22, 56, 0.45);
     }
+    .player-stage #basePriceText { color: #cbd5e1 !important; }
     .timer-badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       width: 82px; height: 82px;
       border-radius: 50%;
-      border: 5px solid var(--green);
+      border: 5px solid #10b981;
       font-size: 30px;
       font-weight: 900;
       margin-bottom: 12px;
-      background: rgba(0,0,0,0.35);
+      color: #fff;
+      background: rgba(0,0,0,0.3);
     }
     .timer-badge.warn { border-color: var(--gold); color: var(--gold); }
-    .timer-badge.hot { border-color: var(--red); color: var(--red); animation: pulse 0.6s infinite alternate; }
+    .timer-badge.hot { border-color: #ef4444; color: #f87171; animation: pulse 0.6s infinite alternate; }
     @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
     .player-photo-wrap {
       width: 148px; height: 148px;
       margin: 4px auto 12px;
       border-radius: 50%;
       padding: 4px;
-      background: linear-gradient(135deg, var(--gold), #b45309, var(--gold-2));
+      background: linear-gradient(135deg, var(--gold), #b45309, #fde68a);
       box-shadow: 0 10px 30px rgba(245, 183, 0, 0.35);
       display: flex; align-items: center; justify-content: center;
       overflow: hidden;
@@ -129,26 +148,26 @@
       border-radius: 50%;
       background: linear-gradient(135deg, #1e3a8a, #0b1430);
       display: flex; align-items: center; justify-content: center;
-      font-size: 46px; font-weight: 900; color: var(--gold-2);
+      font-size: 46px; font-weight: 900; color: #fde68a;
     }
-    .player-name { font-size: clamp(28px, 4.5vw, 48px); font-weight: 900; margin: 6px 0 6px; letter-spacing: 0.4px; }
+    .player-name { font-size: clamp(28px, 4.5vw, 48px); font-weight: 900; margin: 6px 0 6px; letter-spacing: 0.3px; color: #fff; }
     .tags { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-    .tag { background: rgba(255,255,255,0.1); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
-    .tag.gold { background: rgba(245, 183, 0, 0.2); color: var(--gold-2); border: 1px solid var(--gold); }
+    .tag { background: rgba(255,255,255,0.14); color: #f8fafc; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .tag.gold { background: rgba(245, 183, 0, 0.22); color: #fde68a; border: 1px solid var(--gold); }
     .bid-box {
       background: rgba(7, 13, 31, 0.72);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(245,183,0,0.35);
       border-radius: 20px;
       padding: 18px;
       max-width: 480px;
       margin: 0 auto 18px;
     }
-    .bid-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); font-weight: 800; }
+    .bid-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: #cbd5e1; font-weight: 800; }
     .bid-amount { font-size: clamp(32px, 5vw, 52px); font-weight: 900; color: var(--gold); margin: 4px 0; }
     .highest-team { font-size: 18px; font-weight: 800; color: #34d399; }
     .stamp {
       position: absolute; inset: 0;
-      background: rgba(7, 13, 31, 0.88);
+      background: rgba(7, 13, 31, 0.9);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       z-index: 10;
     }
@@ -157,24 +176,55 @@
     .stamp.unsold h1 { color: #f87171; }
     .teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
     .team-chip {
-      background: var(--card-2);
-      border: 1px solid rgba(255,255,255,0.1);
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border);
       border-radius: 14px;
       padding: 10px;
       cursor: pointer;
     }
-    .team-chip.active { border: 2px solid var(--gold); }
+    .team-chip.active { border: 2px solid var(--gold); background: #fffbeb; }
     .team-code { display: inline-block; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 6px; margin-bottom: 4px; }
-    .team-purse { font-size: 15px; font-weight: 900; color: var(--gold-2); }
+    .team-purse { font-size: 15px; font-weight: 900; color: var(--navy); }
     .host-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
-    .hist-item { display: flex; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 13px; font-weight: 700; }
+    .hist-item { display: flex; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 700; color: var(--text); }
     .hidden { display: none !important; }
-    .room-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 12px; background: var(--bg); margin-bottom: 8px; }
+    .room-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--bg-soft); border: 1px solid var(--border); margin-bottom: 8px; }
+    .room-row:hover { border-color: var(--border-strong); background: #fff; }
+    .admin-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1.5px solid var(--border); padding-bottom: 12px; }
+    .admin-tab { padding: 9px 18px; border-radius: 11px; font-size: 13px; font-weight: 800; background: var(--bg-soft); color: var(--muted); border: 1.5px solid var(--border); cursor: pointer; box-shadow: none; }
+    .admin-tab.active { background: linear-gradient(135deg, var(--navy), #1a3a8a); color: var(--gold); border-color: var(--navy); }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .toolbar input, .toolbar select { margin-bottom: 0; width: auto; flex: 1; min-width: 170px; padding: 9px 12px; font-size: 13px; }
+    .chip-btn { padding: 7px 13px; font-size: 11.5px; font-weight: 800; border-radius: 999px; background: var(--bg-soft); color: var(--muted); border: 1.5px solid var(--border); cursor: pointer; box-shadow: none; }
+    .chip-btn.active { background: var(--gold-2); color: #92400e; border-color: #f59e0b; }
+    .cricketer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
+    .cricketer-card { background: #fff; border: 1.5px solid var(--border); border-radius: 16px; padding: 11px; display: flex; gap: 11px; align-items: center; transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s; }
+    .cricketer-card:hover { border-color: var(--border-strong); box-shadow: 0 8px 20px -12px rgba(15,23,42,0.18); }
+    .cricketer-card.custom { border-color: #f59e0b; background: #fffdf5; }
+    .cricketer-card.drop-hover { border: 2px dashed var(--navy); background: #eff6ff; transform: scale(1.01); }
+    .cricketer-thumb { width: 56px; height: 68px; border-radius: 11px; object-fit: cover; object-position: top center; background: var(--bg); flex-shrink: 0; border: 1px solid var(--border); }
+    .cricketer-thumb-fallback { width: 56px; height: 68px; border-radius: 11px; background: #fee2e2; color: #b91c1c; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 17px; flex-shrink: 0; border: 1.5px solid #fecaca; }
+    .badge { font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; display: inline-block; letter-spacing: 0.3px; }
+    .badge-gold { background: #fef3c7; color: #92400e; }
+    .badge-green { background: #d1fae5; color: #065f46; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-red { background: #fee2e2; color: #b91c1c; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 90; }
+    .modal-card { background: #ffffff; border: 1px solid var(--border); border-radius: 22px; width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto; padding: 22px; box-shadow: 0 25px 60px rgba(15,23,42,0.28); color: var(--text); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-label { display: block; font-size: 11px; color: var(--muted); font-weight: 800; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .drop-zone { border: 2px dashed var(--border-strong); background: var(--bg-soft); border-radius: 16px; padding: 18px 14px; text-align: center; cursor: pointer; transition: all 0.15s; margin-bottom: 12px; }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--navy); background: #eff6ff; }
+    .excel-table-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; margin: 10px 0; }
+    .excel-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .excel-table th { position: sticky; top: 0; background: var(--navy-dark); color: #fff; text-align: left; padding: 7px 9px; font-weight: 800; }
+    .excel-table td { padding: 6px 9px; border-bottom: 1px solid var(--border); font-weight: 600; color: var(--text-soft); }
+    .excel-table tr:nth-child(even) td { background: var(--bg-soft); }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand"><span style="display:inline-flex;width:46px;height:46px;border-radius:50%;overflow:hidden;flex-shrink:0"><img src="/app-logo.png" alt="IPL Auction" style="width:100%;height:100%;object-fit:cover;transform:scale(1.42)" onerror="this.parentElement.style.display='none'" /></span> CRICKET AUCTION LIVE <span style="font-size:12px;color:#94a3b8;font-weight:700">• TV / Projector &amp; Web Client</span></div>
+    <div class="brand"><span style="display:inline-flex;width:46px;height:46px;border-radius:50%;overflow:hidden;flex-shrink:0"><img src="/app-logo.png" alt="IPL Auction" style="width:100%;height:100%;object-fit:cover;transform:scale(1.42)" onerror="this.parentElement.style.display='none'" /></span> IPL AUCTION <span style="font-size:12px;color:#94a3b8;font-weight:700">• Admin Console &amp; Big Screen</span></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <span id="userPill" class="pill hidden"></span>
       <button id="voiceToggleBtn" class="secondary" onclick="toggleVoice()">🔊 Voice ON</button>
@@ -220,40 +270,77 @@
           <h2>Create New Auction Room</h2>
           <input id="createName" placeholder="Room / Tournament Name" value="IPL Mega Auction Live" />
           <select id="createMode">
-            <option value="MEGA">IPL Mega Auction (₹120 Cr • 15–18 • 8 OS)</option>
-            <option value="MINI">IPL Mini 2027 (₹130 Cr • 15–18 • Retentions)</option>
-            <option value="CLASSIC_11">11-Player Classic (₹90 Cr • Playing XI)</option>
-            <option value="SPRINT_5">5-Player Sprint (₹60 Cr • Blitz)</option>
+            <option value="MEGA">IPL Mega Auction (₹120 Cr • 3 Fixed Retentions)</option>
+            <option value="MINI">IPL Mini 2027 (₹120 Cr • 3 Fixed Retentions)</option>
+            <option value="CLASSIC_11">11-Player Classic (₹90 Cr • 3 Fixed Retentions)</option>
+            <option value="SPRINT_5">5-Player Sprint (₹60 Cr • 1 Retained Star)</option>
             <option value="CUSTOM">Local / College Tournament (Custom Points)</option>
           </select>
           <select id="createTimer">
             <option value="10" selected>Timer: 10 Seconds (Standard)</option>
             <option value="5">Timer: 5 Seconds (Fast Blitz)</option>
           </select>
-          <p style="font-size:12px;color:#6ee7b7;margin-bottom:12px;font-weight:700">✓ Real members only — no AI bots in online rooms.</p>
+          <p style="font-size:12px;color:#059669;margin-bottom:12px;font-weight:700">✓ Real members only — no AI bots in online rooms.</p>
           <button style="width:100%" onclick="createRoom()">Create &amp; Host Room</button>
         </div>
 
         <div class="card">
           <h2>Join Room (or Open TV Screen)</h2>
           <input id="joinCode" placeholder="Enter 6-Digit Room Code" style="text-transform:uppercase" />
-          <button style="width:100%" onclick="joinRoom()">Join Room</button>
-          <hr style="border-color:rgba(255,255,255,0.08);margin:16px 0" />
+          <button class="gold" style="width:100%" onclick="joinRoom()">Join Room</button>
+          <hr style="border-color:var(--border);margin:16px 0" />
           <h2 style="font-size:15px">Active Live Rooms</h2>
           <div id="publicRooms"><p style="color:#64748b;font-size:13px">Loading...</p></div>
         </div>
       </div>
 
-      <!-- ADMIN DASHBOARD: REGISTERED USERS / PLAYERS -->
+      <!-- ADMIN DASHBOARD: USERS & CRICKETERS/PHOTOS -->
       <div id="adminUsersCard" class="card hidden" style="margin-top:18px">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
           <div>
-            <h2 style="margin-bottom:2px">Admin Dashboard — Registered Users &amp; Players</h2>
-            <p id="adminUsersCounts" style="color:#94a3b8;font-size:12px;font-weight:700">Loading users...</p>
+            <h2 style="margin-bottom:2px">Admin Console</h2>
+            <p id="adminUsersCounts" style="color:#64748b;font-size:12px;font-weight:700">Manage registered accounts, auction cricketers &amp; player photos.</p>
           </div>
-          <button class="secondary" style="padding:7px 14px;font-size:12px" onclick="loadAdminUsers()">↻ Refresh Users</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="adminRefreshBtn" class="secondary" style="padding:7px 14px;font-size:12px" onclick="refreshAdminActiveTab()">↻ Refresh</button>
+          </div>
         </div>
-        <div id="adminUsersList"></div>
+
+        <div class="admin-tabs">
+          <button id="adminTabUsers" class="admin-tab active" onclick="switchAdminTab('users')">Registered Users</button>
+          <button id="adminTabCricketers" class="admin-tab" onclick="switchAdminTab('cricketers')">Cricketers &amp; Photos</button>
+        </div>
+
+        <!-- TAB 1: REGISTERED APP USERS -->
+        <div id="adminUsersPane">
+          <div class="toolbar">
+            <input id="adminUserSearch" placeholder="Search name or mobile..." oninput="renderAdminUsers()" />
+            <button style="padding:9px 16px;font-size:12.5px" onclick="openUserModal(null)">+ Add User</button>
+          </div>
+          <div id="adminUsersList"></div>
+        </div>
+
+        <!-- TAB 2: AUCTION CRICKETERS & PHOTO MANAGER -->
+        <div id="adminCricketersPane" class="hidden">
+          <div class="toolbar">
+            <input id="cricketerSearch" placeholder="Search cricketer, role, country..." oninput="renderAdminCricketers()" />
+            <select id="cricketerRoleFilter" onchange="renderAdminCricketers()" style="max-width:140px">
+              <option value="ALL">All Roles</option>
+              <option value="WK">WK</option>
+              <option value="BAT">BAT</option>
+              <option value="AR">AR</option>
+              <option value="BOWL">BOWL</option>
+            </select>
+            <button id="chipAllC" class="chip-btn active" onclick="setCricketerSource('ALL')">All</button>
+            <button id="chipCustomC" class="chip-btn" onclick="setCricketerSource('CUSTOM')">Custom Only</button>
+            <button id="chipMissingC" class="chip-btn" onclick="setCricketerSource('MISSING')">Missing Photo</button>
+            <button class="secondary" style="padding:8px 12px;font-size:12px" onclick="scanMissingPhotos()">Scan Missing</button>
+            <button class="green" style="padding:8px 13px;font-size:12px" onclick="openExcelModal()">Import Excel</button>
+            <button class="gold" style="padding:9px 15px;font-size:12.5px" onclick="openCricketerModal(null)">+ Add Cricketer</button>
+          </div>
+          <p id="cricketerCounts" style="color:#64748b;font-size:12px;font-weight:700;margin-bottom:10px">Loading cricketers... (Tip: Drag &amp; drop any image right onto a player card!)</p>
+          <div id="adminCricketersList" class="cricketer-grid"></div>
+        </div>
       </div>
     </div>
 
@@ -725,43 +812,712 @@
       try {
         const res = await fetch('/api/admin/users', { headers: authHeaders() });
         const data = await res.json();
-        const box = document.getElementById('adminUsersList');
-        const cnt = document.getElementById('adminUsersCounts');
         if (!res.ok || !data.ok) {
-          box.innerHTML = `<p style="color:#f87171;font-size:13px">${esc(data.message || 'Could not load users')}</p>`;
+          document.getElementById('adminUsersList').innerHTML = `<p style="color:#f87171;font-size:13px">${esc(data.message || 'Could not load users')}</p>`;
           return;
         }
-        cnt.textContent = `Total: ${data.counts.total} • Admins: ${data.counts.admins} • Players: ${data.counts.players}`;
-        if (!data.users || data.users.length === 0) {
-          box.innerHTML = '<p style="color:#64748b;font-size:13px">No registered users yet.</p>';
-          return;
-        }
-        box.innerHTML = data.users.map(u => {
-          const isMe = currentUser && u.id === currentUser.id;
-          const protectedAcc = u.isDefaultAdmin || isMe;
-          const nextRole = u.role === 'ADMIN' ? 'PLAYER' : 'ADMIN';
-          const contact = u.username ? `@${esc(u.username)}` : esc(u.mobile || '-');
-          return `
-            <div class="room-row" style="flex-wrap:wrap;gap:8px">
-              <div>
-                <div style="font-weight:900;font-size:14px">
-                  ${esc(u.name)}
-                  <span style="font-size:10px;padding:2px 8px;border-radius:999px;margin-left:6px;background:${u.role === 'ADMIN' ? 'rgba(245,183,0,0.2)' : 'rgba(16,185,129,0.2)'};color:${u.role === 'ADMIN' ? 'var(--gold-2)' : '#6ee7b7'}">${esc(u.role)}</span>
-                  ${u.isDefaultAdmin ? '<span style="font-size:10px;color:#94a3b8;margin-left:6px">DEFAULT</span>' : ''}
-                </div>
-                <div style="font-size:11px;color:#94a3b8">${contact}${isMe ? ' • You' : ''}</div>
-              </div>
-              <div style="display:flex;gap:6px">
-                ${protectedAcc ? '<span style="font-size:11px;color:#64748b;font-weight:700">Protected</span>' : `
-                  <button class="secondary" style="padding:6px 10px;font-size:11px" onclick="toggleUserRole('${esc(u.id)}','${nextRole}')">Make ${nextRole}</button>
-                  <button class="danger" style="padding:6px 10px;font-size:11px" onclick="deleteUserAccount('${esc(u.id)}','${esc(u.name)}')">Delete</button>
-                `}
-              </div>
-            </div>
-          `;
-        }).join('');
+        adminUsersData = Array.isArray(data.users) ? data.users : [];
+        document.getElementById('adminUsersCounts').textContent =
+          `Users: ${data.counts.total} (Admins: ${data.counts.admins} • Players: ${data.counts.players})`;
+        renderAdminUsers();
       } catch (e) {
         document.getElementById('adminUsersList').innerHTML = `<p style="color:#f87171;font-size:13px">${esc(e.message)}</p>`;
+      }
+    }
+
+    let adminActiveTab = 'users';
+    let adminUsersData = [];
+    let adminCricketersData = [];
+    let adminPhotoManifest = {};
+    let adminMissingPhotoNames = new Set();
+    let cricketerSourceFilter = 'ALL';
+    let editingUserId = null;
+    let editingCricketerId = null;
+    let photoTargetName = '';
+
+    function switchAdminTab(tab) {
+      adminActiveTab = tab;
+      document.getElementById('adminTabUsers').classList.toggle('active', tab === 'users');
+      document.getElementById('adminTabCricketers').classList.toggle('active', tab === 'cricketers');
+      document.getElementById('adminUsersPane').classList.toggle('hidden', tab !== 'users');
+      document.getElementById('adminCricketersPane').classList.toggle('hidden', tab !== 'cricketers');
+      if (tab === 'users') loadAdminUsers();
+      else loadAdminCricketers();
+    }
+
+    function refreshAdminActiveTab() {
+      if (adminActiveTab === 'users') loadAdminUsers();
+      else loadAdminCricketers();
+    }
+
+    function renderAdminUsers() {
+      const box = document.getElementById('adminUsersList');
+      const q = (document.getElementById('adminUserSearch')?.value || '').trim().toLowerCase();
+      const filtered = adminUsersData.filter(u =>
+        !q ||
+        String(u.name || '').toLowerCase().includes(q) ||
+        String(u.mobile || '').toLowerCase().includes(q) ||
+        String(u.username || '').toLowerCase().includes(q)
+      );
+      if (filtered.length === 0) {
+        box.innerHTML = '<p style="color:#64748b;font-size:13px">No matching users found.</p>';
+        return;
+      }
+      box.innerHTML = filtered.map(u => {
+        const isMe = currentUser && u.id === currentUser.id;
+        const protectedAcc = u.isDefaultAdmin || isMe;
+        const contact = u.username ? `@${esc(u.username)}` : esc(u.mobile || '-');
+        return `
+          <div class="room-row" style="flex-wrap:wrap;gap:8px">
+            <div>
+              <div style="font-weight:900;font-size:14px">
+                ${esc(u.name)}
+                <span class="badge ${u.role === 'ADMIN' ? 'badge-gold' : 'badge-green'}" style="margin-left:6px">${esc(u.role)}</span>
+                ${u.isDefaultAdmin ? '<span style="font-size:10px;color:#94a3b8;margin-left:6px">DEFAULT</span>' : ''}
+              </div>
+              <div style="font-size:11px;color:#94a3b8">${contact} • ${Number(u.coins || 0)} coins${isMe ? ' • You' : ''}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="secondary" style="padding:6px 10px;font-size:11px" data-edit-user="${esc(u.id)}" onclick="openUserModal(this.dataset.editUser)">Edit</button>
+              ${protectedAcc ? '<span style="font-size:11px;color:#64748b;font-weight:700;padding:6px 4px">Protected</span>' : `
+                <button class="danger" style="padding:6px 10px;font-size:11px" data-del-user="${esc(u.id)}" onclick="deleteUserById(this.dataset.delUser)">Delete</button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openUserModal(userId) {
+      editingUserId = userId || null;
+      const err = document.getElementById('userModalErr');
+      err.textContent = '';
+      if (editingUserId) {
+        const u = adminUsersData.find(x => x.id === editingUserId);
+        if (!u) return;
+        document.getElementById('userModalTitle').textContent = 'Edit Registered User';
+        document.getElementById('uName').value = u.name || '';
+        document.getElementById('uMobile').value = u.mobile || '';
+        document.getElementById('uRole').value = u.role || 'PLAYER';
+        document.getElementById('uRole').disabled = !!(u.isDefaultAdmin || (currentUser && u.id === currentUser.id));
+        document.getElementById('uPin').value = '';
+        document.getElementById('uPinLabel').textContent = 'Reset PIN (Optional, 4-6 digits)';
+      } else {
+        document.getElementById('userModalTitle').textContent = 'Add New User / Player';
+        document.getElementById('uName').value = '';
+        document.getElementById('uMobile').value = '';
+        document.getElementById('uRole').value = 'PLAYER';
+        document.getElementById('uRole').disabled = false;
+        document.getElementById('uPin').value = '';
+        document.getElementById('uPinLabel').textContent = 'Login PIN (Required, 4-6 digits)';
+      }
+      document.getElementById('userModal').classList.remove('hidden');
+    }
+
+    function closeUserModal() {
+      document.getElementById('userModal').classList.add('hidden');
+      editingUserId = null;
+    }
+
+    async function saveUserModal() {
+      const name = document.getElementById('uName').value.trim();
+      const mobile = document.getElementById('uMobile').value.trim();
+      const role = document.getElementById('uRole').value;
+      const pin = document.getElementById('uPin').value.trim();
+      const err = document.getElementById('userModalErr');
+      err.textContent = '';
+
+      if (name.length < 2) { err.textContent = 'Name must be at least 2 characters.'; return; }
+      if (!/^\d{10}$/.test(mobile.replace(/\D/g, '').slice(-10))) { err.textContent = 'Enter a valid 10-digit mobile number.'; return; }
+      if (!editingUserId && !/^\d{4,6}$/.test(pin)) { err.textContent = 'PIN must be 4 to 6 numeric digits.'; return; }
+      if (editingUserId && pin && !/^\d{4,6}$/.test(pin)) { err.textContent = 'New PIN must be 4 to 6 numeric digits.'; return; }
+
+      try {
+        const url = editingUserId
+          ? '/api/admin/users/' + encodeURIComponent(editingUserId)
+          : '/api/admin/users';
+        const method = editingUserId ? 'PATCH' : 'POST';
+        const body = editingUserId
+          ? { name, mobile, role, ...(pin ? { newPin: pin } : {}) }
+          : { name, mobile, role, pin };
+        const res = await fetch(url, {
+          method,
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) { err.textContent = data.message || 'Save failed.'; return; }
+        closeUserModal();
+        loadAdminUsers();
+      } catch (e) {
+        err.textContent = e.message || 'Network error.';
+      }
+    }
+
+    async function deleteUserById(id) {
+      const u = adminUsersData.find(x => x.id === id);
+      if (!u) return;
+      deleteUserAccount(u.id, u.name);
+    }
+
+    async function loadAdminCricketers() {
+      if (!isAdmin()) return;
+      const countsEl = document.getElementById('cricketerCounts');
+      try {
+        const [pRes, cRes, mRes] = await Promise.all([
+          fetch('/api/presets'),
+          fetch('/api/custom-players'),
+          fetch('/api/player-photos/manifest'),
+        ]);
+        const pData = await pRes.json();
+        const cData = await cRes.json();
+        const mData = await mRes.json();
+        const customMap = new Map((cData.players || []).map(cp => [String(cp.name || '').toLowerCase(), cp]));
+        adminPhotoManifest = mData.versions || {};
+        adminCricketersData = (pData.iplPlayers || []).map((p, idx) => {
+          const cp = customMap.get(String(p.name || '').toLowerCase());
+          return {
+            ...p,
+            _idx: idx,
+            isCustom: Boolean(cp || p.isCustom),
+            id: cp ? cp.id : (p.id || null),
+          };
+        });
+        renderAdminCricketers();
+      } catch (e) {
+        countsEl.textContent = 'Failed to load cricketers: ' + (e.message || e);
+      }
+    }
+
+    function setCricketerSource(mode) {
+      cricketerSourceFilter = mode;
+      document.getElementById('chipAllC').classList.toggle('active', mode === 'ALL');
+      document.getElementById('chipCustomC').classList.toggle('active', mode === 'CUSTOM');
+      document.getElementById('chipMissingC').classList.toggle('active', mode === 'MISSING');
+      renderAdminCricketers();
+    }
+
+    async function scanMissingPhotos() {
+      const countsEl = document.getElementById('cricketerCounts');
+      countsEl.textContent = `Scanning ${adminCricketersData.length} player photos...`;
+      adminMissingPhotoNames.clear();
+      const batchSize = 10;
+      for (let i = 0; i < adminCricketersData.length; i += batchSize) {
+        const chunk = adminCricketersData.slice(i, i + batchSize);
+        await Promise.all(chunk.map(async (p) => {
+          try {
+            const r = await fetch('/api/player-photo?name=' + encodeURIComponent(p.name), { method: 'GET' });
+            if (!r.ok) adminMissingPhotoNames.add(String(p.name || '').toLowerCase());
+          } catch (_) {
+            adminMissingPhotoNames.add(String(p.name || '').toLowerCase());
+          }
+        }));
+      }
+      setCricketerSource('MISSING');
+    }
+
+    function renderAdminCricketers() {
+      const box = document.getElementById('adminCricketersList');
+      const countsEl = document.getElementById('cricketerCounts');
+      const q = (document.getElementById('cricketerSearch')?.value || '').trim().toLowerCase();
+      const roleF = document.getElementById('cricketerRoleFilter')?.value || 'ALL';
+      const customTotal = adminCricketersData.filter(p => p.isCustom).length;
+
+      const filtered = adminCricketersData.filter(p => {
+        if (roleF !== 'ALL' && p.role !== roleF) return false;
+        if (cricketerSourceFilter === 'CUSTOM' && !p.isCustom) return false;
+        if (cricketerSourceFilter === 'MISSING' && !adminMissingPhotoNames.has(String(p.name || '').toLowerCase())) return false;
+        if (q) {
+          const hay = `${p.name} ${p.role} ${p.country} ${p.set} ${(p.traits || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      countsEl.textContent = `Total: ${adminCricketersData.length} • Custom: ${customTotal} • Showing: ${filtered.length}` +
+        (adminMissingPhotoNames.size > 0 ? ` • Missing Checked: ${adminMissingPhotoNames.size}` : '');
+
+      if (filtered.length === 0) {
+        box.innerHTML = '<p style="color:#64748b;font-size:13px">No cricketers match this filter.</p>';
+        return;
+      }
+
+      box.innerHTML = filtered.map(p => {
+        const key = String(p.name || '').toLowerCase();
+        const ver = adminPhotoManifest[key];
+        const photoSrc = '/api/player-photo?name=' + encodeURIComponent(p.name) + (ver ? '&v=' + ver : '');
+        const isMissing = adminMissingPhotoNames.has(key);
+        const roleBadge = p.role === 'WK' ? 'badge-blue' : p.role === 'BOWL' ? 'badge-red' : p.role === 'AR' ? 'badge-gold' : 'badge-green';
+        return `
+          <div class="cricketer-card ${p.isCustom ? 'custom' : ''}" data-drop-name="${esc(p.name)}" ondragover="onCardDragOver(event,this)" ondragleave="onCardDragLeave(this)" ondrop="onCardDrop(event,this)">
+            <img class="cricketer-thumb" src="${photoSrc}" alt="${esc(p.name)}" loading="lazy"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+            <div class="cricketer-thumb-fallback" style="display:none">${esc(playerInitials(p.name))}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:900;font-size:13.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;margin:3px 0">
+                <span class="badge ${roleBadge}">${esc(p.role)}</span>
+                <span class="badge badge-gold">★ ${p.rating}</span>
+                ${ver ? '<span class="badge badge-green">CUSTOM</span>' : (isMissing ? '<span class="badge badge-red">NO PHOTO</span>' : '')}
+              </div>
+              <div style="font-size:11px;color:#64748b;font-weight:700">${esc(p.country)} • ${fmtMoney(p.basePrice, 'LAKHS')}${p.isCustom ? ' • Custom' : ''}</div>
+              <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">
+                <button class="secondary" style="padding:4px 9px;font-size:10.5px" data-idx="${p._idx}" onclick="openPhotoModal(Number(this.dataset.idx))">Photo</button>
+                ${p.isCustom && p.id ? `
+                  <button class="secondary" style="padding:4px 9px;font-size:10.5px" data-cid="${esc(p.id)}" onclick="openCricketerModal(this.dataset.cid)">Edit</button>
+                  <button class="danger" style="padding:4px 9px;font-size:10.5px" data-cid="${esc(p.id)}" onclick="deleteCricketerById(this.dataset.cid)">Delete</button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openCricketerModal(customId) {
+      editingCricketerId = customId || null;
+      document.getElementById('cricketerModalErr').textContent = '';
+      if (editingCricketerId) {
+        const p = adminCricketersData.find(x => x.id === editingCricketerId);
+        if (!p) return;
+        document.getElementById('cricketerModalTitle').textContent = 'Edit Custom Cricketer';
+        document.getElementById('cName').value = p.name || '';
+        document.getElementById('cRole').value = p.role || 'BAT';
+        document.getElementById('cCountry').value = p.country || 'India';
+        document.getElementById('cOverseas').checked = !!p.overseas;
+        document.getElementById('cBasePrice').value = p.basePrice || 50;
+        document.getElementById('cSet').value = p.set || 'Batters';
+        document.getElementById('cRating').value = p.rating || 78;
+        document.getElementById('cMatches').value = p.stats?.m ?? '';
+        document.getElementById('cRuns').value = p.stats?.r ?? '';
+        document.getElementById('cWickets').value = p.stats?.w ?? '';
+        document.getElementById('cSr').value = p.stats?.sr ?? '';
+        document.getElementById('cEcon').value = p.stats?.econ ?? '';
+        document.getElementById('cTraits').value = (p.traits || []).join(', ');
+      } else {
+        document.getElementById('cricketerModalTitle').textContent = 'Add New Auction Cricketer';
+        document.getElementById('cName').value = '';
+        document.getElementById('cRole').value = 'BAT';
+        document.getElementById('cCountry').value = 'India';
+        document.getElementById('cOverseas').checked = false;
+        document.getElementById('cBasePrice').value = 50;
+        document.getElementById('cSet').value = 'Batters';
+        document.getElementById('cRating').value = 79;
+        document.getElementById('cMatches').value = '';
+        document.getElementById('cRuns').value = '';
+        document.getElementById('cWickets').value = '';
+        document.getElementById('cSr').value = '';
+        document.getElementById('cEcon').value = '';
+        document.getElementById('cTraits').value = 'Emerging Star';
+      }
+      document.getElementById('cricketerModal').classList.remove('hidden');
+    }
+
+    function closeCricketerModal() {
+      document.getElementById('cricketerModal').classList.add('hidden');
+      editingCricketerId = null;
+    }
+
+    async function saveCricketerModal() {
+      const err = document.getElementById('cricketerModalErr');
+      err.textContent = '';
+      const name = document.getElementById('cName').value.trim();
+      const role = document.getElementById('cRole').value;
+      const country = document.getElementById('cCountry').value.trim() || 'India';
+      const overseas = document.getElementById('cOverseas').checked;
+      const basePrice = Number(document.getElementById('cBasePrice').value) || 50;
+      const set = document.getElementById('cSet').value;
+      const rating = Number(document.getElementById('cRating').value) || 78;
+      const stats = {};
+      const mv = document.getElementById('cMatches').value.trim();
+      const rv = document.getElementById('cRuns').value.trim();
+      const wv = document.getElementById('cWickets').value.trim();
+      const srv = document.getElementById('cSr').value.trim();
+      const ecv = document.getElementById('cEcon').value.trim();
+      if (mv) stats.m = Number(mv);
+      if (rv !== '') stats.r = Number(rv);
+      if (wv !== '') stats.w = Number(wv);
+      if (srv) stats.sr = Number(srv);
+      if (ecv) stats.econ = Number(ecv);
+      const traits = document.getElementById('cTraits').value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 5);
+
+      if (name.length < 2) { err.textContent = 'Name must be at least 2 characters.'; return; }
+
+      try {
+        const url = editingCricketerId
+          ? '/api/admin/custom-players/' + encodeURIComponent(editingCricketerId)
+          : '/api/admin/custom-players';
+        const method = editingCricketerId ? 'PATCH' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ name, role, country, overseas, basePrice, set, rating, stats, traits }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) { err.textContent = data.message || 'Save failed.'; return; }
+        closeCricketerModal();
+        loadAdminCricketers();
+      } catch (e) {
+        err.textContent = e.message || 'Network error.';
+      }
+    }
+
+    async function deleteCricketerById(id) {
+      const p = adminCricketersData.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`Delete custom cricketer "${p.name}" permanently?`)) return;
+      const res = await fetch('/api/admin/custom-players/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return alert(data.message || 'Delete failed.');
+      loadAdminCricketers();
+    }
+
+    function openPhotoModal(idx) {
+      const p = adminCricketersData.find(x => x._idx === idx);
+      if (!p) return;
+      photoTargetName = p.name;
+      document.getElementById('photoModalTitle').textContent = `Photo — ${p.name}`;
+      document.getElementById('photoModalMsg').textContent = '';
+      document.getElementById('photoUrlInput').value = '';
+      document.getElementById('photoFileInput').value = '';
+      const key = p.name.toLowerCase();
+      const ver = adminPhotoManifest[key];
+      const preview = document.getElementById('photoModalPreview');
+      preview.style.display = 'block';
+      preview.src = '/api/player-photo?name=' + encodeURIComponent(p.name) + (ver ? '&v=' + ver : '&t=' + Date.now());
+      document.getElementById('photoModal').classList.remove('hidden');
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photoModal').classList.add('hidden');
+      photoTargetName = '';
+    }
+
+    async function savePlayerPhotoBlob(playerName, fileOrBlob, statusEl) {
+      if (!playerName || !fileOrBlob) return;
+      if (statusEl) {
+        statusEl.style.color = '#b45309';
+        statusEl.textContent = `Uploading & compressing photo for ${playerName}...`;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await fetch('/api/admin/player-photo', {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ name: playerName, imageBase64: reader.result }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.textContent = data.message || 'Upload failed.'; }
+            else alert(data.message || 'Upload failed.');
+            return;
+          }
+          adminPhotoManifest[playerName.toLowerCase()] = data.version;
+          adminMissingPhotoNames.delete(playerName.toLowerCase());
+          if (photoTargetName && photoTargetName.toLowerCase() === playerName.toLowerCase()) {
+            document.getElementById('photoModalPreview').src = data.url;
+          }
+          if (statusEl) { statusEl.style.color = '#059669'; statusEl.textContent = `Saved permanently on VPS for ${playerName}!`; }
+          renderAdminCricketers();
+        } catch (e) {
+          if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.textContent = e.message || 'Upload error.'; }
+        }
+      };
+      reader.readAsDataURL(fileOrBlob);
+    }
+
+    function uploadPhotoFile() {
+      const file = document.getElementById('photoFileInput').files[0];
+      const msg = document.getElementById('photoModalMsg');
+      if (!file) { msg.style.color = '#dc2626'; msg.textContent = 'Select an image file first.'; return; }
+      savePlayerPhotoBlob(photoTargetName, file, msg);
+    }
+
+    function onDropZoneOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+    function onDropZoneLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+    function onDropZoneDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const msg = document.getElementById('photoModalMsg');
+      const files = e.dataTransfer?.files;
+      if (files && files.length > 0 && files[0].type.startsWith('image/')) {
+        savePlayerPhotoBlob(photoTargetName, files[0], msg);
+        return;
+      }
+      const droppedUrl = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || '';
+      if (droppedUrl && /^https?:\/\//i.test(droppedUrl.trim())) {
+        document.getElementById('photoUrlInput').value = droppedUrl.trim();
+        uploadPhotoUrl();
+      } else {
+        msg.style.color = '#dc2626';
+        msg.textContent = 'Drop a valid image file or image link.';
+      }
+    }
+
+    function onCardDragOver(e, el) {
+      e.preventDefault();
+      el.classList.add('drop-hover');
+    }
+    function onCardDragLeave(el) {
+      el.classList.remove('drop-hover');
+    }
+    function onCardDrop(e, el) {
+      e.preventDefault();
+      el.classList.remove('drop-hover');
+      const name = el.dataset.dropName || '';
+      const countsEl = document.getElementById('cricketerCounts');
+      if (!name) return;
+      const files = e.dataTransfer?.files;
+      if (files && files.length > 0 && files[0].type.startsWith('image/')) {
+        savePlayerPhotoBlob(name, files[0], countsEl);
+        return;
+      }
+      const url = (e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || '').trim();
+      if (url && /^https?:\/\//i.test(url)) {
+        countsEl.textContent = `Fetching image URL for ${name}...`;
+        fetch('/api/admin/player-photo-url', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ name, url }),
+        }).then(r => r.json()).then(d => {
+          if (!d.ok) { countsEl.textContent = d.message || 'URL fetch failed'; return; }
+          adminPhotoManifest[name.toLowerCase()] = d.version;
+          adminMissingPhotoNames.delete(name.toLowerCase());
+          countsEl.textContent = `Photo saved for ${name}!`;
+          renderAdminCricketers();
+        }).catch(err => { countsEl.textContent = err.message || 'URL error'; });
+      }
+    }
+
+    // Ctrl+V clipboard image paste inside Photo Modal!
+    document.addEventListener('paste', (e) => {
+      const modal = document.getElementById('photoModal');
+      if (!modal || modal.classList.contains('hidden') || !photoTargetName) return;
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          e.preventDefault();
+          const blob = item.getAsFile();
+          if (blob) savePlayerPhotoBlob(photoTargetName, blob, document.getElementById('photoModalMsg'));
+          return;
+        }
+      }
+    });
+
+    async function uploadPhotoUrl() {
+      const url = document.getElementById('photoUrlInput').value.trim();
+      const msg = document.getElementById('photoModalMsg');
+      if (!url) { msg.style.color = '#dc2626'; msg.textContent = 'Paste an image URL first.'; return; }
+      msg.style.color = '#b45309';
+      msg.textContent = 'Downloading & compressing to 360x440 HD JPG...';
+      try {
+        const res = await fetch('/api/admin/player-photo-url', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ name: photoTargetName, url }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) { msg.style.color = '#dc2626'; msg.textContent = data.message || 'Failed to save URL.'; return; }
+        adminPhotoManifest[photoTargetName.toLowerCase()] = data.version;
+        adminMissingPhotoNames.delete(photoTargetName.toLowerCase());
+        document.getElementById('photoModalPreview').src = data.url;
+        msg.style.color = '#059669';
+        msg.textContent = 'Saved permanently on VPS!';
+        renderAdminCricketers();
+      } catch (e) {
+        msg.style.color = '#dc2626';
+        msg.textContent = e.message || 'Network error.';
+      }
+    }
+
+    async function resetPlayerPhoto() {
+      if (!confirm(`Remove custom photo for "${photoTargetName}" and revert to auto photo?`)) return;
+      const msg = document.getElementById('photoModalMsg');
+      const res = await fetch('/api/admin/player-photo?name=' + encodeURIComponent(photoTargetName), {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) { msg.style.color = '#dc2626'; msg.textContent = data.message || 'Reset failed.'; return; }
+      delete adminPhotoManifest[photoTargetName.toLowerCase()];
+      document.getElementById('photoModalPreview').src = '/api/player-photo?name=' + encodeURIComponent(photoTargetName) + '&t=' + Date.now();
+      msg.style.color = '#1e40af';
+      msg.textContent = 'Reverted to automatic photo.';
+      renderAdminCricketers();
+    }
+
+    // ── EXCEL / CSV BULK IMPORT ──
+    let excelParsedRows = [];
+
+    function openExcelModal() {
+      excelParsedRows = [];
+      document.getElementById('excelFileInput').value = '';
+      document.getElementById('excelPreviewWrap').classList.add('hidden');
+      document.getElementById('excelImportBtn').disabled = true;
+      document.getElementById('excelStatus').textContent = 'Upload an .xlsx, .xls, or .csv file with columns: name, role, country, overseas, basePrice, set, rating, matches, runs, wickets, sr, econ, traits';
+      document.getElementById('excelModal').classList.remove('hidden');
+    }
+
+    function closeExcelModal() {
+      document.getElementById('excelModal').classList.add('hidden');
+      excelParsedRows = [];
+    }
+
+    function downloadExcelTemplate() {
+      const sample = [
+        { name: 'Sample Batter', role: 'BAT', country: 'India', overseas: 'false', basePrice: 50, set: 'Batters', rating: 80, matches: 14, runs: 410, wickets: 0, sr: 145.2, econ: '', traits: 'Finisher, Power Hitter' },
+        { name: 'Sample Bowler', role: 'BOWL', country: 'Australia', overseas: 'true', basePrice: 100, set: 'Bowlers', rating: 82, matches: 16, runs: 25, wickets: 22, sr: '', econ: 8.15, traits: 'Death Specialist, Express Pace' },
+      ];
+      if (window.XLSX) {
+        const ws = window.XLSX.utils.json_to_sheet(sample);
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, 'Players');
+        window.XLSX.writeFile(wb, 'ipl_auction_players_template.xlsx');
+      } else {
+        const headers = Object.keys(sample[0]).join(',');
+        const lines = sample.map(r => Object.values(r).map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+        const blob = new Blob([[headers, ...lines].join('\n')], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'ipl_auction_players_template.csv';
+        a.click();
+      }
+    }
+
+    function normalizeExcelRow(raw) {
+      const pick = (...keys) => {
+        for (const k of Object.keys(raw || {})) {
+          if (keys.includes(k.trim().toLowerCase())) return raw[k];
+        }
+        return undefined;
+      };
+      return {
+        name: String(pick('name', 'player', 'player name', 'fullname') || '').trim(),
+        role: String(pick('role', 'type', 'category') || 'BAT').trim().toUpperCase(),
+        country: String(pick('country', 'nation') || 'India').trim() || 'India',
+        overseas: pick('overseas', 'isoverseas', 'os'),
+        basePrice: Number(pick('baseprice', 'base price', 'base', 'price')) || 50,
+        set: String(pick('set', 'pool') || '').trim(),
+        rating: Number(pick('rating', 'overall', 'score')) || 78,
+        matches: pick('matches', 'm'),
+        runs: pick('runs', 'r'),
+        wickets: pick('wickets', 'w'),
+        sr: pick('sr', 'strike rate', 'strikerate'),
+        econ: pick('econ', 'economy', 'ec'),
+        traits: String(pick('traits', 'tags') || '').trim(),
+      };
+    }
+
+    function parseCsvFallback(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) return [];
+      const splitLine = (ln) => {
+        const out = []; let cur = ''; let q = false;
+        for (let i = 0; i < ln.length; i++) {
+          const ch = ln[i];
+          if (ch === '"') { if (q && ln[i+1] === '"') { cur += '"'; i++; } else q = !q; }
+          else if (ch === ',' && !q) { out.push(cur); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur);
+        return out.map(s => s.trim());
+      };
+      const headers = splitLine(lines[0]);
+      return lines.slice(1).map(ln => {
+        const vals = splitLine(ln);
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = vals[idx] ?? ''; });
+        return obj;
+      });
+    }
+
+    function handleExcelFile(file) {
+      if (!file) return;
+      const status = document.getElementById('excelStatus');
+      const existingNames = new Set(adminCricketersData.map(p => String(p.name || '').toLowerCase()));
+      const seenInFile = new Set();
+
+      const processRows = (rawRows) => {
+        excelParsedRows = rawRows.map(normalizeExcelRow).map(r => {
+          const lower = r.name.toLowerCase();
+          let state = 'VALID';
+          if (r.name.length < 2) state = 'INVALID';
+          else if (existingNames.has(lower) || seenInFile.has(lower)) state = 'DUPLICATE';
+          else seenInFile.add(lower);
+          return { ...r, _state: state };
+        });
+        const validCount = excelParsedRows.filter(x => x._state === 'VALID').length;
+        const dupCount = excelParsedRows.filter(x => x._state === 'DUPLICATE').length;
+        status.textContent = `Parsed ${excelParsedRows.length} rows • Valid: ${validCount} • Duplicate/Invalid: ${excelParsedRows.length - validCount} (Dup: ${dupCount})`;
+        document.getElementById('excelPreviewBody').innerHTML = excelParsedRows.slice(0, 100).map(r => `
+          <tr>
+            <td>${esc(r.name || '-')}</td>
+            <td>${esc(r.role)}</td>
+            <td>${esc(r.country)}</td>
+            <td>₹${r.basePrice} L</td>
+            <td>${r.rating}</td>
+            <td><span class="badge ${r._state === 'VALID' ? 'badge-green' : r._state === 'DUPLICATE' ? 'badge-gold' : 'badge-red'}">${r._state}</span></td>
+          </tr>
+        `).join('');
+        document.getElementById('excelPreviewWrap').classList.remove('hidden');
+        document.getElementById('excelImportBtn').disabled = validCount === 0;
+        document.getElementById('excelImportBtn').textContent = `Import ${validCount} Valid Player${validCount === 1 ? '' : 's'}`;
+      };
+
+      const reader = new FileReader();
+      if (window.XLSX && !file.name.toLowerCase().endsWith('.csv')) {
+        reader.onload = (e) => {
+          try {
+            const wb = window.XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
+            processRows(rows);
+          } catch (err) {
+            status.textContent = 'Could not parse Excel file: ' + err.message;
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        reader.onload = (e) => processRows(parseCsvFallback(String(e.target.result || '')));
+        reader.readAsText(file);
+      }
+    }
+
+    async function submitExcelImport() {
+      const valid = excelParsedRows.filter(x => x._state === 'VALID');
+      if (valid.length === 0) return;
+      const btn = document.getElementById('excelImportBtn');
+      const status = document.getElementById('excelStatus');
+      btn.disabled = true;
+      btn.textContent = 'Importing...';
+      try {
+        const res = await fetch('/api/admin/custom-players/bulk', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ players: valid }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          status.textContent = data.message || 'Import failed.';
+          btn.disabled = false;
+          btn.textContent = 'Retry Import';
+          return;
+        }
+        closeExcelModal();
+        await loadAdminCricketers();
+        alert(data.message || `Imported ${data.addedCount} players!`);
+      } catch (e) {
+        status.textContent = e.message || 'Network error.';
+        btn.disabled = false;
       }
     }
 
@@ -1009,5 +1765,156 @@
     }
     setInterval(() => { if (!currentRoom && authToken && currentUser) loadRooms(); }, 8000);
   </script>
+
+  <!-- ADD / EDIT REGISTERED USER MODAL -->
+  <div id="userModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h2 id="userModalTitle" style="margin:0">Add User</h2>
+        <button class="secondary" style="padding:5px 10px;font-size:12px" onclick="closeUserModal()">✕</button>
+      </div>
+      <label class="form-label">Full Name</label>
+      <input id="uName" placeholder="e.g. Ravi Kumar" />
+      <label class="form-label">10-Digit Mobile Number</label>
+      <input id="uMobile" placeholder="e.g. 9876543210" maxlength="10" inputmode="numeric" />
+      <label class="form-label">Role</label>
+      <select id="uRole">
+        <option value="PLAYER">PLAYER</option>
+        <option value="ADMIN">ADMIN</option>
+      </select>
+      <label id="uPinLabel" class="form-label">Login PIN (4-6 digits)</label>
+      <input id="uPin" type="password" placeholder="4-6 numeric digits" maxlength="6" inputmode="numeric" />
+      <p id="userModalErr" style="color:#f87171;font-size:12px;font-weight:700;margin-bottom:10px"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="secondary" onclick="closeUserModal()">Cancel</button>
+        <button onclick="saveUserModal()">Save User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT CUSTOM CRICKETER MODAL -->
+  <div id="cricketerModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h2 id="cricketerModalTitle" style="margin:0">Add New Cricketer</h2>
+        <button class="secondary" style="padding:5px 10px;font-size:12px" onclick="closeCricketerModal()">✕</button>
+      </div>
+      <label class="form-label">Player Full Name</label>
+      <input id="cName" placeholder="e.g. Nitish Kumar Reddy" />
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Role</label>
+          <select id="cRole">
+            <option value="WK">WK (Wicket-Keeper)</option>
+            <option value="BAT" selected>BAT (Batsman)</option>
+            <option value="AR">AR (All-Rounder)</option>
+            <option value="BOWL">BOWL (Bowler)</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Set Category</label>
+          <select id="cSet">
+            <option value="Marquee">Marquee</option>
+            <option value="Wicketkeepers">Wicketkeepers</option>
+            <option value="Batters" selected>Batters</option>
+            <option value="All-Rounders">All-Rounders</option>
+            <option value="Bowlers">Bowlers</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Country</label>
+          <input id="cCountry" value="India" />
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding-top:18px">
+          <input id="cOverseas" type="checkbox" style="width:18px;height:18px;margin:0" />
+          <label for="cOverseas" style="font-size:13px;font-weight:700;color:#0f172a">Overseas Player</label>
+        </div>
+        <div>
+          <label class="form-label">Base Price (Lakhs)</label>
+          <input id="cBasePrice" type="number" min="20" max="5000" value="50" />
+        </div>
+        <div>
+          <label class="form-label">Hidden Rating (50-99)</label>
+          <input id="cRating" type="number" min="50" max="99" value="79" />
+        </div>
+      </div>
+      <label class="form-label">Optional Stats (M / Runs / Wkts / SR / Econ)</label>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">
+        <input id="cMatches" type="number" placeholder="M" />
+        <input id="cRuns" type="number" placeholder="R" />
+        <input id="cWickets" type="number" placeholder="W" />
+        <input id="cSr" type="number" step="0.1" placeholder="SR" />
+        <input id="cEcon" type="number" step="0.01" placeholder="EC" />
+      </div>
+      <label class="form-label">Traits (comma separated — use "Death Specialist" or "Spinner" for Set order)</label>
+      <input id="cTraits" placeholder="e.g. Finisher, Power Hitter, Death Specialist" />
+      <p id="cricketerModalErr" style="color:#f87171;font-size:12px;font-weight:700;margin-bottom:10px"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="secondary" onclick="closeCricketerModal()">Cancel</button>
+        <button onclick="saveCricketerModal()">Save Cricketer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYER PHOTO UPLOAD / DRAG-DROP / PASTE / URL MODAL -->
+  <div id="photoModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 id="photoModalTitle" style="margin:0">Update Photo</h2>
+        <button class="secondary" style="padding:5px 10px;font-size:12px" onclick="closePhotoModal()">✕</button>
+      </div>
+      <div style="display:flex;justify-content:center;margin-bottom:12px">
+        <img id="photoModalPreview" style="width:118px;height:144px;border-radius:14px;object-fit:cover;object-position:top center;background:var(--bg);border:2.5px solid var(--gold);box-shadow:0 8px 20px -10px rgba(15,23,42,0.3)" onerror="this.style.opacity='0.25'" onload="this.style.opacity='1'" />
+      </div>
+
+      <div class="drop-zone" onclick="document.getElementById('photoFileInput').click()" ondragover="onDropZoneOver(event)" ondragleave="onDropZoneLeave(event)" ondrop="onDropZoneDrop(event)">
+        <div style="font-size:24px;margin-bottom:4px">📸</div>
+        <div style="font-size:13px;font-weight:900;color:#0e2666">Drag &amp; Drop Image Here, Click to Upload, or Press <kbd style="background:#fff;border:1px solid #cbd5e1;padding:1px 6px;border-radius:5px">Ctrl+V</kbd></div>
+        <div style="font-size:11px;color:#64748b;font-weight:600;margin-top:3px">Copy any image from Google/Chrome &amp; paste right here! Auto-cropped to 360×440 HD JPG.</div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input id="photoFileInput" type="file" accept="image/*" style="margin:0;padding:7px" />
+        <button style="white-space:nowrap;padding:8px 14px;font-size:12px" onclick="uploadPhotoFile()">Upload</button>
+      </div>
+      <label class="form-label">Or Paste Image URL (Downloaded &amp; Saved to VPS)</label>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input id="photoUrlInput" placeholder="https://..." style="margin:0" />
+        <button class="gold" style="white-space:nowrap;padding:8px 14px;font-size:12px" onclick="uploadPhotoUrl()">Fetch &amp; Save</button>
+      </div>
+      <p id="photoModalMsg" style="font-size:12px;font-weight:700;min-height:18px;margin-bottom:10px"></p>
+      <div style="display:flex;justify-content:space-between;gap:8px">
+        <button class="danger" style="padding:8px 12px;font-size:12px" onclick="resetPlayerPhoto()">Reset to Auto</button>
+        <button class="secondary" style="padding:8px 14px;font-size:12px" onclick="closePhotoModal()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK IMPORT EXCEL / CSV MODAL -->
+  <div id="excelModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:680px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">Import Cricketers from Excel / CSV</h2>
+        <button class="secondary" style="padding:5px 10px;font-size:12px" onclick="closeExcelModal()">✕</button>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <button class="secondary" style="font-size:12px;padding:8px 13px" onclick="downloadExcelTemplate()">⬇ Download Sample Excel Template</button>
+        <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" style="margin:0;flex:1;min-width:200px;padding:7px" onchange="handleExcelFile(this.files[0])" />
+      </div>
+      <p id="excelStatus" style="font-size:12px;color:#475569;font-weight:700;margin-bottom:8px"></p>
+      <div id="excelPreviewWrap" class="excel-table-wrap hidden">
+        <table class="excel-table">
+          <thead>
+            <tr><th>Name</th><th>Role</th><th>Country</th><th>Base</th><th>Rating</th><th>Status</th></tr>
+          </thead>
+          <tbody id="excelPreviewBody"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button class="secondary" onclick="closeExcelModal()">Cancel</button>
+        <button id="excelImportBtn" class="green" disabled onclick="submitExcelImport()">Import Valid Players</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

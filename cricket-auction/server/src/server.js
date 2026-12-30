@@ -580,6 +580,43 @@ app.patch('/api/admin/users/:id', auth.requireAdmin, (req, res) => {
   });
 });
 
+app.post('/api/admin/users', auth.requireAdmin, (req, res) => {
+  const rawName = String(req.body?.name || '').trim().slice(0, 60);
+  const mobile = auth.normalizeMobile(req.body?.mobile);
+  const pin = String(req.body?.pin || '').trim();
+  const rawRole = String(req.body?.role || 'PLAYER').trim().toUpperCase();
+  const role = rawRole === 'ADMIN' ? 'ADMIN' : 'PLAYER';
+
+  if (rawName.length < 2) {
+    return res.status(400).json({ ok: false, message: 'Name must be at least 2 characters.' });
+  }
+  if (!auth.isValidMobile(mobile)) {
+    return res.status(400).json({ ok: false, message: 'Enter a valid 10-digit mobile number.' });
+  }
+  if (!auth.isValidPin(pin)) {
+    return res.status(400).json({ ok: false, message: 'PIN must be 4 to 6 numeric digits.' });
+  }
+  if (store.getUserByMobile(mobile)) {
+    return res.status(409).json({ ok: false, message: 'This mobile number is already registered.' });
+  }
+
+  const user = {
+    id: `u-${uuidv4()}`,
+    name: rawName,
+    mobile,
+    role,
+    coins: 0,
+    pinHash: auth.hashPin(pin),
+    createdAt: Date.now(),
+  };
+  store.createUser(user);
+  return res.status(201).json({
+    ok: true,
+    user: auth.sanitizeUser(user),
+    message: `Created ${role} account for ${rawName}.`,
+  });
+});
+
 app.delete('/api/admin/users/:id', auth.requireAdmin, (req, res) => {
   const targetId = String(req.params.id || '').trim();
   const target = store.getUserById(targetId);
@@ -946,6 +983,205 @@ app.post('/api/admin/custom-players', auth.requireAdmin, (req, res) => {
   });
 });
 
+app.post('/api/admin/custom-players/bulk', auth.requireAdmin, (req, res) => {
+  const rows = Array.isArray(req.body?.players) ? req.body.players : [];
+  if (rows.length === 0) {
+    return res.status(400).json({ ok: false, message: 'Provide a non-empty players array.' });
+  }
+  if (rows.length > 300) {
+    return res.status(400).json({ ok: false, message: 'Maximum 300 players can be imported per batch.' });
+  }
+
+  const defaultSetByRole = { BAT: 'Batters', BOWL: 'Bowlers', AR: 'All-Rounders', WK: 'Wicketkeepers' };
+  const existingLower = new Set([
+    ...IPL_PLAYERS.map((p) => String(p.name || '').trim().toLowerCase()),
+    ...store.listCustomPlayers().map((p) => String(p.name || '').trim().toLowerCase()),
+  ]);
+
+  const added = [];
+  const skipped = [];
+
+  for (const row of rows) {
+    const name = String(row?.name || '').trim().slice(0, 60);
+    if (name.length < 2) {
+      skipped.push({ name: name || '(empty)', reason: 'Name too short' });
+      continue;
+    }
+    const lower = name.toLowerCase();
+    if (existingLower.has(lower)) {
+      skipped.push({ name, reason: 'Already exists' });
+      continue;
+    }
+
+    const rawRole = String(row?.role || 'BAT').trim().toUpperCase();
+    const role = ['BAT', 'BOWL', 'AR', 'WK'].includes(rawRole)
+      ? rawRole
+      : rawRole.startsWith('WICK')
+        ? 'WK'
+        : rawRole.startsWith('BOW')
+          ? 'BOWL'
+          : rawRole.startsWith('ALL')
+            ? 'AR'
+            : 'BAT';
+
+    const country = String(row?.country || 'India').trim().slice(0, 40) || 'India';
+    const rawOs = row?.overseas;
+    const overseas = rawOs === true || String(rawOs).toLowerCase() === 'true' || String(rawOs).toLowerCase() === 'yes' || rawOs === 1
+      ? true
+      : rawOs === false || String(rawOs).toLowerCase() === 'false' || String(rawOs).toLowerCase() === 'no' || rawOs === 0
+        ? false
+        : country.toLowerCase() !== 'india';
+
+    const basePrice = Math.max(20, Math.min(5000, Math.round(Number(row?.basePrice) || 50)));
+    const rating = Math.max(50, Math.min(99, Math.round(Number(row?.rating) || 78)));
+    const rawSet = String(row?.set || '').trim();
+    const set = ['Marquee', 'Batters', 'Bowlers', 'All-Rounders', 'Wicketkeepers'].includes(rawSet)
+      ? rawSet
+      : defaultSetByRole[role];
+
+    const rawStats = row?.stats && typeof row.stats === 'object' ? row.stats : row || {};
+    const stats = {};
+    const m = Number(rawStats.m ?? rawStats.matches);
+    const r = rawStats.r ?? rawStats.runs;
+    const w = rawStats.w ?? rawStats.wickets;
+    const sr = Number(rawStats.sr);
+    const econ = Number(rawStats.econ);
+    if (Number.isFinite(m) && m > 0) stats.m = Math.round(m);
+    if (r !== '' && r !== null && r !== undefined && Number.isFinite(Number(r)) && Number(r) >= 0) stats.r = Math.round(Number(r));
+    if (w !== '' && w !== null && w !== undefined && Number.isFinite(Number(w)) && Number(w) >= 0) stats.w = Math.round(Number(w));
+    if (Number.isFinite(sr) && sr > 0) stats.sr = Number(sr.toFixed(1));
+    if (Number.isFinite(econ) && econ > 0) stats.econ = Number(econ.toFixed(2));
+
+    let traits = ['Emerging Star'];
+    if (Array.isArray(row?.traits)) {
+      traits = row.traits.map((t) => String(t).trim()).filter(Boolean).slice(0, 5);
+    } else if (typeof row?.traits === 'string' && row.traits.trim()) {
+      traits = row.traits.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 5);
+    }
+    if (traits.length === 0) traits = ['Emerging Star'];
+
+    const player = {
+      id: `cp-${Date.now()}-${uuidv4().slice(0, 6)}`,
+      name,
+      role,
+      country,
+      overseas,
+      basePrice,
+      set,
+      rating,
+      stats: Object.keys(stats).length > 0 ? stats : null,
+      traits,
+      isCustom: true,
+      createdBy: req.user.name || 'Admin',
+      createdAt: Date.now(),
+    };
+    store.addCustomPlayer(player);
+    existingLower.add(lower);
+    added.push(player);
+  }
+
+  return res.status(201).json({
+    ok: true,
+    addedCount: added.length,
+    skippedCount: skipped.length,
+    skipped,
+    players: added,
+    message: `Imported ${added.length} player(s). Skipped ${skipped.length}.`,
+  });
+});
+
+app.patch('/api/admin/custom-players/:id', auth.requireAdmin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const existing = store.getCustomPlayerById(id);
+  if (!existing) {
+    return res.status(404).json({ ok: false, message: 'Custom player not found.' });
+  }
+
+  const patch = {};
+  if (req.body?.name !== undefined) {
+    const cleanName = String(req.body.name || '').trim().slice(0, 60);
+    if (cleanName.length < 2) {
+      return res.status(400).json({ ok: false, message: 'Player name must be at least 2 characters.' });
+    }
+    const lower = cleanName.toLowerCase();
+    const conflictBuiltIn = IPL_PLAYERS.some((p) => String(p.name || '').trim().toLowerCase() === lower);
+    const conflictOther = store.listCustomPlayers().some(
+      (p) => p && String(p.id) !== id && String(p.name || '').trim().toLowerCase() === lower
+    );
+    if (conflictBuiltIn || conflictOther) {
+      return res.status(409).json({ ok: false, message: `"${cleanName}" already exists in the auction pool.` });
+    }
+    patch.name = cleanName;
+  }
+
+  const defaultSetByRole = { BAT: 'Batters', BOWL: 'Bowlers', AR: 'All-Rounders', WK: 'Wicketkeepers' };
+  if (req.body?.role !== undefined) {
+    const rawRole = String(req.body.role || 'BAT').trim().toUpperCase();
+    patch.role = ['BAT', 'BOWL', 'AR', 'WK'].includes(rawRole) ? rawRole : 'BAT';
+  }
+  if (req.body?.country !== undefined) {
+    patch.country = String(req.body.country || 'India').trim().slice(0, 40) || 'India';
+  }
+  if (req.body?.overseas !== undefined) {
+    patch.overseas = Boolean(req.body.overseas);
+  } else if (patch.country !== undefined) {
+    patch.overseas = patch.country.toLowerCase() !== 'india';
+  }
+  if (req.body?.basePrice !== undefined) {
+    patch.basePrice = Math.max(20, Math.min(5000, Math.round(Number(req.body.basePrice) || 50)));
+  }
+  if (req.body?.rating !== undefined) {
+    patch.rating = Math.max(50, Math.min(99, Math.round(Number(req.body.rating) || 78)));
+  }
+  if (req.body?.set !== undefined) {
+    const rawSet = String(req.body.set || '').trim();
+    patch.set = ['Marquee', 'Batters', 'Bowlers', 'All-Rounders', 'Wicketkeepers'].includes(rawSet)
+      ? rawSet
+      : defaultSetByRole[patch.role || existing.role];
+  }
+  if (req.body?.stats !== undefined) {
+    const rawStats = req.body.stats && typeof req.body.stats === 'object' ? req.body.stats : {};
+    const stats = {};
+    const m = Number(rawStats.m);
+    const r = Number(rawStats.r);
+    const w = Number(rawStats.w);
+    const sr = Number(rawStats.sr);
+    const econ = Number(rawStats.econ);
+    if (Number.isFinite(m) && m > 0) stats.m = Math.round(m);
+    if (Number.isFinite(r) && r >= 0 && rawStats.r !== '' && rawStats.r !== null && rawStats.r !== undefined) stats.r = Math.round(r);
+    if (Number.isFinite(w) && w >= 0 && rawStats.w !== '' && rawStats.w !== null && rawStats.w !== undefined) stats.w = Math.round(w);
+    if (Number.isFinite(sr) && sr > 0) stats.sr = Number(sr.toFixed(1));
+    if (Number.isFinite(econ) && econ > 0) stats.econ = Number(econ.toFixed(2));
+    patch.stats = Object.keys(stats).length > 0 ? stats : null;
+  }
+  if (req.body?.traits !== undefined) {
+    patch.traits = Array.isArray(req.body.traits)
+      ? req.body.traits.map((t) => String(t).trim()).filter(Boolean).slice(0, 5)
+      : [];
+  }
+
+  const oldName = String(existing.name || '');
+  const updated = store.updateCustomPlayer(id, patch);
+
+  // If player was renamed, carry over any custom uploaded photo file cleanly
+  if (patch.name && patch.name.toLowerCase() !== oldName.toLowerCase()) {
+    const oldFile = findCustomPhotoFile(oldName);
+    const newSlug = slugPlayerName(patch.name);
+    if (oldFile && newSlug) {
+      const nextFp = path.join(CUSTOM_PHOTOS_DIR, `${newSlug}.${oldFile.ext}`);
+      try { fs.renameSync(oldFile.fp, nextFp); } catch (_) {}
+      const oldVer = customPhotoVersions.get(oldName.toLowerCase()) || Date.now();
+      customPhotoVersions.delete(oldName.toLowerCase());
+      customPhotoVersions.set(patch.name.toLowerCase(), oldVer);
+      saveCustomPhotoManifest();
+      photoBytesCache.delete(oldName.toLowerCase());
+      photoBytesCache.delete(patch.name.toLowerCase());
+    }
+  }
+
+  return res.json({ ok: true, player: updated, message: `Updated "${updated.name}".` });
+});
+
 app.delete('/api/admin/custom-players/:id', auth.requireAdmin, (req, res) => {
   const id = String(req.params.id || '').trim();
   const removed = store.deleteCustomPlayerById(id);
@@ -1267,6 +1503,100 @@ app.post(
     }
   }
 );
+
+app.post('/api/admin/player-photo-url', auth.requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body?.name || '').trim();
+    const rawUrl = String(req.body?.url || '').trim();
+    if (!name || !rawUrl) {
+      return res.status(400).json({ ok: false, message: 'Player name and image URL are required.' });
+    }
+    let parsed;
+    try {
+      parsed = new URL(rawUrl);
+    } catch (_) {
+      return res.status(400).json({ ok: false, message: 'Please enter a valid http/https image URL.' });
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return res.status(400).json({ ok: false, message: 'Only http:// or https:// image URLs are allowed.' });
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.startsWith('10.') || host.startsWith('192.168.') || host.startsWith('169.254.')) {
+      return res.status(400).json({ ok: false, message: 'Private/local image URLs are not allowed.' });
+    }
+
+    const slug = slugPlayerName(name);
+    if (!slug) return res.status(400).json({ ok: false, message: 'Invalid player name.' });
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    let imgRes;
+    try {
+      imgRes = await fetch(parsed.toString(), {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; IPL-Auction-Admin/1.0)',
+          Accept: 'image/*',
+        },
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!imgRes.ok) {
+      return res.status(400).json({ ok: false, message: `Image download failed (HTTP ${imgRes.status}).` });
+    }
+    const ct = String(imgRes.headers.get('content-type') || '').toLowerCase();
+    if (!ct.startsWith('image/')) {
+      return res.status(400).json({ ok: false, message: 'URL did not return an image file.' });
+    }
+    const arrBuf = await imgRes.arrayBuffer();
+    const rawBuf = Buffer.from(arrBuf);
+    if (!rawBuf.length) {
+      return res.status(400).json({ ok: false, message: 'Downloaded image is empty.' });
+    }
+    if (rawBuf.length > 15 * 1024 * 1024) {
+      return res.status(413).json({ ok: false, message: 'Image must be 15 MB or smaller.' });
+    }
+
+    ensureCustomPhotosDir();
+    for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+      const oldPath = path.join(CUSTOM_PHOTOS_DIR, `${slug}.${ext}`);
+      try { if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath); } catch (_) {}
+    }
+
+    const tmpIn = path.join(os.tmpdir(), `ca-photo-url-${slug}-${Date.now()}`);
+    const finalJpg = path.join(CUSTOM_PHOTOS_DIR, `${slug}.jpg`);
+    fs.writeFileSync(tmpIn, rawBuf);
+
+    const compressed = await compressPlayerPhotoViaPython(tmpIn, finalJpg);
+    let outBytes = rawBuf.length;
+    if (compressed) {
+      try { fs.unlinkSync(tmpIn); } catch (_) {}
+      outBytes = fs.statSync(finalJpg).size;
+    } else {
+      fs.renameSync(tmpIn, finalJpg);
+    }
+
+    const key = name.toLowerCase();
+    const version = Date.now();
+    customPhotoVersions.set(key, version);
+    saveCustomPhotoManifest();
+    photoBytesCache.delete(key);
+
+    return res.json({
+      ok: true,
+      name,
+      version,
+      bytes: outBytes,
+      compressed,
+      url: `/api/player-photo?name=${encodeURIComponent(name)}&v=${version}`,
+      message: `Photo saved for "${name}"!`,
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, message: err?.message || 'Failed to fetch image URL.' });
+  }
+});
 
 app.delete('/api/admin/player-photo', auth.requireAdmin, (req, res) => {
   const name = String(req.query.name || '').trim();
