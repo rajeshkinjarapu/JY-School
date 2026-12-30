@@ -1,5 +1,8 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Colorful Premium `Public Auction Rooms` Table Redesign (`Shorebird OTA Patch`!)**
+> - [rooms_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/rooms_screen.dart): మరింత కలర్‌ఫుల్, ఎత్తు పెంచిన ప్రీమియం టేబుల్ — Royal Navy→Indigo header + gold icons (`4.5px` pixel-aligned), status-colored left ribbon (`LIVE` Emerald, `LOBBY` Blue, `COMPLETED` Gold), `34×34` status icon medallion, **`TEAMS`** mini progress bar, gradient **`FREE` / `10 C`** pills, **`VIEW →` / `OPEN →`** gradient buttons, మరియు taller Gold **`CHAMPION`** footer banner strip!
+
 > ✅ **DONE (User Request — December 30, 2026): `All Teams` Card Bottom 4-Column Bordered Mini-Table (`PLAYERS | OS | OWNER | VIEW ⌄`) (`Shorebird OTA Patch`!)**
 > - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart): ప్రతి టీమ్ కార్డ్ కింద floating pills & empty gap తొలగించి, crisp bordered 4-column mini-table (`PLAYERS` | `OS` rose tint when > 0 | `OWNER` online dot & `LEFT` badge | `VIEW ⌄` / `HIDE ⌃` navy active toggle) డిజైన్ చేశాము.
 
