@@ -1,5 +1,9 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Rules Page English-Only + Fixed 3 Retentions in `IPL Mega` & `Mini 2027`**
+> - [rules_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/rules_screen.dart): `తెలుగు | EN` స్విచ్ & `Noto Sans Telugu` తొలగించి, **100% English-Only Box & Table Rules Page** గా అప్‌డేట్ చేశాము (`205 Stars`, `3 Fixed Retain`, `TIE-BREAK` No Purse Bonus, `Per-Match Impact`, `Admin Live Voice Agora HD`).
+> - [auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js), [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart), [ipl_preset.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/data/ipl_preset.dart): **`IPL Mega` లోనూ** (మరియు `Mini 2027` లోనూ) అదే **3 ఫిక్స్‌డ్ రిటెన్షన్లు (`₹18 + ₹14 + ₹11 = ₹43 Cr Cut → ₹77 Cr Left`)** ఆటోమేటిక్‌గా లాక్ అయ్యేలా చేశాము!
+
 > ✅ **DONE (Bug Fix — December 30, 2026): Synced `cricket_auction_shorebird_patch.yml` with `Java 21` + `IPL Auction` + `compileSdk 35` + Agora Permissions**
 > - యూజర్ పంపిన 2 స్క్రీన్‌షాట్లు **`Cricket Auction - Shorebird OTA Patch`** workflow వి (ఇది `git push` పై ఆటో-ట్రిగ్గర్ అయింది — `Build APK & Shorebird Release` కాదు!). ఇందులో ఇంకా పాత `Java 17`, `Cricket Auction Live`, `compileSdk 31` ఉండటంతో ఫెయిల్ అయింది.
 > - [cricket_auction_shorebird_patch.yml](file:///d:/JY%20School/JY-School-main/.github/workflows/cricket_auction_shorebird_patch.yml) ను `cricket_auction_apk.yml` తో 100% సింక్ చేశాము (Shorebird-safe!). కొత్త **`v1.0.4+5` APK** కోసం **`Cricket Auction - Build APK & Shorebird Release`** (`mode: shorebird_release`) మాన్యువల్‌గా రన్ చేయాలి!

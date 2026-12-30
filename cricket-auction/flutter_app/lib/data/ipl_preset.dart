@@ -40,7 +40,7 @@ class IplPreset {
     AuctionModePreset(
       id: 'MEGA',
       label: 'IPL Mega',
-      shortDesc: '₹120 Cr • 15–18 • 8 OS',
+      shortDesc: '₹120 Cr • 3 Retained • ₹77 Cr Left',
       purse: 12000,
       minSquad: 15,
       maxSquad: 18,

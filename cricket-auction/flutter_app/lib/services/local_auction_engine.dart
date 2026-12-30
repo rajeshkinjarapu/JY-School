@@ -53,8 +53,8 @@ class LocalAuctionEngine {
       }
     }
     players = IplPreset.buildPlayers();
-    // Apply pre-retained cores for IPL Mini 2027 mode
-    if (mode == 'MINI') {
+    // Apply fixed 3-player retained cores for IPL Mega & Mini 2027 modes (₹43 Cr cut -> ₹77 Cr left)
+    if (mode == 'MINI' || mode == 'MEGA' || mode == 'IPL') {
       for (final t in teams) {
         final retList = IplPreset.miniRetentions[t.code] ?? const [];
         for (final r in retList) {
