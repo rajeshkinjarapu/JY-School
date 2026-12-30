@@ -681,7 +681,8 @@ const ALLOWED_NEURAL_VOICES = new Set([
   'en-IN-PrabhatNeural',
   'en-US-AriaNeural',
 ]);
-const ttsCache = new Map(); // cacheKey -> Buffer (max 250 entries ~4-5MB)
+const ttsCache = new Map(); // cacheKey -> Buffer (max 800 entries ~12MB)
+const ttsInFlight = new Map(); // cacheKey -> Promise<Buffer>
 let edgeTtsReady = null; // null = unknown, true/false
 
 function probeEdgeTts() {
@@ -692,6 +693,60 @@ function probeEdgeTts() {
     });
   });
 }
+
+function synthesizeNeuralTts(voice, rateArg, text, cacheKey) {
+  if (ttsCache.has(cacheKey)) return Promise.resolve(ttsCache.get(cacheKey));
+  if (ttsInFlight.has(cacheKey)) return ttsInFlight.get(cacheKey);
+
+  const p = new Promise((resolve, reject) => {
+    const tmpFile = path.join(os.tmpdir(), `ca-tts-${cacheKey}-${Date.now()}.mp3`);
+    execFile(
+      'python3',
+      ['-m', 'edge_tts', '--voice', voice, `--rate=${rateArg}`, '--text', text, '--write-media', tmpFile],
+      { timeout: 10000 },
+      (err) => {
+        if (err || !fs.existsSync(tmpFile)) {
+          if (err && /No module named edge_tts/i.test(String(err.message || ''))) {
+            edgeTtsReady = false;
+          }
+          try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (_) {}
+          return reject(new Error('TTS synthesis unavailable'));
+        }
+        edgeTtsReady = true;
+        try {
+          const buf = fs.readFileSync(tmpFile);
+          try { fs.unlinkSync(tmpFile); } catch (_) {}
+          if (ttsCache.size >= 800) {
+            const oldest = ttsCache.keys().next().value;
+            if (oldest) ttsCache.delete(oldest);
+          }
+          ttsCache.set(cacheKey, buf);
+          return resolve(buf);
+        } catch (readErr) {
+          return reject(readErr);
+        }
+      }
+    );
+  }).finally(() => {
+    ttsInFlight.delete(cacheKey);
+  });
+
+  ttsInFlight.set(cacheKey, p);
+  return p;
+}
+
+// Pre-warm common auctioneer calls in RAM right after boot for instant playback!
+setTimeout(async () => {
+  const ok = await probeEdgeTts();
+  if (!ok) return;
+  const phrases = ['Going once!', 'Going twice!', 'Last call!', 'Unsold.', 'Paused.', 'Resumed.'];
+  for (const text of phrases) {
+    const voice = 'en-IN-NeerjaNeural';
+    const rateArg = '+22%';
+    const key = crypto.createHash('sha1').update(`${voice}|${rateArg}|${text}`).digest('hex');
+    try { await synthesizeNeuralTts(voice, rateArg, text, key); } catch (_) {}
+  }
+}, 2000);
 
 app.get('/api/tts/status', async (_req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -716,9 +771,9 @@ app.get('/api/tts', async (req, res) => {
   const requestedVoice = String(req.query.voice || 'en-IN-NeerjaNeural').trim();
   const voice = ALLOWED_NEURAL_VOICES.has(requestedVoice) ? requestedVoice : 'en-IN-NeerjaNeural';
 
-  // Clamp speed percentage safely (-25% .. +50%), default +15% matching crickauction-ref 1.15x
-  const rawRate = parseInt(String(req.query.rate || '15'), 10);
-  const clampedRate = Number.isFinite(rawRate) ? Math.max(-25, Math.min(50, rawRate)) : 15;
+  // Clamp speed percentage safely (-25% .. +50%), default +22% brisk IPL auctioneer pace
+  const rawRate = parseInt(String(req.query.rate || '22'), 10);
+  const clampedRate = Number.isFinite(rawRate) ? Math.max(-25, Math.min(50, rawRate)) : 22;
   const rateArg = clampedRate >= 0 ? `+${clampedRate}%` : `${clampedRate}%`;
 
   const cacheKey = crypto.createHash('sha1').update(`${voice}|${rateArg}|${text}`).digest('hex');
@@ -732,36 +787,14 @@ app.get('/api/tts', async (req, res) => {
     return res.status(503).json({ ok: false, message: 'edge-tts not installed on server yet' });
   }
 
-  const tmpFile = path.join(os.tmpdir(), `ca-tts-${cacheKey}-${Date.now()}.mp3`);
-  execFile(
-    'python3',
-    ['-m', 'edge_tts', '--voice', voice, `--rate=${rateArg}`, '--text', text, '--write-media', tmpFile],
-    { timeout: 10000 },
-    (err) => {
-      if (err || !fs.existsSync(tmpFile)) {
-        if (err && /No module named edge_tts/i.test(String(err.message || ''))) {
-          edgeTtsReady = false;
-        }
-        try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (_) {}
-        return res.status(503).json({ ok: false, message: 'TTS synthesis unavailable' });
-      }
-      edgeTtsReady = true;
-      try {
-        const buf = fs.readFileSync(tmpFile);
-        try { fs.unlinkSync(tmpFile); } catch (_) {}
-        if (ttsCache.size >= 250) {
-          const oldest = ttsCache.keys().next().value;
-          if (oldest) ttsCache.delete(oldest);
-        }
-        ttsCache.set(cacheKey, buf);
-        res.setHeader('Content-Type', 'audio/mpeg');
-        res.setHeader('Cache-Control', 'public, max-age=604800');
-        return res.send(buf);
-      } catch (readErr) {
-        return res.status(500).json({ ok: false, message: 'Failed to stream TTS audio' });
-      }
-    }
-  );
+  try {
+    const buf = await synthesizeNeuralTts(voice, rateArg, text, cacheKey);
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    return res.send(buf);
+  } catch (err) {
+    return res.status(503).json({ ok: false, message: err?.message || 'TTS synthesis unavailable' });
+  }
 });
 
 const TEAM_AUDIO_MAP = {

@@ -33,7 +33,7 @@ class AuctionVoiceService {
   Timer? _bidDebounce;
   Timer? _speechWatchdog;
   StreamSubscription<void>? _completeSub;
-  double speechRate = kIsWeb ? 1.15 : 0.53;
+  double speechRate = kIsWeb ? 1.22 : 0.59;
   double pitch = 0.95;
   String? selectedVoiceName = 'en-IN-NeerjaNeural';
   List<AuctionVoiceInfo> availableVoices = [];
@@ -146,6 +146,10 @@ class AuctionVoiceService {
     _completeSub ??= _neuralPlayer.onPlayerComplete.listen((_) {
       _onSpeechFinished(_speechGen);
     });
+    try {
+      await _neuralPlayer.setReleaseMode(ReleaseMode.stop);
+      await _neuralPlayer.setVolume(1.0);
+    } catch (_) {}
     try {
       _tts.setCompletionHandler(() => _onSpeechFinished(_speechGen));
       _tts.setErrorHandler((_) => _onSpeechFinished(_speechGen));
@@ -326,7 +330,7 @@ class AuctionVoiceService {
       _pendingText = clean;
       return;
     }
-    _bidDebounce = Timer(const Duration(milliseconds: 220), () {
+    _bidDebounce = Timer(const Duration(milliseconds: 55), () {
       _bidDebounce = null;
       speak(clean);
     });
@@ -411,7 +415,7 @@ class AuctionVoiceService {
     _isSpeaking = true;
     _speechWatchdog?.cancel();
     // Safety watchdog so voice can never stay stuck if browser/network misses completion event
-    _speechWatchdog = Timer(const Duration(seconds: 7), () {
+    _speechWatchdog = Timer(const Duration(milliseconds: 4500), () {
       _onSpeechFinished(myGen);
     });
 
@@ -423,11 +427,7 @@ class AuctionVoiceService {
       final url =
           '${AppConfig.serverUrl}/api/tts?voice=${Uri.encodeComponent(voice)}&rate=${_neuralRatePct()}&text=${Uri.encodeComponent(clean)}';
       try {
-        await _tts.stop();
-        await _neuralPlayer.stop();
         if (myGen != _speechGen || isMuted) return;
-        await _neuralPlayer.setReleaseMode(ReleaseMode.stop);
-        await _neuralPlayer.setVolume(1.0);
         await _neuralPlayer.play(UrlSource(url));
         return;
       } catch (_) {
