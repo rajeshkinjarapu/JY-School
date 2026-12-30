@@ -496,6 +496,7 @@ class AuctionRoomSnapshot {
   final int entryFee;
   final bool liveVoiceEnabled;
   final PrizePoolInfo? prizePool;
+  final List<String> onlineUserIds;
 
   const AuctionRoomSnapshot({
     required this.code,
@@ -531,6 +532,7 @@ class AuctionRoomSnapshot {
     this.entryFee = 10,
     this.liveVoiceEnabled = false,
     this.prizePool,
+    this.onlineUserIds = const [],
   });
 
   factory AuctionRoomSnapshot.fromJson(Map<String, dynamic> j) {
@@ -591,6 +593,7 @@ class AuctionRoomSnapshot {
       prizePool: j['prizePool'] is Map
           ? PrizePoolInfo.fromJson(Map<String, dynamic>.from(j['prizePool'] as Map))
           : null,
+      onlineUserIds: ((j['onlineUserIds'] as List?) ?? []).map((e) => e.toString()).toList(),
     );
   }
 }

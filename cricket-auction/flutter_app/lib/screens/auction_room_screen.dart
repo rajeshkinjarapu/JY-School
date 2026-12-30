@@ -626,6 +626,192 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     }
   }
 
+  bool _isTeamOwnerOnline(AuctionRoomSnapshot r, AuctionTeam t) {
+    if (widget.isSolo || t.isBot) return true;
+    if (t.ownerClientId == null || t.ownerClientId!.isEmpty) return false;
+    if (r.onlineUserIds.isEmpty) return true;
+    return r.onlineUserIds.contains(t.ownerClientId);
+  }
+
+  void _openPresenceSheet(AuctionRoomSnapshot r) {
+    final claimed = r.teams.where((t) => t.ownerClientId != null && t.ownerClientId!.isNotEmpty).toList();
+    final onlineCount = claimed.where((t) => _isTeamOwnerOnline(r, t)).length;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: SafeArea(
+          bottom: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(999)),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Live Players Status',
+                        style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: _ink),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: onlineCount == claimed.length ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: onlineCount == claimed.length ? _emerald.withOpacity(0.45) : const Color(0xFFFCD34D),
+                        ),
+                      ),
+                      child: Text(
+                        '$onlineCount/${claimed.length} Online',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                          color: onlineCount == claimed.length ? _emerald : const Color(0xFF92400E),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: claimed.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 7),
+                    itemBuilder: (_, idx) {
+                      final t = claimed[idx];
+                      final online = _isTeamOwnerOnline(r, t);
+                      final isMe = t.ownerClientId == AppConfig.userId;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: online ? const Color(0xFFF8FAFC) : const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: online ? _border : const Color(0xFFFECACA)),
+                        ),
+                        child: Row(
+                          children: [
+                            TeamLogoBadge(
+                              code: t.code,
+                              hexColor: t.color,
+                              textHexColor: t.textColor,
+                              size: 32,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${t.ownerName ?? 'Owner'}${isMe ? ' (You)' : ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ink),
+                                  ),
+                                  Text(
+                                    '${t.code} • ${t.players.length}/${r.rules.maxSquad} players',
+                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: _muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                              decoration: BoxDecoration(
+                                color: online ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: online ? _emerald : const Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    online ? 'ONLINE' : 'LEFT',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w900,
+                                      color: online ? _emerald : const Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderPresenceChip(AuctionRoomSnapshot r) {
+    final claimed = r.teams.where((t) => t.ownerClientId != null && t.ownerClientId!.isNotEmpty).toList();
+    if (claimed.isEmpty) return const SizedBox.shrink();
+    final onlineCount = claimed.where((t) => _isTeamOwnerOnline(r, t)).length;
+    final allOnline = onlineCount == claimed.length;
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: () => _openPresenceSheet(r),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: allOnline ? const Color(0xFF6EE7B7).withOpacity(0.55) : const Color(0xFFFCD34D),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6.5,
+                height: 6.5,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: allOnline ? const Color(0xFF34D399) : const Color(0xFFF59E0B),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '$onlineCount/${claimed.length}',
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _onHeaderVoiceTap(AuctionRoomSnapshot r) async {
     if (!_agoraVoice.joined) {
       if (_agoraVoice.joining) return;
@@ -961,6 +1147,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         style: AppFonts.display(size: 19, color: Colors.white, tabular: false),
                       ),
                     ),
+                    if (!widget.isSolo) _buildHeaderPresenceChip(r),
                     if (!widget.isSolo && r.liveVoiceEnabled) _buildHeaderVoiceBtn(r),
                     GestureDetector(
                       onLongPress: _openVoiceSheet,
@@ -2635,11 +2822,48 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
-                                      child: Text(
-                                        t.ownerName ?? 'Open',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted),
+                                      child: Row(
+                                        children: [
+                                          if (!widget.isSolo && !t.isBot && t.ownerClientId != null && t.ownerClientId!.isNotEmpty) ...[
+                                            Container(
+                                              width: 7,
+                                              height: 7,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: _isTeamOwnerOnline(r, t) ? _emerald : const Color(0xFFDC2626),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                          ],
+                                          Flexible(
+                                            child: Text(
+                                              t.ownerName ?? 'Open',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: (!widget.isSolo && !t.isBot && t.ownerClientId != null && !_isTeamOwnerOnline(r, t))
+                                                    ? const Color(0xFFDC2626)
+                                                    : _muted,
+                                              ),
+                                            ),
+                                          ),
+                                          if (!widget.isSolo && !t.isBot && t.ownerClientId != null && !_isTeamOwnerOnline(r, t)) ...[
+                                            const SizedBox(width: 4),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFFEE2E2),
+                                                borderRadius: BorderRadius.circular(5),
+                                              ),
+                                              child: const Text(
+                                                'LEFT',
+                                                style: TextStyle(fontSize: 7.8, fontWeight: FontWeight.w900, color: Color(0xFFDC2626)),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
                                     ),
                                     Icon(

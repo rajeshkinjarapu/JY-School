@@ -333,6 +333,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         itemBuilder: (_, idx) {
                           final jt = joinedTeams[idx];
                           final isMe = jt.ownerClientId == AppConfig.clientId;
+                          final isOnline = r.onlineUserIds.isEmpty ||
+                              (jt.ownerClientId != null && r.onlineUserIds.contains(jt.ownerClientId));
                           return GestureDetector(
                             onTap: () => setState(() => _tabIndex = 1),
                             child: Container(
@@ -355,9 +357,22 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                     size: 26,
                                   ),
                                   const SizedBox(width: 6),
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isOnline ? _emerald : const Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
                                   Text(
                                     '${jt.code} • ${jt.ownerName ?? 'Player'}${isMe ? ' (You)' : ''}',
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _ink),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: isOnline ? _ink : _muted,
+                                    ),
                                   ),
                                 ],
                               ),

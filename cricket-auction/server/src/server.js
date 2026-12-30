@@ -350,8 +350,28 @@ app.get('/api/voice-clips/:id', (req, res) => {
   return res.send(entry.buf);
 });
 
+// Real-time presence helpers (online/offline tracking with 4s reconnect grace)
+const disconnectGraceTimers = new Map(); // `${roomCode}:${uid}` -> timeout
+const announcedOfflineUsers = new Set(); // `${roomCode}:${uid}`
+
+function getOnlineUserIds(roomCode) {
+  const code = String(roomCode || '').toUpperCase();
+  const roomSet = io.sockets.adapter.rooms.get(code);
+  if (!roomSet || roomSet.size === 0) return [];
+  const ids = new Set();
+  for (const sid of roomSet) {
+    const s = io.sockets.sockets.get(sid);
+    if (!s) continue;
+    const uid = s.data?.user?.uid || s.data?.clientId;
+    if (uid) ids.add(String(uid));
+  }
+  return Array.from(ids);
+}
+
 const emitRoom = (room) => {
-  io.to(room.code).emit('room:state', engine.getRoomSnapshot(room));
+  const snap = engine.getRoomSnapshot(room);
+  snap.onlineUserIds = getOnlineUserIds(room.code);
+  io.to(room.code).emit('room:state', snap);
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1585,14 +1605,29 @@ io.on('connection', (socket) => {
     socket.data.clientId = socket.data.user?.uid || clientId || socket.id;
     socket.data.name = socket.data.user?.name || name || 'Guest';
 
+    const presenceKey = `${cleanCode}:${socket.data.clientId}`;
+    const pendingTimer = disconnectGraceTimers.get(presenceKey);
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      disconnectGraceTimers.delete(presenceKey);
+    }
+
     if (!room.hostClientId && socket.data.user?.uid) {
       room.hostClientId = socket.data.user.uid;
       room.hostName = socket.data.user.name || room.hostName;
       store.setRoom(room);
     }
 
+    if (announcedOfflineUsers.delete(presenceKey)) {
+      const team = room.teams.find((t) => t.ownerClientId === socket.data.clientId);
+      const tag = team ? ` (${team.code})` : '';
+      engine.pushSystemChat(room, `${socket.data.name}${tag} is back online!`);
+      store.setRoom(room);
+    }
+
     const snap = engine.getRoomSnapshot(room);
-    socket.emit('room:state', snap);
+    snap.onlineUserIds = getOnlineUserIds(cleanCode);
+    emitRoom(room);
     if (typeof cb === 'function') cb({ ok: true, room: snap });
   });
 
@@ -1871,6 +1906,42 @@ io.on('connection', (socket) => {
       clipUrl: `/api/voice-clips/${clipId}`,
     });
     if (typeof cb === 'function') cb({ ok: true, clipId });
+  });
+
+  socket.on('disconnect', () => {
+    const cleanCode = socket.data?.roomCode;
+    const uid = socket.data?.user?.uid || socket.data?.clientId;
+    if (!cleanCode || !uid) return;
+    const room = store.getRoom(cleanCode);
+    if (!room) return;
+
+    // Immediately push updated onlineUserIds so status dots update instantly
+    emitRoom(room);
+
+    // Wait 4s before announcing in Chat so quick reconnects never spam
+    const presenceKey = `${cleanCode}:${uid}`;
+    if (disconnectGraceTimers.has(presenceKey)) {
+      clearTimeout(disconnectGraceTimers.get(presenceKey));
+    }
+    const timer = setTimeout(() => {
+      disconnectGraceTimers.delete(presenceKey);
+      const liveRoom = store.getRoom(cleanCode);
+      if (!liveRoom) return;
+      const onlineNow = getOnlineUserIds(cleanCode);
+      if (onlineNow.includes(String(uid))) return;
+      const team = liveRoom.teams.find((t) => t.ownerClientId === String(uid));
+      const isHost = liveRoom.hostClientId === String(uid);
+      if (!team && !isHost) return;
+      if (!announcedOfflineUsers.has(presenceKey)) {
+        announcedOfflineUsers.add(presenceKey);
+        const name = team?.ownerName || socket.data?.name || 'Player';
+        const tag = team ? ` (${team.code})` : '';
+        engine.pushSystemChat(liveRoom, `${name}${tag} went offline.`);
+        store.setRoom(liveRoom);
+        emitRoom(liveRoom);
+      }
+    }, 4000);
+    disconnectGraceTimers.set(presenceKey, timer);
   });
 });
 
