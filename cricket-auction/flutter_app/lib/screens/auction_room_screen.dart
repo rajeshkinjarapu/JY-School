@@ -783,40 +783,309 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
-  Widget _buildHeaderPresenceChip(AuctionRoomSnapshot r) {
+  Widget _buildHeaderSubtitle(AuctionRoomSnapshot r) {
+    final isCompleted = r.status == 'COMPLETED';
+    final statusLabel = isCompleted
+        ? 'Completed • ${r.soldCount}/${r.totalCount} Sold'
+        : r.status == 'PAUSED'
+            ? 'Paused'
+            : r.status == 'LIVE' || r.status == 'SOLD_FLASH' || r.status == 'UNSOLD_FLASH'
+                ? 'LIVE'
+                : r.status;
+
+    if (isCompleted || widget.isSolo) {
+      return Text(
+        widget.isSolo ? 'Solo vs Bots • $statusLabel' : statusLabel,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFFCBD5E1),
+          height: 1.15,
+        ),
+      );
+    }
+
     final claimed = r.teams.where((t) => t.ownerClientId != null && t.ownerClientId!.isNotEmpty).toList();
-    if (claimed.isEmpty) return const SizedBox.shrink();
+    if (claimed.isEmpty) {
+      return Text(
+        statusLabel,
+        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFCBD5E1), height: 1.15),
+      );
+    }
     final onlineCount = claimed.where((t) => _isTeamOwnerOnline(r, t)).length;
     final allOnline = onlineCount == claimed.length;
-    return Padding(
-      padding: const EdgeInsets.only(right: 4),
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openPresenceSheet(r),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6.5,
+            height: 6.5,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: allOnline ? const Color(0xFF34D399) : const Color(0xFFF59E0B),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              '$onlineCount/${claimed.length} Online • $statusLabel',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10.6,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFFE2E8F0),
+                height: 1.15,
+              ),
+            ),
+          ),
+          const SizedBox(width: 2),
+          const Icon(Icons.keyboard_arrow_down_rounded, size: 13.5, color: Color(0xFFCBD5E1)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTtsVoicePill() {
+    final muted = _voice.isMuted;
+    return GestureDetector(
+      onLongPress: _openVoiceSheet,
+      onTap: () async {
+        await _voice.toggleMute();
+        _sound.isMuted = _voice.isMuted;
+        if (_sound.isMuted) await _sound.stop();
+        if (mounted) setState(() {});
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+        decoration: BoxDecoration(
+          color: muted ? const Color(0xFFF1F5F9) : const Color(0xFFECFDF5),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: muted ? _border : _emerald.withOpacity(0.4),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+              size: 13.5,
+              color: muted ? _muted : _emerald,
+            ),
+            const SizedBox(width: 3),
+            Text(
+              muted ? 'OFF' : 'ON',
+              style: TextStyle(
+                fontSize: 8.8,
+                fontWeight: FontWeight.w900,
+                color: muted ? _muted : const Color(0xFF047857),
+                letterSpacing: 0.3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChatLiveVoiceCard(AuctionRoomSnapshot r) {
+    final joined = _agoraVoice.joined;
+    final joining = _agoraVoice.joining;
+    final muted = _agoraVoice.muted;
+    final speaking = _agoraVoice.isSomeoneSpeaking;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: joined
+            ? LinearGradient(
+                colors: speaking
+                    ? const [Color(0xFFECFDF5), Color(0xFFD1FAE5)]
+                    : const [Color(0xFFEEF2FF), Color(0xFFE0E7FF)],
+              )
+            : const LinearGradient(colors: [_navyDark, _navy]),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: joined
+              ? (speaking ? _emerald : _navy.withOpacity(0.28))
+              : _gold.withOpacity(0.45),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (joined ? _emerald : _navyDark).withOpacity(0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: joined
+                  ? (muted ? const Color(0xFFFEF2F2) : _emerald)
+                  : Colors.white.withOpacity(0.14),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(
+              joined && muted ? Icons.mic_off_rounded : Icons.headset_mic_rounded,
+              size: 19,
+              color: joined
+                  ? (muted ? const Color(0xFFDC2626) : Colors.white)
+                  : const Color(0xFF6EE7B7),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  joined ? 'Live Voice Connected' : 'Live Voice Call',
+                  style: TextStyle(
+                    fontSize: 12.6,
+                    fontWeight: FontWeight.w900,
+                    color: joined ? _ink : Colors.white,
+                  ),
+                ),
+                Text(
+                  joined
+                      ? (speaking
+                          ? 'Speaking now • ${_agoraVoice.participantCount} in call'
+                          : '${_agoraVoice.participantCount} in call • Tap to manage')
+                      : 'Talk live with players in this room',
+                  style: TextStyle(
+                    fontSize: 10.3,
+                    fontWeight: FontWeight.w700,
+                    color: joined ? (speaking ? _emerald : _muted) : const Color(0xFFCBD5E1),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (!joined)
+            SizedBox(
+              height: 34,
+              child: FilledButton(
+                onPressed: joining ? null : () => _onHeaderVoiceTap(r),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _emerald,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                child: joining
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('JOIN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+              ),
+            )
+          else
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: () => _agoraVoice.toggleMute(),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: muted ? const Color(0xFFDC2626) : Colors.white,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: muted ? const Color(0xFFDC2626) : _border),
+                    ),
+                    child: Icon(
+                      muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                      size: 16,
+                      color: muted ? Colors.white : _navy,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: () => _onHeaderVoiceTap(r),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: _navy,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Text(
+                      'CALL',
+                      style: TextStyle(fontSize: 9.8, fontWeight: FontWeight.w900, color: _gold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFloatingVoicePill(AuctionRoomSnapshot r) {
+    final muted = _agoraVoice.muted;
+    final speaking = _agoraVoice.isSomeoneSpeaking;
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
-        onTap: () => _openPresenceSheet(r),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+        onTap: () => _onHeaderVoiceTap(r),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.12),
+            color: muted
+                ? const Color(0xFFDC2626)
+                : (speaking ? const Color(0xFF10B981) : _navyDark),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: allOnline ? const Color(0xFF6EE7B7).withOpacity(0.55) : const Color(0xFFFCD34D),
+              color: muted ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7),
+              width: speaking ? 1.8 : 1.2,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: (speaking ? _emerald : _navyDark).withOpacity(0.32),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 6.5,
-                height: 6.5,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: allOnline ? const Color(0xFF34D399) : const Color(0xFFF59E0B),
+              if (_agoraVoice.joining)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: _gold),
+                )
+              else
+                Icon(
+                  muted ? Icons.mic_off_rounded : Icons.headset_mic_rounded,
+                  size: 16,
+                  color: Colors.white,
                 ),
-              ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 6),
               Text(
-                '$onlineCount/${claimed.length}',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white),
+                _agoraVoice.joining ? 'JOINING' : '${_agoraVoice.participantCount} LIVE',
+                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white),
               ),
             ],
           ),
@@ -1153,35 +1422,32 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                       },
                     ),
                     Expanded(
-                      child: Text(
-                        pageTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppFonts.display(size: 19, color: Colors.white, tabular: false),
-                      ),
-                    ),
-                    if (!widget.isSolo) _buildHeaderPresenceChip(r),
-                    if (!widget.isSolo && r.liveVoiceEnabled) _buildHeaderVoiceBtn(r),
-                    GestureDetector(
-                      onLongPress: _openVoiceSheet,
-                      child: IconButton(
-                        onPressed: () async {
-                          await _voice.toggleMute();
-                          _sound.isMuted = _voice.isMuted;
-                          if (_sound.isMuted) await _sound.stop();
-                          if (mounted) setState(() {});
-                        },
-                        icon: Icon(
-                          _voice.isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                          color: _voice.isMuted ? Colors.white54 : const Color(0xFF6EE7B7),
-                          size: 23,
-                        ),
-                        tooltip: 'Tap: Mute/Unmute • Long Press: Pick Indian Voice',
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            pageTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppFonts.display(size: 18, color: Colors.white, tabular: false),
+                          ),
+                          const SizedBox(height: 1.5),
+                          _buildHeaderSubtitle(r),
+                        ],
                       ),
                     ),
                     IconButton(
                       onPressed: _openResults,
-                      icon: const Icon(Icons.emoji_events_rounded, color: _gold, size: 24),
+                      icon: Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(color: _gold.withOpacity(0.45)),
+                        ),
+                        child: const Icon(Icons.emoji_events_rounded, color: _gold, size: 19),
+                      ),
                       tooltip: 'Summary & Ratings',
                     ),
                     const SizedBox(width: 6),
@@ -1191,6 +1457,16 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ),
           ),
         ),
+        floatingActionButton: (!widget.isSolo &&
+                r.liveVoiceEnabled &&
+                r.status != 'COMPLETED' &&
+                (_agoraVoice.joined || _agoraVoice.joining) &&
+                _navIndex != 4)
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _buildFloatingVoicePill(r),
+              )
+            : null,
         body: Column(
           children: [
             // Premium Franchise Purse & Progress Strip (Shown on BIDS & SQUAD; hidden on Pool/Teams/Chat for true full-page view!)
@@ -1898,15 +2174,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               icon: const Icon(Icons.leaderboard_rounded),
               label: const Text('RATINGS & XI', style: TextStyle(fontWeight: FontWeight.w900)),
             ),
-            if (r.unsoldCount > 0)
-              OutlinedButton.icon(
-                onPressed: () {
-                  _openedWinner = false;
-                  _host('room:restart_unsold');
-                },
-                icon: const Icon(Icons.replay_rounded),
-                label: Text('UNSOLD ROUND (${r.unsoldCount})'),
-              ),
             if (canDeleteOnline)
               OutlinedButton.icon(
                 onPressed: _confirmDeleteRoom,
@@ -2059,52 +2326,57 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ),
           ],
         ),
-        // Full-Width Single-Line Set Badge + Player Traits Strip (zero wasted vertical space!)
+        // Full-Width Single-Line Set Badge + Player Traits + Auctioneer Voice Switch
         const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                Container(
-                  margin: const EdgeInsets.only(right: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [_navyDark, _navy]),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: _gold.withOpacity(0.75), width: 1),
-                  ),
-                  child: Text(
-                    p.auctionSetShortLabel,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 9.5,
-                      color: _gold,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
-                ),
-                ...p.traits.take(3).map(
-                      (tr) => Container(
-                        margin: const EdgeInsets.only(right: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEEF2FF),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: const Color(0xFFC7D2FE)),
-                        ),
-                        child: Text(
-                          tr,
-                          maxLines: 1,
-                          style: const TextStyle(fontSize: 10, color: _navy, fontWeight: FontWeight.w800),
+        Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [_navyDark, _navy]),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: _gold.withOpacity(0.75), width: 1),
+                      ),
+                      child: Text(
+                        p.auctionSetShortLabel,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          color: _gold,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
                         ),
                       ),
                     ),
-              ],
+                    ...p.traits.take(3).map(
+                          (tr) => Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEEF2FF),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: const Color(0xFFC7D2FE)),
+                            ),
+                            child: Text(
+                              tr,
+                              maxLines: 1,
+                              style: const TextStyle(fontSize: 10, color: _navy, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: 6),
+            _buildTtsVoicePill(),
+          ],
         ),
         const SizedBox(height: 9),
 
@@ -3059,6 +3331,9 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   Widget _buildChatTab(AuctionRoomSnapshot r) {
     return Column(
       children: [
+        // Admin-Only Live Voice Call Card (hidden on Solo & Completed rooms)
+        if (!widget.isSolo && r.liveVoiceEnabled && r.status != 'COMPLETED')
+          _buildChatLiveVoiceCard(r),
         // Compact Voice Chat status bar
         Container(
           margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),

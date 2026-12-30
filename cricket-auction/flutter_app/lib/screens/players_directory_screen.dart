@@ -126,6 +126,9 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
           final bm = (b.stats?['m'] as num?)?.toInt() ?? 0;
           final cmp = bm.compareTo(am);
           return cmp != 0 ? cmp : b.basePrice.compareTo(a.basePrice);
+        case 'RATING_DESC':
+          final cmp = b.rating.compareTo(a.rating);
+          return cmp != 0 ? cmp : b.basePrice.compareTo(a.basePrice);
         case 'PRICE_DESC':
         default:
           final cmp = b.basePrice.compareTo(a.basePrice);
@@ -140,6 +143,7 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
     final roleBg = _roleBg(p.role);
     final s = p.stats ?? const {};
     final statRows = <(String, String)>[
+      ('Points / Rating', '★ ${p.rating} / 100'),
       ('Base Price', _formatLakhs(p.basePrice)),
       ('Country', p.overseas ? '${p.country} (Overseas)' : '${p.country} (Indian)'),
       ('Auction Set', p.set),
@@ -246,7 +250,9 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w900,
-                              color: row.$1 == 'Base Price' ? _navy : _ink,
+                              color: row.$1 == 'Points / Rating'
+                                  ? const Color(0xFFB45309)
+                                  : (row.$1 == 'Base Price' ? _navy : _ink),
                             ),
                           ),
                         ],
@@ -280,28 +286,6 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
                       .toList(),
                 ),
               ],
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.visibility_off_rounded, size: 15, color: Color(0xFFB45309)),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Blind Mode Active: Player ratings are hidden until the auction finishes for fair strategy.',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF92400E), fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
@@ -464,6 +448,7 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
                             if (v != null) setState(() => _sortBy = v);
                           },
                           items: const [
+                            DropdownMenuItem(value: 'RATING_DESC', child: Text('Points High')),
                             DropdownMenuItem(value: 'PRICE_DESC', child: Text('Price High')),
                             DropdownMenuItem(value: 'PRICE_ASC', child: Text('Price Low')),
                             DropdownMenuItem(value: 'NAME_ASC', child: Text('Name A-Z')),
@@ -485,10 +470,10 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
                     const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.visibility_off_rounded, size: 12.5, color: Color(0xFFB45309)),
-                        SizedBox(width: 4),
+                        Icon(Icons.star_rounded, size: 14, color: Color(0xFFD97706)),
+                        SizedBox(width: 3),
                         Text(
-                          'Blind Mode',
+                          'Points Shown',
                           style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFB45309)),
                         ),
                       ],
@@ -560,15 +545,64 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Large Crisp Player Portrait Photo
-                        _PlayerPhotoThumb(
-                          photoUrl: _playerPhotoUrl(p),
-                          role: p.role,
-                          roleColor: roleCol,
-                          roleBg: roleBg,
-                          width: 72,
-                          height: 92,
-                          radius: 15,
+                        // Large Crisp Player Portrait Photo + Star Points Badge
+                        Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.bottomCenter,
+                          children: [
+                            _PlayerPhotoThumb(
+                              photoUrl: _playerPhotoUrl(p),
+                              role: p.role,
+                              roleColor: roleCol,
+                              roleBg: roleBg,
+                              width: 72,
+                              height: 92,
+                              radius: 15,
+                            ),
+                            Positioned(
+                              bottom: -6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: p.rating >= 90
+                                      ? _gold
+                                      : p.rating >= 85
+                                          ? _emerald
+                                          : p.rating >= 78
+                                              ? _navy
+                                              : const Color(0xFF475569),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: Colors.white, width: 1.6),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: _navyDark.withOpacity(0.18),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.star_rounded,
+                                      size: 11,
+                                      color: p.rating >= 90 ? _navyDark : _gold,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      '${p.rating}',
+                                      style: AppFonts.display(
+                                        size: 10.2,
+                                        color: p.rating >= 90 ? _navyDark : Colors.white,
+                                        height: 1.0,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(width: 12),
 
@@ -750,7 +784,7 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
                     ),
                     const Expanded(
                       child: Text(
-                        'Auction Players (200)',
+                        'Auction Players (212)',
                         style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
                       ),
                     ),

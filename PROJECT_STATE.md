@@ -1,5 +1,22 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Removed Stale `UNSOLD ROUND` Button from Completed Stage + Server Guard (`Shorebird OTA Patch` + VPS `src/`)**
+> - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart): `_buildCompletedStage()` నుండి పాత `UNSOLD ROUND` బటన్ తొలగించాము.
+> - [server.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/server/src/server.js): `room:restart_unsold` పై `room.status === 'COMPLETED' || room.prizeSettled` గార్డ్ పెట్టాము.
+
+> ✅ **DONE (User Request — December 30, 2026): Shown Player Points/Rating (`★ 94`) + `Points High` Sort in `Auction Players` (`Shorebird OTA Patch`!)**
+> - [players_directory_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/players_directory_screen.dart): ప్రతి ప్లేయర్ ఫోటో కింద కలర్-కోడెడ్ **`★ rating`** బ్యాడ్జ్ (`90+` Gold, `85+` Emerald, `78+` Royal Navy, మిగతావి Slate), **`Points High`** (`RATING_DESC`) sort option, Player Details sheet లో **`Points / Rating: ★ X / 100`**, మరియు `Blind Mode` మెసేజ్ తొలగింపు (`★ Points Shown`).
+> - [home_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/home_screen.dart): Header టైటిల్ `Auction Players (205)` → **`(212)`** సింక్ చేశాము.
+
+> ✅ **DONE (User Request — December 30, 2026): Ultra-Clean Contextual Auction Room Header (`Shorebird OTA Patch`!)**
+> - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart): Header లో 4 కిక్కిరిసిన ఐకాన్లను తొలగించి **ఒకే ఒక రాయల్ `[🏆]` ఐకాన్** ఉంచాము:
+>   - **`● 3/5 Online`:** `Title` కిందే ట్యాపబుల్ Subtitle (`_buildHeaderSubtitle`; `COMPLETED` అయితే `Completed • 84/100 Sold` మాత్రమే).
+>   - **`🔊 Auctioneer Voice`:** `Bids` స్క్రీన్ `SET / Traits` రో కుడి చివరన **`_buildTtsVoicePill()`** (Tap = Mute, Long-Press = Voice Picker).
+>   - **`🎧 Live Voice Call`:** `Chat` ట్యాబ్ పైన **`_buildChatLiveVoiceCard`** (`JOIN` / `Mute` / `CALL`) + జాయిన్ అయ్యాక మాత్రమే ఇతర ట్యాబ్‌లలో కనిపించే **`_buildFloatingVoicePill`** (`🎧 N LIVE`)!
+
+> ✅ **DONE (User Request — December 30, 2026): Crystal-Clear Modern `Rooms` Card Redesign (`Shorebird OTA Patch`!)**
+> - [rooms_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/rooms_screen.dart): ఇరుకైన 4-కాలమ్ స్ప్రెడ్‌షీట్ స్థానంలో, **1 సెకన్లో స్పష్టంగా అర్థమయ్యే Modern Premium Room Cards** — colored top ribbon, clean Header (`IPL Mega`, `9AQLZX • By Host`, single status pill), 3-Box Table (`TEAMS | PLAYERS SOLD + bar | ENTRY FEE`), Gold **`WINNER`** Banner (`Name [Code] • 93 PTS`), మరియు full-width **`VIEW RESULTS →` / `JOIN LIVE AUCTION →` / `ENTER LOBBY →`** బటన్!
+
 > ✅ **DONE (User Request — December 30, 2026): Removed Redundant `TOP POINTS` Strip from `All Teams` (`Shorebird OTA Patch`!)**
 > - [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart): టీమ్‌లు ఇప్పటికే `#1, #2, #3...` ర్యాంక్ & పాయింట్స్ ఆర్డర్‌లో ఉన్నాయి కాబట్టి పైనున్న `TOP POINTS` బ్యానర్‌ను తొలగించాము (`isLeader`, `rankBg`, `rankFg` అలాగే ఉంటాయి).
 

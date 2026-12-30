@@ -142,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
       case 1:
         return 'Public Rooms (${_publicRooms.length})';
       case 2:
-        return 'Auction Players (${205 + AppConfig.customPlayers.length})';
+        return 'Auction Players (${212 + AppConfig.customPlayers.length})';
       case 3:
         return 'My Wallet';
       case 4:

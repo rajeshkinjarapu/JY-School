@@ -2191,6 +2191,12 @@ io.on('connection', (socket) => {
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return;
     if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
+    if (room.status === 'COMPLETED' || room.prizeSettled) {
+      const msg = 'Auction is already completed and settled.';
+      socket.emit('room:error', { message: msg });
+      if (typeof cb === 'function') cb({ ok: false, message: msg });
+      return;
+    }
     const res = engine.restartUnsoldRound(room, emitRoom);
     if (typeof cb === 'function') cb(res);
   });
