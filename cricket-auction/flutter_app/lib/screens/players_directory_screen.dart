@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/app_config.dart';
 import '../config/app_fonts.dart';
 import '../data/ipl_preset.dart';
 import '../models/auction_models.dart';
@@ -80,16 +81,20 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
     }
   }
 
+  String _playerPhotoUrl(AuctionPlayer p) {
+    if (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty) {
+      return p.photoUrl!.trim();
+    }
+    return '${AppConfig.serverUrl}/api/player-photo?name=${Uri.encodeComponent(p.name)}';
+  }
+
   String _statSummary(AuctionPlayer p) {
     final s = p.stats;
     if (s == null || s.isEmpty) return p.country;
     final parts = <String>[];
-    if (s['m'] != null) parts.add('${s['m']}M');
-    if (s['r'] != null) parts.add('${s['r']}R');
-    if (s['w'] != null) parts.add('${s['w']}W');
-    if (s['sr'] != null && s['w'] == null) parts.add('${s['sr']} SR');
-    if (s['econ'] != null) parts.add('${s['econ']} EC');
-    return parts.join(' • ');
+    if (s['sr'] != null) parts.add('SR ${s['sr']}');
+    if (s['econ'] != null) parts.add('EC ${s['econ']}');
+    return parts.isEmpty ? p.country : parts.join(' • ');
   }
 
   List<AuctionPlayer> get _filteredPlayers {
@@ -174,19 +179,14 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      color: roleBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: roleCol.withOpacity(0.35), width: 1.4),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      p.role,
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: roleCol),
-                    ),
+                  _PlayerPhotoThumb(
+                    photoUrl: _playerPhotoUrl(p),
+                    role: p.role,
+                    roleColor: roleCol,
+                    roleBg: roleBg,
+                    width: 66,
+                    height: 80,
+                    radius: 16,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -349,333 +349,378 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
       ('BOWL', 'BOWL', bowlCount),
     ];
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: Column(
-            children: [
-              // Summary Strip Card
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [_navyDark, _navy], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: _gold.withOpacity(0.45), width: 1.2),
-                  boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.14), blurRadius: 12, offset: const Offset(0, 5))],
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: Column(
+              children: [
+                // Summary Strip Card
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [_navyDark, _navy], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: _gold.withOpacity(0.45), width: 1.2),
+                    boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.14), blurRadius: 12, offset: const Offset(0, 5))],
+                  ),
+                  child: Row(
+                    children: [
+                      _CountPill(label: 'TOTAL', value: '$total', color: _gold),
+                      _vDiv(),
+                      _CountPill(label: 'BAT', value: '$batCount', color: const Color(0xFF93C5FD)),
+                      _vDiv(),
+                      _CountPill(label: 'WK', value: '$wkCount', color: const Color(0xFFC4B5FD)),
+                      _vDiv(),
+                      _CountPill(label: 'AR', value: '$arCount', color: const Color(0xFF6EE7B7)),
+                      _vDiv(),
+                      _CountPill(label: 'BOWL', value: '$bowlCount', color: const Color(0xFFFDBA74)),
+                    ],
+                  ),
                 ),
-                child: Row(
+                const SizedBox(height: 12),
+
+                // Search Box
+                TextField(
+                  controller: _searchCtrl,
+                  onChanged: (v) => setState(() => _search = v),
+                  style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700),
+                  decoration: InputDecoration(
+                    hintText: 'Search player, country or trait...',
+                    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5, fontWeight: FontWeight.w600),
+                    prefixIcon: const Icon(Icons.search_rounded, color: _navy, size: 20),
+                    suffixIcon: _search.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.close_rounded, size: 18, color: _muted),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() => _search = '');
+                            },
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _navy, width: 1.6)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Role Filter Chips
+                SizedBox(
+                  height: 36,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: roleChips.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 7),
+                    itemBuilder: (_, idx) {
+                      final chip = roleChips[idx];
+                      final active = _roleFilter == chip.$1;
+                      return GestureDetector(
+                        onTap: () => setState(() => _roleFilter = chip.$1),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 140),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: active ? _navy : Colors.white,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: active ? _navy : _border),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                chip.$2,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: active ? Colors.white : _ink,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                '${chip.$3}',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: active ? _gold : _muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 9),
+
+                // Origin Toggle + Sort Row
+                Row(
                   children: [
-                    _CountPill(label: 'TOTAL', value: '$total', color: _gold),
-                    _vDiv(),
-                    _CountPill(label: 'BAT', value: '$batCount', color: const Color(0xFF93C5FD)),
-                    _vDiv(),
-                    _CountPill(label: 'WK', value: '$wkCount', color: const Color(0xFFC4B5FD)),
-                    _vDiv(),
-                    _CountPill(label: 'AR', value: '$arCount', color: const Color(0xFF6EE7B7)),
-                    _vDiv(),
-                    _CountPill(label: 'BOWL', value: '$bowlCount', color: const Color(0xFFFDBA74)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Search Box
-              TextField(
-                controller: _searchCtrl,
-                onChanged: (v) => setState(() => _search = v),
-                style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700),
-                decoration: InputDecoration(
-                  hintText: 'Search player, country or trait...',
-                  hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5, fontWeight: FontWeight.w600),
-                  prefixIcon: const Icon(Icons.search_rounded, color: _navy, size: 20),
-                  suffixIcon: _search.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 18, color: _muted),
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            setState(() => _search = '');
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _navy, width: 1.6)),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Role Filter Chips
-              SizedBox(
-                height: 36,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: roleChips.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 7),
-                  itemBuilder: (_, idx) {
-                    final chip = roleChips[idx];
-                    final active = _roleFilter == chip.$1;
-                    return GestureDetector(
-                      onTap: () => setState(() => _roleFilter = chip.$1),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 140),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
-                          color: active ? _navy : Colors.white,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: active ? _navy : _border),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(color: _border),
                         ),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              chip.$2,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w900,
-                                color: active ? Colors.white : _ink,
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              '${chip.$3}',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                color: active ? _gold : _muted,
-                              ),
-                            ),
+                            _originChip('ALL', 'All'),
+                            _originChip('IND', 'IND $indCount'),
+                            _originChip('OS', 'OS $osCount'),
                           ],
                         ),
                       ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 9),
-
-              // Origin Toggle + Sort Row
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(11),
                         border: Border.all(color: _border),
                       ),
-                      child: Row(
-                        children: [
-                          _originChip('ALL', 'All'),
-                          _originChip('IND', 'IND $indCount'),
-                          _originChip('OS', 'OS $osCount'),
-                        ],
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _sortBy,
+                          icon: const Icon(Icons.sort_rounded, size: 17, color: _navy),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _ink),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _sortBy = v);
+                          },
+                          items: const [
+                            DropdownMenuItem(value: 'PRICE_DESC', child: Text('Price High')),
+                            DropdownMenuItem(value: 'PRICE_ASC', child: Text('Price Low')),
+                            DropdownMenuItem(value: 'NAME_ASC', child: Text('Name A-Z')),
+                            DropdownMenuItem(value: 'MATCHES_DESC', child: Text('Matches')),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(color: _border),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Showing ${filtered.length} of $total players',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _ink),
                     ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: _sortBy,
-                        icon: const Icon(Icons.sort_rounded, size: 17, color: _navy),
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _ink),
-                        onChanged: (v) {
-                          if (v != null) setState(() => _sortBy = v);
-                        },
-                        items: const [
-                          DropdownMenuItem(value: 'PRICE_DESC', child: Text('Price High')),
-                          DropdownMenuItem(value: 'PRICE_ASC', child: Text('Price Low')),
-                          DropdownMenuItem(value: 'NAME_ASC', child: Text('Name A-Z')),
-                          DropdownMenuItem(value: 'MATCHES_DESC', child: Text('Matches')),
-                        ],
-                      ),
+                    const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.visibility_off_rounded, size: 12.5, color: Color(0xFFB45309)),
+                        SizedBox(width: 4),
+                        Text(
+                          'Blind Mode',
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFB45309)),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Showing ${filtered.length} of $total players',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _muted),
-                  ),
-                  const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.visibility_off_rounded, size: 12.5, color: Color(0xFFB45309)),
-                      SizedBox(width: 4),
-                      Text(
-                        'Blind Mode',
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFB45309)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
 
-        // Players List
-        Expanded(
-          child: filtered.isEmpty
-              ? Center(
+        if (filtered.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Container(
+                margin: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _border),
+                ),
+                child: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.search_off_rounded, size: 36, color: _muted),
+                    SizedBox(height: 10),
+                    Text('No players match your filter', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink)),
+                    SizedBox(height: 4),
+                    Text('Try clearing search or switching role/origin.', style: TextStyle(fontSize: 11.5, color: _muted)),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+            sliver: SliverList.separated(
+              itemCount: filtered.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 11),
+              itemBuilder: (_, idx) {
+                final p = filtered[idx];
+                final roleCol = _roleColor(p.role);
+                final roleBg = _roleBg(p.role);
+                final isMarquee = p.set == 'Marquee';
+                final stats = p.stats ?? const {};
+                final mVal = stats['m'] != null ? '${stats['m']}' : '—';
+                final rVal = stats['r'] != null ? '${stats['r']}' : '—';
+                final wVal = stats['w'] != null ? '${stats['w']}' : '—';
+
+                return InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => _showPlayerDetails(p),
                   child: Container(
-                    margin: const EdgeInsets.all(24),
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: _border),
-                    ),
-                    child: const Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.search_off_rounded, size: 36, color: _muted),
-                        SizedBox(height: 10),
-                        Text('No players match your filter', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink)),
-                        SizedBox(height: 4),
-                        Text('Try clearing search or switching role/origin.', style: TextStyle(fontSize: 11.5, color: _muted)),
+                      border: Border.all(
+                        color: isMarquee ? _gold.withOpacity(0.72) : _border,
+                        width: isMarquee ? 1.5 : 1.1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(color: _navyDark.withOpacity(0.05), blurRadius: 12, offset: const Offset(0, 4)),
                       ],
                     ),
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (_, idx) {
-                    final p = filtered[idx];
-                    final roleCol = _roleColor(p.role);
-                    final roleBg = _roleBg(p.role);
-                    final isMarquee = p.set == 'Marquee';
-
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => _showPlayerDetails(p),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: isMarquee ? _gold.withOpacity(0.65) : _border,
-                            width: isMarquee ? 1.3 : 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(color: _navyDark.withOpacity(0.03), blurRadius: 8, offset: const Offset(0, 3)),
-                          ],
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // Large Crisp Player Portrait Photo
+                        _PlayerPhotoThumb(
+                          photoUrl: _playerPhotoUrl(p),
+                          role: p.role,
+                          roleColor: roleCol,
+                          roleBg: roleBg,
+                          width: 72,
+                          height: 92,
+                          radius: 15,
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: roleBg,
-                                borderRadius: BorderRadius.circular(13),
-                                border: Border.all(color: roleCol.withOpacity(0.3)),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                p.role,
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: roleCol),
-                              ),
-                            ),
-                            const SizedBox(width: 11),
-                            Expanded(
-                              child: Column(
+                        const SizedBox(width: 12),
+
+                        // Right Column: Name + Price + Role/Country + Boxed Stats Grid
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          p.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                p.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppFonts.display(size: 15.5, color: _ink, letterSpacing: -0.1, tabular: false),
+                                              ),
+                                            ),
+                                            if (isMarquee) ...[
+                                              const SizedBox(width: 5),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFFFEF3C7),
+                                                  borderRadius: BorderRadius.circular(999),
+                                                  border: Border.all(color: const Color(0xFFFCD34D)),
+                                                ),
+                                                child: const Text('MQ', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E))),
+                                              ),
+                                            ],
+                                          ],
                                         ),
-                                      ),
-                                      if (isMarquee) ...[
-                                        const SizedBox(width: 5),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFEF3C7),
-                                            borderRadius: BorderRadius.circular(999),
-                                          ),
-                                          child: const Text('MQ', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E))),
+                                        const SizedBox(height: 3.5),
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                              decoration: BoxDecoration(
+                                                color: p.overseas ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+                                                borderRadius: BorderRadius.circular(5),
+                                              ),
+                                              child: Text(
+                                                p.overseas ? 'OS' : 'IND',
+                                                style: TextStyle(
+                                                  fontSize: 8.5,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: p.overseas ? const Color(0xFFDC2626) : _emerald,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                              decoration: BoxDecoration(
+                                                color: roleBg,
+                                                borderRadius: BorderRadius.circular(5),
+                                              ),
+                                              child: Text(
+                                                p.role,
+                                                style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: roleCol),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                _statSummary(p),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontSize: 10.5, color: _muted, fontWeight: FontWeight.w700),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ],
-                                    ],
+                                    ),
                                   ),
-                                  const SizedBox(height: 2.5),
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                        decoration: BoxDecoration(
-                                          color: p.overseas ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
-                                          borderRadius: BorderRadius.circular(5),
-                                        ),
-                                        child: Text(
-                                          p.overseas ? 'OS' : 'IND',
-                                          style: TextStyle(
-                                            fontSize: 8.5,
-                                            fontWeight: FontWeight.w900,
-                                            color: p.overseas ? const Color(0xFFDC2626) : _emerald,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          _statSummary(p),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w600),
-                                        ),
-                                      ),
-                                    ],
+                                  const SizedBox(width: 7),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEEF2FF),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: _navy.withOpacity(0.18)),
+                                    ),
+                                    child: Text(
+                                      _formatLakhs(p.basePrice),
+                                      style: AppFonts.display(size: 11.5, color: _navy),
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEEF2FF),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: _navy.withOpacity(0.14)),
+                              const SizedBox(height: 10),
+
+                              // Clean Boxed Stats Grid: MATCHES | RUNS | WICKETS
+                              Row(
+                                children: [
+                                  Expanded(child: _StatTileBox(label: 'MATCHES', value: mVal, accent: _navy)),
+                                  const SizedBox(width: 6),
+                                  Expanded(child: _StatTileBox(label: 'RUNS', value: rVal, accent: const Color(0xFF2563EB))),
+                                  const SizedBox(width: 6),
+                                  Expanded(child: _StatTileBox(label: 'WICKETS', value: wVal, accent: _emerald)),
+                                ],
                               ),
-                              child: Text(
-                                _formatLakhs(p.basePrice),
-                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _navy),
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                ),
-        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
       ],
     );
   }
@@ -769,6 +814,109 @@ class _CountPill extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Color(0xFFCBD5E1), letterSpacing: 0.4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlayerPhotoThumb extends StatelessWidget {
+  final String photoUrl;
+  final String role;
+  final Color roleColor;
+  final Color roleBg;
+  final double width;
+  final double height;
+  final double radius;
+
+  const _PlayerPhotoThumb({
+    required this.photoUrl,
+    required this.role,
+    required this.roleColor,
+    required this.roleBg,
+    required this.width,
+    required this.height,
+    required this.radius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: roleBg,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: roleColor.withOpacity(0.32), width: 1.3),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.network(
+        photoUrl,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (_, __, ___) => Center(
+          child: Text(
+            role,
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: roleColor),
+          ),
+        ),
+        loadingBuilder: (ctx, child, progress) {
+          if (progress == null) return child;
+          return Center(
+            child: Text(
+              role,
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: roleColor.withOpacity(0.6)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StatTileBox extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color accent;
+
+  const _StatTileBox({
+    required this.label,
+    required this.value,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6.5),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.05),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 8.0,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF64748B),
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppFonts.display(size: 13.5, color: value == '—' ? const Color(0xFF94A3B8) : accent, height: 1.05),
           ),
         ],
       ),
