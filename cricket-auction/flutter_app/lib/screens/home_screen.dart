@@ -173,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _appBarTitle() {
     switch (_navIndex) {
       case 1:
-        return 'Auction Players (200)';
+        return 'Auction Players (204)';
       case 2:
         return 'Auction Rules';
       case 3:
@@ -625,7 +625,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.groups_rounded,
                   iconBg: const Color(0xFFEFF6FF),
                   iconColor: const Color(0xFF2563EB),
-                  title: 'Auction Players List (200)',
+                  title: 'Auction Players List (204)',
                   subtitle: 'Browse stats, roles & base prices',
                   onTap: () => setState(() => _navIndex = 1),
                 ),
@@ -669,13 +669,7 @@ class _HomeScreenState extends State<HomeScreen> {
               label: const Text('LOGOUT', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, letterSpacing: 0.7)),
             ),
           ),
-          const SizedBox(height: 18),
-          const Center(
-            child: Text(
-              'Cricket Auction Live • v1.0.3+4',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _muted),
-            ),
-          ),
+          const SizedBox(height: 12),
         ],
       ),
     );
