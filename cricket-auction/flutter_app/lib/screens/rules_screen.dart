@@ -85,7 +85,7 @@ class RulesScreen extends StatelessWidget {
               const SizedBox(height: 14),
               const Row(
                 children: [
-                  Expanded(child: _HeroStatBox(value: '205', label: 'ACTIVE STARS', color: _gold)),
+                  Expanded(child: _HeroStatBox(value: '212', label: 'ACTIVE STARS', color: _gold)),
                   SizedBox(width: 7),
                   Expanded(child: _HeroStatBox(value: '3', label: 'FIXED RETAIN', color: Color(0xFF38BDF8))),
                   SizedBox(width: 7),

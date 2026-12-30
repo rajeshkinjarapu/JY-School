@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Added 7 Andhra Pradesh (ACA) IPL Players + Photo Aliases (`205 → 212`)**
+> - [iplPreset.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/data/iplPreset.js) & [ipl_preset.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/data/ipl_preset.dart): **`Ashwin Hebbar` (BAT, 82), `Satyanarayana Raju` (BOWL/Death, 80), `SDNV Prasad` (WK, 79), `Shaik Rasheed` (BAT, 79), `Tripurana Vijay` (AR/Spin, 78), `Pyla Avinash` (AR/Pace, 78), `Ricky Bhui` (BAT/Cap, 78)** యాడ్ చేశాము *(మొత్తం 212 Active Players!)*.
+> - [server.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/server.js): `WIKI_NAME_ALIASES` లో ఏడుగురికీ Wikipedia టైటిల్ అలియాసులు జతచేయబడ్డాయి.
+> - [rules_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/rules_screen.dart) & [home_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/home_screen.dart): కౌంట్లు `205 → 212` గా అప్‌డేట్ చేయబడ్డాయి.
+
 > ✅ **DONE (User Request — December 30, 2026): Smart Generous Auction Pool Scaling (Option 1)**
 > - [auctionEngine.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/auctionEngine.js) & [local_auction_engine.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/local_auction_engine.dart): Retained ప్లేయర్లను వేరుగా ఉంచి `needPending = Math.max(64, Math.round(totalNeededSlots * 2.5) + 12)` (capped at `pending.length`) అమలు చేశాము.
 >   - **2 Teams:** `CLASSIC_11` = **70** *(6 retained + 64 lots; పాత 37)* | `MEGA/MINI` = **93** *(6 + 87 lots; పాత 46)* | `SPRINT_5` = **66** *(2 + 64 lots)*.

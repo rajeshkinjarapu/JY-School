@@ -112,6 +112,13 @@ const WIKI_NAME_ALIASES = {
   'siddharth joon': ['Siddharth Joon'],
   'bailapudi yeswanth': ['Bailapudi Yeswanth'],
   'prince yadav': ['Prince Yadav (cricketer)', 'Prince Yadav'],
+  'ashwin hebbar': ['Ashwin Hebbar'],
+  'satyanarayana raju': ['Satyanarayana Raju', 'Penumatsa Venkata Satyanarayana Raju'],
+  'sdnv prasad': ['SDNV Prasad', 'S. D. N. V. Prasad', 'Seeram Venkata Rahul'],
+  'shaik rasheed': ['Shaik Rasheed'],
+  'tripurana vijay': ['Tripurana Vijay'],
+  'pyla avinash': ['Pyla Avinash'],
+  'ricky bhui': ['Ricky Bhui'],
 };
 
 function ensureAutoPhotosCacheDir() {

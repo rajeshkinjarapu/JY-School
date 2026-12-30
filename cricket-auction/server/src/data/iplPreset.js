@@ -258,6 +258,15 @@ const IPL_PLAYERS = [
   { name: 'Allah Ghazanfar', role: 'BOWL', country: 'Afghanistan', overseas: true, basePrice: 100, set: 'Bowlers', rating: 82, stats: { m: 14, w: 21, econ: 7.35 }, traits: ['Spinner', 'Mystery'] },
   { name: 'Digvesh Singh Rathi', role: 'BOWL', country: 'India', overseas: false, basePrice: 50, set: 'Bowlers', rating: 82, stats: { m: 14, w: 18, econ: 7.62 }, traits: ['Spinner', 'Mystery', 'Emerging Star'] },
   { name: 'Prince Yadav', role: 'BOWL', country: 'India', overseas: false, basePrice: 50, set: 'Bowlers', rating: 78, stats: { m: 14, w: 12, econ: 9.10 }, traits: ['Express Pace', 'Emerging Star'] },
+
+  // Andhra Pradesh (ACA) IPL Players (+7)
+  { name: 'Ashwin Hebbar', role: 'BAT', country: 'India', overseas: false, basePrice: 50, set: 'Batters', rating: 82, stats: { m: 42, r: 1095, sr: 146.5 }, traits: ['Finisher', 'Power Hitter', 'Emerging Star'] },
+  { name: 'Satyanarayana Raju', role: 'BOWL', country: 'India', overseas: false, basePrice: 50, set: 'Bowlers', rating: 80, stats: { m: 18, w: 26, econ: 8.65 }, traits: ['Death Specialist', 'Powerplay Bowler'] },
+  { name: 'SDNV Prasad', role: 'WK', country: 'India', overseas: false, basePrice: 50, set: 'Wicketkeepers', rating: 79, stats: { m: 14, r: 345, sr: 158.2 }, traits: ['Finisher', 'Keeper', 'Left-Hander'] },
+  { name: 'Shaik Rasheed', role: 'BAT', country: 'India', overseas: false, basePrice: 50, set: 'Batters', rating: 79, stats: { m: 18, r: 410, sr: 132.5 }, traits: ['Anchor', 'Emerging Star'] },
+  { name: 'Tripurana Vijay', role: 'AR', country: 'India', overseas: false, basePrice: 50, set: 'All-Rounders', rating: 78, stats: { m: 14, r: 195, w: 15 }, traits: ['Spinner', 'Emerging Star'] },
+  { name: 'Pyla Avinash', role: 'AR', country: 'India', overseas: false, basePrice: 50, set: 'All-Rounders', rating: 78, stats: { m: 12, r: 260, w: 7 }, traits: ['Power Hitter', 'Pace AR'] },
+  { name: 'Ricky Bhui', role: 'BAT', country: 'India', overseas: false, basePrice: 50, set: 'Batters', rating: 78, stats: { m: 64, r: 1620, sr: 131.8 }, traits: ['Captain', 'Anchor'] },
 ];
 
 // Fixed 3 retained players per team for MINI 2027 mode (₹18 + ₹14 + ₹11 = ₹43 Cr deducted from ₹120 Cr -> ₹77 Cr left)

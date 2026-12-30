@@ -623,7 +623,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.groups_rounded,
                   iconBg: const Color(0xFFEFF6FF),
                   iconColor: const Color(0xFF2563EB),
-                  title: 'Auction Players List (${205 + AppConfig.customPlayers.length})',
+                  title: 'Auction Players List (${212 + AppConfig.customPlayers.length})',
                   subtitle: 'Browse stats, roles & base prices',
                   onTap: () => setState(() => _navIndex = 1),
                 ),

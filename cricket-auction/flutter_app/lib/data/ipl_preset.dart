@@ -362,6 +362,15 @@ class IplPreset {
       ('Allah Ghazanfar', 'BOWL', 'Afghanistan', true, 100, 'Bowlers', 82, {'m': 14, 'w': 21, 'econ': 7.35}, ['Spinner', 'Mystery']),
       ('Digvesh Singh Rathi', 'BOWL', 'India', false, 50, 'Bowlers', 82, {'m': 14, 'w': 18, 'econ': 7.62}, ['Spinner', 'Mystery', 'Emerging Star']),
       ('Prince Yadav', 'BOWL', 'India', false, 50, 'Bowlers', 78, {'m': 14, 'w': 12, 'econ': 9.10}, ['Express Pace', 'Emerging Star']),
+
+      // Andhra Pradesh (ACA) IPL Players (+7)
+      ('Ashwin Hebbar', 'BAT', 'India', false, 50, 'Batters', 82, {'m': 42, 'r': 1095, 'sr': 146.5}, ['Finisher', 'Power Hitter', 'Emerging Star']),
+      ('Satyanarayana Raju', 'BOWL', 'India', false, 50, 'Bowlers', 80, {'m': 18, 'w': 26, 'econ': 8.65}, ['Death Specialist', 'Powerplay Bowler']),
+      ('SDNV Prasad', 'WK', 'India', false, 50, 'Wicketkeepers', 79, {'m': 14, 'r': 345, 'sr': 158.2}, ['Finisher', 'Keeper', 'Left-Hander']),
+      ('Shaik Rasheed', 'BAT', 'India', false, 50, 'Batters', 79, {'m': 18, 'r': 410, 'sr': 132.5}, ['Anchor', 'Emerging Star']),
+      ('Tripurana Vijay', 'AR', 'India', false, 50, 'All-Rounders', 78, {'m': 14, 'r': 195, 'w': 15}, ['Spinner', 'Emerging Star']),
+      ('Pyla Avinash', 'AR', 'India', false, 50, 'All-Rounders', 78, {'m': 12, 'r': 260, 'w': 7}, ['Power Hitter', 'Pace AR']),
+      ('Ricky Bhui', 'BAT', 'India', false, 50, 'Batters', 78, {'m': 64, 'r': 1620, 'sr': 131.8}, ['Captain', 'Anchor']),
     ];
     int i = 0;
     return specs.map((p) {
