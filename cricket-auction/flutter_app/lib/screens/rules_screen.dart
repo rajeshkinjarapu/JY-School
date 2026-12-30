@@ -65,16 +65,16 @@ class RulesScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Official IPL Auction Rulebook',
-                          style: AppFonts.display(size: 17.5, color: Colors.white),
+                          style: AppFonts.display(size: 19, color: Colors.white),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         const Text(
                           'Clear tables & quick-read boxes for bidding, retentions, scoring & prizes.',
                           style: TextStyle(
-                            fontSize: 11.2,
-                            color: Color(0xFFCBD5E1),
+                            fontSize: 12.2,
+                            color: Color(0xFFE2E8F0),
                             fontWeight: FontWeight.w600,
-                            height: 1.3,
+                            height: 1.32,
                           ),
                         ),
                       ],
@@ -172,7 +172,7 @@ class RulesScreen extends StatelessWidget {
           number: '02',
           icon: Icons.groups_rounded,
           accent: _emerald,
-          title: 'Dynamic Player Pool (205 Stars)',
+          title: 'Dynamic Player Pool (212 Stars)',
           subtitle: 'Pool auto-scales to room size and prioritizes top-rated active IPL 2027 players.',
           child: Column(
             children: [
@@ -315,8 +315,8 @@ class RulesScreen extends StatelessWidget {
           number: '04',
           icon: Icons.leaderboard_rounded,
           accent: _purple,
-          title: 'Winner Points & Blind Mode',
-          subtitle: 'Player ★ ratings stay hidden during live bidding. Teams are scored on 4 factors:',
+          title: 'Winner Points Formula',
+          subtitle: 'Every squad is scored live on 4 transparent factors:',
           child: Column(
             children: [
               // Visual Stacked Weight Bar
@@ -369,37 +369,38 @@ class RulesScreen extends StatelessWidget {
               const SizedBox(height: 9),
               // Leftover Purse Tie-Breaker Highlight Box
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF7ED),
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: const Color(0xFFFDBA74), width: 1.1),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFFDBA74), width: 1.2),
                 ),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                       decoration: BoxDecoration(
                         color: _orange,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
                         'TIE-BREAK',
-                        style: TextStyle(fontSize: 9.8, fontWeight: FontWeight.w900, color: Colors.white),
+                        style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w900, color: Colors.white),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 11),
                     const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Leftover Purse — Tie-Breaker Only',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ink),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ink),
                           ),
+                          SizedBox(height: 2),
                           Text(
                             'No extra points for hoarding budget! Remaining purse counts only to break equal-score ties.',
-                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: _inkSoft, height: 1.25),
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _inkSoft, height: 1.32),
                           ),
                         ],
                       ),
@@ -584,19 +585,22 @@ class RulesScreen extends StatelessWidget {
 
   static TableRow _tableHeaderRow(List<String> labels, {Color bg = _navyDark}) {
     return TableRow(
-      decoration: BoxDecoration(color: bg),
+      decoration: BoxDecoration(
+        color: bg,
+        border: const Border(bottom: BorderSide(color: _gold, width: 2.2)),
+      ),
       children: labels
           .map(
             (text) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 13.5),
               child: Text(
                 text,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 9.2,
+                  fontSize: 10.6,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
-                  letterSpacing: 0.45,
+                  letterSpacing: 0.55,
                 ),
               ),
             ),
@@ -614,15 +618,16 @@ class RulesScreen extends StatelessWidget {
     required bool tint,
   }) {
     return TableRow(
-      decoration: BoxDecoration(color: tint ? const Color(0xFFF8FAFC) : Colors.white),
+      decoration: BoxDecoration(color: tint ? const Color(0xFFF6F9FF) : Colors.white),
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(mode, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _ink)),
-              Text(tag, style: const TextStyle(fontSize: 9.3, fontWeight: FontWeight.w700, color: _muted)),
+              Text(mode, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ink, height: 1.15)),
+              const SizedBox(height: 2.5),
+              Text(tag, style: const TextStyle(fontSize: 10.4, fontWeight: FontWeight.w700, color: _muted, height: 1.2)),
             ],
           ),
         ),
@@ -641,11 +646,11 @@ class RulesScreen extends StatelessWidget {
     required bool tint,
   }) {
     return TableRow(
-      decoration: BoxDecoration(color: tint ? const Color(0xFFF8FAFC) : Colors.white),
+      decoration: BoxDecoration(color: tint ? const Color(0xFFF6F9FF) : Colors.white),
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-          child: Text(teams, style: const TextStyle(fontSize: 11.3, fontWeight: FontWeight.w800, color: _ink)),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+          child: Text(teams, style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w800, color: _ink)),
         ),
         _centerCell(mega, color: _navy, bg: const Color(0xFFEEF2FF)),
         _centerCell(classic, color: _emerald),
@@ -662,49 +667,49 @@ class RulesScreen extends StatelessWidget {
     required bool tint,
   }) {
     return TableRow(
-      decoration: BoxDecoration(color: tint ? const Color(0xFFF8FAFC) : Colors.white),
+      decoration: BoxDecoration(color: tint ? const Color(0xFFF6F9FF) : Colors.white),
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 14),
           child: Row(
             children: [
               Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2)),
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2.5)),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 7),
               Expanded(
                 child: Text(
                   factor,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _ink, height: 1.25),
+                  style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: _ink, height: 1.25),
                 ),
               ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 12),
           child: Center(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+              padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 5),
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: accent.withOpacity(0.28)),
+                color: accent.withOpacity(0.13),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: accent.withOpacity(0.32)),
               ),
               child: Text(
                 weight,
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: accent),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: accent),
               ),
             ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 12),
           child: Text(
             details,
-            style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w600, color: _inkSoft, height: 1.28),
+            style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w600, color: _inkSoft, height: 1.32),
           ),
         ),
       ],
@@ -718,38 +723,38 @@ class RulesScreen extends StatelessWidget {
     required bool tint,
   }) {
     return TableRow(
-      decoration: BoxDecoration(color: tint ? const Color(0xFFFEF3C7).withOpacity(0.45) : const Color(0xFFFFFBEB)),
+      decoration: BoxDecoration(color: tint ? const Color(0xFFFEF3C7).withOpacity(0.55) : const Color(0xFFFFFBEB)),
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
           child: Text(
             roomSize,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: Color(0xFF78350F)),
+            style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w800, color: Color(0xFF78350F)),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
           child: Center(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
               decoration: BoxDecoration(
                 color: const Color(0xFFD97706),
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 first,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Colors.white),
               ),
             ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
           child: Text(
             others,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10.4, fontWeight: FontWeight.w800, color: _ink),
+            style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800, color: _ink),
           ),
         ),
       ],
@@ -758,24 +763,24 @@ class RulesScreen extends StatelessWidget {
 
   static Widget _centerCell(String text, {required Color color, Color? bg}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 11),
       child: Center(
         child: bg == null
             ? Text(
                 text,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 10.8, fontWeight: FontWeight.w800, color: color),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: color),
               )
             : Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
                   color: bg,
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   text,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w800, color: color),
+                  style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: color),
                 ),
               ),
       ),
@@ -848,29 +853,29 @@ class _HeroStatBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.16)),
+        color: Colors.white.withOpacity(0.09),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: Colors.white.withOpacity(0.18)),
       ),
       child: Column(
         children: [
           Text(
             value,
-            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: color, height: 1.1),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: color, height: 1.1),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 3.5),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 7.4,
+              fontSize: 8.2,
               fontWeight: FontWeight.w800,
               color: Color(0xFFE2E8F0),
-              letterSpacing: 0.2,
+              letterSpacing: 0.25,
             ),
           ),
         ],
@@ -917,16 +922,16 @@ class _SectionBox extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: accent.withOpacity(0.28)),
+                  color: accent.withOpacity(0.13),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: accent.withOpacity(0.32)),
                 ),
-                child: Icon(icon, color: accent, size: 19),
+                child: Icon(icon, color: accent, size: 22),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -934,20 +939,20 @@ class _SectionBox extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 16.5,
                         fontWeight: FontWeight.w900,
                         color: RulesScreen._ink,
                         height: 1.15,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 2.5),
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 10.6,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: RulesScreen._muted,
-                        height: 1.25,
+                        height: 1.28,
                       ),
                     ),
                   ],
@@ -955,14 +960,14 @@ class _SectionBox extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  color: accent.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: Text(
                   number,
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: accent),
+                  style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w900, color: accent),
                 ),
               ),
             ],
@@ -1015,11 +1020,11 @@ class _MiniRuleBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: RulesScreen._borderStrong.withOpacity(0.8)),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: RulesScreen._borderStrong.withOpacity(0.85)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1027,41 +1032,41 @@ class _MiniRuleBox extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(5.5),
+                padding: const EdgeInsets.all(6.5),
                 decoration: BoxDecoration(
                   color: accent.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, size: 15, color: accent),
+                child: Icon(icon, size: 17, color: accent),
               ),
               const Spacer(),
               Text(
                 step,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: accent.withOpacity(0.8)),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: accent.withOpacity(0.85)),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           Text(
             title,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: RulesScreen._ink),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: RulesScreen._ink),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 4.5),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
+            padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 3.5),
             decoration: BoxDecoration(
-              color: accent.withOpacity(0.11),
-              borderRadius: BorderRadius.circular(6),
+              color: accent.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(7),
             ),
             child: Text(
               highlight,
-              style: TextStyle(fontSize: 9.7, fontWeight: FontWeight.w900, color: accent),
+              style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w900, color: accent),
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           Text(
             desc,
-            style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w600, color: RulesScreen._muted, height: 1.28),
+            style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w600, color: RulesScreen._muted, height: 1.32),
           ),
         ],
       ),
@@ -1087,7 +1092,7 @@ class _BarLegend extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           text,
-          style: const TextStyle(fontSize: 9.2, fontWeight: FontWeight.w800, color: RulesScreen._inkSoft),
+          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: RulesScreen._inkSoft),
         ),
       ],
     );
@@ -1109,32 +1114,32 @@ class _PolicyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: accent.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accent.withOpacity(0.28)),
+        color: accent.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: accent.withOpacity(0.32)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
             decoration: BoxDecoration(
               color: accent,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(7),
             ),
             child: Text(
               badge,
-              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.2),
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.25),
             ),
           ),
-          const SizedBox(height: 7),
-          Text(title, style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w900, color: RulesScreen._ink)),
-          const SizedBox(height: 2.5),
+          const SizedBox(height: 8),
+          Text(title, style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900, color: RulesScreen._ink)),
+          const SizedBox(height: 3),
           Text(
             desc,
-            style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w600, color: RulesScreen._inkSoft, height: 1.25),
+            style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w600, color: RulesScreen._inkSoft, height: 1.3),
           ),
         ],
       ),
@@ -1159,11 +1164,11 @@ class _FeatureBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: RulesScreen._borderStrong.withOpacity(0.8)),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: RulesScreen._borderStrong.withOpacity(0.85)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1171,33 +1176,33 @@ class _FeatureBox extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
                   color: accent.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 17, color: accent),
+                child: Icon(icon, size: 19, color: accent),
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 2.5),
+                padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 3),
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(5),
+                  color: accent.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   tag,
-                  style: TextStyle(fontSize: 8.2, fontWeight: FontWeight.w900, color: accent),
+                  style: TextStyle(fontSize: 9.2, fontWeight: FontWeight.w900, color: accent),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: RulesScreen._ink)),
-          const SizedBox(height: 3),
+          const SizedBox(height: 9),
+          Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: RulesScreen._ink)),
+          const SizedBox(height: 3.5),
           Text(
             desc,
-            style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w600, color: RulesScreen._muted, height: 1.28),
+            style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w600, color: RulesScreen._muted, height: 1.32),
           ),
         ],
       ),
@@ -1215,21 +1220,21 @@ class _InfoStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8.5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10.5),
       decoration: BoxDecoration(
-        color: accent.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: accent.withOpacity(0.22)),
+        color: accent.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accent.withOpacity(0.26)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 15, color: accent),
-          const SizedBox(width: 7),
+          Icon(icon, size: 17, color: accent),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 10.5, color: RulesScreen._inkSoft, fontWeight: FontWeight.w600, height: 1.3),
+              style: const TextStyle(fontSize: 11.6, color: RulesScreen._inkSoft, fontWeight: FontWeight.w600, height: 1.35),
             ),
           ),
         ],

@@ -1,5 +1,8 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): `Auction Rules` Book — Larger Text, Taller Tables & Gold Header Accent (`Shorebird OTA Patch`!)**
+> - [rules_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/rules_screen.dart): Hero, Section Headers (`14.5 → 16.5px`), Icons (`36 → 42px`), అన్ని టేబుల్ హెడర్ల ఎత్తు (`vertical: 9 → 13.5`) + గోల్డ్ బాటమ్ లైన్, టేబుల్ రో ఎత్తు (`vertical: 9 → 14`) + ఫాంట్లు (`10.2 → 11.4–13px`), Rule/Policy/Feature కార్డులు & Info strips అన్నీ పెద్ద, స్పష్టమైన సైజ్‌లలో అప్‌గ్రేడ్ చేశాము; `205 Stars` → **`212 Stars`** సింక్!
+
 > ✅ **DONE (User Request — December 30, 2026): Ultra-Fast Auction Voice (`RAM Cache + Lookahead Prefetch + 0ms Trigger + Short IPL Calls`) (`Shorebird OTA Patch`!)**
 > - [voice_service.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/services/voice_service.dart) & [auction_room_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart):
 >   - `AuctionRoomScreen.initState()` లోనే **`_voice.init()`** eager warm-up + common rapid clips pre-warm (`Going once!`, `Going twice!`, `Last call!`, `Unsold.`, `Paused.`, `Resumed.`).
