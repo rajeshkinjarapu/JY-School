@@ -1,5 +1,11 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../models/auction_models.dart';
 import '../utils/formatters.dart';
 import '../widgets/team_logo_badge.dart';
@@ -36,7 +42,9 @@ class _WinnerScreenState extends State<WinnerScreen> {
   static const _gold = Color(0xFFF5B700);
   static const _emerald = Color(0xFF059669);
 
+  final GlobalKey _posterKey = GlobalKey();
   bool _posterMode = false;
+  bool _sharingImage = false;
 
   String _buildShareText() {
     final r = widget.snapshot;
@@ -100,7 +108,7 @@ class _WinnerScreenState extends State<WinnerScreen> {
     return buf.toString();
   }
 
-  Future<void> _shareResult() async {
+  Future<void> _copyShareText() async {
     final text = _buildShareText();
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
@@ -161,6 +169,50 @@ class _WinnerScreenState extends State<WinnerScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _shareResult() async {
+    if (_sharingImage) return;
+    final caption = _buildShareText();
+
+    if (kIsWeb) {
+      await _copyShareText();
+      return;
+    }
+
+    setState(() => _sharingImage = true);
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      final boundary = _posterKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) {
+        await _copyShareText();
+        return;
+      }
+
+      final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) {
+        await _copyShareText();
+        return;
+      }
+
+      final pngBytes = byteData.buffer.asUint8List();
+      final dir = await getTemporaryDirectory();
+      final safeCode = widget.snapshot.code.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
+      final file = File('${dir.path}/champion_${safeCode}_${DateTime.now().millisecondsSinceEpoch}.png');
+      await file.writeAsBytes(pngBytes, flush: true);
+
+      HapticFeedback.mediumImpact();
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'image/png')],
+        text: caption,
+        subject: '${widget.snapshot.name} — Auction Champion',
+      );
+    } catch (_) {
+      if (mounted) await _copyShareText();
+    } finally {
+      if (mounted) setState(() => _sharingImage = false);
+    }
   }
 
   void _openFullResults() {
@@ -247,9 +299,20 @@ class _WinnerScreenState extends State<WinnerScreen> {
                       tooltip: _posterMode ? 'Full View' : 'Poster View (Screenshot)',
                     ),
                     IconButton(
-                      onPressed: _shareResult,
-                      icon: const Icon(Icons.share_rounded, color: Color(0xFF6EE7B7), size: 22),
-                      tooltip: 'Share Result',
+                      onPressed: _copyShareText,
+                      icon: const Icon(Icons.copy_rounded, color: Colors.white70, size: 20),
+                      tooltip: 'Copy Text Summary',
+                    ),
+                    IconButton(
+                      onPressed: _sharingImage ? null : _shareResult,
+                      icon: _sharingImage
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF6EE7B7)),
+                            )
+                          : const Icon(Icons.share_rounded, color: Color(0xFF6EE7B7), size: 22),
+                      tooltip: 'Share Champion Card Image',
                     ),
                   ],
                 ),
@@ -263,8 +326,12 @@ class _WinnerScreenState extends State<WinnerScreen> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(16, _posterMode ? 28 : 16, 16, 20),
                 children: [
-                  // 1. GRAND CHAMPION POSTER CARD
-                  if (winner != null) _buildChampionPoster(r, winner, mode),
+                  // 1. GRAND CHAMPION POSTER CARD (Wrapped in RepaintBoundary for 3x HD PNG Share!)
+                  if (winner != null)
+                    RepaintBoundary(
+                      key: _posterKey,
+                      child: _buildChampionPoster(r, winner, mode),
+                    ),
                   if (r.prizePool != null && r.prizePool!.grossPool > 0) ...[
                     const SizedBox(height: 12),
                     Container(
@@ -630,14 +697,23 @@ class _WinnerScreenState extends State<WinnerScreen> {
                           child: SizedBox(
                             height: 52,
                             child: FilledButton.icon(
-                              onPressed: _shareResult,
+                              onPressed: _sharingImage ? null : _shareResult,
                               style: FilledButton.styleFrom(
                                 backgroundColor: _emerald,
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),
-                              icon: const Icon(Icons.share_rounded, size: 19),
-                              label: const Text('SHARE RESULT', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
+                              icon: _sharingImage
+                                  ? const SizedBox(
+                                      width: 17,
+                                      height: 17,
+                                      child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                                    )
+                                  : const Icon(Icons.share_rounded, size: 19),
+                              label: Text(
+                                _sharingImage ? 'PREPARING...' : 'SHARE CARD',
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900),
+                              ),
                             ),
                           ),
                         ),

@@ -1,5 +1,19 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 30, 2026): Cricket Auction `v1.0.4+5` — Admin-Only Agora Live Voice + Champion Card PNG Share**
+> - **Server (`cricket-auction/server/`):**
+>   - `package.json`: `"agora-token": "^2.0.5"` యాడ్ చేశాము.
+>   - `auctionEngine.js`: `getRoomSnapshot` లో `liveVoiceEnabled` ఫ్లాగ్ ఎక్స్‌పోజ్.
+>   - `server.js`: `POST /api/rooms` లో **`room.liveVoiceEnabled = isAdminUser && req.body?.liveVoiceEnabled !== false`** (Admin రూమ్స్‌కే లాక్!) + **`GET /api/voice/agora-token?room=CODE`** (`403` non-admin block, `503` safe message if `AGORA_APP_ID` missing, 2h `PUBLISHER` token).
+> - **Flutter App (`cricket-auction/flutter_app/`, `version: 1.0.3+4 → 1.0.4+5`):**
+>   - కొత్త [agora_voice_service.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/agora_voice_service.dart): Audio-only Agora RTC + `onAudioVolumeIndication` speaking detection + `permission_handler` + auto-leave.
+>   - [auction_models.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/models/auction_models.dart), [socket_service.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/services/socket_service.dart), [create_room_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/create_room_screen.dart) (Admin-only `Live Voice Call` toggle), [auction_room_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/auction_room_screen.dart) (`Join Voice | Mute | Speaker | Leave` strip + Auto-Leave on `COMPLETED` & `dispose`).
+>   - [winner_screen.dart](file:///d:/JY%20School/JY-School-main/cricket-auction/flutter_app/lib/screens/winner_screen.dart): `RepaintBoundary` + **`3.0×` HD PNG** + **`share_plus`** (`Share.shareXFiles`) + `Copy Text` icon.
+>   - [.github/workflows/cricket_auction_apk.yml](file:///d:/JY%20School/JY-School-main/.github/workflows/cricket_auction_apk.yml): `MODIFY_AUDIO_SETTINGS`, `ACCESS_NETWORK_STATE`, `BLUETOOTH`, `BLUETOOTH_CONNECT` పర్మిషన్లు యాడ్ (Shorebird safe — `doNotStrip`/`ndk` తాకలేదు!).
+> - **Deploy & New APK అవసరం:**
+>   1. Local `git push` → **GitHub Actions → `Cricket Auction - Build APK & Shorebird Release`** (`mode: shorebird_release`) రన్ చేసి కొత్త `v1.0.4+5` APK డౌన్‌లోడ్ చేయాలి!
+>   2. VPS లో `git pull` + `cp` `package.json`, `src/server.js`, `src/auctionEngine.js` to `/root/cricket-auction/` (`data/` సేఫ్!) + `npm install --omit=dev` + `AGORA_APP_ID` / `AGORA_APP_CERTIFICATE` env సెట్ చేసి `pm2 restart cricket-auction --update-env`.
+
 > ✅ **DONE (Bug Fix — December 30, 2026): Cricket Auction — Smart Multi-Source Player Photo Resolver & Persistent Disk Cache (`server.js`)**
 > - VPS చెక్‌లో **`TOTAL: 204 | MISSING: 79`** రావడంతో [server.js](file:///d:/JY%20School/JY-School-main/cricket-auction/server/src/server.js) ను అప్‌గ్రేడ్ చేశాము (**APK అవసరం లేదు!**):
 >   1. **Known Alias Map** (`Varun Chakaravarthy`, `Dwaine Pretorius`, `Srikar Bharat`, `Allah Mohammad Ghazanfar`, `Digvesh Rathi`, `Rasikh Dar`, `Thangarasu Natarajan`, `Vijaykumar Vyshak`, `Kuldeep Sen` మొ.).

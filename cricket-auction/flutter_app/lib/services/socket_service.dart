@@ -483,6 +483,7 @@ class SocketService {
     required String currencyMode,
     required int customIncrement,
     int? entryFee,
+    bool? liveVoiceEnabled,
     List<Map<String, dynamic>>? teams,
     List<Map<String, dynamic>>? players,
   }) async {
@@ -506,6 +507,7 @@ class SocketService {
             'currencyMode': currencyMode,
             'customIncrement': customIncrement,
             if (entryFee != null) 'entryFee': entryFee,
+            if (liveVoiceEnabled != null) 'liveVoiceEnabled': liveVoiceEnabled,
             if (teams != null && teams.isNotEmpty) 'teams': teams,
             if (players != null && players.isNotEmpty) 'players': players,
           }),
@@ -519,6 +521,20 @@ class SocketService {
       AppConfig.coins = (body['coins'] as num).toInt();
     }
     return AuctionRoomSnapshot.fromJson(Map<String, dynamic>.from(body['room'] as Map));
+  }
+
+  Future<Map<String, dynamic>> fetchAgoraToken(String roomCode) async {
+    final uri = Uri.parse(
+      '${AppConfig.serverUrl}/api/voice/agora-token?room=${Uri.encodeComponent(roomCode.trim().toUpperCase())}',
+    );
+    final res = await http
+        .get(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 8));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Could not join live voice.');
+    }
+    return body;
   }
 
   Future<int> fetchRoomEntryFee(String code) async {

@@ -1,0 +1,222 @@
+import 'dart:async';
+import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:flutter/foundation.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'socket_service.dart';
+
+class AgoraVoiceService {
+  final SocketService _socket = SocketService();
+
+  RtcEngine? _engine;
+  bool joining = false;
+  bool joined = false;
+  bool muted = false;
+  bool speakerOn = true;
+  String? activeChannel;
+  int? localUid;
+  String? lastError;
+  final Set<int> speakingUids = <int>{};
+  final Set<int> remoteUids = <int>{};
+
+  VoidCallback? onStateChanged;
+
+  bool get isSomeoneSpeaking => speakingUids.isNotEmpty;
+  int get participantCount => (joined ? 1 : 0) + remoteUids.length;
+
+  void _notify() {
+    onStateChanged?.call();
+  }
+
+  Future<String?> joinRoom(String roomCode) async {
+    if (kIsWeb) {
+      return 'Live Voice Call is supported on the Android app.';
+    }
+    if (joining || joined) return null;
+
+    joining = true;
+    lastError = null;
+    _notify();
+
+    try {
+      // 1. Request microphone (and Bluetooth connect on Android 12+)
+      final micStatus = await Permission.microphone.request();
+      if (!micStatus.isGranted) {
+        lastError = 'Microphone permission is required for Live Voice.';
+        return lastError;
+      }
+      try {
+        await Permission.bluetoothConnect.request();
+      } catch (_) {}
+
+      // 2. Fetch Admin-room-gated Agora token from server
+      final data = await _socket.fetchAgoraToken(roomCode);
+      final appId = data['appId']?.toString().trim() ?? '';
+      final channel = data['channel']?.toString().trim() ?? '';
+      final token = data['token']?.toString() ?? '';
+      final uid = (data['uid'] as num?)?.toInt() ?? 0;
+
+      if (appId.isEmpty || channel.isEmpty) {
+        lastError = 'Agora configuration is incomplete on server.';
+        return lastError;
+      }
+
+      // 3. Initialize Audio-Only Agora RTC Engine
+      if (_engine == null) {
+        final eng = createAgoraRtcEngine();
+        await eng.initialize(
+          RtcEngineContext(
+            appId: appId,
+            channelProfile: ChannelProfileType.channelProfileCommunication,
+          ),
+        );
+        eng.registerEventHandler(
+          RtcEngineEventHandler(
+            onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
+              joined = true;
+              joining = false;
+              activeChannel = connection.channelId ?? channel;
+              localUid = connection.localUid ?? uid;
+              lastError = null;
+              _notify();
+            },
+            onLeaveChannel: (RtcConnection connection, RtcStats stats) {
+              joined = false;
+              joining = false;
+              activeChannel = null;
+              speakingUids.clear();
+              remoteUids.clear();
+              _notify();
+            },
+            onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
+              remoteUids.add(remoteUid);
+              _notify();
+            },
+            onUserOffline: (RtcConnection connection, int remoteUid, UserOfflineReasonType reason) {
+              remoteUids.remove(remoteUid);
+              speakingUids.remove(remoteUid);
+              _notify();
+            },
+            onAudioVolumeIndication: (
+              RtcConnection connection,
+              List<AudioVolumeInfo> speakers,
+              int speakerNumber,
+              int totalVolume,
+            ) {
+              final next = <int>{};
+              for (final sp in speakers) {
+                final u = sp.uid;
+                final vol = sp.volume ?? 0;
+                if (u != null && vol > 12) {
+                  next.add(u);
+                }
+              }
+              if (!setEquals(next, speakingUids)) {
+                speakingUids
+                  ..clear()
+                  ..addAll(next);
+                _notify();
+              }
+            },
+            onError: (ErrorCodeType err, String msg) {
+              lastError = msg.isNotEmpty ? msg : err.name;
+              joining = false;
+              _notify();
+            },
+          ),
+        );
+        await eng.enableAudio();
+        await eng.setAudioProfile(
+          profile: AudioProfileType.audioProfileSpeechStandard,
+          scenario: AudioScenarioType.audioScenarioGameStreaming,
+        );
+        await eng.setDefaultAudioRouteToSpeakerphone(true);
+        await eng.enableAudioVolumeIndication(
+          interval: 300,
+          smooth: 3,
+          reportVad: true,
+        );
+        _engine = eng;
+      }
+
+      muted = false;
+      speakerOn = true;
+      await _engine!.setEnableSpeakerphone(true);
+      await _engine!.muteLocalAudioStream(false);
+      await _engine!.joinChannel(
+        token: token,
+        channelId: channel,
+        uid: uid,
+        options: const ChannelMediaOptions(
+          clientRoleType: ClientRoleType.clientRoleBroadcaster,
+          publishMicrophoneTrack: true,
+          autoSubscribeAudio: true,
+        ),
+      );
+      return null;
+    } catch (e) {
+      lastError = e.toString().replaceFirst('Exception: ', '');
+      joining = false;
+      joined = false;
+      _notify();
+      return lastError;
+    }
+  }
+
+  Future<void> toggleMute() async {
+    if (_engine == null || !joined) return;
+    muted = !muted;
+    try {
+      await _engine!.muteLocalAudioStream(muted);
+    } catch (_) {}
+    _notify();
+  }
+
+  Future<void> toggleSpeaker() async {
+    if (_engine == null || !joined) return;
+    speakerOn = !speakerOn;
+    try {
+      await _engine!.setEnableSpeakerphone(speakerOn);
+    } catch (_) {}
+    _notify();
+  }
+
+  Future<void> leave() async {
+    if (_engine == null) {
+      joined = false;
+      joining = false;
+      speakingUids.clear();
+      remoteUids.clear();
+      _notify();
+      return;
+    }
+    try {
+      if (joined || joining) {
+        await _engine!.leaveChannel();
+      }
+    } catch (_) {}
+    joined = false;
+    joining = false;
+    activeChannel = null;
+    speakingUids.clear();
+    remoteUids.clear();
+    _notify();
+  }
+
+  Future<void> dispose() async {
+    onStateChanged = null;
+    final eng = _engine;
+    _engine = null;
+    if (eng != null) {
+      try {
+        await eng.leaveChannel();
+      } catch (_) {}
+      try {
+        await eng.release();
+      } catch (_) {}
+    }
+    joined = false;
+    joining = false;
+    speakingUids.clear();
+    remoteUids.clear();
+  }
+}

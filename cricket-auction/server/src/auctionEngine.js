@@ -338,6 +338,7 @@ function getRoomSnapshot(room) {
     teamSlogans: TEAM_SLOGANS,
     entryFee: room.isFreeRoom ? 0 : (room.entryFee !== undefined ? Number(room.entryFee) : store.getCoinSettings().entryFee),
     isFreeRoom: Boolean(room.isFreeRoom || (room.entryFee !== undefined && Number(room.entryFee) === 0)),
+    liveVoiceEnabled: Boolean(room.liveVoiceEnabled),
     prizePool: computePrizePool(room),
   };
 }

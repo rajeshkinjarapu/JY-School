@@ -33,6 +33,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   String _mode = 'MEGA';
   int _timerSeconds = 10;
   bool _isPublic = true;
+  bool _liveVoiceEnabled = true;
   bool _creating = false;
 
   bool get _canBeFree => AppConfig.isAdmin || _mode == 'MEGA';
@@ -151,6 +152,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         currencyMode: preset.currencyMode,
         customIncrement: isCustom ? (int.tryParse(_customIncCtrl.text) ?? 50) : 20,
         entryFee: parsedFee,
+        liveVoiceEnabled: AppConfig.isAdmin ? _liveVoiceEnabled : false,
         players: customPlayers,
       );
       if (!mounted) return;
@@ -636,6 +638,18 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           value: _isPublic,
                           onChanged: (v) => setState(() => _isPublic = v),
                         ),
+                        if (AppConfig.isAdmin) ...[
+                          const Divider(height: 14, color: _border),
+                          _ToggleRow(
+                            icon: Icons.headset_mic_rounded,
+                            iconBg: const Color(0xFFECFDF5),
+                            iconColor: const Color(0xFF059669),
+                            title: 'Live Voice Call (Admin Only)',
+                            subtitle: 'Real-time open mic via Agora RTC',
+                            value: _liveVoiceEnabled,
+                            onChanged: (v) => setState(() => _liveVoiceEnabled = v),
+                          ),
+                        ],
                       ],
                     ),
                   ),

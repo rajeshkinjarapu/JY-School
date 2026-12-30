@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../config/app_fonts.dart';
 import '../data/ipl_preset.dart';
 import '../models/auction_models.dart';
+import '../services/agora_voice_service.dart';
 import '../services/local_auction_engine.dart';
 import '../services/socket_service.dart';
 import '../services/sound_service.dart';
@@ -66,6 +67,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   final AuctionVoiceService _voice = AuctionVoiceService();
   final AuctionSoundService _sound = AuctionSoundService();
   final VoiceChatService _voiceChat = VoiceChatService();
+  final AgoraVoiceService _agoraVoice = AgoraVoiceService();
   bool _sendingVoice = false;
   late TabController _tabCtrl;
   int _navIndex = 2; // Center tab = Bids!
@@ -86,6 +88,9 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     _tabCtrl = TabController(length: 5, vsync: this, initialIndex: 2);
     _voiceChat.init();
     _voiceChat.onStateChanged = () {
+      if (mounted) setState(() {});
+    };
+    _agoraVoice.onStateChanged = () {
       if (mounted) setState(() {});
     };
     _voiceChat.onAutoStopLimit = () => _finishAndSendVoiceNote();
@@ -210,6 +215,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     if (snap.status == 'COMPLETED' && !_openedWinner) {
       _openedWinner = true;
       _sound.stop();
+      _agoraVoice.leave();
       if (snap.evaluations.isNotEmpty && snap.evaluations.first.qualified) {
         _voice.speak(
           'Auction complete! Congratulations to ${snap.evaluations.first.name}, our auction champion!',
@@ -436,6 +442,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     _voiceChat.onStateChanged = null;
     _voiceChat.onAutoStopLimit = null;
     _voiceChat.dispose();
+    _agoraVoice.dispose();
     _voice.dispose();
     _sound.dispose();
     _chatCtrl.dispose();
@@ -617,6 +624,131 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     }
   }
 
+  Widget _buildLiveVoiceStrip(AuctionRoomSnapshot r) {
+    final joined = _agoraVoice.joined;
+    final joining = _agoraVoice.joining;
+    final muted = _agoraVoice.muted;
+    final speakerOn = _agoraVoice.speakerOn;
+    final speaking = _agoraVoice.isSomeoneSpeaking;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: joined
+              ? (speaking
+                  ? [const Color(0xFF065F46), const Color(0xFF047857)]
+                  : [_navyDark, const Color(0xFF102A6E)])
+              : [Colors.white, const Color(0xFFF0FDF4)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: joined
+              ? (speaking ? const Color(0xFF34D399) : _gold.withOpacity(0.55))
+              : const Color(0xFFBBF7D0),
+          width: speaking ? 1.6 : 1.1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (speaking ? _emerald : _navyDark).withOpacity(0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: joined
+                  ? (speaking ? const Color(0xFF6EE7B7) : const Color(0xFF34D399))
+                  : _emerald,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              joined
+                  ? (speaking
+                      ? 'Live Voice • Speaking (${_agoraVoice.participantCount})'
+                      : 'Live Voice ON • ${_agoraVoice.participantCount} in call')
+                  : 'Admin Live Voice Room',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: joined ? Colors.white : const Color(0xFF065F46),
+              ),
+            ),
+          ),
+          if (!joined)
+            SizedBox(
+              height: 30,
+              child: FilledButton.icon(
+                onPressed: joining
+                    ? null
+                    : () async {
+                        final err = await _agoraVoice.joinRoom(r.code);
+                        if (err != null && mounted) _showMsg(err);
+                      },
+                style: FilledButton.styleFrom(
+                  backgroundColor: _emerald,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                icon: Icon(joining ? Icons.hourglass_top_rounded : Icons.headset_mic_rounded, size: 15),
+                label: Text(
+                  joining ? 'Joining...' : 'Join Voice',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+                ),
+              ),
+            )
+          else ...[
+            IconButton(
+              onPressed: _agoraVoice.toggleMute,
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                color: muted ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7),
+                size: 19,
+              ),
+              tooltip: muted ? 'Unmute Mic' : 'Mute Mic',
+            ),
+            IconButton(
+              onPressed: _agoraVoice.toggleSpeaker,
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                speakerOn ? Icons.volume_up_rounded : Icons.phone_in_talk_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+              tooltip: speakerOn ? 'Speaker On' : 'Earpiece',
+            ),
+            IconButton(
+              onPressed: _agoraVoice.leave,
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.call_end_rounded, color: Color(0xFFF87171), size: 19),
+              tooltip: 'Leave Voice',
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   void _sendReaction(String emoji) {
     final r = _room;
     if (r == null) return;
@@ -750,6 +882,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         ),
         body: Column(
           children: [
+            // Admin-Only Agora Live Voice Room Strip (zero UI / zero minutes on non-admin or solo rooms!)
+            if (!widget.isSolo && r.liveVoiceEnabled) _buildLiveVoiceStrip(r),
             // Premium Franchise Purse & Progress Strip (Shown on BIDS & SQUAD; hidden on Pool/Teams/Chat for true full-page view!)
             if (_navIndex == 2 || _navIndex == 3)
             Container(

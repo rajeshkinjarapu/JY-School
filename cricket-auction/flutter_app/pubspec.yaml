@@ -1,7 +1,7 @@
 name: cricket_auction_app
 description: Standalone Real-Time Cricket Auction App (Solo vs AI Bots + Online Multiplayer + Custom Local Tournaments).
 publish_to: 'none'
-version: 1.0.3+4
+version: 1.0.4+5
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -18,6 +18,9 @@ dependencies:
   record: ^6.1.2
   path_provider: ^2.1.4
   image_picker: ^1.1.2
+  share_plus: ^10.1.4
+  agora_rtc_engine: ^6.5.2
+  permission_handler: ^11.3.1
 
 dev_dependencies:
   flutter_test:

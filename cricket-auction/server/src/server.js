@@ -1178,6 +1178,7 @@ app.get('/api/rooms', (_req, res) => {
       soldPlayers: r.players.filter((p) => p.status === 'SOLD').length,
       entryFee: r.entryFee !== undefined ? Number(r.entryFee) : store.getCoinSettings().entryFee,
       isFreeRoom: (r.entryFee !== undefined ? Number(r.entryFee) : store.getCoinSettings().entryFee) === 0,
+      liveVoiceEnabled: Boolean(r.liveVoiceEnabled),
       currencyMode: r.rules.currencyMode,
       createdAt: r.createdAt,
     }));
@@ -1231,6 +1232,8 @@ app.post('/api/rooms', auth.requireAuth, (req, res) => {
     const room = engine.createRoom(payload);
     room.entryFee = roomEntryFee;
     room.isFreeRoom = roomEntryFee === 0;
+    // Admin-only gate: Agora Live Voice is strictly enabled ONLY for Admin-created rooms
+    room.liveVoiceEnabled = isAdminUser && req.body?.liveVoiceEnabled !== false;
     room.chargedUsers = [];
     if (!isAdminUser && roomEntryFee > 0) {
       const debit = store.adjustUserCoins(req.user.uid, -roomEntryFee, {
@@ -1706,6 +1709,75 @@ io.on('connection', (socket) => {
       clipUrl: `/api/voice-clips/${clipId}`,
     });
     if (typeof cb === 'function') cb({ ok: true, clipId });
+  });
+});
+
+// Admin-Only Agora RTC Live Voice Token Gate
+function hashUidToInt(str) {
+  const hash = crypto.createHash('sha1').update(String(str || 'guest')).digest();
+  // Positive 31-bit non-zero integer UID required by Agora
+  return (hash.readUInt32BE(0) & 0x7fffffff) || 1;
+}
+
+app.get('/api/voice/agora-token', auth.requireAuth, (req, res) => {
+  const code = String(req.query.room || '').trim().toUpperCase();
+  if (!code) {
+    return res.status(400).json({ ok: false, message: 'Room code is required.' });
+  }
+  const room = store.getRoom(code);
+  if (!room) {
+    return res.status(404).json({ ok: false, message: 'Room not found.' });
+  }
+  if (!room.liveVoiceEnabled) {
+    return res.status(403).json({
+      ok: false,
+      code: 'LIVE_VOICE_DISABLED',
+      message: 'Live Voice Call is enabled only for Admin-hosted rooms.',
+    });
+  }
+
+  const appId = String(process.env.AGORA_APP_ID || '').trim();
+  const appCertificate = String(process.env.AGORA_APP_CERTIFICATE || '').trim();
+  if (!appId) {
+    return res.status(503).json({
+      ok: false,
+      code: 'AGORA_NOT_CONFIGURED',
+      message: 'Agora App ID is not configured on the server yet.',
+    });
+  }
+
+  const channel = `auction_${room.code}`;
+  const uid = hashUidToInt(req.user.uid || req.user.id || req.user.mobile);
+  const expireSeconds = 7200; // 2 hours
+  let token = '';
+
+  if (appCertificate) {
+    try {
+      const { RtcTokenBuilder, RtcRole } = require('agora-token');
+      token = RtcTokenBuilder.buildTokenWithUid(
+        appId,
+        appCertificate,
+        channel,
+        uid,
+        RtcRole.PUBLISHER,
+        expireSeconds,
+        expireSeconds
+      );
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        message: `Failed to generate Agora token: ${err?.message || 'install agora-token'}`,
+      });
+    }
+  }
+
+  return res.json({
+    ok: true,
+    appId,
+    channel,
+    uid,
+    token,
+    expiresIn: expireSeconds,
   });
 });
 

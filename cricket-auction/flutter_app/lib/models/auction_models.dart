@@ -494,6 +494,7 @@ class AuctionRoomSnapshot {
   final int serverTime;
   final List<SquadEvaluation> evaluations;
   final int entryFee;
+  final bool liveVoiceEnabled;
   final PrizePoolInfo? prizePool;
 
   const AuctionRoomSnapshot({
@@ -528,6 +529,7 @@ class AuctionRoomSnapshot {
     required this.serverTime,
     required this.evaluations,
     this.entryFee = 10,
+    this.liveVoiceEnabled = false,
     this.prizePool,
   });
 
@@ -585,6 +587,7 @@ class AuctionRoomSnapshot {
           .map((e) => SquadEvaluation.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       entryFee: (j['entryFee'] as num?)?.toInt() ?? 10,
+      liveVoiceEnabled: j['liveVoiceEnabled'] == true,
       prizePool: j['prizePool'] is Map
           ? PrizePoolInfo.fromJson(Map<String, dynamic>.from(j['prizePool'] as Map))
           : null,
@@ -603,6 +606,7 @@ class PublicRoomSummary {
   final int totalPlayers;
   final int soldPlayers;
   final int entryFee;
+  final bool liveVoiceEnabled;
 
   const PublicRoomSummary({
     required this.code,
@@ -615,6 +619,7 @@ class PublicRoomSummary {
     required this.totalPlayers,
     required this.soldPlayers,
     this.entryFee = 10,
+    this.liveVoiceEnabled = false,
   });
 
   factory PublicRoomSummary.fromJson(Map<String, dynamic> j) => PublicRoomSummary(
@@ -628,5 +633,6 @@ class PublicRoomSummary {
         totalPlayers: (j['totalPlayers'] as num?)?.toInt() ?? 0,
         soldPlayers: (j['soldPlayers'] as num?)?.toInt() ?? 0,
         entryFee: (j['entryFee'] as num?)?.toInt() ?? 10,
+        liveVoiceEnabled: j['liveVoiceEnabled'] == true,
       );
 }
