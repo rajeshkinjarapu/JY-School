@@ -440,16 +440,16 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
   useEffect(() => { setAvatarFailed(false); }, [userPhotoUrl]);
   useEffect(() => { setBannerFailed(false); }, [bannerImageUrl]);
 
-  const widthClass = large ? 'w-[340px]' : 'w-full max-w-[278px]';
-  const phoneRadius = large ? 'rounded-[42px] border-[9px]' : 'rounded-[34px] border-[7px]';
+  const widthClass = large ? 'w-[348px] h-[710px] max-h-[85vh]' : 'w-full max-w-[272px] h-full max-h-[545px] min-h-0';
+  const phoneRadius = large ? 'rounded-[40px] border-[8px]' : 'rounded-[30px] border-[6px]';
 
   return (
-    <div className={`${widthClass} ${phoneRadius} border-slate-900 bg-[#F4F7FE] shadow-2xl shadow-slate-900/25 overflow-hidden select-none`}>
+    <div className={`${widthClass} ${phoneRadius} flex flex-col border-slate-900 bg-[#F4F7FE] shadow-2xl shadow-slate-900/25 overflow-hidden select-none`}>
       {/* Android Status Bar */}
-      <div className="bg-[#000D3B] px-4 py-1 flex items-center justify-between text-[9px] font-bold text-white/90">
+      <div className="shrink-0 bg-[#000D3B] px-3.5 py-0.5 flex items-center justify-between text-[8.5px] font-bold text-white/90">
         <span>9:41</span>
         <div className="flex items-center gap-1.5">
-          <span className="text-[7.5px] opacity-80">5G+</span>
+          <span className="text-[7px] opacity-80">5G+</span>
           <span className="inline-block w-3.5 h-2 rounded-[2px] border border-white/80 p-[1px]">
             <span className="block w-full h-full bg-amber-400 rounded-[1px]" />
           </span>
@@ -457,9 +457,9 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
       </div>
 
       {/* Exact Flutter Navy AppBar (#00114F -> #000A30) */}
-      <div className="bg-gradient-to-r from-[#00114F] to-[#000A30] px-3 py-2 text-white flex items-center gap-2 shadow-sm">
-        <Menu className={large ? 'w-5 h-5 text-white shrink-0' : 'w-4 h-4 text-white shrink-0'} />
-        <div className={`${large ? 'w-9 h-9' : 'w-7 h-7'} rounded-full bg-white p-[1.5px] overflow-hidden shrink-0 flex items-center justify-center`}>
+      <div className={`shrink-0 bg-gradient-to-r from-[#00114F] to-[#000A30] px-2.5 ${large ? 'py-2' : 'py-1.5'} text-white flex items-center gap-2 shadow-sm`}>
+        <Menu className={large ? 'w-5 h-5 text-white shrink-0' : 'w-3.5 h-3.5 text-white shrink-0'} />
+        <div className={`${large ? 'w-9 h-9' : 'w-6.5 h-6.5'} rounded-full bg-white p-[1.5px] overflow-hidden shrink-0 flex items-center justify-center`}>
           {schoolLogoUrl && !logoFailed ? (
             <img
               src={schoolLogoUrl}
@@ -468,44 +468,44 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
               onError={() => setLogoFailed(true)}
             />
           ) : (
-            <School className="w-4 h-4 text-[#00114F]" />
+            <School className="w-3.5 h-3.5 text-[#00114F]" />
           )}
         </div>
         <div className="min-w-0 flex-1 leading-tight">
-          <div className={`${large ? 'text-[8.5px]' : 'text-[7px]'} font-semibold tracking-wider text-slate-200 uppercase truncate`}>
+          <div className={`${large ? 'text-[8.5px]' : 'text-[6.5px]'} font-semibold tracking-wider text-slate-200 uppercase truncate`}>
             {schoolTagline}
           </div>
-          <div className={`${large ? 'text-[14px]' : 'text-[11px]'} font-black text-[#FACC15] tracking-tight truncate`}>
+          <div className={`${large ? 'text-[14px]' : 'text-[10.5px]'} font-black text-[#FACC15] tracking-tight truncate`}>
             {schoolName}
           </div>
         </div>
         <div className="relative shrink-0 p-1">
-          <Bell className={large ? 'w-4.5 h-4.5 text-white' : 'w-4 h-4 text-white'} />
-          <span className="absolute top-0 right-0 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[7px] font-black flex items-center justify-center border border-[#000A30]">
+          <Bell className={large ? 'w-4.5 h-4.5 text-white' : 'w-3.5 h-3.5 text-white'} />
+          <span className="absolute top-0 right-0 w-3 h-3 rounded-full bg-rose-500 text-white text-[6.5px] font-black flex items-center justify-center border border-[#000A30]">
             1
           </span>
         </div>
       </div>
 
-      {/* Main Scroll Viewport */}
-      <div className={large ? 'p-3 space-y-2.5' : 'p-2.5 space-y-2'}>
+      {/* Main Flex Viewport — Everything fits cleanly inside one phone screen */}
+      <div className={`flex-1 min-h-0 flex flex-col ${large ? 'p-3 gap-2' : 'p-2 gap-1.5'} overflow-hidden`}>
         {/* Exact Light Gradient Greeting Card */}
-        <div className="rounded-2xl bg-gradient-to-br from-white via-[#F0F5FF] to-[#ECFDF5] border border-[#C7D2FE] px-3 py-2 flex items-center justify-between gap-2 shadow-sm shadow-indigo-900/5">
-          <div className="min-w-0 flex-1 space-y-1">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF2FF] border border-[#C7D2FE]">
+        <div className={`shrink-0 rounded-xl bg-gradient-to-br from-white via-[#F0F5FF] to-[#ECFDF5] border border-[#C7D2FE] ${large ? 'px-3 py-2' : 'px-2.5 py-1.5'} flex items-center justify-between gap-2 shadow-sm shadow-indigo-900/5`}>
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <span className="inline-flex items-center gap-1 px-1.5 py-[1px] rounded-full bg-[#EEF2FF] border border-[#C7D2FE]">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span className={`${large ? 'text-[8px]' : 'text-[7px]'} font-extrabold tracking-widest text-[#4338CA]`}>
+              <span className={`${large ? 'text-[7.5px]' : 'text-[6.2px]'} font-extrabold tracking-widest text-[#4338CA]`}>
                 {greeting}
               </span>
             </span>
-            <div className={`${large ? 'text-[15px]' : 'text-[12px]'} font-black text-slate-900 truncate leading-tight`}>
+            <div className={`${large ? 'text-[14.5px]' : 'text-[11px]'} font-black text-slate-900 truncate leading-tight`}>
               {userName}
             </div>
-            <span className="inline-block px-1.5 py-0.5 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-[7.5px] font-extrabold tracking-wide uppercase truncate max-w-full">
+            <span className="inline-block px-1.5 py-[1px] rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-[6.5px] font-extrabold tracking-wide uppercase truncate max-w-full">
               {scopeMeta.roleBadge} • {schoolName}
             </span>
           </div>
-          <div className={`${large ? 'w-12 h-12 rounded-2xl' : 'w-10 h-10 rounded-xl'} bg-white border-2 border-[#818CF8] overflow-hidden shrink-0 shadow-sm flex items-center justify-center`}>
+          <div className={`${large ? 'w-11 h-11 rounded-xl' : 'w-8.5 h-8.5 rounded-lg'} bg-white border-2 border-[#818CF8] overflow-hidden shrink-0 shadow-sm flex items-center justify-center`}>
             {userPhotoUrl && !avatarFailed ? (
               <img
                 src={userPhotoUrl}
@@ -514,14 +514,14 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
                 onError={() => setAvatarFailed(true)}
               />
             ) : (
-              <scopeMeta.icon className="w-5 h-5 text-indigo-600" />
+              <scopeMeta.icon className="w-4 h-4 text-indigo-600" />
             )}
           </div>
         </div>
 
         {/* Exact Announcement Banner Slider */}
         <div
-          className={`${large ? 'h-24' : 'h-[76px]'} rounded-2xl overflow-hidden shadow-md shadow-indigo-900/15 relative`}
+          className={`shrink-0 ${large ? 'h-24' : 'h-[58px]'} rounded-xl overflow-hidden shadow-md shadow-indigo-900/15 relative`}
         >
           {bannerImageUrl && !bannerFailed ? (
             <img
@@ -531,27 +531,27 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
               onError={() => setBannerFailed(true)}
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-r from-[#0A1638] via-[#3730A3] to-[#7C3AED] px-3 flex items-center justify-between text-white">
+            <div className="w-full h-full bg-gradient-to-r from-[#0A1638] via-[#3730A3] to-[#7C3AED] px-2.5 flex items-center justify-between text-white">
               <div className="min-w-0 pr-2">
-                <div className="text-[7px] font-extrabold uppercase tracking-wider text-amber-300">
+                <div className="text-[6.5px] font-extrabold uppercase tracking-wider text-amber-300">
                   Latest Announcement
                 </div>
-                <div className={`${large ? 'text-[11px]' : 'text-[9.5px]'} font-black leading-snug line-clamp-2`}>
+                <div className={`${large ? 'text-[11px]' : 'text-[9px]'} font-black leading-tight line-clamp-2`}>
                   {bannerTitle || 'Live School Banner & Notices'}
                 </div>
               </div>
-              <Megaphone className="w-6 h-6 text-amber-300 shrink-0" />
+              <Megaphone className={large ? 'w-6 h-6 text-amber-300 shrink-0' : 'w-5 h-5 text-amber-300 shrink-0'} />
             </div>
           )}
         </div>
 
         {/* Section Title */}
-        <div className={`${large ? 'text-[13px]' : 'text-[10.5px]'} font-black text-slate-900 px-0.5 pt-0.5`}>
+        <div className={`shrink-0 ${large ? 'text-[12.5px]' : 'text-[10px]'} font-black text-slate-900 px-0.5 leading-tight`}>
           {scopeMeta.sectionTitle}
         </div>
 
-        {/* Real Rounded Colored-Border 3x3 App Icon Grid */}
-        <div className={`grid grid-cols-3 ${large ? 'gap-2.5' : 'gap-2'}`}>
+        {/* Real Rounded Colored-Border 3x3 App Icon Grid — Auto-fits remaining height */}
+        <div className={`flex-1 min-h-0 grid grid-cols-3 grid-rows-3 ${large ? 'gap-2' : 'gap-1.5'} place-items-center`}>
           {previewModules.map((mod) => {
             const resolved = mod.customIconUrl
               ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
@@ -563,10 +563,10 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
               <div
                 key={`phone-${mod.slug}`}
                 title={mod.label}
-                className={`relative aspect-square ${large ? 'rounded-[18px]' : 'rounded-[14px]'} bg-white overflow-hidden flex items-center justify-center transition-transform hover:scale-[1.03]`}
+                className={`relative h-full max-w-full aspect-square ${large ? 'rounded-[18px]' : 'rounded-[13px]'} bg-white overflow-hidden flex items-center justify-center transition-transform hover:scale-[1.03]`}
                 style={{
                   border: `2px solid ${accent}80`,
-                  boxShadow: `0 4px 10px ${accent}2E`,
+                  boxShadow: `0 3px 8px ${accent}2B`,
                 }}
               >
                 {resolved ? (
@@ -576,17 +576,17 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
                     fallbackIcon={ModIcon}
                     fallbackColor={accent}
                     className="w-full h-full object-cover"
-                    iconClassName={large ? 'w-6 h-6' : 'w-4.5 h-4.5'}
+                    iconClassName={large ? 'w-6 h-6' : 'w-4 h-4'}
                   />
                 ) : (
                   <div
                     className={`w-full h-full p-1 flex flex-col items-center justify-center text-center ${mod.bg || ''}`}
                   >
                     <ModIcon
-                      className={large ? 'w-6 h-6 mb-1' : 'w-4.5 h-4.5 mb-0.5'}
+                      className={large ? 'w-6 h-6 mb-1' : 'w-4 h-4 mb-0.5'}
                       style={{ color: accent }}
                     />
-                    <span className={`${large ? 'text-[8.5px]' : 'text-[6.8px]'} font-extrabold text-slate-800 leading-tight line-clamp-2`}>
+                    <span className={`${large ? 'text-[8.5px]' : 'text-[6.2px]'} font-extrabold text-slate-800 leading-tight line-clamp-2`}>
                       {mod.label}
                     </span>
                   </div>
@@ -598,20 +598,20 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
       </div>
 
       {/* Exact Role-Specific Bottom Navigation Bar */}
-      <div className="bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_12px_rgba(15,23,42,0.06)]">
+      <div className="shrink-0 bg-white border-t border-slate-200 px-1.5 py-1 flex items-center justify-around shadow-[0_-4px_12px_rgba(15,23,42,0.06)]">
         {scopeMeta.navTabs.map((tab) => {
           const TabIcon = tab.icon;
           return (
-            <div key={tab.label} className="flex flex-col items-center gap-0.5 min-w-0 flex-1">
+            <div key={tab.label} className="flex flex-col items-center gap-[1px] min-w-0 flex-1">
               <div
                 className={`px-2 py-0.5 rounded-lg ${
                   tab.active ? 'bg-[#6366F1] text-white' : 'text-slate-500'
                 }`}
               >
-                <TabIcon className={large ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
+                <TabIcon className={large ? 'w-4 h-4' : 'w-3 h-3'} />
               </div>
               <span
-                className={`${large ? 'text-[8px]' : 'text-[6.8px]'} font-bold truncate ${
+                className={`${large ? 'text-[8px]' : 'text-[6.5px]'} font-bold truncate leading-tight ${
                   tab.active ? 'text-[#6366F1]' : 'text-slate-500'
                 }`}
               >
@@ -623,8 +623,8 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
       </div>
 
       {/* Android Gesture Bar */}
-      <div className="bg-white pb-1.5 pt-0.5 flex items-center justify-center">
-        <span className="w-20 h-1 rounded-full bg-slate-300" />
+      <div className="shrink-0 bg-white pb-1 pt-0.5 flex items-center justify-center">
+        <span className="w-16 h-[3px] rounded-full bg-slate-300" />
       </div>
     </div>
   );
@@ -884,7 +884,7 @@ export const AppModuleIconsPage: React.FC = () => {
   const userPhotoUrl = getPhotoUrl((user as any)?.photoUrl || (user as any)?.avatar) || '';
 
   return (
-    <div className="min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] flex flex-col bg-[#F1F5F9] text-slate-800 lg:overflow-hidden">
+    <div className="min-h-screen lg:h-screen flex flex-col bg-[#F1F5F9] text-slate-800 lg:overflow-hidden">
       <input
         ref={fileInputRef}
         type="file"
@@ -974,7 +974,7 @@ export const AppModuleIconsPage: React.FC = () => {
           <LoadingSpinner size="lg" />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-12 gap-4 lg:overflow-hidden">
+        <div className="flex-1 min-h-0 p-2.5 sm:p-3 grid grid-cols-1 xl:grid-cols-12 gap-3 lg:overflow-hidden">
           {/* COLUMN 1 — MODULE LIBRARY */}
           <div className="xl:col-span-4 flex flex-col min-h-[420px] xl:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-3.5 border-b border-slate-200 bg-gradient-to-b from-white to-[#F8FAFC] space-y-2.5 shrink-0">
@@ -1249,8 +1249,8 @@ export const AppModuleIconsPage: React.FC = () => {
           </div>
 
           {/* COLUMN 3 — REAL ORIGINAL MOBILE APP VIEW */}
-          <div className="xl:col-span-3 flex flex-col items-center justify-center bg-gradient-to-br from-slate-200/70 via-[#EEF2FF] to-white rounded-2xl border border-slate-200 shadow-sm p-3 overflow-y-auto">
-            <div className="w-full max-w-[278px] flex items-center justify-between mb-2">
+          <div className="xl:col-span-3 min-h-[520px] xl:min-h-0 flex flex-col items-center bg-gradient-to-br from-slate-200/70 via-[#EEF2FF] to-white rounded-2xl border border-slate-200 shadow-sm p-2.5 overflow-hidden">
+            <div className="shrink-0 w-full max-w-[272px] flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
                 <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700">
@@ -1267,20 +1267,22 @@ export const AppModuleIconsPage: React.FC = () => {
               </button>
             </div>
 
-            <RealPhoneMockup
-              scopeMeta={activeScopeMeta}
-              modules={selected}
-              schoolName={schoolName}
-              schoolTagline={schoolTagline}
-              schoolLogoUrl={schoolLogoUrl}
-              userName={userName}
-              userPhotoUrl={userPhotoUrl}
-              bannerImageUrl={bannerImageUrl}
-              bannerTitle={bannerTitle}
-            />
+            <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+              <RealPhoneMockup
+                scopeMeta={activeScopeMeta}
+                modules={selected}
+                schoolName={schoolName}
+                schoolTagline={schoolTagline}
+                schoolLogoUrl={schoolLogoUrl}
+                userName={userName}
+                userPhotoUrl={userPhotoUrl}
+                bannerImageUrl={bannerImageUrl}
+                bannerTitle={bannerTitle}
+              />
+            </div>
 
             {selected.length > 9 && (
-              <p className="mt-2 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 text-center">
+              <p className="shrink-0 mt-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-0.5 text-center">
                 Showing first 9 of {selected.length} icons on single screen
               </p>
             )}
