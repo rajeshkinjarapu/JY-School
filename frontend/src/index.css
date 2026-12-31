@@ -1004,3 +1004,93 @@ body.omr-fullscreen #root>div>div {
   height: 100vh !important;
   overflow: hidden !important;
 }
+
+/* ── Lovable-Style Semantic Design System Tokens (Additive / Zero Regression) ── */
+:root {
+  --ds-bg: #f8fafc;
+  --ds-surface: #ffffff;
+  --ds-surface-muted: #f1f5f9;
+  --ds-surface-hover: #f8fafc;
+  --ds-border: #e2e8f0;
+  --ds-border-strong: #cbd5e1;
+  --ds-fg: #0f172a;
+  --ds-fg-muted: #64748b;
+  --ds-fg-subtle: #94a3b8;
+  --ds-primary: #4f46e5;
+  --ds-primary-hover: #4338ca;
+  --ds-primary-soft: #eef2ff;
+  --ds-primary-fg: #ffffff;
+  --ds-ring: rgba(79, 70, 229, 0.28);
+  --ds-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ds-shadow-sm: 0 4px 12px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --ds-shadow-md: 0 14px 36px -14px rgba(15, 23, 42, 0.16), 0 4px 12px -6px rgba(15, 23, 42, 0.06);
+}
+
+.dark {
+  --ds-bg: #0b1120;
+  --ds-surface: #111827;
+  --ds-surface-muted: #1e293b;
+  --ds-surface-hover: #1a2438;
+  --ds-border: #1e293b;
+  --ds-border-strong: #334155;
+  --ds-fg: #f8fafc;
+  --ds-fg-muted: #94a3b8;
+  --ds-fg-subtle: #64748b;
+  --ds-primary: #6366f1;
+  --ds-primary-hover: #818cf8;
+  --ds-primary-soft: rgba(99, 102, 241, 0.16);
+  --ds-primary-fg: #ffffff;
+  --ds-ring: rgba(129, 140, 248, 0.35);
+  --ds-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --ds-shadow-sm: 0 6px 16px -6px rgba(0, 0, 0, 0.42);
+  --ds-shadow-md: 0 20px 44px -18px rgba(0, 0, 0, 0.65);
+}
+
+.ds-canvas {
+  background-color: var(--ds-bg);
+  color: var(--ds-fg);
+}
+
+.ds-card {
+  background-color: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: 1rem;
+  box-shadow: var(--ds-shadow-xs);
+}
+
+.ds-card-interactive {
+  background-color: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: 1rem;
+  box-shadow: var(--ds-shadow-xs);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ds-card-interactive:hover {
+  border-color: var(--ds-border-strong);
+  box-shadow: var(--ds-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.ds-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-dot-grid {
+  background-color: var(--ds-bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--ds-border-strong) 55%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.ds-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--ds-surface-muted) 25%,
+    color-mix(in srgb, var(--ds-border) 65%, var(--ds-surface-muted)) 50%,
+    var(--ds-surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}

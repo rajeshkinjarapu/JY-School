@@ -1,5 +1,13 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 31, 2026): Lovable-Level Design System Blueprint (`DESIGN_SYSTEM.md` + Semantic Tokens + Reusable UI Kit — Zero Regression!)**
+> - **Permanent AI/Dev Rule:** కొత్త [.agents/DESIGN_SYSTEM.md](file:///d:/JY%20School/JY-School-main/.agents/DESIGN_SYSTEM.md) క్రియేట్ చేసి [.agents/AGENTS.md](file:///d:/JY%20School/JY-School-main/.agents/AGENTS.md) లో రిజిస్టర్ చేశాము — ఇకపై ఏ కొత్త/రీడిజైన్ వెబ్ పేజీ చేసినా ఆటోమేటిక్‌గా **Lovable / Linear / Stripe** స్థాయిలో వస్తుంది!
+> - **Additive Semantic Tokens:** [index.css](file:///d:/JY%20School/JY-School-main/frontend/src/index.css) లో `:root` / `.dark` `--ds-*` వేరియబుల్స్ + `.ds-canvas`, `.ds-card`, `.ds-card-interactive`, `.ds-tabular`, `.ds-dot-grid`, `.ds-skeleton` యూటిలిటీస్ యాడ్ చేశాము (పాత స్టైల్స్/print rules 100% సేఫ్!).
+> - **Reusable UI Primitives ([frontend/src/components/design-system/](file:///d:/JY%20School/JY-School-main/frontend/src/components/design-system/index.ts)):**
+>   - `button.tsx`, `badge.tsx`, `card.tsx` (`StatCard` + trend pills), `input.tsx` (`SearchInput` + shortcut hint), `skeleton.tsx`, `empty-state.tsx`, `tabs.tsx` (`framer-motion` `layoutId`), `tooltip.tsx` (Radix), `dialog.tsx` (`Dialog` + `ConfirmDialog`), `sheet.tsx` (slide-over drawer), `animated-number.tsx` (Vite 8 safe `react-countup` replacement), `page-shell.tsx` (`SaaSPageHeader` + `PageContainer`, `?embed=1` phone simulator safe!).
+>   - **కొత్త npm ప్యాకేజీలు అవసరం లేదు** — అన్నీ `frontend/package.json` లో ఇప్పటికే ఉన్న లైబ్రరీలతోనే నిర్మించాము. `tsconfig.app.json` (`verbatimModuleSyntax`, relative imports, NO `@/` alias) 100% verified!
+>   - పాత `UI/Badge.tsx`, `PageHeader.tsx`, MCQ Paper Generator (`printPaper`, `LiveLatexPreview`) అస్సలు ముట్టుకోలేదు.
+
 > ✅ **DONE (User Request — December 31, 2026): App Module Icon Studio — Option A + B (`All 7 Apps` + `/app-icons/` Fix + 100% Real Original Mobile Preview, `Shorebird Patch OTA`!)**
 > - **Option A (Broken Icons Fix + Real Mobile App Mirror):**
 >   - [AppModuleIconsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/AppModuleIconsPage.tsx): `resolveDefaultAppIcon()` లో `/app%20icons/` → **`/app-icons/`** (Backend `server.ts` పాత్ తో exact match!) + `SmartIconImage` fallback.
