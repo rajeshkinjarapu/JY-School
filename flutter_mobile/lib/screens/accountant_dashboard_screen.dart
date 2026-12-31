@@ -3,10 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../services/api_service.dart';
-import 'student_fee_search_screen.dart';
+import 'admin_payment_settings_screen.dart';
+import 'announcements_screen.dart';
 import 'daily_collection_teacher_screen.dart';
+import 'fee_installment_report_screen.dart';
+import 'fee_reminder_search_screen.dart';
+import 'finance_screen.dart';
+import 'leave_screen.dart';
+import 'salary_screen.dart';
+import 'student_fee_search_screen.dart';
+import 'students_screen.dart';
+import 'transactions_screen.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/global_announcement_banner.dart';
+import '../widgets/remote_app_modules_grid.dart';
 
 class AccountantDashboardScreen extends StatefulWidget {
   const AccountantDashboardScreen({super.key});
@@ -199,84 +209,193 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> w
     );
   }
 
+  IconData _accModuleIcon(String slug) {
+    switch (slug) {
+      case 'collect-fee':
+        return Icons.add_card_rounded;
+      case 'daily-collection':
+        return Icons.fact_check_rounded;
+      case 'transactions':
+        return Icons.receipt_long_rounded;
+      case 'installments':
+        return Icons.date_range_rounded;
+      case 'fee-reminder':
+        return Icons.notifications_active_rounded;
+      case 'salary':
+        return Icons.account_balance_wallet_rounded;
+      case 'fees':
+        return Icons.payments_rounded;
+      case 'reports':
+        return Icons.insights_rounded;
+      case 'payment-settings':
+        return Icons.qr_code_2_rounded;
+      case 'students':
+        return Icons.groups_rounded;
+      case 'announcements':
+        return Icons.campaign_rounded;
+      case 'leave':
+        return Icons.event_busy_rounded;
+      default:
+        return Icons.account_balance_rounded;
+    }
+  }
+
+  Color _accModuleColor(String slug) {
+    switch (slug) {
+      case 'collect-fee':
+      case 'leave':
+        return const Color(0xFF10B981);
+      case 'daily-collection':
+      case 'students':
+        return const Color(0xFF3B82F6);
+      case 'transactions':
+      case 'announcements':
+      case 'payment-settings':
+        return const Color(0xFFF59E0B);
+      case 'installments':
+      case 'fees':
+        return const Color(0xFF0EA5E9);
+      case 'fee-reminder':
+        return const Color(0xFFF43F5E);
+      case 'salary':
+      case 'reports':
+        return const Color(0xFF8B5CF6);
+      default:
+        return const Color(0xFF4F46E5);
+    }
+  }
+
+  void _openAccModule(String slug, String link) {
+    final key = slug.isNotEmpty ? slug : link;
+    Widget? target;
+    switch (key) {
+      case 'collect-fee':
+        target = const StudentFeeSearchScreen();
+        break;
+      case 'daily-collection':
+        target = const DailyCollectionTeacherScreen();
+        break;
+      case 'transactions':
+        target = const TransactionsScreen();
+        break;
+      case 'installments':
+        target = const FeeInstallmentReportScreen();
+        break;
+      case 'fee-reminder':
+        target = const FeeReminderSearchScreen();
+        break;
+      case 'salary':
+        target = const SalaryScreen();
+        break;
+      case 'fees':
+      case 'reports':
+        target = const FinanceScreen();
+        break;
+      case 'payment-settings':
+        target = const AdminPaymentSettingsScreen();
+        break;
+      case 'students':
+        target = const StudentsScreen();
+        break;
+      case 'announcements':
+        target = const AnnouncementsScreen();
+        break;
+      case 'leave':
+        target = const LeaveScreen();
+        break;
+      default:
+        break;
+    }
+    if (target != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => target!)).then((_) => _fetchDashboardData());
+    }
+  }
+
   Widget _buildQuickActions() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Quick Actions', style: GoogleFonts.poppins(color: const Color(0xFF0F172A), fontSize: 16, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          InkWell(
-            onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentFeeSearchScreen())).then((_) => _fetchDashboardData());
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF059669)]),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
-                    child: const Icon(Icons.add_card_rounded, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Collect Fee', style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-                        Text('Record a new payment', style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
-                      ],
+      child: RemoteAppModulesGrid(
+        scope: 'accountant',
+        sectionTitle: 'Quick Actions',
+        iconResolver: _accModuleIcon,
+        colorResolver: _accModuleColor,
+        onOpenModule: _openAccModule,
+        fallbackBuilder: (_) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Quick Actions', style: GoogleFonts.poppins(color: const Color(0xFF0F172A), fontSize: 16, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            InkWell(
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentFeeSearchScreen())).then((_) => _fetchDashboardData());
+              },
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF059669)]),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
+                      child: const Icon(Icons.add_card_rounded, color: Colors.white, size: 20),
                     ),
-                  ),
-                  const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Collect Fee', style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                          Text('Record a new payment', style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          InkWell(
-            onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyCollectionTeacherScreen())).then((_) => _fetchDashboardData());
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF0284C7)]),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: const Color(0xFF4F46E5).withOpacity(0.28), blurRadius: 8, offset: const Offset(0, 4))],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
-                    child: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text("Today's Fee & Teacher", style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-                        Text('Daily paid students with class teacher', style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
-                      ],
+            const SizedBox(height: 10),
+            InkWell(
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyCollectionTeacherScreen())).then((_) => _fetchDashboardData());
+              },
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF0284C7)]),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [BoxShadow(color: const Color(0xFF4F46E5).withOpacity(0.28), blurRadius: 8, offset: const Offset(0, 4))],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
+                      child: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 20),
                     ),
-                  ),
-                  const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text("Today's Fee & Teacher", style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                          Text('Daily paid students with class teacher', style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

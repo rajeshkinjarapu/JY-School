@@ -4,11 +4,17 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/global_announcement_banner.dart';
+import '../widgets/remote_app_modules_grid.dart';
 import 'admission_enquiry_screen.dart';
+import 'admissions_list_screen.dart';
+import 'announcements_screen.dart';
 import 'complaint_register_screen.dart';
 import 'front_office_setup_screen.dart';
+import 'gate_pass_screen.dart';
+import 'messages_screen.dart';
 import 'phone_call_log_screen.dart';
 import 'postal_register_screen.dart';
+import 'students_screen.dart';
 import 'visitor_book_screen.dart';
 
 /// Front Office — dashboard hub for the reception & enquiry desk.
@@ -289,35 +295,146 @@ class _FrontOfficeDashboardScreenState extends State<FrontOfficeDashboardScreen>
   }
 
   // ---------------------------------------------------------- MODULES -------
-  Widget _buildModules() {
-    final modules = <_Module>[
-      _Module('Admission Enquiry', Icons.school_rounded, AppColors.indigo,
-          () => const AdmissionEnquiryScreen()),
-      _Module('Visitor Book', Icons.menu_book_rounded, AppColors.emerald,
-          () => const VisitorBookScreen()),
-      _Module('Phone Call Log', Icons.phone_in_talk_rounded, AppColors.sky,
-          () => const PhoneCallLogScreen()),
-      _Module('Postal Receive', Icons.mark_email_unread_rounded, AppColors.amber,
-          () => const PostalRegisterScreen(initialTab: 'RECEIVE')),
-      _Module('Postal Dispatch', Icons.send_rounded, AppColors.teal,
-          () => const PostalRegisterScreen(initialTab: 'DISPATCH')),
-      _Module('Complaint Register', Icons.gavel_rounded, AppColors.rose,
-          () => const ComplaintRegisterScreen()),
-      _Module('Front Office Setup', Icons.tune_rounded, AppColors.navy,
-          () => const FrontOfficeSetupScreen()),
-    ];
+  IconData _foModuleIcon(String slug) {
+    switch (slug) {
+      case 'admission-enquiry':
+      case 'admissions':
+        return Icons.school_rounded;
+      case 'visitor-book':
+        return Icons.menu_book_rounded;
+      case 'phone-call-log':
+        return Icons.phone_in_talk_rounded;
+      case 'postal-receive':
+        return Icons.mark_email_unread_rounded;
+      case 'postal-dispatch':
+        return Icons.send_rounded;
+      case 'complaint-register':
+        return Icons.gavel_rounded;
+      case 'front-office-setup':
+        return Icons.tune_rounded;
+      case 'students':
+        return Icons.groups_rounded;
+      case 'gate-pass':
+        return Icons.qr_code_scanner_rounded;
+      case 'announcements':
+        return Icons.campaign_rounded;
+      case 'messages':
+        return Icons.forum_rounded;
+      default:
+        return Icons.apps_rounded;
+    }
+  }
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: modules.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 1.75,
-      ),
-      itemBuilder: (_, i) => _moduleCard(modules[i]),
+  Color _foModuleColor(String slug) {
+    switch (slug) {
+      case 'admission-enquiry':
+      case 'admissions':
+      case 'messages':
+        return AppColors.indigo;
+      case 'visitor-book':
+        return AppColors.emerald;
+      case 'phone-call-log':
+      case 'students':
+        return AppColors.sky;
+      case 'postal-receive':
+      case 'announcements':
+      case 'gate-pass':
+        return AppColors.amber;
+      case 'postal-dispatch':
+        return AppColors.teal;
+      case 'complaint-register':
+        return AppColors.rose;
+      default:
+        return AppColors.navy;
+    }
+  }
+
+  void _openFoModule(String slug, String link) {
+    final key = slug.isNotEmpty ? slug : link;
+    Widget? target;
+    switch (key) {
+      case 'admission-enquiry':
+        target = const AdmissionEnquiryScreen();
+        break;
+      case 'admissions':
+        target = const AdmissionsListScreen();
+        break;
+      case 'visitor-book':
+        target = const VisitorBookScreen();
+        break;
+      case 'phone-call-log':
+        target = const PhoneCallLogScreen();
+        break;
+      case 'postal-receive':
+        target = const PostalRegisterScreen(initialTab: 'RECEIVE');
+        break;
+      case 'postal-dispatch':
+        target = const PostalRegisterScreen(initialTab: 'DISPATCH');
+        break;
+      case 'complaint-register':
+        target = const ComplaintRegisterScreen();
+        break;
+      case 'front-office-setup':
+        target = const FrontOfficeSetupScreen();
+        break;
+      case 'students':
+        target = const StudentsScreen();
+        break;
+      case 'gate-pass':
+        target = const GatePassScreen();
+        break;
+      case 'announcements':
+        target = const AnnouncementsScreen();
+        break;
+      case 'messages':
+        target = const MessagesScreen();
+        break;
+      default:
+        break;
+    }
+    if (target != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => target!)).then((_) => _load());
+    }
+  }
+
+  Widget _buildModules() {
+    return RemoteAppModulesGrid(
+      scope: 'front_office',
+      sectionTitle: '',
+      iconResolver: _foModuleIcon,
+      colorResolver: _foModuleColor,
+      onOpenModule: _openFoModule,
+      fallbackBuilder: (_) {
+        final modules = <_Module>[
+          _Module('Admission Enquiry', Icons.school_rounded, AppColors.indigo,
+              () => const AdmissionEnquiryScreen()),
+          _Module('Visitor Book', Icons.menu_book_rounded, AppColors.emerald,
+              () => const VisitorBookScreen()),
+          _Module('Phone Call Log', Icons.phone_in_talk_rounded, AppColors.sky,
+              () => const PhoneCallLogScreen()),
+          _Module('Postal Receive', Icons.mark_email_unread_rounded, AppColors.amber,
+              () => const PostalRegisterScreen(initialTab: 'RECEIVE')),
+          _Module('Postal Dispatch', Icons.send_rounded, AppColors.teal,
+              () => const PostalRegisterScreen(initialTab: 'DISPATCH')),
+          _Module('Complaint Register', Icons.gavel_rounded, AppColors.rose,
+              () => const ComplaintRegisterScreen()),
+          _Module('Front Office Setup', Icons.tune_rounded, AppColors.navy,
+              () => const FrontOfficeSetupScreen()),
+        ];
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: modules.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 1.75,
+          ),
+          itemBuilder: (_, i) => _moduleCard(modules[i]),
+        );
+      },
     );
   }
 

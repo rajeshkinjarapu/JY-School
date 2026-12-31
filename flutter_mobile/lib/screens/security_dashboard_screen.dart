@@ -8,9 +8,23 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/custom_network_image.dart';
 import '../widgets/global_announcement_banner.dart';
+import '../widgets/remote_app_modules_grid.dart';
+import 'announcements_screen.dart';
 import 'gate_pass_screen.dart';
+import 'leave_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
+import 'security_analytics_screen.dart';
+import 'security_broadcast_screen.dart';
+import 'security_cctv_screen.dart';
+import 'security_emergency_screen.dart';
+import 'security_incident_screen.dart';
+import 'security_lockdown_screen.dart';
+import 'security_manual_entry_screen.dart';
+import 'security_shift_screen.dart';
+import 'security_visitor_screen.dart';
+import 'security_watchlist_screen.dart';
+import 'students_screen.dart';
 
 class SecurityDashboardScreen extends StatefulWidget {
   const SecurityDashboardScreen({super.key});
@@ -231,6 +245,14 @@ class _SecurityDashboardScreenState extends State<SecurityDashboardScreen> {
                     SizedBox(height: 18 * s),
                     _buildEscalation(s),
                   ],
+                  SizedBox(height: 18 * s),
+                  RemoteAppModulesGrid(
+                    scope: 'security',
+                    sectionTitle: 'Quick Gate Actions',
+                    iconResolver: _securityModuleIcon,
+                    colorResolver: _securityModuleColor,
+                    onOpenModule: _openSecurityModule,
+                  ),
                   SizedBox(height: 20 * s),
                   _sectionTitle('Recent Gate Passes'),
                   SizedBox(height: 8 * s),
@@ -250,6 +272,126 @@ class _SecurityDashboardScreenState extends State<SecurityDashboardScreen> {
         fontWeight: FontWeight.w800,
       ),
     );
+  }
+
+  IconData _securityModuleIcon(String slug) {
+    switch (slug) {
+      case 'gate-pass':
+        return Icons.badge_rounded;
+      case 'scan-pass':
+        return Icons.qr_code_scanner_rounded;
+      case 'visitors':
+        return Icons.groups_rounded;
+      case 'manual-entry':
+        return Icons.edit_note_rounded;
+      case 'incidents':
+        return Icons.report_problem_rounded;
+      case 'emergency':
+        return Icons.emergency_rounded;
+      case 'watchlist':
+        return Icons.visibility_rounded;
+      case 'broadcast':
+        return Icons.campaign_rounded;
+      case 'shifts':
+        return Icons.schedule_rounded;
+      case 'lockdown':
+        return Icons.lock_rounded;
+      case 'cctv':
+        return Icons.videocam_rounded;
+      case 'analytics':
+        return Icons.analytics_rounded;
+      case 'students':
+        return Icons.contacts_rounded;
+      case 'announcements':
+        return Icons.notifications_active_rounded;
+      case 'leave':
+        return Icons.event_busy_rounded;
+      default:
+        return Icons.security_rounded;
+    }
+  }
+
+  Color _securityModuleColor(String slug) {
+    switch (slug) {
+      case 'gate-pass':
+        return _amber;
+      case 'scan-pass':
+        return _indigo;
+      case 'visitors':
+        return _emerald;
+      case 'manual-entry':
+        return _teal;
+      case 'incidents':
+      case 'emergency':
+      case 'lockdown':
+        return _rose;
+      case 'watchlist':
+        return const Color(0xFF8B5CF6);
+      case 'broadcast':
+      case 'announcements':
+        return _indigo;
+      case 'leave':
+        return _emerald;
+      default:
+        return _navy;
+    }
+  }
+
+  void _openSecurityModule(String slug, String link) {
+    final key = slug.isNotEmpty ? slug : link;
+    Widget? target;
+    switch (key) {
+      case 'gate-pass':
+        target = const GatePassScreen(initialTab: 0);
+        break;
+      case 'scan-pass':
+        target = const GatePassScreen(initialTab: 1);
+        break;
+      case 'visitors':
+        target = const SecurityVisitorScreen();
+        break;
+      case 'manual-entry':
+        target = const SecurityManualEntryScreen();
+        break;
+      case 'incidents':
+        target = const SecurityIncidentScreen();
+        break;
+      case 'emergency':
+        target = const SecurityEmergencyScreen();
+        break;
+      case 'watchlist':
+        target = const SecurityWatchlistScreen();
+        break;
+      case 'broadcast':
+        target = const SecurityBroadcastScreen();
+        break;
+      case 'shifts':
+        target = const SecurityShiftScreen();
+        break;
+      case 'lockdown':
+        target = const SecurityLockdownScreen();
+        break;
+      case 'cctv':
+        target = const SecurityCctvScreen();
+        break;
+      case 'analytics':
+        target = const SecurityAnalyticsScreen();
+        break;
+      case 'students':
+        target = const StudentsScreen();
+        break;
+      case 'announcements':
+        target = const AnnouncementsScreen();
+        break;
+      case 'leave':
+        target = const LeaveScreen();
+        break;
+      default:
+        break;
+    }
+    if (target != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => target!)).then((_) => _load());
+    }
   }
 
   // ---------------------------------------------------------------- HERO -----

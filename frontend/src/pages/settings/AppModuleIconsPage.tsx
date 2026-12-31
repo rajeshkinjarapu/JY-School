@@ -1,43 +1,62 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   BadgeCheck,
+  BarChart3,
+  Bell,
   BookOpen,
   Bus,
+  Calculator,
   CalendarDays,
+  Camera,
   Check,
+  Clock,
   CreditCard,
   Crown,
+  Eye,
   FileSpreadsheet,
   FileText,
   GraduationCap,
+  Headphones,
+  Home,
   IdCard,
   Image as ImageIcon,
   ImagePlus,
   Layers,
   LayoutGrid,
+  Lock,
+  Mail,
+  Maximize2,
   Megaphone,
+  Menu,
   MessageSquare,
+  PhoneCall,
   Plus,
+  QrCode,
   Receipt,
   RefreshCw,
   RotateCcw,
   Save,
   School,
   Search,
+  Send,
   Settings2,
   Shield,
+  ShieldAlert,
   Smartphone,
   Sparkles,
+  Trash2,
   Trophy,
   Upload,
+  User,
   UserCheck,
   UserCog,
   UserPlus,
   Users,
   Wallet,
-  Trash2,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
@@ -58,20 +77,135 @@ import { compressImageToWebp } from '../../utils/compressWebpIcon';
 const SCOPES: Array<{
   id: AppModuleScope;
   label: string;
+  shortLabel: string;
   desc: string;
+  roleBadge: string;
+  sectionTitle: string;
   icon: React.ElementType;
   accent: string;
+  navTabs: Array<{ label: string; icon: React.ElementType; active?: boolean }>;
 }> = [
-  { id: 'student', label: 'Student App', desc: 'Parents & students home', icon: GraduationCap, accent: 'from-blue-600 to-indigo-600' },
-  { id: 'teacher', label: 'Teacher App', desc: 'Faculty daily workspace', icon: UserCheck, accent: 'from-emerald-600 to-teal-600' },
-  { id: 'admin', label: 'Admin App', desc: 'School admin home', icon: Shield, accent: 'from-violet-600 to-purple-600' },
-  { id: 'super_admin', label: 'Super Admin App', desc: 'Executive control home', icon: Crown, accent: 'from-amber-500 to-orange-600' },
+  {
+    id: 'student',
+    label: 'Student App',
+    shortLabel: 'Student',
+    desc: 'Students & parents',
+    roleBadge: 'STUDENT',
+    sectionTitle: 'Quick Access',
+    icon: GraduationCap,
+    accent: 'from-blue-600 to-indigo-600',
+    navTabs: [
+      { label: 'Home', icon: Home, active: true },
+      { label: 'Exam', icon: FileText },
+      { label: 'Fees', icon: Wallet },
+      { label: 'Bus', icon: Bus },
+      { label: 'More', icon: LayoutGrid },
+    ],
+  },
+  {
+    id: 'teacher',
+    label: 'Teacher App',
+    shortLabel: 'Teacher',
+    desc: 'Faculty workspace',
+    roleBadge: 'TEACHER',
+    sectionTitle: 'Quick Access',
+    icon: UserCheck,
+    accent: 'from-emerald-600 to-teal-600',
+    navTabs: [
+      { label: 'Home', icon: Home, active: true },
+      { label: 'Finance', icon: Wallet },
+      { label: 'Exam', icon: FileText },
+      { label: 'Admit', icon: UserPlus },
+      { label: 'More', icon: LayoutGrid },
+    ],
+  },
+  {
+    id: 'admin',
+    label: 'Admin App',
+    shortLabel: 'Admin',
+    desc: 'School principal',
+    roleBadge: 'ADMIN',
+    sectionTitle: 'Academic & Management',
+    icon: Shield,
+    accent: 'from-violet-600 to-purple-600',
+    navTabs: [
+      { label: 'Home', icon: Home, active: true },
+      { label: 'Exam', icon: FileText },
+      { label: 'Finance', icon: Wallet },
+      { label: 'Transport', icon: Bus },
+      { label: 'More', icon: LayoutGrid },
+    ],
+  },
+  {
+    id: 'super_admin',
+    label: 'Super Admin App',
+    shortLabel: 'Super Admin',
+    desc: 'Executive control',
+    roleBadge: 'SUPER ADMIN',
+    sectionTitle: 'Academic & Management',
+    icon: Crown,
+    accent: 'from-amber-500 to-orange-600',
+    navTabs: [
+      { label: 'Home', icon: Home, active: true },
+      { label: 'Exam', icon: FileText },
+      { label: 'Finance', icon: Wallet },
+      { label: 'Transport', icon: Bus },
+      { label: 'More', icon: LayoutGrid },
+    ],
+  },
+  {
+    id: 'security',
+    label: 'Security App',
+    shortLabel: 'Security',
+    desc: 'Gate & campus safety',
+    roleBadge: 'SECURITY',
+    sectionTitle: 'Quick Gate Actions',
+    icon: ShieldAlert,
+    accent: 'from-amber-600 to-teal-700',
+    navTabs: [
+      { label: 'Home', icon: Home, active: true },
+      { label: 'Dir', icon: Users },
+      { label: 'Scan', icon: QrCode },
+      { label: 'More', icon: LayoutGrid },
+      { label: 'Profile', icon: User },
+    ],
+  },
+  {
+    id: 'front_office',
+    label: 'Front Office App',
+    shortLabel: 'Front Office',
+    desc: 'Reception & enquiry',
+    roleBadge: 'FRONT OFFICE',
+    sectionTitle: 'Modules',
+    icon: Headphones,
+    accent: 'from-teal-600 to-cyan-600',
+    navTabs: [
+      { label: 'Home', icon: Home, active: true },
+      { label: 'More', icon: LayoutGrid },
+    ],
+  },
+  {
+    id: 'accountant',
+    label: 'Accountant App',
+    shortLabel: 'Accountant',
+    desc: 'Finance & payroll',
+    roleBadge: 'ACCOUNTANT',
+    sectionTitle: 'Quick Actions',
+    icon: Calculator,
+    accent: 'from-emerald-600 to-green-700',
+    navTabs: [
+      { label: 'Home', icon: Home, active: true },
+      { label: 'Finance', icon: Wallet },
+      { label: 'More', icon: LayoutGrid },
+    ],
+  },
 ];
 
 function getModuleVisualIcon(slug: string): React.ElementType {
   switch (slug) {
     case 'students':
     case 'my-students':
+    case 'visitors':
       return Users;
     case 'teachers':
       return UserCog;
@@ -79,16 +213,21 @@ function getModuleVisualIcon(slug: string): React.ElementType {
     case 'my-classes':
       return School;
     case 'admissions':
+    case 'admission-enquiry':
+    case 'manual-entry':
       return UserPlus;
     case 'collect-fee':
     case 'pay-fee':
     case 'fees':
       return Wallet;
+    case 'daily-collection':
+    case 'installments':
     case 'transactions':
       return Receipt;
     case 'salary':
       return CreditCard;
     case 'results':
+    case 'talent-test':
       return Trophy;
     case 'progress-card':
       return FileSpreadsheet;
@@ -99,11 +238,11 @@ function getModuleVisualIcon(slug: string): React.ElementType {
     case 'homework':
     case 'assignment':
     case 'syllabus':
+    case 'visitor-book':
       return BookOpen;
     case 'exams':
     case 'marks-entry':
     case 'question-papers':
-    case 'talent-test':
       return FileText;
     case 'timetable':
       return CalendarDays;
@@ -111,6 +250,8 @@ function getModuleVisualIcon(slug: string): React.ElementType {
       return Bus;
     case 'announcements':
     case 'notices':
+    case 'broadcast':
+    case 'fee-reminder':
       return Megaphone;
     case 'messages':
     case 'message-teacher':
@@ -119,45 +260,453 @@ function getModuleVisualIcon(slug: string): React.ElementType {
       return ImageIcon;
     case 'id-card':
       return IdCard;
+    case 'gate-pass':
+    case 'scan-pass':
+      return QrCode;
+    case 'phone-call-log':
+      return PhoneCall;
+    case 'postal-receive':
+      return Mail;
+    case 'postal-dispatch':
+      return Send;
+    case 'complaint-register':
+    case 'incidents':
+    case 'emergency':
+      return AlertTriangle;
+    case 'watchlist':
+      return Eye;
+    case 'lockdown':
+      return Lock;
+    case 'cctv':
+      return Camera;
+    case 'shifts':
+      return Clock;
+    case 'analytics':
+    case 'reports':
+      return BarChart3;
+    case 'front-office-setup':
     case 'payment-settings':
     case 'app-installs':
       return Settings2;
-    case 'reports':
+    case 'leave':
+    case 'leave-apply':
+      return CalendarDays;
+    case 'ptm':
       return Layers;
     default:
       return LayoutGrid;
   }
 }
 
+function getModuleAccentColor(slug: string): string {
+  switch (slug) {
+    case 'students':
+    case 'my-students':
+    case 'my-classes':
+    case 'daily-collection':
+    case 'scan-pass':
+      return '#3B82F6';
+    case 'teachers':
+    case 'incidents':
+    case 'emergency':
+    case 'complaint-register':
+    case 'lockdown':
+    case 'progress-card':
+    case 'exams':
+    case 'fee-reminder':
+      return '#EF4444';
+    case 'classes':
+    case 'attendance':
+    case 'visitors':
+    case 'visitor-book':
+    case 'collect-fee':
+    case 'leave':
+    case 'leave-apply':
+      return '#10B981';
+    case 'admissions':
+    case 'admission-enquiry':
+    case 'messages':
+    case 'message-teacher':
+    case 'id-card':
+    case 'broadcast':
+      return '#6366F1';
+    case 'results':
+    case 'syllabus':
+    case 'watchlist':
+    case 'salary':
+    case 'question-papers':
+      return '#8B5CF6';
+    case 'transactions':
+    case 'homework':
+    case 'announcements':
+    case 'notices':
+    case 'gate-pass':
+    case 'postal-receive':
+    case 'gallery':
+    case 'payment-settings':
+      return '#F59E0B';
+    case 'staff-attendance':
+    case 'pay-fee':
+    case 'fees':
+    case 'phone-call-log':
+    case 'transport':
+    case 'installments':
+    case 'manual-entry':
+    case 'postal-dispatch':
+      return '#0EA5E9';
+    default:
+      return '#4F46E5';
+  }
+}
+
 function resolveDefaultAppIcon(image?: string): string {
   if (!image) return '';
-  if (image.startsWith('http') || image.startsWith('data:')) return image;
-  const encoded = image.split('/').map((s) => encodeURIComponent(s)).join('/');
-  return getPhotoUrl(`/${encoded}`) || `/${encoded}`;
+  const trimmed = image.trim().replace(/\\/g, '/');
+  if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return '';
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/')) {
+    const up = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+    return getPhotoUrl(up) || up;
+  }
+  // Backend serves 3D app icons at /app-icons/<filename> (NOT /app icons/<filename>)
+  const clean = trimmed.replace(/^\/?app[ _-]?icons\//i, '');
+  const apiPath = `/app-icons/${encodeURIComponent(clean)}`;
+  return getPhotoUrl(apiPath) || apiPath;
 }
+
+const SmartIconImage: React.FC<{
+  src: string;
+  alt: string;
+  fallbackIcon: React.ElementType;
+  fallbackColor: string;
+  className?: string;
+  iconClassName?: string;
+}> = ({ src, alt, fallbackIcon: FallbackIcon, fallbackColor, className = 'w-full h-full object-cover', iconClassName = 'w-5 h-5' }) => {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return <FallbackIcon className={iconClassName} style={{ color: fallbackColor }} />;
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      onError={() => setFailed(true)}
+    />
+  );
+};
+
+interface PhonePreviewProps {
+  scopeMeta: (typeof SCOPES)[number];
+  modules: AppModuleItem[];
+  schoolName: string;
+  schoolTagline: string;
+  schoolLogoUrl: string;
+  userName: string;
+  userPhotoUrl: string;
+  bannerImageUrl: string;
+  bannerTitle: string;
+  large?: boolean;
+}
+
+const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
+  scopeMeta,
+  modules,
+  schoolName,
+  schoolTagline,
+  schoolLogoUrl,
+  userName,
+  userPhotoUrl,
+  bannerImageUrl,
+  bannerTitle,
+  large = false,
+}) => {
+  const previewModules = modules.slice(0, 9);
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'GOOD MORNING' : hour < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING';
+  const [logoFailed, setLogoFailed] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [bannerFailed, setBannerFailed] = useState(false);
+
+  useEffect(() => { setLogoFailed(false); }, [schoolLogoUrl]);
+  useEffect(() => { setAvatarFailed(false); }, [userPhotoUrl]);
+  useEffect(() => { setBannerFailed(false); }, [bannerImageUrl]);
+
+  const widthClass = large ? 'w-[340px]' : 'w-full max-w-[278px]';
+  const phoneRadius = large ? 'rounded-[42px] border-[9px]' : 'rounded-[34px] border-[7px]';
+
+  return (
+    <div className={`${widthClass} ${phoneRadius} border-slate-900 bg-[#F4F7FE] shadow-2xl shadow-slate-900/25 overflow-hidden select-none`}>
+      {/* Android Status Bar */}
+      <div className="bg-[#000D3B] px-4 py-1 flex items-center justify-between text-[9px] font-bold text-white/90">
+        <span>9:41</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[7.5px] opacity-80">5G+</span>
+          <span className="inline-block w-3.5 h-2 rounded-[2px] border border-white/80 p-[1px]">
+            <span className="block w-full h-full bg-amber-400 rounded-[1px]" />
+          </span>
+        </div>
+      </div>
+
+      {/* Exact Flutter Navy AppBar (#00114F -> #000A30) */}
+      <div className="bg-gradient-to-r from-[#00114F] to-[#000A30] px-3 py-2 text-white flex items-center gap-2 shadow-sm">
+        <Menu className={large ? 'w-5 h-5 text-white shrink-0' : 'w-4 h-4 text-white shrink-0'} />
+        <div className={`${large ? 'w-9 h-9' : 'w-7 h-7'} rounded-full bg-white p-[1.5px] overflow-hidden shrink-0 flex items-center justify-center`}>
+          {schoolLogoUrl && !logoFailed ? (
+            <img
+              src={schoolLogoUrl}
+              alt="Logo"
+              className="w-full h-full rounded-full object-cover"
+              onError={() => setLogoFailed(true)}
+            />
+          ) : (
+            <School className="w-4 h-4 text-[#00114F]" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className={`${large ? 'text-[8.5px]' : 'text-[7px]'} font-semibold tracking-wider text-slate-200 uppercase truncate`}>
+            {schoolTagline}
+          </div>
+          <div className={`${large ? 'text-[14px]' : 'text-[11px]'} font-black text-[#FACC15] tracking-tight truncate`}>
+            {schoolName}
+          </div>
+        </div>
+        <div className="relative shrink-0 p-1">
+          <Bell className={large ? 'w-4.5 h-4.5 text-white' : 'w-4 h-4 text-white'} />
+          <span className="absolute top-0 right-0 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[7px] font-black flex items-center justify-center border border-[#000A30]">
+            1
+          </span>
+        </div>
+      </div>
+
+      {/* Main Scroll Viewport */}
+      <div className={large ? 'p-3 space-y-2.5' : 'p-2.5 space-y-2'}>
+        {/* Exact Light Gradient Greeting Card */}
+        <div className="rounded-2xl bg-gradient-to-br from-white via-[#F0F5FF] to-[#ECFDF5] border border-[#C7D2FE] px-3 py-2 flex items-center justify-between gap-2 shadow-sm shadow-indigo-900/5">
+          <div className="min-w-0 flex-1 space-y-1">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF2FF] border border-[#C7D2FE]">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className={`${large ? 'text-[8px]' : 'text-[7px]'} font-extrabold tracking-widest text-[#4338CA]`}>
+                {greeting}
+              </span>
+            </span>
+            <div className={`${large ? 'text-[15px]' : 'text-[12px]'} font-black text-slate-900 truncate leading-tight`}>
+              {userName}
+            </div>
+            <span className="inline-block px-1.5 py-0.5 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-[7.5px] font-extrabold tracking-wide uppercase truncate max-w-full">
+              {scopeMeta.roleBadge} • {schoolName}
+            </span>
+          </div>
+          <div className={`${large ? 'w-12 h-12 rounded-2xl' : 'w-10 h-10 rounded-xl'} bg-white border-2 border-[#818CF8] overflow-hidden shrink-0 shadow-sm flex items-center justify-center`}>
+            {userPhotoUrl && !avatarFailed ? (
+              <img
+                src={userPhotoUrl}
+                alt={userName}
+                className="w-full h-full object-cover"
+                onError={() => setAvatarFailed(true)}
+              />
+            ) : (
+              <scopeMeta.icon className="w-5 h-5 text-indigo-600" />
+            )}
+          </div>
+        </div>
+
+        {/* Exact Announcement Banner Slider */}
+        <div
+          className={`${large ? 'h-24' : 'h-[76px]'} rounded-2xl overflow-hidden shadow-md shadow-indigo-900/15 relative`}
+        >
+          {bannerImageUrl && !bannerFailed ? (
+            <img
+              src={bannerImageUrl}
+              alt={bannerTitle}
+              className="w-full h-full object-cover"
+              onError={() => setBannerFailed(true)}
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-r from-[#0A1638] via-[#3730A3] to-[#7C3AED] px-3 flex items-center justify-between text-white">
+              <div className="min-w-0 pr-2">
+                <div className="text-[7px] font-extrabold uppercase tracking-wider text-amber-300">
+                  Latest Announcement
+                </div>
+                <div className={`${large ? 'text-[11px]' : 'text-[9.5px]'} font-black leading-snug line-clamp-2`}>
+                  {bannerTitle || 'Live School Banner & Notices'}
+                </div>
+              </div>
+              <Megaphone className="w-6 h-6 text-amber-300 shrink-0" />
+            </div>
+          )}
+        </div>
+
+        {/* Section Title */}
+        <div className={`${large ? 'text-[13px]' : 'text-[10.5px]'} font-black text-slate-900 px-0.5 pt-0.5`}>
+          {scopeMeta.sectionTitle}
+        </div>
+
+        {/* Real Rounded Colored-Border 3x3 App Icon Grid */}
+        <div className={`grid grid-cols-3 ${large ? 'gap-2.5' : 'gap-2'}`}>
+          {previewModules.map((mod) => {
+            const resolved = mod.customIconUrl
+              ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
+              : resolveDefaultAppIcon(mod.image);
+            const ModIcon = getModuleVisualIcon(mod.slug);
+            const accent = getModuleAccentColor(mod.slug);
+
+            return (
+              <div
+                key={`phone-${mod.slug}`}
+                title={mod.label}
+                className={`relative aspect-square ${large ? 'rounded-[18px]' : 'rounded-[14px]'} bg-white overflow-hidden flex items-center justify-center transition-transform hover:scale-[1.03]`}
+                style={{
+                  border: `2px solid ${accent}80`,
+                  boxShadow: `0 4px 10px ${accent}2E`,
+                }}
+              >
+                {resolved ? (
+                  <SmartIconImage
+                    src={resolved}
+                    alt={mod.label}
+                    fallbackIcon={ModIcon}
+                    fallbackColor={accent}
+                    className="w-full h-full object-cover"
+                    iconClassName={large ? 'w-6 h-6' : 'w-4.5 h-4.5'}
+                  />
+                ) : (
+                  <div
+                    className={`w-full h-full p-1 flex flex-col items-center justify-center text-center ${mod.bg || ''}`}
+                  >
+                    <ModIcon
+                      className={large ? 'w-6 h-6 mb-1' : 'w-4.5 h-4.5 mb-0.5'}
+                      style={{ color: accent }}
+                    />
+                    <span className={`${large ? 'text-[8.5px]' : 'text-[6.8px]'} font-extrabold text-slate-800 leading-tight line-clamp-2`}>
+                      {mod.label}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Exact Role-Specific Bottom Navigation Bar */}
+      <div className="bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_12px_rgba(15,23,42,0.06)]">
+        {scopeMeta.navTabs.map((tab) => {
+          const TabIcon = tab.icon;
+          return (
+            <div key={tab.label} className="flex flex-col items-center gap-0.5 min-w-0 flex-1">
+              <div
+                className={`px-2 py-0.5 rounded-lg ${
+                  tab.active ? 'bg-[#6366F1] text-white' : 'text-slate-500'
+                }`}
+              >
+                <TabIcon className={large ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
+              </div>
+              <span
+                className={`${large ? 'text-[8px]' : 'text-[6.8px]'} font-bold truncate ${
+                  tab.active ? 'text-[#6366F1]' : 'text-slate-500'
+                }`}
+              >
+                {tab.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Android Gesture Bar */}
+      <div className="bg-white pb-1.5 pt-0.5 flex items-center justify-center">
+        <span className="w-20 h-1 rounded-full bg-slate-300" />
+      </div>
+    </div>
+  );
+};
 
 export const AppModuleIconsPage: React.FC = () => {
   const { user } = useAuth();
   const tenantScope = user?.tenant?.id || user?.tenant?.schoolCode || 'primary';
 
-  const [activeScope, setActiveScope] = useState<AppModuleScope>('student');
+  const [activeScope, setActiveScope] = useState<AppModuleScope>('super_admin');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const [selected, setSelected] = useState<AppModuleItem[]>(() =>
-    APP_MODULE_DEFAULTS.student.map((m) => ({ ...m }))
+    APP_MODULE_DEFAULTS.super_admin.map((m) => ({ ...m }))
   );
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [uploadingSlug, setUploadingSlug] = useState<string | null>(null);
   const [dragOverSlug, setDragOverSlug] = useState<string | null>(null);
 
+  // Real branding + live banner for pixel-accurate mobile preview
+  const [schoolName, setSchoolName] = useState('JY SCHOOL');
+  const [schoolTagline, setSchoolTagline] = useState('SRI VENKATESWARA');
+  const [schoolLogoUrl, setSchoolLogoUrl] = useState('');
+  const [bannerImageUrl, setBannerImageUrl] = useState('');
+  const [bannerTitle, setBannerTitle] = useState('');
+
   const selectedRef = useRef<AppModuleItem[]>(selected);
   selectedRef.current = selected;
 
   const uploadTargetSlugRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Fetch real school branding & latest announcement banner once
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [settingsRes, annRes] = await Promise.allSettled([
+          api.get('/api/settings'),
+          api.get('/api/announcements?limit=10'),
+        ]);
+        if (!active) return;
+
+        if (settingsRes.status === 'fulfilled') {
+          const s = (settingsRes.value as any)?.data?.data || (settingsRes.value as any)?.data || {};
+          const shortName = s.schoolShortName || s.schoolName || user?.tenant?.schoolName;
+          if (shortName) setSchoolName(String(shortName).toUpperCase());
+          if (s.tagline || s.schoolTagline || user?.tenant?.tagline) {
+            setSchoolTagline(String(s.tagline || s.schoolTagline || user?.tenant?.tagline).toUpperCase());
+          }
+          const logo = s.logoUrl || s.schoolLogo || user?.tenant?.logoUrl;
+          if (logo) setSchoolLogoUrl(getPhotoUrl(logo) || logo);
+        }
+
+        if (annRes.status === 'fulfilled') {
+          const raw = (annRes.value as any)?.data?.data || (annRes.value as any)?.data;
+          const list: any[] = Array.isArray(raw)
+            ? raw
+            : Array.isArray(raw?.announcements)
+              ? raw.announcements
+              : [];
+          const withImg = list.find(
+            (a) => a && (a.imageUrl || a.bannerUrl || a.attachmentUrl) && a.status !== 'DRAFT'
+          );
+          if (withImg) {
+            const img = withImg.imageUrl || withImg.bannerUrl || withImg.attachmentUrl;
+            setBannerImageUrl(getPhotoUrl(img) || img);
+            setBannerTitle(String(withImg.title || ''));
+          } else if (list[0]) {
+            setBannerTitle(String(list[0].title || ''));
+          }
+        }
+      } catch {
+        // Preview gracefully uses defaults
+      }
+    })();
+    return () => { active = false; };
+  }, [tenantScope, user]);
 
   useEffect(() => {
     let active = true;
@@ -261,7 +810,6 @@ export const AppModuleIconsPage: React.FC = () => {
       const url = res?.data?.url || res?.url || '';
       if (!url) throw new Error('No uploaded icon URL returned');
 
-      // Race-free update using latest selectedRef!
       const nextSelected = selectedRef.current.map((m) =>
         m.slug === targetSlug ? { ...m, customIconUrl: url } : m
       );
@@ -271,7 +819,7 @@ export const AppModuleIconsPage: React.FC = () => {
       try {
         await api.put('/api/settings/app-modules', { scope: activeScope, modules: nextSelected });
         setDirty(false);
-        toast.success('Icon uploaded & synced live to the mobile app!');
+        toast.success('Icon uploaded & synced live to mobile apps!');
       } catch {
         setDirty(true);
         toast('Icon uploaded. Click "Save Changes" to apply.');
@@ -317,7 +865,7 @@ export const AppModuleIconsPage: React.FC = () => {
   };
 
   const handleResetToDefault = async () => {
-    if (!window.confirm(`Reset ${APP_MODULE_SCOPE_LABELS[activeScope]} back to default 9 icons?`)) return;
+    if (!window.confirm(`Reset ${APP_MODULE_SCOPE_LABELS[activeScope]} back to default icons?`)) return;
     try {
       setResetting(true);
       await api.delete(`/api/settings/app-modules?scope=${activeScope}`);
@@ -332,7 +880,8 @@ export const AppModuleIconsPage: React.FC = () => {
   };
 
   const activeScopeMeta = SCOPES.find((s) => s.id === activeScope)!;
-  const previewModules = selected.slice(0, 9);
+  const userName = user?.name || 'Administrator';
+  const userPhotoUrl = getPhotoUrl((user as any)?.photoUrl || (user as any)?.avatar) || '';
 
   return (
     <div className="min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] flex flex-col bg-[#F1F5F9] text-slate-800 lg:overflow-hidden">
@@ -377,9 +926,9 @@ export const AppModuleIconsPage: React.FC = () => {
         }
       />
 
-      {/* Premium 4-Role Scope Switcher Bar */}
-      <div className="px-4 py-3 bg-white border-b border-slate-200/90 shrink-0">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      {/* All 7 Apps Scope Switcher Bar */}
+      <div className="px-4 py-2.5 bg-white border-b border-slate-200/90 shrink-0 overflow-x-auto">
+        <div className="flex items-stretch gap-2 min-w-max">
           {SCOPES.map((sc) => {
             const Icon = sc.icon;
             const isActive = activeScope === sc.id;
@@ -388,29 +937,29 @@ export const AppModuleIconsPage: React.FC = () => {
                 key={sc.id}
                 type="button"
                 onClick={() => setActiveScope(sc.id)}
-                className={`group flex items-center gap-3 p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                className={`group flex items-center gap-2.5 px-3 py-2 rounded-2xl border text-left transition-all cursor-pointer shrink-0 ${
                   isActive
                     ? 'bg-gradient-to-r from-[#0A1638] to-[#1E3A8A] border-[#0E2666] text-white shadow-md shadow-indigo-900/15'
                     : 'bg-[#F8FAFC] border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-white'
                 }`}
               >
                 <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition ${
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition ${
                     isActive
                       ? `bg-gradient-to-br ${sc.accent} text-white shadow-sm`
                       : 'bg-white border border-slate-200 text-slate-600 group-hover:text-indigo-600'
                   }`}
                 >
-                  <Icon className="w-4.5 h-4.5" />
+                  <Icon className="w-4 h-4" />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-black truncate">{sc.label}</div>
-                  <div className={`text-[10.5px] font-medium truncate ${isActive ? 'text-slate-300' : 'text-slate-500'}`}>
+                <div className="min-w-0 leading-tight">
+                  <div className="text-[11.5px] font-black whitespace-nowrap">{sc.shortLabel}</div>
+                  <div className={`text-[9.5px] font-medium whitespace-nowrap ${isActive ? 'text-slate-300' : 'text-slate-500'}`}>
                     {sc.desc}
                   </div>
                 </div>
                 {isActive && (
-                  <span className="px-2 py-0.5 rounded-full bg-white/15 text-amber-300 text-[10px] font-black shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-amber-300 text-[9.5px] font-black shrink-0 ml-0.5">
                     {selected.length}
                   </span>
                 )}
@@ -470,6 +1019,7 @@ export const AppModuleIconsPage: React.FC = () => {
               {filteredCatalog.map((item) => {
                 const isPinned = selectedSlugSet.has(item.slug);
                 const ModIcon = getModuleVisualIcon(item.slug);
+                const accent = getModuleAccentColor(item.slug);
                 const defaultImg = !item.customIconUrl && item.image ? resolveDefaultAppIcon(item.image) : '';
                 return (
                   <button
@@ -482,17 +1032,19 @@ export const AppModuleIconsPage: React.FC = () => {
                         : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-xs'
                     }`}
                   >
-                    <div className={`w-10 h-10 rounded-xl border overflow-hidden flex items-center justify-center shrink-0 ${item.bg}`}>
-                      {defaultImg ? (
-                        <img
-                          src={defaultImg}
-                          alt={item.label}
-                          className="w-full h-full object-cover"
-                          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                        />
-                      ) : (
-                        <ModIcon className="w-4.5 h-4.5 text-indigo-600" />
-                      )}
+                    <div
+                      className={`w-11 h-11 rounded-xl border overflow-hidden flex items-center justify-center shrink-0 bg-white ${
+                        defaultImg ? 'border-slate-200' : item.bg
+                      }`}
+                    >
+                      <SmartIconImage
+                        src={defaultImg}
+                        alt={item.label}
+                        fallbackIcon={ModIcon}
+                        fallbackColor={accent}
+                        className="w-full h-full object-cover"
+                        iconClassName="w-5 h-5"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-black text-slate-900 truncate">{item.label}</div>
@@ -543,6 +1095,7 @@ export const AppModuleIconsPage: React.FC = () => {
                   ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
                   : resolveDefaultAppIcon(mod.image);
                 const ModIcon = getModuleVisualIcon(mod.slug);
+                const accent = getModuleAccentColor(mod.slug);
 
                 return (
                   <div
@@ -574,14 +1127,21 @@ export const AppModuleIconsPage: React.FC = () => {
                         onClick={() => triggerUploadIcon(mod.slug)}
                         title="Click or drag & drop icon image"
                         className={`relative w-14 h-14 rounded-2xl border-2 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer group ${
-                          mod.customIconUrl ? 'border-emerald-300 bg-white' : `border-slate-200 ${mod.bg || APP_PASTEL_PRESETS[0].bg}`
+                          mod.customIconUrl
+                            ? 'border-emerald-400 bg-white'
+                            : resolved
+                              ? 'border-slate-200 bg-white'
+                              : `border-slate-200 ${mod.bg || APP_PASTEL_PRESETS[0].bg}`
                         }`}
                       >
-                        {resolved ? (
-                          <img src={resolved} alt={mod.label} className="w-full h-full object-cover" />
-                        ) : (
-                          <ModIcon className="w-6 h-6 text-indigo-600" />
-                        )}
+                        <SmartIconImage
+                          src={resolved}
+                          alt={mod.label}
+                          fallbackIcon={ModIcon}
+                          fallbackColor={accent}
+                          className="w-full h-full object-cover"
+                          iconClassName="w-6 h-6"
+                        />
                         <div className="absolute inset-0 bg-slate-900/55 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
                           <Upload className="w-4 h-4 text-white" />
                         </div>
@@ -606,35 +1166,33 @@ export const AppModuleIconsPage: React.FC = () => {
                         />
                       </div>
 
-                      <div className="flex flex-col gap-1 shrink-0">
-                        <div className="flex gap-1">
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            onClick={() => moveItem(idx, -1)}
-                            title="Move up"
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                          >
-                            <ArrowUp className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === selected.length - 1}
-                            onClick={() => moveItem(idx, 1)}
-                            title="Move down"
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                          >
-                            <ArrowDown className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleModule(mod)}
-                            title="Remove from home"
-                            className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                      <div className="flex gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveItem(idx, -1)}
+                          title="Move up"
+                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === selected.length - 1}
+                          onClick={() => moveItem(idx, 1)}
+                          title="Move down"
+                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleModule(mod)}
+                          title="Remove from home"
+                          className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
 
@@ -690,102 +1248,78 @@ export const AppModuleIconsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* COLUMN 3 — REALISTIC MOBILE PHONE MOCKUP PREVIEW */}
-          <div className="xl:col-span-3 flex flex-col items-center justify-center bg-gradient-to-br from-slate-200/70 via-[#EEF2FF] to-white rounded-2xl border border-slate-200 shadow-sm p-4 overflow-y-auto">
-            <div className="flex items-center gap-1.5 mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-700">
-                Live Mobile Preview
-              </span>
+          {/* COLUMN 3 — REAL ORIGINAL MOBILE APP VIEW */}
+          <div className="xl:col-span-3 flex flex-col items-center justify-center bg-gradient-to-br from-slate-200/70 via-[#EEF2FF] to-white rounded-2xl border border-slate-200 shadow-sm p-3 overflow-y-auto">
+            <div className="w-full max-w-[278px] flex items-center justify-between mb-2">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700">
+                  Real App Preview
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setZoomOpen(true)}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[10px] font-extrabold text-indigo-700 cursor-pointer shadow-xs transition"
+              >
+                <Maximize2 className="w-3 h-3" />
+                <span>Zoom</span>
+              </button>
             </div>
 
-            {/* Sleek Phone Frame */}
-            <div className="w-full max-w-[270px] rounded-[34px] border-[7px] border-slate-900 bg-[#F4F7FE] shadow-2xl shadow-slate-900/20 overflow-hidden">
-              {/* Top AppBar */}
-              <div className="bg-gradient-to-r from-[#0A1638] to-[#0E2666] px-3.5 pt-3 pb-2.5 text-white flex items-center justify-between">
-                <div>
-                  <div className="text-[8px] font-bold tracking-widest text-slate-300 uppercase">JY SCHOOL</div>
-                  <div className="text-[11px] font-black text-amber-300 leading-tight">{activeScopeMeta.label}</div>
-                </div>
-                <div className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center">
-                  <activeScopeMeta.icon className="w-3.5 h-3.5 text-amber-300" />
-                </div>
-              </div>
-
-              <div className="p-2.5 space-y-2.5">
-                {/* Mini Greeting Card */}
-                <div className="rounded-xl bg-white border border-indigo-100 px-2.5 py-2 flex items-center justify-between shadow-xs">
-                  <div>
-                    <div className="text-[7.5px] font-extrabold text-indigo-600 tracking-wide">GOOD MORNING</div>
-                    <div className="text-[10.5px] font-black text-slate-800">{user?.name?.split(' ')[0] || 'User'}</div>
-                  </div>
-                  <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center">
-                    <activeScopeMeta.icon className="w-3.5 h-3.5 text-indigo-600" />
-                  </div>
-                </div>
-
-                {/* Mini Banner Placeholder */}
-                <div className="h-14 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 px-3 flex items-center justify-between text-white">
-                  <div>
-                    <div className="text-[7px] font-bold text-white/80 uppercase">School Banner</div>
-                    <div className="text-[10px] font-black">Live Announcements</div>
-                  </div>
-                  <Megaphone className="w-5 h-5 text-amber-300 shrink-0" />
-                </div>
-
-                {/* Live 3×3 Grid */}
-                <div>
-                  <div className="text-[9.5px] font-black text-slate-800 mb-1.5 px-0.5">
-                    {activeScope === 'student' ? 'My Modules' : activeScope === 'teacher' ? 'Quick Access' : 'Academic & Management'}
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {previewModules.map((mod) => {
-                      const resolved = mod.customIconUrl
-                        ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
-                        : resolveDefaultAppIcon(mod.image);
-                      const ModIcon = getModuleVisualIcon(mod.slug);
-                      return (
-                        <div
-                          key={`phone-${mod.slug}`}
-                          title={mod.label}
-                          className={`relative aspect-square rounded-xl border overflow-hidden flex flex-col items-center justify-center p-1 text-center bg-white shadow-xs ${
-                            resolved ? 'border-slate-200' : mod.bg || APP_PASTEL_PRESETS[0].bg
-                          }`}
-                        >
-                          {resolved ? (
-                            <img src={resolved} alt={mod.label} className="absolute inset-0 w-full h-full object-cover" />
-                          ) : (
-                            <>
-                              <ModIcon className="w-4 h-4 text-indigo-600 mb-0.5" />
-                              <span className="text-[7.5px] font-extrabold text-slate-800 leading-tight line-clamp-2">
-                                {mod.label}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Mini Bottom Nav */}
-                <div className="pt-1.5 border-t border-slate-200 flex items-center justify-around text-[7px] font-bold text-slate-400">
-                  <span className="text-indigo-600 font-black">Home</span>
-                  <span>Exam</span>
-                  <span>Finance</span>
-                  <span>More</span>
-                </div>
-              </div>
-            </div>
+            <RealPhoneMockup
+              scopeMeta={activeScopeMeta}
+              modules={selected}
+              schoolName={schoolName}
+              schoolTagline={schoolTagline}
+              schoolLogoUrl={schoolLogoUrl}
+              userName={userName}
+              userPhotoUrl={userPhotoUrl}
+              bannerImageUrl={bannerImageUrl}
+              bannerTitle={bannerTitle}
+            />
 
             {selected.length > 9 && (
-              <p className="mt-2.5 text-[10.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 text-center">
-                Showing first 9 of {selected.length} icons on single-screen grid
+              <p className="mt-2 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 text-center">
+                Showing first 9 of {selected.length} icons on single screen
               </p>
             )}
-            <p className="mt-2.5 text-[10.5px] font-semibold text-slate-500 text-center">
-              All changes sync automatically to the Flutter mobile app within seconds.
-            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Full-Size Zoom Phone Preview Modal */}
+      {zoomOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setZoomOpen(false)}
+        >
+          <div
+            className="relative flex flex-col items-center max-h-[96vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full max-w-[340px] flex items-center justify-between mb-3 text-white">
+              <div className="text-sm font-black">{activeScopeMeta.label} — Full Mobile View</div>
+              <button
+                type="button"
+                onClick={() => setZoomOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <RealPhoneMockup
+              scopeMeta={activeScopeMeta}
+              modules={selected}
+              schoolName={schoolName}
+              schoolTagline={schoolTagline}
+              schoolLogoUrl={schoolLogoUrl}
+              userName={userName}
+              userPhotoUrl={userPhotoUrl}
+              bannerImageUrl={bannerImageUrl}
+              bannerTitle={bannerTitle}
+              large
+            />
           </div>
         </div>
       )}
