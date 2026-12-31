@@ -12,6 +12,7 @@ import { getPhotoUrl } from '../../utils/photo';
 
 export const DashboardLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [studioSidebarShown, setStudioSidebarShown] = useState(false);
   const [dynamicTitle, setDynamicTitle] = useState('');
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' && window.innerWidth < 1024);
   const location = useLocation();
@@ -30,16 +31,21 @@ export const DashboardLayout: React.FC = () => {
     
     const handleToggleSidebar = () => setSidebarOpen(true);
     window.addEventListener('toggleSidebar', handleToggleSidebar);
-    
+
+    const handleToggleDesktopSidebar = () => setStudioSidebarShown((prev) => !prev);
+    window.addEventListener('toggleDesktopSidebar', handleToggleDesktopSidebar);
+
     return () => {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('toggleSidebar', handleToggleSidebar);
+      window.removeEventListener('toggleDesktopSidebar', handleToggleDesktopSidebar);
     };
   }, []);
 
   useEffect(() => {
     setDynamicTitle('');
     setSidebarOpen(false);
+    setStudioSidebarShown(false);
   }, [location.pathname]);
 
   const getPageTitle = (pathname: string) => {
@@ -158,10 +164,11 @@ export const DashboardLayout: React.FC = () => {
   const isStudentMobile = user?.role === 'STUDENT' && isMobile;
   const hideSidebar = isTeacherMobile || isStudentMobile;
 
-  // Website Control Studio opens as a full-width workspace with the sidebar hidden on desktop.
-  // On mobile the sidebar stays available as a drawer via the header menu button.
+  // Full-width studio pages open with the left sidebar hidden on desktop for maximum workspace.
+  // Users can toggle it anytime via the header button; on mobile it stays a drawer.
   const isWebsiteStudio = location.pathname.startsWith('/settings/website');
-  const hideSidebarForStudio = isWebsiteStudio && !isMobile;
+  const isAppIconStudio = location.pathname.startsWith('/settings/app-module-icons');
+  const hideSidebarForStudio = (isWebsiteStudio || isAppIconStudio) && !isMobile && !studioSidebarShown;
 
   if (hideSidebar) {
     return (

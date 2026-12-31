@@ -1302,6 +1302,7 @@ export const AppModuleIconsPage: React.FC = () => {
       <PageHeader
         title="App Module Icon Studio"
         icon={<Smartphone className="w-5 h-5" />}
+        showDesktopSidebarToggle
         action={
           <div className="flex flex-wrap items-center gap-2">
             {dirty && (
@@ -1332,13 +1333,13 @@ export const AppModuleIconsPage: React.FC = () => {
         }
       />
 
-      {/* 2-Panel Studio Body: Left (7 Apps + Library + Editor) | Right (Full-Height Big Live Phone) */}
-      <div className="flex-1 min-h-0 p-2.5 sm:p-3 flex flex-col xl:flex-row gap-3 lg:overflow-hidden">
+      {/* 2-Panel Full-Width Studio Body: Left (7 Apps + Library + Editor) | Right (Full-Height Big Live Phone) */}
+      <div className="flex-1 min-h-0 p-3 sm:p-3.5 flex flex-col xl:flex-row gap-3.5 lg:overflow-hidden bg-[#EEF2F7]">
         {/* LEFT WORKSPACE */}
-        <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
-          {/* All 7 Apps Clean Segmented Bar — All visible at once, zero scrollbar! */}
-          <div className="shrink-0 bg-white rounded-2xl border border-slate-200/90 p-1.5 shadow-sm">
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:overflow-hidden">
+          {/* All 7 Apps Clean Segmented Bar — Full crisp names, zero truncation! */}
+          <div className="shrink-0 bg-white rounded-2xl border border-slate-200/90 p-2 shadow-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
               {SCOPES.map((sc) => {
                 const Icon = sc.icon;
                 const isActive = activeScope === sc.id;
@@ -1348,24 +1349,24 @@ export const AppModuleIconsPage: React.FC = () => {
                     type="button"
                     onClick={() => setActiveScope(sc.id)}
                     title={sc.desc}
-                    className={`group flex items-center gap-1.5 px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer min-w-0 outline-none ${
+                    className={`group flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer min-w-0 outline-none ${
                       isActive
-                        ? 'bg-gradient-to-r from-[#0A1638] to-[#1E3A8A] border-[#0E2666] text-white shadow-sm shadow-indigo-900/20'
+                        ? 'bg-gradient-to-r from-[#0A1638] to-[#1E3A8A] border-[#0E2666] text-white shadow-md shadow-indigo-900/20'
                         : 'bg-[#F8FAFC] border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40'
                     }`}
                   >
                     <div
-                      className={`w-[26px] h-[26px] rounded-lg flex items-center justify-center shrink-0 transition ${
+                      className={`w-[30px] h-[30px] rounded-lg flex items-center justify-center shrink-0 transition ${
                         isActive
                           ? `bg-gradient-to-br ${sc.accent} text-white shadow-xs`
                           : 'bg-white border border-slate-200 text-slate-600 group-hover:text-indigo-600'
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
+                      <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1 leading-tight">
-                      <div className="text-[10.5px] font-black truncate">{sc.shortLabel}</div>
-                      <div className={`text-[8.5px] font-semibold truncate ${isActive ? 'text-amber-300' : 'text-slate-400'}`}>
+                      <div className="text-[11.5px] font-black whitespace-nowrap truncate">{sc.shortLabel}</div>
+                      <div className={`text-[9px] font-semibold truncate ${isActive ? 'text-amber-300' : 'text-slate-400'}`}>
                         {isActive ? `${selected.length} pinned` : sc.desc.split(' ')[0]}
                       </div>
                     </div>
@@ -1380,9 +1381,9 @@ export const AppModuleIconsPage: React.FC = () => {
               <LoadingSpinner size="lg" />
             </div>
           ) : (
-            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:overflow-hidden">
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:overflow-hidden">
               {/* COLUMN 1 — MODULE LIBRARY */}
-              <div className="lg:col-span-5 flex flex-col min-h-[380px] lg:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="lg:col-span-4 flex flex-col min-h-[380px] lg:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 <div className="p-2.5 border-b border-slate-200 bg-gradient-to-b from-white to-[#F8FAFC] space-y-2 shrink-0">
                   <div className="flex items-center justify-between">
                     <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
@@ -1475,7 +1476,7 @@ export const AppModuleIconsPage: React.FC = () => {
               </div>
 
               {/* COLUMN 2 — COMPACT PRO PINNED EDITOR */}
-              <div className="lg:col-span-7 flex flex-col min-h-[420px] lg:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="lg:col-span-8 flex flex-col min-h-[420px] lg:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 <div className="px-3 py-2.5 border-b border-slate-200 bg-gradient-to-b from-white to-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">
                   <div className="min-w-0">
                     <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-800 truncate">
@@ -1661,21 +1662,28 @@ export const AppModuleIconsPage: React.FC = () => {
         </div>
 
         {/* RIGHT FULL-HEIGHT BIG MOBILE SHOWCASE (Matches exact user red box!) */}
-        <div className="xl:w-[328px] 2xl:w-[368px] shrink-0 min-h-[540px] xl:min-h-0 flex flex-col items-center bg-gradient-to-b from-[#EEF2FF] via-white to-[#E2E8F0]/75 rounded-2xl border border-indigo-200/70 shadow-sm p-2.5 overflow-hidden relative">
-          <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-indigo-400/10 blur-3xl pointer-events-none" />
+        <div
+          className="xl:w-[348px] 2xl:w-[388px] shrink-0 min-h-[540px] xl:min-h-0 flex flex-col items-center rounded-2xl border border-indigo-200/80 shadow-sm p-3 overflow-hidden relative"
+          style={{
+            backgroundColor: '#F6F8FD',
+            backgroundImage: 'radial-gradient(rgba(99,102,241,0.12) 1px, transparent 1px)',
+            backgroundSize: '16px 16px',
+          }}
+        >
+          <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-indigo-400/15 blur-3xl pointer-events-none" />
 
-          <div className="relative z-10 shrink-0 w-full flex items-center justify-between mb-2 px-1">
-            <div className="flex items-center gap-1.5">
+          <div className="relative z-10 shrink-0 w-full flex items-center justify-between mb-2 px-0.5">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-indigo-100 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-800">
+              <Sparkles className="w-3 h-3 text-indigo-600" />
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-800">
                 Real App Preview
               </span>
             </div>
             <button
               type="button"
               onClick={() => setZoomOpen(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 text-[10px] font-extrabold text-indigo-700 cursor-pointer shadow-xs transition"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-400 text-[10px] font-extrabold text-indigo-700 cursor-pointer shadow-xs transition"
             >
               <Maximize2 className="w-3 h-3" />
               <span>Zoom</span>
@@ -1696,11 +1704,17 @@ export const AppModuleIconsPage: React.FC = () => {
             />
           </div>
 
-          {selected.length > 9 && (
-            <p className="relative z-10 shrink-0 mt-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-0.5 text-center">
-              Showing first 9 of {selected.length} icons on Home
-            </p>
-          )}
+          <div className="relative z-10 shrink-0 mt-2 w-full flex items-center justify-center">
+            {selected.length > 9 ? (
+              <p className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-0.5 text-center shadow-xs">
+                Showing first 9 of {selected.length} icons on Home
+              </p>
+            ) : (
+              <span className="text-[9.5px] font-bold text-slate-500 bg-white/85 border border-slate-200/80 rounded-full px-3 py-0.5">
+                {activeScopeMeta.label} • Tap any icon to test live
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
