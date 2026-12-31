@@ -617,29 +617,84 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     ? _buildStudentDashboard(userName, metaLabel, metaValue)
                     : userRole == 'TEACHER'
                         ? _buildTeacherDashboard(userName, metaLabel, metaValue)
-                        : SingleChildScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildProfileCard(userName, userRole, metaLabel, metaValue),
-                                const SizedBox(height: 12),
-                                _buildStudentAnnouncement(),
-                                const SizedBox(height: 10),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      _buildAdminCombinedGrid(context),
-                                      const SizedBox(height: 20),
-                                      _buildRecentPayments(),
-                                      SizedBox(height: 30 + MediaQuery.of(context).padding.bottom),
-                                    ],
-                                  ),
-                                )
-                              ],
-                            ),
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              final double rawH = constraints.maxHeight.isFinite
+                                  ? constraints.maxHeight
+                                  : MediaQuery.of(context).size.height * 0.78;
+                              final double viewportH = rawH < 500 ? 500 : rawH;
+                              final double viewportW = constraints.maxWidth;
+                              final bool isCompact = viewportH < 680;
+                              final double vGap = (viewportH * 0.013).clamp(5.0, 12.0);
+                              final double bannerIdealH = (viewportW - 32.0) * (520.0 / 1200.0);
+                              final double bannerCapH = (viewportH * 0.235).clamp(108.0, 178.0);
+                              final double bannerH = bannerIdealH.clamp(104.0, bannerCapH);
+
+                              return SingleChildScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    // First full viewport: Greeting + Banner + ALL 9 Icons fit identically on every screen!
+                                    SizedBox(
+                                      height: viewportH,
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          _buildProfileCard(
+                                            userName,
+                                            userRole,
+                                            metaLabel,
+                                            metaValue,
+                                            compact: isCompact,
+                                          ),
+                                          SizedBox(height: vGap),
+                                          SizedBox(
+                                            height: bannerH,
+                                            width: viewportW,
+                                            child: FittedBox(
+                                              fit: BoxFit.contain,
+                                              alignment: Alignment.center,
+                                              child: SizedBox(
+                                                width: viewportW,
+                                                child: _buildStudentAnnouncement(),
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(height: vGap),
+                                          Expanded(
+                                            child: Padding(
+                                              padding: EdgeInsets.fromLTRB(
+                                                12.0,
+                                                0,
+                                                12.0,
+                                                (viewportH * 0.01).clamp(4.0, 10.0),
+                                              ),
+                                              child: _buildAdminCombinedGrid(
+                                                context,
+                                                compact: isCompact,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    // Below the fold: scroll smoothly to view Recent Payments
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const SizedBox(height: 12),
+                                          _buildRecentPayments(),
+                                          SizedBox(height: 30 + MediaQuery.of(context).padding.bottom),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
               ),
             ),
@@ -1655,12 +1710,28 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     return '${weekdays[now.weekday - 1]}, ${now.day} ${months[now.month - 1]} ${now.year}';
   }
 
-  Widget _buildProfileCard(String name, String role, String metaLabel, String metaValue) {
+  Widget _buildProfileCard(
+    String name,
+    String role,
+    String metaLabel,
+    String metaValue, {
+    bool compact = false,
+  }) {
     final double s = _uiScale(context);
-    final double avatarSize = (66 * s).clamp(54.0, 74.0);
+    final double avatarSize = compact
+        ? (54 * s).clamp(46.0, 60.0)
+        : (66 * s).clamp(54.0, 74.0);
     return Container(
-      margin: EdgeInsets.fromLTRB(12 * s, 10 * s, 12 * s, 8 * s),
-      padding: EdgeInsets.symmetric(horizontal: 16 * s, vertical: 14 * s),
+      margin: EdgeInsets.fromLTRB(
+        12 * s,
+        (compact ? 6 : 10) * s,
+        12 * s,
+        (compact ? 2 : 6) * s,
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: (compact ? 13 : 16) * s,
+        vertical: (compact ? 9 : 13) * s,
+      ),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFFFFFFFF), Color(0xFFF0F5FF), Color(0xFFECFDF5)],
@@ -2145,92 +2216,120 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     );
   }
 
-  Widget _buildAdminCombinedGrid(BuildContext context) {
+  Widget _buildAdminCombinedGrid(BuildContext context, {bool compact = false}) {
     final double s = _uiScale(context);
+    final List<({String imagePath, String title, Color color, VoidCallback onTap})> items = [
+      (
+        imagePath: 'app icons/my studens.png',
+        title: 'Students',
+        color: const Color(0xFF4285F4),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentsScreen())),
+      ),
+      (
+        imagePath: 'app icons/teachers.png',
+        title: 'Teachers',
+        color: const Color(0xFFEA4335),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeachersScreen())),
+      ),
+      (
+        imagePath: 'app icons/classes.png',
+        title: 'Classes',
+        color: const Color(0xFF34A853),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassesScreen())),
+      ),
+      (
+        imagePath: 'app icons/admissions.png',
+        title: 'Admissions',
+        color: const Color(0xFF6366F1),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdmissionsListScreen())),
+      ),
+      (
+        imagePath: 'app icons/collect fee.png',
+        title: 'Collect Fee',
+        color: const Color(0xFFFBBC05),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentFeeSearchScreen())),
+      ),
+      (
+        imagePath: 'app icons/results.png',
+        title: 'Results',
+        color: const Color(0xFF8E24AA),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResultsScreen())),
+      ),
+      (
+        imagePath: 'app icons/progress card.png',
+        title: 'Progress Card',
+        color: const Color(0xFFF06292),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressCardScreen())),
+      ),
+      (
+        imagePath: 'app icons/transactions.png',
+        title: 'Transactions',
+        color: const Color(0xFFFF7043),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransactionsScreen())),
+      ),
+      (
+        imagePath: 'app icons/staff attendance.png',
+        title: 'Staff Attendance',
+        color: const Color(0xFF0EA5E9),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const StaffAttendanceDashboardScreen(
+              currentRoute: 'staff_attendance',
+            ),
+          ),
+        ),
+      ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ====== ACADEMIC GRID (9 Icons — 3x3) ======
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14 * s),
-          child: Text(
-            'Academic & Management',
-            style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
-          ),
-        ),
-        SizedBox(height: 10 * s),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 10 * s),
-          child: GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 3,
-            crossAxisSpacing: 8 * s,
-            mainAxisSpacing: 8 * s,
-            childAspectRatio: 1.0,
-            children: [
-              _buildImageCard(
-                imagePath: 'app icons/my studens.png',
-                title: 'Students',
-                borderColor: const Color(0xFF4285F4),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentsScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/teachers.png',
-                title: 'Teachers',
-                borderColor: const Color(0xFFEA4335),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeachersScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/classes.png',
-                title: 'Classes',
-                borderColor: const Color(0xFF34A853),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassesScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/admissions.png',
-                title: 'Admissions',
-                borderColor: const Color(0xFF6366F1),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdmissionsListScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/collect fee.png',
-                title: 'Collect Fee',
-                borderColor: const Color(0xFFFBBC05),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentFeeSearchScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/results.png',
-                title: 'Results',
-                borderColor: const Color(0xFF8E24AA),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResultsScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/progress card.png',
-                title: 'Progress Card',
-                borderColor: const Color(0xFFF06292),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressCardScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/transactions.png',
-                title: 'Transactions',
-                borderColor: const Color(0xFFFF7043),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransactionsScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/staff attendance.png',
-                title: 'Staff Attendance',
-                borderColor: const Color(0xFF0EA5E9),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const StaffAttendanceDashboardScreen(
-                      currentRoute: 'staff_attendance',
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          child: Text(
+            'Academic & Management',
+            style: GoogleFonts.outfit(
+              fontSize: compact ? 16.5 : 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+        ),
+        SizedBox(height: compact ? 5 : 8),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, gridConstraints) {
+              const double gap = 8.0;
+              final double maxByW = (gridConstraints.maxWidth - gap * 2 - 12) / 3;
+              final double maxByH = (gridConstraints.maxHeight - gap * 2 - 4) / 3;
+              final double cardSize = (maxByW < maxByH ? maxByW : maxByH).clamp(58.0, 104.0);
+
+              Widget buildRow(int startIdx) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: List.generate(3, (offset) {
+                    final item = items[startIdx + offset];
+                    return _buildImageCard(
+                      imagePath: item.imagePath,
+                      title: item.title,
+                      borderColor: item.color,
+                      onTap: item.onTap,
+                      customSize: cardSize,
+                    );
+                  }),
+                );
+              }
+
+              return Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  buildRow(0),
+                  buildRow(3),
+                  buildRow(6),
+                ],
+              );
+            },
           ),
         ),
       ],
@@ -3853,9 +3952,11 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     required String title,
     required Color borderColor,
     required VoidCallback onTap,
+    double? customSize,
   }) {
     final double s = _uiScale(context);
-    final double cardSize = (88 * s).clamp(68.0, 96.0);
+    final double cardSize = customSize ?? (88 * s).clamp(68.0, 96.0);
+    final double radius = (cardSize * 0.24).clamp(15.0, 22.0);
     return GestureDetector(
       onTap: onTap,
       child: Center(
@@ -3864,7 +3965,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           height: cardSize,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: borderColor.withOpacity(0.5), width: 2.5),
             boxShadow: [
               BoxShadow(
@@ -3875,7 +3976,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular((radius - 3).clamp(12.0, 19.0)),
             child: CustomNetworkImage(
               ApiService.getAppIconUrl(imagePath),
               fit: BoxFit.cover,
