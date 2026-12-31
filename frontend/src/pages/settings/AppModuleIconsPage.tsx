@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   BadgeCheck,
   BarChart3,
@@ -15,6 +16,7 @@ import {
   Clock,
   CreditCard,
   Crown,
+  ExternalLink,
   Eye,
   FileSpreadsheet,
   FileText,
@@ -33,11 +35,13 @@ import {
   Menu,
   MessageSquare,
   PhoneCall,
+  Play,
   Plus,
   QrCode,
   Receipt,
   RefreshCw,
   RotateCcw,
+  RotateCw,
   Save,
   School,
   Search,
@@ -417,6 +421,117 @@ interface PhonePreviewProps {
   large?: boolean;
 }
 
+function getModuleWebRoute(slug: string): string {
+  switch (slug) {
+    case 'students':
+    case 'my-students':
+      return '/students';
+    case 'teachers':
+      return '/teachers';
+    case 'classes':
+    case 'my-classes':
+      return '/classes';
+    case 'admissions':
+      return '/admissions';
+    case 'collect-fee':
+      return '/collect-payment';
+    case 'pay-fee':
+    case 'fees':
+    case 'daily-collection':
+      return '/finance';
+    case 'transactions':
+    case 'installments':
+    case 'fee-reminder':
+      return '/fee-payment';
+    case 'results':
+    case 'progress-card':
+    case 'exams':
+    case 'marks-entry':
+      return '/exams';
+    case 'staff-attendance':
+      return '/teacher-attendance';
+    case 'attendance':
+    case 'mark-attendance':
+      return '/attendance';
+    case 'homework':
+    case 'assignment':
+      return '/homework';
+    case 'timetable':
+      return '/timetable';
+    case 'salary':
+      return '/hr/salary';
+    case 'reports':
+    case 'analytics':
+      return '/reports';
+    case 'question-papers':
+      return '/question-bank';
+    case 'transport':
+      return '/transport';
+    case 'announcements':
+    case 'notices':
+    case 'broadcast':
+    case 'gallery':
+    case 'ptm':
+      return '/announcements';
+    case 'leave':
+    case 'leave-apply':
+      return '/leave';
+    case 'gate-pass':
+    case 'scan-pass':
+    case 'manual-entry':
+    case 'incidents':
+    case 'emergency':
+    case 'watchlist':
+    case 'lockdown':
+    case 'cctv':
+    case 'shifts':
+      return '/leave/gate-pass';
+    case 'id-card':
+      return '/id-cards';
+    case 'messages':
+    case 'message-teacher':
+      return '/messages';
+    case 'payment-settings':
+      return '/settings';
+    case 'app-installs':
+      return '/app-installs';
+    case 'talent-test':
+      return '/office-tools/ramanujan-talent-test';
+    case 'admission-enquiry':
+      return '/front-office/enquiries';
+    case 'visitor-book':
+    case 'visitors':
+      return '/front-office/visitors';
+    case 'phone-call-log':
+      return '/front-office/calls';
+    case 'postal-receive':
+    case 'postal-dispatch':
+      return '/front-office/postal';
+    case 'complaint-register':
+      return '/front-office/complaints';
+    case 'front-office-setup':
+      return '/front-office/setup';
+    case 'syllabus':
+      return '/subjects';
+    default:
+      return '/dashboard';
+  }
+}
+
+function getNavTabRoute(label: string): string | null {
+  const key = label.trim().toLowerCase();
+  if (key === 'home') return null;
+  if (key === 'more') return '__MORE__';
+  if (key === 'exam') return '/exams';
+  if (key === 'finance' || key === 'fees') return '/finance';
+  if (key === 'transport' || key === 'bus') return '/transport';
+  if (key === 'admit') return '/admissions';
+  if (key === 'dir') return '/students';
+  if (key === 'scan') return '/leave/gate-pass';
+  if (key === 'profile') return '/profile';
+  return null;
+}
+
 const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
   scopeMeta,
   modules,
@@ -430,15 +545,34 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
   large = false,
 }) => {
   const previewModules = modules.slice(0, 9);
+  const allScopeCatalog = APP_MODULE_CATALOG[scopeMeta.id];
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'GOOD MORNING' : hour < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING';
   const [logoFailed, setLogoFailed] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [bannerFailed, setBannerFailed] = useState(false);
+  const [activeView, setActiveView] = useState<{ title: string; route: string; tabLabel?: string } | null>(null);
+  const [iframeLoading, setIframeLoading] = useState(false);
+  const [iframeKey, setIframeKey] = useState(0);
 
   useEffect(() => { setLogoFailed(false); }, [schoolLogoUrl]);
   useEffect(() => { setAvatarFailed(false); }, [userPhotoUrl]);
   useEffect(() => { setBannerFailed(false); }, [bannerImageUrl]);
+  useEffect(() => { setActiveView(null); }, [scopeMeta.id]);
+
+  const openRoute = (title: string, route: string, tabLabel?: string) => {
+    setActiveView({ title, route, tabLabel });
+    if (route !== '__MORE__') {
+      setIframeLoading(true);
+      setIframeKey((k) => k + 1);
+    } else {
+      setIframeLoading(false);
+    }
+  };
+
+  const embedUrl = activeView && activeView.route !== '__MORE__'
+    ? `${activeView.route}${activeView.route.includes('?') ? '&' : '?'}embed=1`
+    : '';
 
   const widthClass = large
     ? 'h-[710px] max-h-[85vh] w-auto max-w-full aspect-[390/844]'
@@ -458,172 +592,313 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
         </div>
       </div>
 
-      {/* Exact Flutter Navy AppBar (#00114F -> #000A30) */}
+      {/* Exact Flutter Navy AppBar — switches cleanly to Back + Title when a module is open */}
       <div className={`shrink-0 bg-gradient-to-r from-[#00114F] to-[#000A30] ${large ? 'px-3 py-2 gap-2' : 'px-2 py-1.5 gap-1.5'} text-white flex items-center shadow-sm`}>
-        <Menu className={large ? 'w-5 h-5 text-white shrink-0' : 'w-3.5 h-3.5 text-white shrink-0'} />
-        <div className={`${large ? 'w-[34px] h-[34px]' : 'w-6 h-6'} rounded-full bg-white p-[1px] overflow-hidden shrink-0 flex items-center justify-center`}>
-          {schoolLogoUrl && !logoFailed ? (
-            <img
-              src={schoolLogoUrl}
-              alt="Logo"
-              className="w-full h-full rounded-full object-cover"
-              onError={() => setLogoFailed(true)}
-            />
-          ) : (
-            <School className="w-3.5 h-3.5 text-[#00114F]" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1 leading-tight">
-          <div className={`${large ? 'text-[8px]' : 'text-[5.5px]'} font-semibold tracking-wider text-slate-200 uppercase truncate`}>
-            {schoolTagline}
-          </div>
-          <div className={`${large ? 'text-[13.5px]' : 'text-[9.5px]'} font-black text-[#FACC15] tracking-tight truncate`}>
-            {schoolName}
-          </div>
-        </div>
-        <div className="relative shrink-0 p-0.5">
-          <Bell className={large ? 'w-[18px] h-[18px] text-white' : 'w-3.5 h-3.5 text-white'} />
-          <span className={`absolute -top-0.5 -right-0.5 ${large ? 'w-3.5 h-3.5 text-[7px]' : 'w-2.5 h-2.5 text-[5.5px]'} rounded-full bg-rose-500 text-white font-black flex items-center justify-center border border-[#000A30]`}>
-            1
-          </span>
-        </div>
+        {activeView ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setActiveView(null)}
+              title="Back to Home"
+              className="p-1 -ml-1 rounded-lg hover:bg-white/15 cursor-pointer shrink-0 transition"
+            >
+              <ArrowLeft className={large ? 'w-[18px] h-[18px] text-white' : 'w-3.5 h-3.5 text-white'} />
+            </button>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className={`${large ? 'text-[12.5px]' : 'text-[9.5px]'} font-black text-white truncate`}>
+                {activeView.title}
+              </div>
+              <div className={`${large ? 'text-[7.5px]' : 'text-[5.5px]'} font-semibold text-amber-300 uppercase tracking-wider truncate`}>
+                {scopeMeta.label} • Live Mode
+              </div>
+            </div>
+            {activeView.route !== '__MORE__' && (
+              <div className="flex items-center gap-0.5 shrink-0">
+                <button
+                  type="button"
+                  title="Reload"
+                  onClick={() => {
+                    setIframeLoading(true);
+                    setIframeKey((k) => k + 1);
+                  }}
+                  className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
+                >
+                  <RotateCw className={large ? 'w-3.5 h-3.5 text-white' : 'w-3 h-3 text-white'} />
+                </button>
+                <a
+                  href={activeView.route}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Open full page in new tab"
+                  className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
+                >
+                  <ExternalLink className={large ? 'w-3.5 h-3.5 text-amber-300' : 'w-3 h-3 text-amber-300'} />
+                </a>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <Menu className={large ? 'w-5 h-5 text-white shrink-0' : 'w-3.5 h-3.5 text-white shrink-0'} />
+            <div className={`${large ? 'w-[34px] h-[34px]' : 'w-6 h-6'} rounded-full bg-white p-[1px] overflow-hidden shrink-0 flex items-center justify-center`}>
+              {schoolLogoUrl && !logoFailed ? (
+                <img
+                  src={schoolLogoUrl}
+                  alt="Logo"
+                  className="w-full h-full rounded-full object-cover"
+                  onError={() => setLogoFailed(true)}
+                />
+              ) : (
+                <School className="w-3.5 h-3.5 text-[#00114F]" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className={`${large ? 'text-[8px]' : 'text-[5.5px]'} font-semibold tracking-wider text-slate-200 uppercase truncate`}>
+                {schoolTagline}
+              </div>
+              <div className={`${large ? 'text-[13.5px]' : 'text-[9.5px]'} font-black text-[#FACC15] tracking-tight truncate`}>
+                {schoolName}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => openRoute('Announcements', '/announcements')}
+              title="Open Announcements"
+              className="relative shrink-0 p-0.5 rounded-lg hover:bg-white/10 cursor-pointer"
+            >
+              <Bell className={large ? 'w-[18px] h-[18px] text-white' : 'w-3.5 h-3.5 text-white'} />
+              <span className={`absolute -top-0.5 -right-0.5 ${large ? 'w-3.5 h-3.5 text-[7px]' : 'w-2.5 h-2.5 text-[5.5px]'} rounded-full bg-rose-500 text-white font-black flex items-center justify-center border border-[#000A30]`}>
+                1
+              </span>
+            </button>
+          </>
+        )}
       </div>
 
-      {/* Main Flex Viewport — Exact Flutter App Proportions */}
-      <div className={`flex-1 min-h-0 flex flex-col ${large ? 'px-3 py-2.5 gap-2' : 'px-2 py-1.5 gap-1.5'} overflow-hidden`}>
-        {/* Exact Light Gradient Greeting Card */}
-        <div className={`shrink-0 ${large ? 'rounded-2xl px-3 py-2 gap-2' : 'rounded-xl px-2 py-1.5 gap-1.5'} bg-gradient-to-br from-white via-[#F0F5FF] to-[#ECFDF5] border border-[#C7D2FE] flex items-center justify-between shadow-sm shadow-indigo-900/5`}>
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <span className="inline-flex items-center gap-1 px-1.5 py-[1px] rounded-full bg-[#EEF2FF] border border-[#C7D2FE]">
-              <span className={`${large ? 'w-1.5 h-1.5' : 'w-1 h-1'} rounded-full bg-emerald-500`} />
-              <span className={`${large ? 'text-[7.5px]' : 'text-[5.5px]'} font-extrabold tracking-widest text-[#4338CA]`}>
-                {greeting}
-              </span>
-            </span>
-            <div className={`${large ? 'text-[14px]' : 'text-[9.5px]'} font-black text-slate-900 truncate leading-tight`}>
-              {userName}
+      {/* Main Viewport — Either Live Home, All Modules Grid, OR Real Embedded ERP Page */}
+      {activeView ? (
+        activeView.route === '__MORE__' ? (
+          <div className={`flex-1 min-h-0 overflow-y-auto ${large ? 'p-3' : 'p-2'} bg-[#F4F7FE]`}>
+            <div className={`${large ? 'text-[11px] mb-2' : 'text-[8px] mb-1.5'} font-black text-slate-700 uppercase tracking-wider`}>
+              All {scopeMeta.shortLabel} Modules ({allScopeCatalog.length})
             </div>
-            <span className={`inline-block px-1.5 py-[1px] rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] ${large ? 'text-[7px]' : 'text-[5.2px]'} font-extrabold tracking-wide uppercase truncate max-w-full`}>
-              {scopeMeta.roleBadge} • {schoolName}
-            </span>
+            <div className={`grid grid-cols-3 ${large ? 'gap-2' : 'gap-1.5'}`}>
+              {allScopeCatalog.map((mod) => {
+                const resolved = mod.customIconUrl
+                  ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
+                  : resolveDefaultAppIcon(mod.image);
+                const ModIcon = getModuleVisualIcon(mod.slug);
+                const accent = getModuleAccentColor(mod.slug);
+                return (
+                  <button
+                    key={`more-${mod.slug}`}
+                    type="button"
+                    onClick={() => openRoute(mod.label, getModuleWebRoute(mod.slug), 'More')}
+                    className={`flex flex-col items-center justify-center p-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 shadow-xs cursor-pointer text-center gap-1 transition`}
+                  >
+                    <div
+                      className={`${large ? 'w-10 h-10 rounded-xl' : 'w-7 h-7 rounded-lg'} overflow-hidden flex items-center justify-center shrink-0`}
+                      style={{ border: `1.5px solid ${accent}55` }}
+                    >
+                      <SmartIconImage
+                        src={resolved}
+                        alt={mod.label}
+                        fallbackIcon={ModIcon}
+                        fallbackColor={accent}
+                        className="w-full h-full object-cover"
+                        iconClassName={large ? 'w-4 h-4' : 'w-3 h-3'}
+                      />
+                    </div>
+                    <span className={`${large ? 'text-[8px]' : 'text-[5.8px]'} font-bold text-slate-800 leading-tight line-clamp-2`}>
+                      {mod.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className={`${large ? 'w-[44px] h-[52px] rounded-xl' : 'w-[28px] h-[34px] rounded-md'} bg-white border-[1.5px] border-[#818CF8] overflow-hidden shrink-0 shadow-xs flex items-center justify-center`}>
-            {userPhotoUrl && !avatarFailed ? (
+        ) : (
+          <div className="flex-1 min-h-0 relative bg-white overflow-hidden">
+            {iframeLoading && (
+              <div className="absolute inset-0 z-10 bg-white/90 flex flex-col items-center justify-center gap-2">
+                <RefreshCw className="w-5 h-5 text-indigo-600 animate-spin" />
+                <span className="text-[9.5px] font-bold text-slate-600">Opening {activeView.title}...</span>
+              </div>
+            )}
+            <iframe
+              key={`${activeView.route}-${iframeKey}`}
+              name="jy-phone-preview"
+              title={activeView.title}
+              src={embedUrl}
+              onLoad={() => setIframeLoading(false)}
+              className="w-full h-full border-0 bg-white"
+            />
+          </div>
+        )
+      ) : (
+        <div className={`flex-1 min-h-0 flex flex-col ${large ? 'px-3 py-2.5 gap-2' : 'px-2 py-1.5 gap-1.5'} overflow-hidden`}>
+          {/* Exact Light Gradient Greeting Card */}
+          <div className={`shrink-0 ${large ? 'rounded-2xl px-3 py-2 gap-2' : 'rounded-xl px-2 py-1.5 gap-1.5'} bg-gradient-to-br from-white via-[#F0F5FF] to-[#ECFDF5] border border-[#C7D2FE] flex items-center justify-between shadow-sm shadow-indigo-900/5`}>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <span className="inline-flex items-center gap-1 px-1.5 py-[1px] rounded-full bg-[#EEF2FF] border border-[#C7D2FE]">
+                <span className={`${large ? 'w-1.5 h-1.5' : 'w-1 h-1'} rounded-full bg-emerald-500`} />
+                <span className={`${large ? 'text-[7.5px]' : 'text-[5.5px]'} font-extrabold tracking-widest text-[#4338CA]`}>
+                  {greeting}
+                </span>
+              </span>
+              <div className={`${large ? 'text-[14px]' : 'text-[9.5px]'} font-black text-slate-900 truncate leading-tight`}>
+                {userName}
+              </div>
+              <span className={`inline-block px-1.5 py-[1px] rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] ${large ? 'text-[7px]' : 'text-[5.2px]'} font-extrabold tracking-wide uppercase truncate max-w-full`}>
+                {scopeMeta.roleBadge} • {schoolName}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => openRoute('My Profile', '/profile')}
+              title="Open Profile"
+              className={`${large ? 'w-[44px] h-[52px] rounded-xl' : 'w-[28px] h-[34px] rounded-md'} bg-white border-[1.5px] border-[#818CF8] overflow-hidden shrink-0 shadow-xs flex items-center justify-center cursor-pointer hover:scale-[1.04] transition`}
+            >
+              {userPhotoUrl && !avatarFailed ? (
+                <img
+                  src={userPhotoUrl}
+                  alt={userName}
+                  className="w-full h-full object-cover"
+                  onError={() => setAvatarFailed(true)}
+                />
+              ) : (
+                <scopeMeta.icon className={large ? 'w-5 h-5 text-indigo-600' : 'w-3.5 h-3.5 text-indigo-600'} />
+              )}
+            </button>
+          </div>
+
+          {/* Exact Flutter Announcement Banner Ratio (1200 / 520) */}
+          <button
+            type="button"
+            onClick={() => openRoute('Announcements', '/announcements')}
+            title="Open Announcements"
+            className={`shrink-0 w-full aspect-[1200/520] ${large ? 'rounded-2xl' : 'rounded-xl'} overflow-hidden shadow-md shadow-indigo-900/15 relative cursor-pointer hover:opacity-95 transition text-left`}
+          >
+            {bannerImageUrl && !bannerFailed ? (
               <img
-                src={userPhotoUrl}
-                alt={userName}
+                src={bannerImageUrl}
+                alt={bannerTitle}
                 className="w-full h-full object-cover"
-                onError={() => setAvatarFailed(true)}
+                onError={() => setBannerFailed(true)}
               />
             ) : (
-              <scopeMeta.icon className={large ? 'w-5 h-5 text-indigo-600' : 'w-3.5 h-3.5 text-indigo-600'} />
+              <div className="w-full h-full bg-gradient-to-r from-[#0A1638] via-[#3730A3] to-[#7C3AED] px-2.5 flex items-center justify-between text-white">
+                <div className="min-w-0 pr-2">
+                  <div className={`${large ? 'text-[7px]' : 'text-[5.5px]'} font-extrabold uppercase tracking-wider text-amber-300`}>
+                    Latest Announcement
+                  </div>
+                  <div className={`${large ? 'text-[11px]' : 'text-[8px]'} font-black leading-tight line-clamp-2`}>
+                    {bannerTitle || 'Live School Banner & Notices'}
+                  </div>
+                </div>
+                <Megaphone className={large ? 'w-6 h-6 text-amber-300 shrink-0' : 'w-4 h-4 text-amber-300 shrink-0'} />
+              </div>
             )}
+          </button>
+
+          {/* Section Title */}
+          <div className={`shrink-0 ${large ? 'text-[12.5px] pt-0.5' : 'text-[8.5px]'} font-black text-slate-900 px-0.5 flex items-center justify-between leading-tight`}>
+            <span>{scopeMeta.sectionTitle}</span>
+            <span className={`${large ? 'text-[8px]' : 'text-[5.5px]'} font-bold text-indigo-600 flex items-center gap-0.5`}>
+              <Play className={large ? 'w-2.5 h-2.5 fill-current' : 'w-2 h-2 fill-current'} />
+              Tap to open
+            </span>
+          </div>
+
+          {/* Exact Flutter Airy 3x3 Icon Grid — Click ANY icon to operate live inside phone */}
+          <div className={`flex-1 min-h-0 grid grid-cols-3 grid-rows-3 ${large ? 'gap-1.5' : 'gap-1'}`}>
+            {previewModules.map((mod) => {
+              const resolved = mod.customIconUrl
+                ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
+                : resolveDefaultAppIcon(mod.image);
+              const ModIcon = getModuleVisualIcon(mod.slug);
+              const accent = getModuleAccentColor(mod.slug);
+
+              return (
+                <div
+                  key={`phone-${mod.slug}`}
+                  className="w-full h-full min-h-0 flex items-center justify-center"
+                >
+                  <button
+                    type="button"
+                    onClick={() => openRoute(mod.label, getModuleWebRoute(mod.slug))}
+                    title={`Open ${mod.label} inside phone`}
+                    className={`relative h-[86%] max-w-[86%] aspect-square ${large ? 'rounded-[16px]' : 'rounded-[11px]'} bg-white overflow-hidden flex items-center justify-center transition-transform hover:scale-[1.06] active:scale-[0.95] cursor-pointer`}
+                    style={{
+                      border: `${large ? '2px' : '1.5px'} solid ${accent}70`,
+                      boxShadow: `0 ${large ? '4px 10px' : '2px 6px'} ${accent}24`,
+                    }}
+                  >
+                    {resolved ? (
+                      <SmartIconImage
+                        src={resolved}
+                        alt={mod.label}
+                        fallbackIcon={ModIcon}
+                        fallbackColor={accent}
+                        className="w-full h-full object-cover"
+                        iconClassName={large ? 'w-5 h-5' : 'w-3.5 h-3.5'}
+                      />
+                    ) : (
+                      <div
+                        className={`w-full h-full p-0.5 flex flex-col items-center justify-center text-center ${mod.bg || ''}`}
+                      >
+                        <ModIcon
+                          className={large ? 'w-5 h-5 mb-0.5' : 'w-3.5 h-3.5 mb-0.5'}
+                          style={{ color: accent }}
+                        />
+                        <span className={`${large ? 'text-[7.5px]' : 'text-[5.2px]'} font-extrabold text-slate-800 leading-tight line-clamp-2`}>
+                          {mod.label}
+                        </span>
+                      </div>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
+      )}
 
-        {/* Exact Flutter Announcement Banner Ratio (1200 / 520) */}
-        <div
-          className={`shrink-0 w-full aspect-[1200/520] ${large ? 'rounded-2xl' : 'rounded-xl'} overflow-hidden shadow-md shadow-indigo-900/15 relative`}
-        >
-          {bannerImageUrl && !bannerFailed ? (
-            <img
-              src={bannerImageUrl}
-              alt={bannerTitle}
-              className="w-full h-full object-cover"
-              onError={() => setBannerFailed(true)}
-            />
-          ) : (
-            <div className="w-full h-full bg-gradient-to-r from-[#0A1638] via-[#3730A3] to-[#7C3AED] px-2.5 flex items-center justify-between text-white">
-              <div className="min-w-0 pr-2">
-                <div className={`${large ? 'text-[7px]' : 'text-[5.5px]'} font-extrabold uppercase tracking-wider text-amber-300`}>
-                  Latest Announcement
-                </div>
-                <div className={`${large ? 'text-[11px]' : 'text-[8px]'} font-black leading-tight line-clamp-2`}>
-                  {bannerTitle || 'Live School Banner & Notices'}
-                </div>
-              </div>
-              <Megaphone className={large ? 'w-6 h-6 text-amber-300 shrink-0' : 'w-4 h-4 text-amber-300 shrink-0'} />
-            </div>
-          )}
-        </div>
-
-        {/* Section Title */}
-        <div className={`shrink-0 ${large ? 'text-[12.5px] pt-0.5' : 'text-[8.5px]'} font-black text-slate-900 px-0.5 leading-tight`}>
-          {scopeMeta.sectionTitle}
-        </div>
-
-        {/* Exact Flutter Airy 3x3 Icon Grid (matching real phone card sizes & spacing) */}
-        <div className={`flex-1 min-h-0 grid grid-cols-3 grid-rows-3 ${large ? 'gap-1.5' : 'gap-1'}`}>
-          {previewModules.map((mod) => {
-            const resolved = mod.customIconUrl
-              ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
-              : resolveDefaultAppIcon(mod.image);
-            const ModIcon = getModuleVisualIcon(mod.slug);
-            const accent = getModuleAccentColor(mod.slug);
-
-            return (
-              <div
-                key={`phone-${mod.slug}`}
-                className="w-full h-full min-h-0 flex items-center justify-center"
-              >
-                <div
-                  title={mod.label}
-                  className={`relative h-[86%] max-w-[86%] aspect-square ${large ? 'rounded-[16px]' : 'rounded-[11px]'} bg-white overflow-hidden flex items-center justify-center transition-transform hover:scale-[1.04]`}
-                  style={{
-                    border: `${large ? '2px' : '1.5px'} solid ${accent}70`,
-                    boxShadow: `0 ${large ? '4px 10px' : '2px 6px'} ${accent}24`,
-                  }}
-                >
-                  {resolved ? (
-                    <SmartIconImage
-                      src={resolved}
-                      alt={mod.label}
-                      fallbackIcon={ModIcon}
-                      fallbackColor={accent}
-                      className="w-full h-full object-cover"
-                      iconClassName={large ? 'w-5 h-5' : 'w-3.5 h-3.5'}
-                    />
-                  ) : (
-                    <div
-                      className={`w-full h-full p-0.5 flex flex-col items-center justify-center text-center ${mod.bg || ''}`}
-                    >
-                      <ModIcon
-                        className={large ? 'w-5 h-5 mb-0.5' : 'w-3.5 h-3.5 mb-0.5'}
-                        style={{ color: accent }}
-                      />
-                      <span className={`${large ? 'text-[7.5px]' : 'text-[5.2px]'} font-extrabold text-slate-800 leading-tight line-clamp-2`}>
-                        {mod.label}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Exact Role-Specific Bottom Navigation Bar */}
+      {/* Exact Role-Specific Bottom Navigation Bar — Always interactive! */}
       <div className={`shrink-0 bg-white border-t border-slate-200 ${large ? 'px-3 py-1.5' : 'px-2.5 py-1'} flex items-center justify-around shadow-[0_-3px_10px_rgba(15,23,42,0.05)]`}>
         {scopeMeta.navTabs.map((tab) => {
           const TabIcon = tab.icon;
+          const isHome = tab.label.toLowerCase() === 'home';
+          const isSelected = isHome ? !activeView : activeView?.tabLabel === tab.label;
           return (
-            <div key={tab.label} className="flex flex-col items-center gap-[1px] min-w-0 flex-1">
+            <button
+              key={tab.label}
+              type="button"
+              onClick={() => {
+                const route = getNavTabRoute(tab.label);
+                if (!route) {
+                  setActiveView(null);
+                } else {
+                  openRoute(tab.label, route, tab.label);
+                }
+              }}
+              className="flex flex-col items-center gap-[1px] min-w-0 flex-1 cursor-pointer hover:opacity-85 transition"
+            >
               <div
                 className={`${large ? 'px-2.5 py-0.5 rounded-xl' : 'px-1.5 py-[2px] rounded-lg'} ${
-                  tab.active ? 'bg-[#6366F1] text-white' : 'text-slate-500'
+                  isSelected ? 'bg-[#6366F1] text-white' : 'text-slate-500'
                 }`}
               >
                 <TabIcon className={large ? 'w-4 h-4' : 'w-2.5 h-2.5'} />
               </div>
               <span
                 className={`${large ? 'text-[7.5px]' : 'text-[5.5px]'} font-bold truncate leading-tight ${
-                  tab.active ? 'text-[#6366F1]' : 'text-slate-500'
+                  isSelected ? 'text-[#6366F1]' : 'text-slate-500'
                 }`}
               >
                 {tab.label}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>

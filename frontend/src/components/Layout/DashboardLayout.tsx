@@ -134,6 +134,25 @@ export const DashboardLayout: React.FC = () => {
     );
   }, [user?.tenant]);
 
+  // Interactive mobile simulator embed mode (used inside App Module Icon Studio phone preview)
+  const isEmbedMode =
+    typeof window !== 'undefined' &&
+    (new URLSearchParams(location.search).get('embed') === '1' ||
+      window.name === 'jy-phone-preview');
+
+  if (isEmbedMode) {
+    return (
+      <div className="min-h-screen bg-[#F4F7FE] text-slate-800 overflow-x-hidden">
+        <MobileNotificationToast />
+        <TenantSubscriptionLockScreen>
+          <div key={location.pathname} className="w-full min-h-screen">
+            <Outlet context={{ setDynamicTitle }} />
+          </div>
+        </TenantSubscriptionLockScreen>
+      </div>
+    );
+  }
+
   // Hide sidebar on desktop layout for Teachers and Students on mobile screens
   const isTeacherMobile = user?.role === 'TEACHER' && isMobile;
   const isStudentMobile = user?.role === 'STUDENT' && isMobile;
