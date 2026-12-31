@@ -1,8 +1,10 @@
 # JY School Project State
 
-> ✅ **IN PROGRESS (User Request — December 31, 2026): Separating IPL Auction to Standalone Repo (`https://github.com/rajeshkinjarapu/iplauction`)**
-> - **`D:\IPL-Auction\`** → **`https://github.com/rajeshkinjarapu/iplauction.git`** (`5a106fa`): **60/60 ఫైళ్లు** (`server/src/data/iplPreset.js`, `flutter_app/shorebird.yaml`, 12 audio files, `.gitignore`, 2 workflows) క్లీన్‌గా పుష్ అయ్యాయి! *(Zero `data/`/`build/`/`chrome-device/`!)*
-> - తదుపరి: కొత్త repo Secrets (`SHOREBIRD_TOKEN`, `CRICKET_AUCTION_SHOREBIRD_APP_ID`) + VPS `/root/iplauction-repo` clone + 1 టెస్ట్ Shorebird Patch గ్రీన్ టిక్ → ఆ తర్వాతే `JY-School` నుండి పాత `cricket-auction/` తొలగిస్తాము.
+> ✅ **DONE (User Request — December 31, 2026): IPL Auction Separated to Standalone Repo (`https://github.com/rajeshkinjarapu/iplauction`) — Verified Live!**
+> - **`D:\IPL-Auction\`** → **`https://github.com/rajeshkinjarapu/iplauction.git`** (`5a106fa`): **60/60 ఫైళ్లు** పుష్ చేయబడ్డాయి.
+> - **GitHub Actions Run #5:** **`IPL Auction - Shorebird OTA Patch` GREEN ✅ (`8m 14s`)** — ఇప్పటికే ఫోన్లలో ఉన్న `1.0.4+5` APKలకు కొత్త Repo నుండే నేరుగా OTA Patches వెళ్తున్నాయి!
+> - **VPS:** `/root/iplauction-repo` క్లోన్ చేయబడింది; `/root/cricket-auction/data/` 100% సేఫ్.
+> - *(తదుపరి: `JY-School` లోని పాత `cricket-auction/` & 2 `cricket_auction_*.yml` workflows క్లీనప్ కమాండ్ ఇవ్వబడింది!)*
 
 > ✅ **DONE (User Request — December 31, 2026): Flutter Admin/Super Admin Dashboard — All 9 Icons Single-Screen Responsive Fit (`Shorebird Patch OTA`!)**
 > - [dashboard_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/dashboard_screen.dart): Admin / Super Admin హోమ్ ట్యాబ్‌లో `LayoutBuilder` + First Full Viewport (`SizedBox(height: viewportH)`) + Adaptive Banner (`FittedBox`) + 3×3 `Column/Row` గ్రిడ్ (`cardSize` width & height రెండింటి నుండి auto-scale!) అమలు చేశాము.
