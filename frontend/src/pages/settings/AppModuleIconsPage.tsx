@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowDown,
   ArrowLeft,
-  ArrowUp,
   BadgeCheck,
   BarChart3,
   Bell,
@@ -12,7 +10,6 @@ import {
   Calculator,
   CalendarDays,
   Camera,
-  Check,
   Clock,
   CreditCard,
   Crown,
@@ -25,7 +22,6 @@ import {
   Home,
   IdCard,
   Image as ImageIcon,
-  ImagePlus,
   Layers,
   LayoutGrid,
   Lock,
@@ -51,9 +47,7 @@ import {
   ShieldAlert,
   Smartphone,
   Sparkles,
-  Trash2,
   Trophy,
-  Upload,
   User,
   UserCheck,
   UserCog,
@@ -62,7 +56,25 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
+import { AnimatePresence, motion } from 'framer-motion';
+import CountUp from 'react-countup';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -71,12 +83,17 @@ import {
   FlutterMobileViewRouter,
   type NativeMobileViewKey,
 } from '../../components/MobileSimulator/FlutterMobileViews';
+import {
+  SortablePinnedCard,
+  StudioCommandPalette,
+  StudioConfirmDialog,
+  StudioTooltip,
+} from '../../components/MobileSimulator/StudioWidgets';
 import { getPhotoUrl } from '../../utils/photo';
 import {
   APP_MODULE_CATALOG,
   APP_MODULE_DEFAULTS,
   APP_MODULE_SCOPE_LABELS,
-  APP_PASTEL_PRESETS,
   type AppModuleItem,
   type AppModuleScope,
 } from '../../config/appModulesCatalog';
@@ -1028,6 +1045,26 @@ export const AppModuleIconsPage: React.FC = () => {
   const [resetting, setResetting] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // @dnd-kit sensors — distance: 5 lets inputs & buttons click cleanly without dragging
+  const dndSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  // Global Ctrl+K / Cmd+K opens Studio Command Palette (cmdk)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   const [selected, setSelected] = useState<AppModuleItem[]>(() =>
     APP_MODULE_DEFAULTS.super_admin.map((m) => ({ ...m }))
   );
@@ -1271,12 +1308,12 @@ export const AppModuleIconsPage: React.FC = () => {
   };
 
   const handleResetToDefault = async () => {
-    if (!window.confirm(`Reset ${APP_MODULE_SCOPE_LABELS[activeScope]} back to default icons?`)) return;
     try {
       setResetting(true);
       await api.delete(`/api/settings/app-modules?scope=${activeScope}`);
       setSelected(APP_MODULE_DEFAULTS[activeScope].map((m) => ({ ...m })));
       setDirty(false);
+      setResetDialogOpen(false);
       toast.success(`${APP_MODULE_SCOPE_LABELS[activeScope]} reset to defaults!`);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to reset app modules');
@@ -1285,11 +1322,27 @@ export const AppModuleIconsPage: React.FC = () => {
     }
   };
 
+  const handlePinnedDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIdx = selected.findIndex((m) => m.slug === active.id);
+    const newIdx = selected.findIndex((m) => m.slug === over.id);
+    if (oldIdx === -1 || newIdx === -1) return;
+    markAndSet((prev) => arrayMove(prev, oldIdx, newIdx));
+    toast.info('Icon order updated — click Save Changes to publish');
+  };
+
+  const customIconCount = useMemo(
+    () => selected.filter((m) => Boolean(m.customIconUrl && m.customIconUrl.trim())).length,
+    [selected]
+  );
+
   const activeScopeMeta = SCOPES.find((s) => s.id === activeScope)!;
   const userName = user?.name || 'Administrator';
   const userPhotoUrl = getPhotoUrl((user as any)?.photoUrl || (user as any)?.avatar) || '';
 
   return (
+    <Tooltip.Provider delayDuration={200}>
     <div className="min-h-screen lg:h-screen flex flex-col bg-[#F1F5F9] text-slate-800 lg:overflow-hidden">
       <input
         ref={fileInputRef}
@@ -1311,10 +1364,21 @@ export const AppModuleIconsPage: React.FC = () => {
                 Unsaved Changes
               </span>
             )}
+            <StudioTooltip label="Quick Jump (Ctrl+K)" side="bottom">
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-extrabold cursor-pointer transition"
+              >
+                <Search className="w-3.5 h-3.5 text-amber-300" />
+                <span>Quick Jump</span>
+                <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-[9.5px] font-black">Ctrl+K</kbd>
+              </button>
+            </StudioTooltip>
             <button
               type="button"
               disabled={resetting || saving}
-              onClick={handleResetToDefault}
+              onClick={() => setResetDialogOpen(true)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-rose-500/85 text-white border border-white/25 text-xs font-extrabold cursor-pointer disabled:opacity-50 transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -1337,7 +1401,7 @@ export const AppModuleIconsPage: React.FC = () => {
       <div className="flex-1 min-h-0 p-3 sm:p-3.5 flex flex-col xl:flex-row gap-3.5 lg:overflow-hidden bg-[#EEF2F7]">
         {/* LEFT WORKSPACE */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:overflow-hidden">
-          {/* All 7 Apps Clean Segmented Bar — Full crisp names, zero truncation! */}
+          {/* All 7 Apps Clean Segmented Bar — Framer Motion gliding active pill! */}
           <div className="shrink-0 bg-white rounded-2xl border border-slate-200/90 p-2 shadow-xs">
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
               {SCOPES.map((sc) => {
@@ -1348,15 +1412,21 @@ export const AppModuleIconsPage: React.FC = () => {
                     key={sc.id}
                     type="button"
                     onClick={() => setActiveScope(sc.id)}
-                    title={sc.desc}
-                    className={`group flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer min-w-0 outline-none ${
+                    className={`relative group flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer min-w-0 outline-none overflow-hidden ${
                       isActive
-                        ? 'bg-gradient-to-r from-[#0A1638] to-[#1E3A8A] border-[#0E2666] text-white shadow-md shadow-indigo-900/20'
+                        ? 'border-[#0E2666] text-white'
                         : 'bg-[#F8FAFC] border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40'
                     }`}
                   >
+                    {isActive && (
+                      <motion.div
+                        layoutId="studio-active-scope-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 bg-gradient-to-r from-[#0A1638] to-[#1E3A8A] shadow-md shadow-indigo-900/20"
+                      />
+                    )}
                     <div
-                      className={`w-[30px] h-[30px] rounded-lg flex items-center justify-center shrink-0 transition ${
+                      className={`relative z-10 w-[30px] h-[30px] rounded-lg flex items-center justify-center shrink-0 transition ${
                         isActive
                           ? `bg-gradient-to-br ${sc.accent} text-white shadow-xs`
                           : 'bg-white border border-slate-200 text-slate-600 group-hover:text-indigo-600'
@@ -1364,10 +1434,16 @@ export const AppModuleIconsPage: React.FC = () => {
                     >
                       <Icon className="w-4 h-4" />
                     </div>
-                    <div className="min-w-0 flex-1 leading-tight">
+                    <div className="relative z-10 min-w-0 flex-1 leading-tight">
                       <div className="text-[11.5px] font-black whitespace-nowrap truncate">{sc.shortLabel}</div>
                       <div className={`text-[9px] font-semibold truncate ${isActive ? 'text-amber-300' : 'text-slate-400'}`}>
-                        {isActive ? `${selected.length} pinned` : sc.desc.split(' ')[0]}
+                        {isActive ? (
+                          <>
+                            <CountUp end={selected.length} duration={0.35} preserveValue /> pinned
+                          </>
+                        ) : (
+                          sc.desc.split(' ')[0]
+                        )}
                       </div>
                     </div>
                   </button>
@@ -1381,7 +1457,13 @@ export const AppModuleIconsPage: React.FC = () => {
               <LoadingSpinner size="lg" />
             </div>
           ) : (
-            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:overflow-hidden">
+            <motion.div
+              key={activeScope}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:overflow-hidden"
+            >
               {/* COLUMN 1 — MODULE LIBRARY */}
               <div className="lg:col-span-4 flex flex-col min-h-[380px] lg:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 <div className="p-2.5 border-b border-slate-200 bg-gradient-to-b from-white to-[#F8FAFC] space-y-2 shrink-0">
@@ -1391,7 +1473,7 @@ export const AppModuleIconsPage: React.FC = () => {
                       Module Library
                     </h3>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
-                      {filteredCatalog.length} items
+                      <CountUp end={filteredCatalog.length} duration={0.35} preserveValue /> items
                     </span>
                   </div>
                   <div className="relative">
@@ -1405,20 +1487,30 @@ export const AppModuleIconsPage: React.FC = () => {
                     />
                   </div>
                   <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-                    {categories.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setCategoryFilter(cat)}
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap cursor-pointer border transition ${
-                          categoryFilter === cat
-                            ? 'bg-[#0E2666] text-white border-[#0E2666]'
-                            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
-                        }`}
-                      >
-                        {cat === 'ALL' ? 'All' : cat}
-                      </button>
-                    ))}
+                    {categories.map((cat) => {
+                      const activeCat = categoryFilter === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setCategoryFilter(cat)}
+                          className={`relative px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap cursor-pointer border transition ${
+                            activeCat
+                              ? 'text-white border-[#0E2666]'
+                              : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
+                          }`}
+                        >
+                          {activeCat && (
+                            <motion.span
+                              layoutId="studio-active-cat-pill"
+                              transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                              className="absolute inset-0 rounded-full bg-[#0E2666]"
+                            />
+                          )}
+                          <span className="relative z-10">{cat === 'ALL' ? 'All' : cat}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -1430,11 +1522,13 @@ export const AppModuleIconsPage: React.FC = () => {
                     const accent = getModuleAccentColor(item.slug);
                     const defaultImg = !item.customIconUrl && item.image ? resolveDefaultAppIcon(item.image) : '';
                     return (
-                      <button
+                      <motion.button
                         key={item.slug}
                         type="button"
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.985 }}
                         onClick={() => toggleModule(item)}
-                        className={`w-full text-left p-2 rounded-xl border transition-all flex items-center gap-2.5 cursor-pointer outline-none ${
+                        className={`w-full text-left p-2 rounded-xl border transition-colors flex items-center gap-2.5 cursor-pointer outline-none ${
                           isPinned
                             ? 'bg-indigo-50/75 border-indigo-400 shadow-xs'
                             : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-xs'
@@ -1469,21 +1563,28 @@ export const AppModuleIconsPage: React.FC = () => {
                             <Plus className="w-3.5 h-3.5" />
                           </span>
                         )}
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* COLUMN 2 — COMPACT PRO PINNED EDITOR */}
+              {/* COLUMN 2 — DND-KIT DRAG & DROP PINNED EDITOR */}
               <div className="lg:col-span-8 flex flex-col min-h-[420px] lg:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 <div className="px-3 py-2.5 border-b border-slate-200 bg-gradient-to-b from-white to-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">
                   <div className="min-w-0">
-                    <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-800 truncate">
-                      Pinned on {activeScopeMeta.label} ({selected.length})
-                    </h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-800 truncate">
+                        Pinned on {activeScopeMeta.label} (<CountUp end={selected.length} duration={0.35} preserveValue />)
+                      </h3>
+                      {customIconCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9.5px] font-black shrink-0">
+                          <CountUp end={customIconCount} duration={0.35} preserveValue /> custom
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[9.5px] text-slate-500 font-semibold truncate">
-                      Click or drag &amp; drop square PNG/WebP icons (512&times;512)
+                      Drag handle (⋮⋮) to reorder live • Click or drop 512&times;512 PNG/WebP icon
                     </p>
                   </div>
                   <button
@@ -1498,166 +1599,62 @@ export const AppModuleIconsPage: React.FC = () => {
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-2 space-y-1.5 bg-[#F8FAFC]/50">
-                  {selected.map((mod, idx) => {
-                    const isUploading = uploadingSlug === mod.slug;
-                    const isDragOver = dragOverSlug === mod.slug;
-                    const resolved = mod.customIconUrl
-                      ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
-                      : resolveDefaultAppIcon(mod.image);
-                    const ModIcon = getModuleVisualIcon(mod.slug);
-                    const accent = getModuleAccentColor(mod.slug);
-
-                    return (
-                      <div
-                        key={mod.slug}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setDragOverSlug(mod.slug);
-                        }}
-                        onDragLeave={() => setDragOverSlug((cur) => (cur === mod.slug ? null : cur))}
-                        onDrop={async (e) => {
-                          e.preventDefault();
-                          setDragOverSlug(null);
-                          const file = e.dataTransfer?.files?.[0];
-                          if (file) await uploadIconFileForSlug(file, mod.slug);
-                        }}
-                        className={`p-2 rounded-xl border transition-all space-y-1.5 ${
-                          isDragOver
-                            ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200 border-dashed'
-                            : 'border-slate-200 bg-white hover:border-indigo-200 shadow-xs'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-black flex items-center justify-center shrink-0">
-                            {idx + 1}
-                          </span>
-
-                          <button
-                            type="button"
-                            onClick={() => triggerUploadIcon(mod.slug)}
-                            title="Click or drag & drop icon image"
-                            className={`relative w-11 h-11 rounded-xl border-2 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer group outline-none ${
-                              mod.customIconUrl
-                                ? 'border-emerald-400 bg-white'
-                                : resolved
-                                  ? 'border-slate-200 bg-white'
-                                  : `border-slate-200 ${mod.bg || APP_PASTEL_PRESETS[0].bg}`
-                            }`}
-                          >
-                            <SmartIconImage
-                              src={resolved}
-                              alt={mod.label}
-                              fallbackIcon={ModIcon}
-                              fallbackColor={accent}
-                              className="w-full h-full object-cover"
-                              iconClassName="w-5 h-5"
-                            />
-                            <div className="absolute inset-0 bg-slate-900/55 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                              <Upload className="w-3.5 h-3.5 text-white" />
-                            </div>
-                          </button>
-
-                          <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                            <input
-                              type="text"
-                              value={mod.label}
-                              maxLength={32}
-                              onChange={(e) => updateSelectedItem(mod.slug, { label: e.target.value })}
-                              placeholder="Tile Label"
-                              className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-[#F8FAFC] focus:bg-white text-[11.5px] font-black text-slate-900 outline-none focus:border-indigo-500"
-                            />
-                            <input
-                              type="text"
-                              value={mod.subtitle || ''}
-                              maxLength={48}
-                              onChange={(e) => updateSelectedItem(mod.slug, { subtitle: e.target.value })}
-                              placeholder="Subtitle (optional)"
-                              className="w-full px-2 py-1 rounded-lg border border-slate-200/70 focus:border-indigo-400 bg-[#F8FAFC]/60 focus:bg-white text-[10.5px] font-semibold text-slate-600 outline-none"
-                            />
-                          </div>
-
-                          <div className="flex gap-1 shrink-0">
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={() => moveItem(idx, -1)}
-                              title="Move up"
-                              className="p-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                            >
-                              <ArrowUp className="w-3 h-3" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === selected.length - 1}
-                              onClick={() => moveItem(idx, 1)}
-                              title="Move down"
-                              className="p-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                            >
-                              <ArrowDown className="w-3 h-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => toggleModule(mod)}
-                              title="Remove from home"
-                              className="p-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={isUploading}
-                              onClick={() => triggerUploadIcon(mod.slug)}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-extrabold cursor-pointer transition disabled:opacity-60"
-                            >
-                              {isUploading ? (
-                                <RefreshCw className="w-2.5 h-2.5 animate-spin" />
-                              ) : mod.customIconUrl ? (
-                                <Upload className="w-2.5 h-2.5" />
-                              ) : (
-                                <ImagePlus className="w-2.5 h-2.5" />
-                              )}
-                              <span>{isUploading ? 'Uploading...' : mod.customIconUrl ? 'Change' : 'Upload Icon'}</span>
-                            </button>
-                            {mod.customIconUrl && (
-                              <button
-                                type="button"
-                                onClick={() => updateSelectedItem(mod.slug, { customIconUrl: '' })}
-                                className="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9.5px] font-bold cursor-pointer"
-                              >
-                                Reset
-                              </button>
+                  <DndContext
+                    sensors={dndSensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handlePinnedDragEnd}
+                  >
+                    <SortableContext
+                      items={selected.map((m) => m.slug)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      {selected.map((mod, idx) => {
+                        const resolved = mod.customIconUrl
+                          ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
+                          : resolveDefaultAppIcon(mod.image);
+                        const ModIcon = getModuleVisualIcon(mod.slug);
+                        const accent = getModuleAccentColor(mod.slug);
+                        return (
+                          <SortablePinnedCard
+                            key={mod.slug}
+                            mod={mod}
+                            idx={idx}
+                            total={selected.length}
+                            isUploading={uploadingSlug === mod.slug}
+                            isDragOver={dragOverSlug === mod.slug}
+                            renderThumbnail={() => (
+                              <SmartIconImage
+                                src={resolved}
+                                alt={mod.label}
+                                fallbackIcon={ModIcon}
+                                fallbackColor={accent}
+                                className="w-full h-full object-cover"
+                                iconClassName="w-5 h-5"
+                              />
                             )}
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            {APP_PASTEL_PRESETS.map((preset) => {
-                              const isActive = mod.bg === preset.bg;
-                              return (
-                                <button
-                                  key={preset.key}
-                                  type="button"
-                                  title={preset.label}
-                                  onClick={() => updateSelectedItem(mod.slug, { bg: preset.bg })}
-                                  className={`w-3.5 h-3.5 rounded-full cursor-pointer transition-transform ${
-                                    isActive ? 'ring-2 ring-offset-1 ring-slate-900 scale-110' : 'opacity-75 hover:opacity-100'
-                                  }`}
-                                  style={{ backgroundColor: preset.swatch }}
-                                />
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              setDragOverSlug(mod.slug);
+                            }}
+                            onDragLeave={() => setDragOverSlug((cur) => (cur === mod.slug ? null : cur))}
+                            onDrop={async (e) => {
+                              e.preventDefault();
+                              setDragOverSlug(null);
+                              const file = e.dataTransfer?.files?.[0];
+                              if (file) await uploadIconFileForSlug(file, mod.slug);
+                            }}
+                            onTriggerUpload={() => triggerUploadIcon(mod.slug)}
+                            onUpdate={(patch) => updateSelectedItem(mod.slug, patch)}
+                            onMove={(delta) => moveItem(idx, delta)}
+                            onRemove={() => toggleModule(mod)}
+                          />
+                        );
+                      })}
+                    </SortableContext>
+                  </DndContext>
                 </div>
               </div>
-            </div>
+            </motion.div>
           )}
         </div>
 
@@ -1718,42 +1715,76 @@ export const AppModuleIconsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Full-Size Zoom Phone Preview Modal */}
-      {zoomOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setZoomOpen(false)}
-        >
-          <div
-            className="relative flex flex-col items-center max-h-[96vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+      {/* Full-Size Zoom Phone Preview Modal — Framer Motion spring transition */}
+      <AnimatePresence>
+        {zoomOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setZoomOpen(false)}
           >
-            <div className="w-full max-w-[340px] flex items-center justify-between mb-3 text-white">
-              <div className="text-sm font-black">{activeScopeMeta.label} — Full Mobile View</div>
-              <button
-                type="button"
-                onClick={() => setZoomOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <RealPhoneMockup
-              scopeMeta={activeScopeMeta}
-              modules={selected}
-              schoolName={schoolName}
-              schoolTagline={schoolTagline}
-              schoolLogoUrl={schoolLogoUrl}
-              userName={userName}
-              userPhotoUrl={userPhotoUrl}
-              bannerImageUrl={bannerImageUrl}
-              bannerTitle={bannerTitle}
-              large
-            />
-          </div>
-        </div>
-      )}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 10 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              className="relative flex flex-col items-center max-h-[96vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-full max-w-[340px] flex items-center justify-between mb-3 text-white">
+                <div className="text-sm font-black">{activeScopeMeta.label} — Full Mobile View</div>
+                <button
+                  type="button"
+                  onClick={() => setZoomOpen(false)}
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <RealPhoneMockup
+                scopeMeta={activeScopeMeta}
+                modules={selected}
+                schoolName={schoolName}
+                schoolTagline={schoolTagline}
+                schoolLogoUrl={schoolLogoUrl}
+                userName={userName}
+                userPhotoUrl={userPhotoUrl}
+                bannerImageUrl={bannerImageUrl}
+                bannerTitle={bannerTitle}
+                large
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Radix AlertDialog — Branded Reset Confirmation */}
+      <StudioConfirmDialog
+        open={resetDialogOpen}
+        onOpenChange={setResetDialogOpen}
+        title={`Reset ${APP_MODULE_SCOPE_LABELS[activeScope]}?`}
+        description="This will remove all custom icons, labels, and ordering for this app and restore the default icons immediately on mobile apps."
+        confirmLabel="Reset Defaults"
+        busy={resetting}
+        onConfirm={handleResetToDefault}
+      />
+
+      {/* cmdk Command Palette — Ctrl+K Quick Jump */}
+      <StudioCommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        scopes={SCOPES}
+        activeScope={activeScope}
+        onSelectScope={setActiveScope}
+        catalog={catalog}
+        pinnedSlugs={selectedSlugSet}
+        onToggleModule={toggleModule}
+      />
     </div>
+    </Tooltip.Provider>
   );
 };
 
