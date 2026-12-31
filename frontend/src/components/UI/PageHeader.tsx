@@ -24,6 +24,14 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 }) => {
   const { pathname } = useLocation();
   const { user } = useAuth();
+
+  // Hide redundant web PageHeader when rendered inside the App Module Icon Studio phone simulator
+  const isPhoneEmbed =
+    typeof window !== 'undefined' &&
+    (new URLSearchParams(window.location.search).get('embed') === '1' ||
+      window.name === 'jy-phone-preview');
+  if (isPhoneEmbed) return null;
+
   const isHrAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const showHrHubBtn =
     isHrAdmin &&

@@ -67,6 +67,10 @@ import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import {
+  FlutterMobileViewRouter,
+  type NativeMobileViewKey,
+} from '../../components/MobileSimulator/FlutterMobileViews';
 import { getPhotoUrl } from '../../utils/photo';
 import {
   APP_MODULE_CATALOG,
@@ -532,6 +536,79 @@ function getNavTabRoute(label: string): string | null {
   return null;
 }
 
+function getNativeMobileView(slug: string, route: string): NativeMobileViewKey | undefined {
+  const s = slug.trim().toLowerCase();
+  if (s === 'students' || s === 'my-students' || route === '/students') return 'students';
+  if (s === 'teachers' || route === '/teachers') return 'teachers';
+  if (s === 'classes' || s === 'my-classes' || route === '/classes') return 'classes';
+  if (s === 'admissions' || route === '/admissions') return 'admissions';
+  if (s === 'transactions' || route === '/fee-payment') return 'transactions';
+  if (s === 'announcements' || s === 'notices' || route === '/announcements') return 'announcements';
+  if (s === 'exam' || s === 'exams' || s === 'results' || route === '/exams') return 'exam';
+  if (s === 'finance' || s === 'fees' || s === 'pay-fee' || route === '/finance') return 'finance';
+  return undefined;
+}
+
+const ScaledPhoneIframe: React.FC<{
+  src: string;
+  title: string;
+  iframeKey: number;
+  loading: boolean;
+  onLoaded: () => void;
+}> = ({ src, title, iframeKey, loading, onLoaded }) => {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [dims, setDims] = useState({ w: 260, h: 460 });
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setDims({ w: r.width, h: r.height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const scale = Math.min(1, dims.w / 390);
+  const innerH = scale > 0 ? dims.h / scale : 600;
+
+  return (
+    <div ref={wrapRef} className="w-full h-full relative bg-[#F4F7FE] overflow-hidden">
+      {loading && (
+        <div className="absolute inset-0 z-10 bg-white/95 flex flex-col items-center justify-center gap-2">
+          <RefreshCw className="w-5 h-5 text-indigo-600 animate-spin" />
+          <span className="text-[9.5px] font-bold text-slate-600">Opening {title}...</span>
+        </div>
+      )}
+      <iframe
+        key={`${src}-${iframeKey}`}
+        name="jy-phone-preview"
+        title={title}
+        src={src}
+        onLoad={onLoaded}
+        style={{
+          width: '390px',
+          height: `${innerH}px`,
+          transform: `scale(${scale})`,
+          transformOrigin: 'top left',
+          border: 0,
+        }}
+        className="bg-[#F4F7FE]"
+      />
+    </div>
+  );
+};
+
+interface ActivePhoneView {
+  title: string;
+  route: string;
+  tabLabel?: string;
+  nativeKey?: NativeMobileViewKey;
+}
+
 const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
   scopeMeta,
   modules,
@@ -551,18 +628,28 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
   const [logoFailed, setLogoFailed] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [bannerFailed, setBannerFailed] = useState(false);
-  const [activeView, setActiveView] = useState<{ title: string; route: string; tabLabel?: string } | null>(null);
+  const [history, setHistory] = useState<ActivePhoneView[]>([]);
   const [iframeLoading, setIframeLoading] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
+
+  const activeView = history.length > 0 ? history[history.length - 1] : null;
 
   useEffect(() => { setLogoFailed(false); }, [schoolLogoUrl]);
   useEffect(() => { setAvatarFailed(false); }, [userPhotoUrl]);
   useEffect(() => { setBannerFailed(false); }, [bannerImageUrl]);
-  useEffect(() => { setActiveView(null); }, [scopeMeta.id]);
+  useEffect(() => { setHistory([]); }, [scopeMeta.id]);
 
-  const openRoute = (title: string, route: string, tabLabel?: string) => {
-    setActiveView({ title, route, tabLabel });
-    if (route !== '__MORE__') {
+  const openRoute = (
+    title: string,
+    route: string,
+    tabLabel?: string,
+    nativeKey?: NativeMobileViewKey,
+    resetStack = false
+  ) => {
+    const resolvedNative = nativeKey ?? (route === '__MORE__' ? undefined : getNativeMobileView(title, route));
+    const entry: ActivePhoneView = { title, route, tabLabel, nativeKey: resolvedNative };
+    setHistory((prev) => (resetStack ? [entry] : [...prev, entry]));
+    if (route !== '__MORE__' && !resolvedNative) {
       setIframeLoading(true);
       setIframeKey((k) => k + 1);
     } else {
@@ -570,9 +657,14 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
     }
   };
 
-  const embedUrl = activeView && activeView.route !== '__MORE__'
-    ? `${activeView.route}${activeView.route.includes('?') ? '&' : '?'}embed=1`
-    : '';
+  const goBack = () => {
+    setHistory((prev) => prev.slice(0, -1));
+  };
+
+  const embedUrl =
+    activeView && activeView.route !== '__MORE__' && !activeView.nativeKey
+      ? `${activeView.route}${activeView.route.includes('?') ? '&' : '?'}embed=1`
+      : '';
 
   const widthClass = large
     ? 'h-[710px] max-h-[85vh] w-auto max-w-full aspect-[390/844]'
@@ -598,9 +690,9 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
           <>
             <button
               type="button"
-              onClick={() => setActiveView(null)}
-              title="Back to Home"
-              className="p-1 -ml-1 rounded-lg hover:bg-white/15 cursor-pointer shrink-0 transition"
+              onClick={goBack}
+              title="Back"
+              className="p-1 -ml-1 rounded-lg hover:bg-white/15 cursor-pointer shrink-0 transition outline-none"
             >
               <ArrowLeft className={large ? 'w-[18px] h-[18px] text-white' : 'w-3.5 h-3.5 text-white'} />
             </button>
@@ -609,28 +701,30 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
                 {activeView.title}
               </div>
               <div className={`${large ? 'text-[7.5px]' : 'text-[5.5px]'} font-semibold text-amber-300 uppercase tracking-wider truncate`}>
-                {scopeMeta.label} • Live Mode
+                {scopeMeta.label} • {activeView.nativeKey ? 'App View' : 'Live'}
               </div>
             </div>
             {activeView.route !== '__MORE__' && (
               <div className="flex items-center gap-0.5 shrink-0">
-                <button
-                  type="button"
-                  title="Reload"
-                  onClick={() => {
-                    setIframeLoading(true);
-                    setIframeKey((k) => k + 1);
-                  }}
-                  className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
-                >
-                  <RotateCw className={large ? 'w-3.5 h-3.5 text-white' : 'w-3 h-3 text-white'} />
-                </button>
+                {!activeView.nativeKey && (
+                  <button
+                    type="button"
+                    title="Reload"
+                    onClick={() => {
+                      setIframeLoading(true);
+                      setIframeKey((k) => k + 1);
+                    }}
+                    className="p-1 rounded-lg hover:bg-white/15 cursor-pointer outline-none"
+                  >
+                    <RotateCw className={large ? 'w-3.5 h-3.5 text-white' : 'w-3 h-3 text-white'} />
+                  </button>
+                )}
                 <a
                   href={activeView.route}
                   target="_blank"
                   rel="noreferrer"
                   title="Open full page in new tab"
-                  className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
+                  className="p-1 rounded-lg hover:bg-white/15 cursor-pointer outline-none"
                 >
                   <ExternalLink className={large ? 'w-3.5 h-3.5 text-amber-300' : 'w-3 h-3 text-amber-300'} />
                 </a>
@@ -675,7 +769,7 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
         )}
       </div>
 
-      {/* Main Viewport — Either Live Home, All Modules Grid, OR Real Embedded ERP Page */}
+      {/* Main Viewport — Native Flutter Clone Views, More Grid, OR 390px-Scaled Live ERP Page */}
       {activeView ? (
         activeView.route === '__MORE__' ? (
           <div className={`flex-1 min-h-0 overflow-y-auto ${large ? 'p-3' : 'p-2'} bg-[#F4F7FE]`}>
@@ -689,12 +783,13 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
                   : resolveDefaultAppIcon(mod.image);
                 const ModIcon = getModuleVisualIcon(mod.slug);
                 const accent = getModuleAccentColor(mod.slug);
+                const route = getModuleWebRoute(mod.slug);
                 return (
                   <button
                     key={`more-${mod.slug}`}
                     type="button"
-                    onClick={() => openRoute(mod.label, getModuleWebRoute(mod.slug), 'More')}
-                    className={`flex flex-col items-center justify-center p-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 shadow-xs cursor-pointer text-center gap-1 transition`}
+                    onClick={() => openRoute(mod.label, route, 'More', getNativeMobileView(mod.slug, route))}
+                    className={`flex flex-col items-center justify-center p-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 shadow-xs cursor-pointer text-center gap-1 transition outline-none`}
                   >
                     <div
                       className={`${large ? 'w-10 h-10 rounded-xl' : 'w-7 h-7 rounded-lg'} overflow-hidden flex items-center justify-center shrink-0`}
@@ -717,21 +812,24 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
               })}
             </div>
           </div>
+        ) : activeView.nativeKey ? (
+          <div className="flex-1 min-h-0 overflow-hidden bg-[#F4F7FC]">
+            <FlutterMobileViewRouter
+              viewKey={activeView.nativeKey}
+              large={large}
+              onNavigate={(title, route, nextNative) =>
+                openRoute(title, route, activeView.tabLabel, nextNative)
+              }
+            />
+          </div>
         ) : (
-          <div className="flex-1 min-h-0 relative bg-white overflow-hidden">
-            {iframeLoading && (
-              <div className="absolute inset-0 z-10 bg-white/90 flex flex-col items-center justify-center gap-2">
-                <RefreshCw className="w-5 h-5 text-indigo-600 animate-spin" />
-                <span className="text-[9.5px] font-bold text-slate-600">Opening {activeView.title}...</span>
-              </div>
-            )}
-            <iframe
-              key={`${activeView.route}-${iframeKey}`}
-              name="jy-phone-preview"
-              title={activeView.title}
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <ScaledPhoneIframe
               src={embedUrl}
-              onLoad={() => setIframeLoading(false)}
-              className="w-full h-full border-0 bg-white"
+              title={activeView.title}
+              iframeKey={iframeKey}
+              loading={iframeLoading}
+              onLoaded={() => setIframeLoading(false)}
             />
           </div>
         )
@@ -826,9 +924,12 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
                 >
                   <button
                     type="button"
-                    onClick={() => openRoute(mod.label, getModuleWebRoute(mod.slug))}
+                    onClick={() => {
+                      const route = getModuleWebRoute(mod.slug);
+                      openRoute(mod.label, route, undefined, getNativeMobileView(mod.slug, route));
+                    }}
                     title={`Open ${mod.label} inside phone`}
-                    className={`relative h-[86%] max-w-[86%] aspect-square ${large ? 'rounded-[16px]' : 'rounded-[11px]'} bg-white overflow-hidden flex items-center justify-center transition-transform hover:scale-[1.06] active:scale-[0.95] cursor-pointer`}
+                    className={`relative h-[86%] max-w-[86%] aspect-square ${large ? 'rounded-[16px]' : 'rounded-[11px]'} bg-white overflow-hidden flex items-center justify-center transition-transform hover:scale-[1.06] active:scale-[0.95] cursor-pointer outline-none focus:outline-none`}
                     style={{
                       border: `${large ? '2px' : '1.5px'} solid ${accent}70`,
                       boxShadow: `0 ${large ? '4px 10px' : '2px 6px'} ${accent}24`,
@@ -877,12 +978,18 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
               onClick={() => {
                 const route = getNavTabRoute(tab.label);
                 if (!route) {
-                  setActiveView(null);
+                  setHistory([]);
                 } else {
-                  openRoute(tab.label, route, tab.label);
+                  openRoute(
+                    tab.label,
+                    route,
+                    tab.label,
+                    route === '__MORE__' ? undefined : getNativeMobileView(tab.label, route),
+                    true
+                  );
                 }
               }}
-              className="flex flex-col items-center gap-[1px] min-w-0 flex-1 cursor-pointer hover:opacity-85 transition"
+              className="flex flex-col items-center gap-[1px] min-w-0 flex-1 cursor-pointer hover:opacity-85 transition outline-none focus:outline-none focus-visible:outline-none border-0 bg-transparent p-0"
             >
               <div
                 className={`${large ? 'px-2.5 py-0.5 rounded-xl' : 'px-1.5 py-[2px] rounded-lg'} ${
