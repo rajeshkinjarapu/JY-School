@@ -1,8 +1,12 @@
 # JY School Project State
 
+> ✅ **IN PROGRESS (User Request — December 31, 2026): Separating IPL Auction to Standalone Repo (`https://github.com/rajeshkinjarapu/iplauction`)**
+> - **`D:\IPL-Auction\`** → **`https://github.com/rajeshkinjarapu/iplauction.git`** (`5a106fa`): **60/60 ఫైళ్లు** (`server/src/data/iplPreset.js`, `flutter_app/shorebird.yaml`, 12 audio files, `.gitignore`, 2 workflows) క్లీన్‌గా పుష్ అయ్యాయి! *(Zero `data/`/`build/`/`chrome-device/`!)*
+> - తదుపరి: కొత్త repo Secrets (`SHOREBIRD_TOKEN`, `CRICKET_AUCTION_SHOREBIRD_APP_ID`) + VPS `/root/iplauction-repo` clone + 1 టెస్ట్ Shorebird Patch గ్రీన్ టిక్ → ఆ తర్వాతే `JY-School` నుండి పాత `cricket-auction/` తొలగిస్తాము.
+
 > ✅ **DONE (User Request — December 31, 2026): Flutter Admin/Super Admin Dashboard — All 9 Icons Single-Screen Responsive Fit (`Shorebird Patch OTA`!)**
 > - [dashboard_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/dashboard_screen.dart): Admin / Super Admin హోమ్ ట్యాబ్‌లో `LayoutBuilder` + First Full Viewport (`SizedBox(height: viewportH)`) + Adaptive Banner (`FittedBox`) + 3×3 `Column/Row` గ్రిడ్ (`cardSize` width & height రెండింటి నుండి auto-scale!) అమలు చేశాము.
-> - `_buildProfileCard(compact: isCompact)` & `_buildImageCard(customSize: cardSize)` (optional params — Student/Teacher untouched!). చిన్న ఫోన్ నుండి పెద్ద ఫోన్ వరకు **Greeting + Banner + మొత్తం 9 ఐకాన్లు** కట్ అవ్వకుండా ఒకే స్క్రీన్‌లో fit అవుతాయి; `Recent Payments` కిందికి Scroll చేస్తే వస్తుంది. Universal & Admin Flavor రెండూ ఆటో-సింక్!
+> - `_buildProfileCard(compact: isCompact)` & `_buildImageCard(customSize: cardSize)` (optional params — Student/Teacher untouched!). చిన్న ఫోన్ నుండి పెద్ద ఫోన్ వరకు **Greeting + Banner + మొత్తం 9 ఐకాన్లు** కట్ అవ్వకుండా ఒకే స్క్రీన్‌లో fit అవుతాయి; `cardSize` **`0.90x / max 94px`** & `gap: 10px` గా ట్యూన్ చేయబడింది! `Recent Payments` కిందికి Scroll చేస్తే వస్తుంది. Universal & Admin Flavor రెండూ ఆటో-సింక్!
 
 > ✅ **DONE (User Request — December 31, 2026): Announcements Auto-Schedule Publisher + IST Timezone Fix + Quick Presets**
 > - **Backend ([announcements.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/announcements.controller.ts), [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts)):** ప్రతి **30 సెకన్లకు** `publishDueScheduledAnnouncements()` (atomic `updateMany` — డూప్లికేట్ నోటిఫికేషన్లు రావు!) రన్ అయి `SCHEDULED` పోస్టులను ఆటోమేటిక్‌గా `PUBLISHED` చేసి పుష్ అలర్ట్లు + `clearDashboardCache()` పంపిస్తుంది! `update` లో `scheduledAt: null` / `expiresAt: null` & `SCHEDULED → PUBLISHED` అలర్ట్ సపోర్ట్ జతచేశాము.

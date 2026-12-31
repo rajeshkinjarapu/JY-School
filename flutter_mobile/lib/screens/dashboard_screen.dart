@@ -2300,10 +2300,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         Expanded(
           child: LayoutBuilder(
             builder: (context, gridConstraints) {
-              const double gap = 8.0;
+              const double gap = 10.0;
               final double maxByW = (gridConstraints.maxWidth - gap * 2 - 12) / 3;
               final double maxByH = (gridConstraints.maxHeight - gap * 2 - 4) / 3;
-              final double cardSize = (maxByW < maxByH ? maxByW : maxByH).clamp(58.0, 104.0);
+              final double cardSize = ((maxByW < maxByH ? maxByW : maxByH) * 0.90).clamp(54.0, 94.0);
 
               Widget buildRow(int startIdx) {
                 return Row(
