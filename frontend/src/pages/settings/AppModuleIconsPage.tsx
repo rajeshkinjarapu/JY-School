@@ -668,8 +668,8 @@ const RealPhoneMockup: React.FC<PhonePreviewProps> = ({
 
   const widthClass = large
     ? 'h-[710px] max-h-[85vh] w-auto max-w-full aspect-[390/844]'
-    : 'h-full w-auto max-w-full max-h-[545px] min-h-0 aspect-[390/844]';
-  const phoneRadius = large ? 'rounded-[40px] border-[8px]' : 'rounded-[28px] border-[5px]';
+    : 'h-full w-auto max-w-full max-h-[670px] min-h-0 aspect-[390/844]';
+  const phoneRadius = large ? 'rounded-[40px] border-[8px]' : 'rounded-[32px] border-[6px]';
 
   return (
     <div className={`${widthClass} ${phoneRadius} flex flex-col border-slate-900 bg-[#F4F7FE] shadow-2xl shadow-slate-900/25 overflow-hidden select-none`}>
@@ -1332,369 +1332,377 @@ export const AppModuleIconsPage: React.FC = () => {
         }
       />
 
-      {/* All 7 Apps Scope Switcher Bar */}
-      <div className="px-4 py-2.5 bg-white border-b border-slate-200/90 shrink-0 overflow-x-auto">
-        <div className="flex items-stretch gap-2 min-w-max">
-          {SCOPES.map((sc) => {
-            const Icon = sc.icon;
-            const isActive = activeScope === sc.id;
-            return (
-              <button
-                key={sc.id}
-                type="button"
-                onClick={() => setActiveScope(sc.id)}
-                className={`group flex items-center gap-2.5 px-3 py-2 rounded-2xl border text-left transition-all cursor-pointer shrink-0 ${
-                  isActive
-                    ? 'bg-gradient-to-r from-[#0A1638] to-[#1E3A8A] border-[#0E2666] text-white shadow-md shadow-indigo-900/15'
-                    : 'bg-[#F8FAFC] border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-white'
-                }`}
-              >
-                <div
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition ${
-                    isActive
-                      ? `bg-gradient-to-br ${sc.accent} text-white shadow-sm`
-                      : 'bg-white border border-slate-200 text-slate-600 group-hover:text-indigo-600'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 leading-tight">
-                  <div className="text-[11.5px] font-black whitespace-nowrap">{sc.shortLabel}</div>
-                  <div className={`text-[9.5px] font-medium whitespace-nowrap ${isActive ? 'text-slate-300' : 'text-slate-500'}`}>
-                    {sc.desc}
-                  </div>
-                </div>
-                {isActive && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-amber-300 text-[9.5px] font-black shrink-0 ml-0.5">
-                    {selected.length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="flex-1 flex items-center justify-center py-20">
-          <LoadingSpinner size="lg" />
-        </div>
-      ) : (
-        <div className="flex-1 min-h-0 p-2.5 sm:p-3 grid grid-cols-1 xl:grid-cols-12 gap-3 lg:overflow-hidden">
-          {/* COLUMN 1 — MODULE LIBRARY */}
-          <div className="xl:col-span-4 flex flex-col min-h-[420px] xl:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-3.5 border-b border-slate-200 bg-gradient-to-b from-white to-[#F8FAFC] space-y-2.5 shrink-0">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                  <LayoutGrid className="w-3.5 h-3.5 text-indigo-600" />
-                  Module Library
-                </h3>
-                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
-                  {filteredCatalog.length} items
-                </span>
-              </div>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search module name or category..."
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                />
-              </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategoryFilter(cat)}
-                    className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold whitespace-nowrap cursor-pointer border transition ${
-                      categoryFilter === cat
-                        ? 'bg-[#0E2666] text-white border-[#0E2666]'
-                        : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
-                    }`}
-                  >
-                    {cat === 'ALL' ? 'All' : cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-3 space-y-2 bg-[#F8FAFC]/60">
-              {filteredCatalog.map((item) => {
-                const isPinned = selectedSlugSet.has(item.slug);
-                const ModIcon = getModuleVisualIcon(item.slug);
-                const accent = getModuleAccentColor(item.slug);
-                const defaultImg = !item.customIconUrl && item.image ? resolveDefaultAppIcon(item.image) : '';
+      {/* 2-Panel Studio Body: Left (7 Apps + Library + Editor) | Right (Full-Height Big Live Phone) */}
+      <div className="flex-1 min-h-0 p-2.5 sm:p-3 flex flex-col xl:flex-row gap-3 lg:overflow-hidden">
+        {/* LEFT WORKSPACE */}
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
+          {/* All 7 Apps Clean Segmented Bar — All visible at once, zero scrollbar! */}
+          <div className="shrink-0 bg-white rounded-2xl border border-slate-200/90 p-1.5 shadow-sm">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+              {SCOPES.map((sc) => {
+                const Icon = sc.icon;
+                const isActive = activeScope === sc.id;
                 return (
                   <button
-                    key={item.slug}
+                    key={sc.id}
                     type="button"
-                    onClick={() => toggleModule(item)}
-                    className={`w-full text-left p-2.5 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer ${
-                      isPinned
-                        ? 'bg-indigo-50/75 border-indigo-400 shadow-xs'
-                        : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-xs'
+                    onClick={() => setActiveScope(sc.id)}
+                    title={sc.desc}
+                    className={`group flex items-center gap-1.5 px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer min-w-0 outline-none ${
+                      isActive
+                        ? 'bg-gradient-to-r from-[#0A1638] to-[#1E3A8A] border-[#0E2666] text-white shadow-sm shadow-indigo-900/20'
+                        : 'bg-[#F8FAFC] border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40'
                     }`}
                   >
                     <div
-                      className={`w-11 h-11 rounded-xl border overflow-hidden flex items-center justify-center shrink-0 bg-white ${
-                        defaultImg ? 'border-slate-200' : item.bg
+                      className={`w-[26px] h-[26px] rounded-lg flex items-center justify-center shrink-0 transition ${
+                        isActive
+                          ? `bg-gradient-to-br ${sc.accent} text-white shadow-xs`
+                          : 'bg-white border border-slate-200 text-slate-600 group-hover:text-indigo-600'
                       }`}
                     >
-                      <SmartIconImage
-                        src={defaultImg}
-                        alt={item.label}
-                        fallbackIcon={ModIcon}
-                        fallbackColor={accent}
-                        className="w-full h-full object-cover"
-                        iconClassName="w-5 h-5"
-                      />
+                      <Icon className="w-3.5 h-3.5" />
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-black text-slate-900 truncate">{item.label}</div>
-                      <div className="text-[10.5px] font-semibold text-slate-500 truncate">
-                        {item.subtitle || item.category}
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <div className="text-[10.5px] font-black truncate">{sc.shortLabel}</div>
+                      <div className={`text-[8.5px] font-semibold truncate ${isActive ? 'text-amber-300' : 'text-slate-400'}`}>
+                        {isActive ? `${selected.length} pinned` : sc.desc.split(' ')[0]}
                       </div>
                     </div>
-                    <span
-                      className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 transition ${
-                        isPinned ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'
-                      }`}
-                    >
-                      {isPinned ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* COLUMN 2 — PINNED EDITOR */}
-          <div className="xl:col-span-5 flex flex-col min-h-[480px] xl:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 bg-gradient-to-b from-white to-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
-                  Pinned on {activeScopeMeta.label} ({selected.length})
-                </h3>
-                <p className="text-[10.5px] text-slate-500 font-semibold">
-                  Upload or drag &amp; drop square 512&times;512 PNG/WebP icons
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  markAndSet(() => APP_MODULE_DEFAULTS[activeScope].map((m) => ({ ...m })))
-                }
-                className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold cursor-pointer transition shrink-0"
-              >
-                Load Defaults
-              </button>
+          {loading ? (
+            <div className="flex-1 flex items-center justify-center bg-white rounded-2xl border border-slate-200 shadow-sm">
+              <LoadingSpinner size="lg" />
             </div>
-
-            <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-[#F8FAFC]/50">
-              {selected.map((mod, idx) => {
-                const isUploading = uploadingSlug === mod.slug;
-                const isDragOver = dragOverSlug === mod.slug;
-                const resolved = mod.customIconUrl
-                  ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
-                  : resolveDefaultAppIcon(mod.image);
-                const ModIcon = getModuleVisualIcon(mod.slug);
-                const accent = getModuleAccentColor(mod.slug);
-
-                return (
-                  <div
-                    key={mod.slug}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setDragOverSlug(mod.slug);
-                    }}
-                    onDragLeave={() => setDragOverSlug((cur) => (cur === mod.slug ? null : cur))}
-                    onDrop={async (e) => {
-                      e.preventDefault();
-                      setDragOverSlug(null);
-                      const file = e.dataTransfer?.files?.[0];
-                      if (file) await uploadIconFileForSlug(file, mod.slug);
-                    }}
-                    className={`p-3 rounded-2xl border transition-all space-y-2.5 ${
-                      isDragOver
-                        ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200 border-dashed'
-                        : 'border-slate-200 bg-white hover:border-slate-300 shadow-xs'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-black flex items-center justify-center shrink-0">
-                        {idx + 1}
-                      </span>
-
+          ) : (
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:overflow-hidden">
+              {/* COLUMN 1 — MODULE LIBRARY */}
+              <div className="lg:col-span-5 flex flex-col min-h-[380px] lg:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-2.5 border-b border-slate-200 bg-gradient-to-b from-white to-[#F8FAFC] space-y-2 shrink-0">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                      <LayoutGrid className="w-3.5 h-3.5 text-indigo-600" />
+                      Module Library
+                    </h3>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                      {filteredCatalog.length} items
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search module..."
+                      className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-[11.5px] font-semibold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                    {categories.map((cat) => (
                       <button
+                        key={cat}
                         type="button"
-                        onClick={() => triggerUploadIcon(mod.slug)}
-                        title="Click or drag & drop icon image"
-                        className={`relative w-14 h-14 rounded-2xl border-2 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer group ${
-                          mod.customIconUrl
-                            ? 'border-emerald-400 bg-white'
-                            : resolved
-                              ? 'border-slate-200 bg-white'
-                              : `border-slate-200 ${mod.bg || APP_PASTEL_PRESETS[0].bg}`
+                        onClick={() => setCategoryFilter(cat)}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap cursor-pointer border transition ${
+                          categoryFilter === cat
+                            ? 'bg-[#0E2666] text-white border-[#0E2666]'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
                         }`}
                       >
-                        <SmartIconImage
-                          src={resolved}
-                          alt={mod.label}
-                          fallbackIcon={ModIcon}
-                          fallbackColor={accent}
-                          className="w-full h-full object-cover"
-                          iconClassName="w-6 h-6"
-                        />
-                        <div className="absolute inset-0 bg-slate-900/55 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                          <Upload className="w-4 h-4 text-white" />
-                        </div>
+                        {cat === 'ALL' ? 'All' : cat}
                       </button>
+                    ))}
+                  </div>
+                </div>
 
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <input
-                          type="text"
-                          value={mod.label}
-                          maxLength={32}
-                          onChange={(e) => updateSelectedItem(mod.slug, { label: e.target.value })}
-                          placeholder="Tile Label"
-                          className="w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-[#F8FAFC] focus:bg-white text-xs font-black text-slate-900 outline-none focus:border-indigo-500"
-                        />
-                        <input
-                          type="text"
-                          value={mod.subtitle || ''}
-                          maxLength={48}
-                          onChange={(e) => updateSelectedItem(mod.slug, { subtitle: e.target.value })}
-                          placeholder="Short subtitle (optional)"
-                          className="w-full px-2.5 py-1 rounded-lg border border-transparent hover:border-slate-200 focus:border-indigo-400 bg-transparent focus:bg-white text-[10.5px] font-semibold text-slate-500 outline-none"
-                        />
-                      </div>
+                <div className="flex-1 overflow-y-auto p-2 space-y-1.5 bg-[#F8FAFC]/60">
+                  {filteredCatalog.map((item) => {
+                    const pinIdx = selected.findIndex((s) => s.slug === item.slug);
+                    const isPinned = pinIdx !== -1;
+                    const ModIcon = getModuleVisualIcon(item.slug);
+                    const accent = getModuleAccentColor(item.slug);
+                    const defaultImg = !item.customIconUrl && item.image ? resolveDefaultAppIcon(item.image) : '';
+                    return (
+                      <button
+                        key={item.slug}
+                        type="button"
+                        onClick={() => toggleModule(item)}
+                        className={`w-full text-left p-2 rounded-xl border transition-all flex items-center gap-2.5 cursor-pointer outline-none ${
+                          isPinned
+                            ? 'bg-indigo-50/75 border-indigo-400 shadow-xs'
+                            : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-xs'
+                        }`}
+                      >
+                        <div
+                          className={`w-9 h-9 rounded-lg border overflow-hidden flex items-center justify-center shrink-0 bg-white ${
+                            defaultImg ? 'border-slate-200' : item.bg
+                          }`}
+                        >
+                          <SmartIconImage
+                            src={defaultImg}
+                            alt={item.label}
+                            fallbackIcon={ModIcon}
+                            fallbackColor={accent}
+                            className="w-full h-full object-cover"
+                            iconClassName="w-4 h-4"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0 leading-tight">
+                          <div className="text-[11.5px] font-black text-slate-900 truncate">{item.label}</div>
+                          <div className="text-[9.5px] font-semibold text-slate-500 truncate">
+                            {item.subtitle || item.category}
+                          </div>
+                        </div>
+                        {isPinned ? (
+                          <span className="px-1.5 h-6 rounded-lg bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center gap-0.5 shrink-0">
+                            #{pinIdx + 1}
+                          </span>
+                        ) : (
+                          <span className="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                            <Plus className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                      <div className="flex gap-1 shrink-0">
-                        <button
-                          type="button"
-                          disabled={idx === 0}
-                          onClick={() => moveItem(idx, -1)}
-                          title="Move up"
-                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={idx === selected.length - 1}
-                          onClick={() => moveItem(idx, 1)}
-                          title="Move down"
-                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleModule(mod)}
-                          title="Remove from home"
-                          className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
+              {/* COLUMN 2 — COMPACT PRO PINNED EDITOR */}
+              <div className="lg:col-span-7 flex flex-col min-h-[420px] lg:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-3 py-2.5 border-b border-slate-200 bg-gradient-to-b from-white to-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">
+                  <div className="min-w-0">
+                    <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-800 truncate">
+                      Pinned on {activeScopeMeta.label} ({selected.length})
+                    </h3>
+                    <p className="text-[9.5px] text-slate-500 font-semibold truncate">
+                      Click or drag &amp; drop square PNG/WebP icons (512&times;512)
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      markAndSet(() => APP_MODULE_DEFAULTS[activeScope].map((m) => ({ ...m })))
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10.5px] font-extrabold cursor-pointer transition shrink-0"
+                  >
+                    Load Defaults
+                  </button>
+                </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={isUploading}
-                          onClick={() => triggerUploadIcon(mod.slug)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10.5px] font-extrabold cursor-pointer transition disabled:opacity-60"
-                        >
-                          {isUploading ? (
-                            <RefreshCw className="w-3 h-3 animate-spin" />
-                          ) : mod.customIconUrl ? (
-                            <Upload className="w-3 h-3" />
-                          ) : (
-                            <ImagePlus className="w-3 h-3" />
-                          )}
-                          <span>{isUploading ? 'Uploading...' : mod.customIconUrl ? 'Change Icon' : 'Upload Icon'}</span>
-                        </button>
-                        {mod.customIconUrl && (
+                <div className="flex-1 overflow-y-auto p-2 space-y-1.5 bg-[#F8FAFC]/50">
+                  {selected.map((mod, idx) => {
+                    const isUploading = uploadingSlug === mod.slug;
+                    const isDragOver = dragOverSlug === mod.slug;
+                    const resolved = mod.customIconUrl
+                      ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
+                      : resolveDefaultAppIcon(mod.image);
+                    const ModIcon = getModuleVisualIcon(mod.slug);
+                    const accent = getModuleAccentColor(mod.slug);
+
+                    return (
+                      <div
+                        key={mod.slug}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragOverSlug(mod.slug);
+                        }}
+                        onDragLeave={() => setDragOverSlug((cur) => (cur === mod.slug ? null : cur))}
+                        onDrop={async (e) => {
+                          e.preventDefault();
+                          setDragOverSlug(null);
+                          const file = e.dataTransfer?.files?.[0];
+                          if (file) await uploadIconFileForSlug(file, mod.slug);
+                        }}
+                        className={`p-2 rounded-xl border transition-all space-y-1.5 ${
+                          isDragOver
+                            ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200 border-dashed'
+                            : 'border-slate-200 bg-white hover:border-indigo-200 shadow-xs'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-black flex items-center justify-center shrink-0">
+                            {idx + 1}
+                          </span>
+
                           <button
                             type="button"
-                            onClick={() => updateSelectedItem(mod.slug, { customIconUrl: '' })}
-                            className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10.5px] font-bold cursor-pointer"
+                            onClick={() => triggerUploadIcon(mod.slug)}
+                            title="Click or drag & drop icon image"
+                            className={`relative w-11 h-11 rounded-xl border-2 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer group outline-none ${
+                              mod.customIconUrl
+                                ? 'border-emerald-400 bg-white'
+                                : resolved
+                                  ? 'border-slate-200 bg-white'
+                                  : `border-slate-200 ${mod.bg || APP_PASTEL_PRESETS[0].bg}`
+                            }`}
                           >
-                            Remove Custom
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        {APP_PASTEL_PRESETS.map((preset) => {
-                          const isActive = mod.bg === preset.bg;
-                          return (
-                            <button
-                              key={preset.key}
-                              type="button"
-                              title={preset.label}
-                              onClick={() => updateSelectedItem(mod.slug, { bg: preset.bg })}
-                              className={`w-4 h-4 rounded-full cursor-pointer transition-transform ${
-                                isActive ? 'ring-2 ring-offset-1 ring-slate-900 scale-110' : 'opacity-75 hover:opacity-100'
-                              }`}
-                              style={{ backgroundColor: preset.swatch }}
+                            <SmartIconImage
+                              src={resolved}
+                              alt={mod.label}
+                              fallbackIcon={ModIcon}
+                              fallbackColor={accent}
+                              className="w-full h-full object-cover"
+                              iconClassName="w-5 h-5"
                             />
-                          );
-                        })}
+                            <div className="absolute inset-0 bg-slate-900/55 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                              <Upload className="w-3.5 h-3.5 text-white" />
+                            </div>
+                          </button>
+
+                          <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            <input
+                              type="text"
+                              value={mod.label}
+                              maxLength={32}
+                              onChange={(e) => updateSelectedItem(mod.slug, { label: e.target.value })}
+                              placeholder="Tile Label"
+                              className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-[#F8FAFC] focus:bg-white text-[11.5px] font-black text-slate-900 outline-none focus:border-indigo-500"
+                            />
+                            <input
+                              type="text"
+                              value={mod.subtitle || ''}
+                              maxLength={48}
+                              onChange={(e) => updateSelectedItem(mod.slug, { subtitle: e.target.value })}
+                              placeholder="Subtitle (optional)"
+                              className="w-full px-2 py-1 rounded-lg border border-slate-200/70 focus:border-indigo-400 bg-[#F8FAFC]/60 focus:bg-white text-[10.5px] font-semibold text-slate-600 outline-none"
+                            />
+                          </div>
+
+                          <div className="flex gap-1 shrink-0">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => moveItem(idx, -1)}
+                              title="Move up"
+                              className="p-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === selected.length - 1}
+                              onClick={() => moveItem(idx, 1)}
+                              title="Move down"
+                              className="p-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowDown className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleModule(mod)}
+                              title="Remove from home"
+                              className="p-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isUploading}
+                              onClick={() => triggerUploadIcon(mod.slug)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-extrabold cursor-pointer transition disabled:opacity-60"
+                            >
+                              {isUploading ? (
+                                <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+                              ) : mod.customIconUrl ? (
+                                <Upload className="w-2.5 h-2.5" />
+                              ) : (
+                                <ImagePlus className="w-2.5 h-2.5" />
+                              )}
+                              <span>{isUploading ? 'Uploading...' : mod.customIconUrl ? 'Change' : 'Upload Icon'}</span>
+                            </button>
+                            {mod.customIconUrl && (
+                              <button
+                                type="button"
+                                onClick={() => updateSelectedItem(mod.slug, { customIconUrl: '' })}
+                                className="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9.5px] font-bold cursor-pointer"
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            {APP_PASTEL_PRESETS.map((preset) => {
+                              const isActive = mod.bg === preset.bg;
+                              return (
+                                <button
+                                  key={preset.key}
+                                  type="button"
+                                  title={preset.label}
+                                  onClick={() => updateSelectedItem(mod.slug, { bg: preset.bg })}
+                                  className={`w-3.5 h-3.5 rounded-full cursor-pointer transition-transform ${
+                                    isActive ? 'ring-2 ring-offset-1 ring-slate-900 scale-110' : 'opacity-75 hover:opacity-100'
+                                  }`}
+                                  style={{ backgroundColor: preset.swatch }}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* COLUMN 3 — REAL ORIGINAL MOBILE APP VIEW */}
-          <div className="xl:col-span-3 min-h-[520px] xl:min-h-0 flex flex-col items-center bg-gradient-to-br from-slate-200/70 via-[#EEF2FF] to-white rounded-2xl border border-slate-200 shadow-sm p-2.5 overflow-hidden">
-            <div className="shrink-0 w-full max-w-[272px] flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700">
-                  Real App Preview
-                </span>
+                    );
+                  })}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setZoomOpen(true)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[10px] font-extrabold text-indigo-700 cursor-pointer shadow-xs transition"
-              >
-                <Maximize2 className="w-3 h-3" />
-                <span>Zoom</span>
-              </button>
             </div>
-
-            <div className="flex-1 min-h-0 w-full flex items-center justify-center py-0.5 overflow-hidden">
-              <RealPhoneMockup
-                scopeMeta={activeScopeMeta}
-                modules={selected}
-                schoolName={schoolName}
-                schoolTagline={schoolTagline}
-                schoolLogoUrl={schoolLogoUrl}
-                userName={userName}
-                userPhotoUrl={userPhotoUrl}
-                bannerImageUrl={bannerImageUrl}
-                bannerTitle={bannerTitle}
-              />
-            </div>
-
-            {selected.length > 9 && (
-              <p className="shrink-0 mt-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-0.5 text-center">
-                Showing first 9 of {selected.length} icons on single screen
-              </p>
-            )}
-          </div>
+          )}
         </div>
-      )}
+
+        {/* RIGHT FULL-HEIGHT BIG MOBILE SHOWCASE (Matches exact user red box!) */}
+        <div className="xl:w-[328px] 2xl:w-[368px] shrink-0 min-h-[540px] xl:min-h-0 flex flex-col items-center bg-gradient-to-b from-[#EEF2FF] via-white to-[#E2E8F0]/75 rounded-2xl border border-indigo-200/70 shadow-sm p-2.5 overflow-hidden relative">
+          <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-indigo-400/10 blur-3xl pointer-events-none" />
+
+          <div className="relative z-10 shrink-0 w-full flex items-center justify-between mb-2 px-1">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-800">
+                Real App Preview
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setZoomOpen(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 text-[10px] font-extrabold text-indigo-700 cursor-pointer shadow-xs transition"
+            >
+              <Maximize2 className="w-3 h-3" />
+              <span>Zoom</span>
+            </button>
+          </div>
+
+          <div className="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+            <RealPhoneMockup
+              scopeMeta={activeScopeMeta}
+              modules={selected}
+              schoolName={schoolName}
+              schoolTagline={schoolTagline}
+              schoolLogoUrl={schoolLogoUrl}
+              userName={userName}
+              userPhotoUrl={userPhotoUrl}
+              bannerImageUrl={bannerImageUrl}
+              bannerTitle={bannerTitle}
+            />
+          </div>
+
+          {selected.length > 9 && (
+            <p className="relative z-10 shrink-0 mt-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-0.5 text-center">
+              Showing first 9 of {selected.length} icons on Home
+            </p>
+          )}
+        </div>
+      </div>
 
       {/* Full-Size Zoom Phone Preview Modal */}
       {zoomOpen && (
