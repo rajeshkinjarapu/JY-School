@@ -57,9 +57,26 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { AnimatePresence, motion } from 'framer-motion';
-import CountUp from 'react-countup';
+import { animate, AnimatePresence, motion } from 'framer-motion';
 import * as Tooltip from '@radix-ui/react-tooltip';
+
+/* Safe Vite 8 / React 19 animated number counter powered by framer-motion (avoids react-countup CJS/ESM Error #130) */
+const AnimatedNumber: React.FC<{ value: number }> = ({ value }) => {
+  const [display, setDisplay] = useState(value);
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    const controls = animate(prevRef.current, value, {
+      duration: 0.35,
+      ease: 'easeOut',
+      onUpdate: (latest) => setDisplay(Math.round(latest)),
+    });
+    prevRef.current = value;
+    return () => controls.stop();
+  }, [value]);
+
+  return <>{display}</>;
+};
 import {
   DndContext,
   closestCenter,
@@ -1439,7 +1456,7 @@ export const AppModuleIconsPage: React.FC = () => {
                       <div className={`text-[9px] font-semibold truncate ${isActive ? 'text-amber-300' : 'text-slate-400'}`}>
                         {isActive ? (
                           <>
-                            <CountUp end={selected.length} duration={0.35} preserveValue /> pinned
+                            <AnimatedNumber value={selected.length} /> pinned
                           </>
                         ) : (
                           sc.desc.split(' ')[0]
@@ -1473,7 +1490,7 @@ export const AppModuleIconsPage: React.FC = () => {
                       Module Library
                     </h3>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
-                      <CountUp end={filteredCatalog.length} duration={0.35} preserveValue /> items
+                      <AnimatedNumber value={filteredCatalog.length} /> items
                     </span>
                   </div>
                   <div className="relative">
@@ -1575,11 +1592,11 @@ export const AppModuleIconsPage: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-800 truncate">
-                        Pinned on {activeScopeMeta.label} (<CountUp end={selected.length} duration={0.35} preserveValue />)
+                        Pinned on {activeScopeMeta.label} (<AnimatedNumber value={selected.length} />)
                       </h3>
                       {customIconCount > 0 && (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9.5px] font-black shrink-0">
-                          <CountUp end={customIconCount} duration={0.35} preserveValue /> custom
+                          <AnimatedNumber value={customIconCount} /> custom
                         </span>
                       )}
                     </div>
