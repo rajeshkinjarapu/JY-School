@@ -6,7 +6,81 @@ import { successResponse, paginatedResponse } from '../utils/response';
 import { Role } from '../types/enums';
 import { clearDashboardCache } from './dashboard.controller';
 
+async function dispatchAnnouncementNotifications(ann: {
+  title: string;
+  targetRoles: string;
+}): Promise<void> {
+  try {
+    const rolesList = ann.targetRoles
+      ? ann.targetRoles.split(',').map((r) => r.trim()).filter(Boolean)
+      : [];
+    const { createSystemNotification } = await import('./notifications.controller');
+    if (rolesList.length === 0) {
+      createSystemNotification({
+        title: `📢 New Announcement`,
+        message: `${ann.title}`,
+        type: 'ANNOUNCEMENT',
+        link: '/announcements',
+      });
+    } else {
+      for (const r of rolesList) {
+        createSystemNotification({
+          role: r,
+          title: `📢 New Announcement`,
+          message: `${ann.title}`,
+          type: 'ANNOUNCEMENT',
+          link: '/announcements',
+        });
+      }
+    }
+  } catch (e) {
+    console.error('Failed to send Announcement notification:', e);
+  }
+}
+
+let _isPublishingDue = false;
+export async function publishDueScheduledAnnouncements(): Promise<number> {
+  if (_isPublishingDue) return 0;
+  _isPublishingDue = true;
+  try {
+    const now = new Date();
+    const due = await prisma.announcement.findMany({
+      where: {
+        status: 'SCHEDULED',
+        scheduledAt: { not: null, lte: now },
+      },
+      select: { id: true, title: true, targetRoles: true },
+    });
+    if (due.length === 0) return 0;
+
+    let publishedCount = 0;
+    for (const ann of due) {
+      // Atomic conditional update so concurrent ticks/requests can NEVER double-notify
+      const res = await prisma.announcement.updateMany({
+        where: { id: ann.id, status: 'SCHEDULED' },
+        data: { status: 'PUBLISHED', isActive: true },
+      });
+      if (res.count === 1) {
+        publishedCount += 1;
+        await dispatchAnnouncementNotifications(ann);
+      }
+    }
+    if (publishedCount > 0) {
+      clearDashboardCache();
+      console.log(`[Announcements Scheduler] Auto-published ${publishedCount} scheduled announcement(s).`);
+    }
+    return publishedCount;
+  } catch (err) {
+    console.error('[Announcements Scheduler] Error:', err);
+    return 0;
+  } finally {
+    _isPublishingDue = false;
+  }
+}
+
 export const getAll = async (req: AuthRequest, res: Response): Promise<void> => {
+  await publishDueScheduledAnnouncements().catch(() => {});
+
   const page = parseInt(req.query.page as string) || 1;
   const limit = parseInt(req.query.limit as string) || 50;
   const skip = (page - 1) * limit;
@@ -102,18 +176,28 @@ export const getById = async (req: AuthRequest, res: Response, next: NextFunctio
 export const create = async (req: AuthRequest, res: Response): Promise<void> => {
   const { title, content, targetRoles, targetClass, priority, status, expiresAt, scheduledAt, attachments, image, sendNotification } = req.body;
 
-  const computedStatus = status || (scheduledAt ? 'SCHEDULED' : 'PUBLISHED');
+  const parsedScheduled = scheduledAt ? new Date(scheduledAt) : null;
+  const isValidScheduled = parsedScheduled && !Number.isNaN(parsedScheduled.getTime());
+  if (status === 'SCHEDULED' && !isValidScheduled) {
+    res.status(400).json({ success: false, message: 'Please choose a valid scheduled date and time.' });
+    return;
+  }
+  const shouldAutoPublishNow = status === 'SCHEDULED' && isValidScheduled && parsedScheduled!.getTime() <= Date.now();
+  const computedStatus = shouldAutoPublishNow
+    ? 'PUBLISHED'
+    : (status || (isValidScheduled ? 'SCHEDULED' : 'PUBLISHED'));
+  const normalizedRoles = Array.isArray(targetRoles) ? targetRoles.join(',') : (targetRoles || '');
 
   const announcement = await prisma.announcement.create({
     data: {
       title,
       content,
-      targetRoles: Array.isArray(targetRoles) ? targetRoles.join(',') : (targetRoles || ''),
+      targetRoles: normalizedRoles,
       targetClass: targetClass || null,
       priority: priority || 'NORMAL',
       status: computedStatus,
       expiresAt: expiresAt ? new Date(expiresAt) : null,
-      scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
+      scheduledAt: computedStatus === 'SCHEDULED' && isValidScheduled ? parsedScheduled : null,
       attachments: Array.isArray(attachments) ? attachments : [],
       image: image || null,
       createdById: req.user!.id,
@@ -123,63 +207,67 @@ export const create = async (req: AuthRequest, res: Response): Promise<void> => 
 
   // Send notifications only for PUBLISHED announcements when sendNotification is not disabled
   if (computedStatus === 'PUBLISHED' && sendNotification !== false) {
-    try {
-      const rolesList = Array.isArray(targetRoles) ? targetRoles : (targetRoles ? targetRoles.split(',') : []);
-      const { createSystemNotification } = await import('./notifications.controller');
-      if (rolesList.length === 0) {
-        createSystemNotification({
-          title: `📢 New Announcement`,
-          message: `${title}`,
-          type: 'ANNOUNCEMENT',
-          link: '/announcements',
-        });
-      } else {
-        for (const r of rolesList) {
-          if (r && r.trim()) {
-            createSystemNotification({
-              role: r.trim(),
-              title: `📢 New Announcement`,
-              message: `${title}`,
-              type: 'ANNOUNCEMENT',
-              link: '/announcements',
-            });
-          }
-        }
-      }
-    } catch (e) {
-      console.error('Failed to send Announcement notification:', e);
-    }
+    await dispatchAnnouncementNotifications({ title, targetRoles: normalizedRoles });
   }
 
   clearDashboardCache();
-  successResponse(res, announcement, 'Announcement created', 201);
+  successResponse(res, announcement, computedStatus === 'SCHEDULED' ? 'Announcement scheduled' : 'Announcement created', 201);
 };
 
 export const update = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const id = req.params.id as string;
-  const { title, content, targetRoles, targetClass, priority, status, expiresAt, scheduledAt, attachments, image, isPinned } = req.body;
+  const { title, content, targetRoles, targetClass, priority, status, expiresAt, scheduledAt, attachments, image, isPinned, sendNotification } = req.body;
 
   const existing = await prisma.announcement.findUnique({ where: { id } });
   if (!existing) return next(createError('Announcement not found', 404));
 
+  const nextStatus = status || existing.status;
+  const parsedScheduled = scheduledAt !== undefined
+    ? (scheduledAt ? new Date(scheduledAt) : null)
+    : existing.scheduledAt;
+
+  if (nextStatus === 'SCHEDULED' && (!parsedScheduled || Number.isNaN(parsedScheduled.getTime()))) {
+    return next(createError('Please choose a valid scheduled date and time.', 400));
+  }
+
+  const parsedExpires = expiresAt !== undefined
+    ? (expiresAt ? new Date(expiresAt) : null)
+    : existing.expiresAt;
+
+  const finalStatus = nextStatus === 'SCHEDULED' && parsedScheduled && parsedScheduled.getTime() <= Date.now()
+    ? 'PUBLISHED'
+    : nextStatus;
+
+  const finalRoles = targetRoles !== undefined
+    ? (Array.isArray(targetRoles) ? targetRoles.join(',') : String(targetRoles || ''))
+    : existing.targetRoles;
+
   const announcement = await prisma.announcement.update({
     where: { id },
     data: {
-      title, content,
-      targetRoles: Array.isArray(targetRoles) ? targetRoles.join(',') : (targetRoles || undefined),
-      targetClass: targetClass !== undefined ? targetClass : undefined,
-      priority: priority || undefined,
-      status: status || undefined,
-      isPinned: isPinned !== undefined ? isPinned : undefined,
-      expiresAt: expiresAt ? new Date(expiresAt) : undefined,
-      scheduledAt: scheduledAt ? new Date(scheduledAt) : undefined,
-      attachments: Array.isArray(attachments) ? attachments : undefined,
-      image: image !== undefined ? image : undefined,
+      title: title !== undefined ? title : existing.title,
+      content: content !== undefined ? content : existing.content,
+      targetRoles: finalRoles,
+      targetClass: targetClass !== undefined ? (targetClass || null) : existing.targetClass,
+      priority: priority || existing.priority,
+      status: finalStatus,
+      isPinned: isPinned !== undefined ? isPinned : existing.isPinned,
+      expiresAt: parsedExpires,
+      scheduledAt: finalStatus === 'SCHEDULED' ? parsedScheduled : null,
+      attachments: Array.isArray(attachments) ? attachments : existing.attachments,
+      image: image !== undefined ? image : existing.image,
     },
   });
-  
+
+  if (existing.status !== 'PUBLISHED' && finalStatus === 'PUBLISHED' && sendNotification !== false) {
+    await dispatchAnnouncementNotifications({
+      title: announcement.title,
+      targetRoles: announcement.targetRoles,
+    });
+  }
+
   clearDashboardCache();
-  successResponse(res, announcement, 'Announcement updated');
+  successResponse(res, announcement, finalStatus === 'SCHEDULED' ? 'Announcement scheduled' : 'Announcement updated');
 };
 
 export const deleteAnnouncement = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {

@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import {
   Archive,
   Bell,
-  Calendar,
+  CalendarClock,
   CheckCircle,
   ChevronDown,
   ChevronUp,
@@ -20,6 +20,7 @@ import {
   PinOff,
   Plus,
   Search,
+  Send,
   Trash2,
   Users,
   X,
@@ -101,6 +102,43 @@ const TARGET_APPS = [
   { value: 'FRONT_OFFICE', label: 'Front Office' },
 ];
 
+const toLocalDateTimeInput = (iso?: string | null): string => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const formatScheduleTime = (iso?: string | null): string => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+};
+
+const makePresetDateTime = (preset: '30M' | '1H' | 'TODAY_6PM' | 'TOMORROW_8AM'): string => {
+  const now = new Date();
+  const d = new Date(now);
+  if (preset === '30M') d.setMinutes(d.getMinutes() + 30);
+  else if (preset === '1H') d.setHours(d.getHours() + 1);
+  else if (preset === 'TODAY_6PM') {
+    d.setHours(18, 0, 0, 0);
+    if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+  } else {
+    d.setDate(d.getDate() + 1);
+    d.setHours(8, 0, 0, 0);
+  }
+  return toLocalDateTimeInput(d.toISOString());
+};
+
 const defaultForm = {
   title: '',
   content: '',
@@ -179,8 +217,8 @@ export const AnnouncementsPage: React.FC = () => {
       targetClass: ann.targetClass || '',
       priority: ann.priority || 'NORMAL',
       status: ann.status || 'PUBLISHED',
-      expiresAt: ann.expiresAt ? ann.expiresAt.substring(0, 16) : '',
-      scheduledAt: ann.scheduledAt ? ann.scheduledAt.substring(0, 16) : '',
+      expiresAt: toLocalDateTimeInput(ann.expiresAt),
+      scheduledAt: toLocalDateTimeInput(ann.scheduledAt),
       image: ann.image || '',
       videoUrl: Array.isArray(ann.attachments) && ann.attachments.length > 0 ? String(ann.attachments[0] || '') : '',
       sendNotification: true,
@@ -205,21 +243,45 @@ export const AnnouncementsPage: React.FC = () => {
       toast.error('Select at least one target audience');
       return;
     }
+    if (form.status === 'SCHEDULED') {
+      if (!form.scheduledAt) {
+        toast.error('Please pick a date and time to schedule this announcement');
+        return;
+      }
+      const dt = new Date(form.scheduledAt);
+      if (Number.isNaN(dt.getTime()) || dt.getTime() <= Date.now()) {
+        toast.error('Please select a future date and time');
+        return;
+      }
+    }
     setSaving(true);
     try {
       const payload = {
         ...form,
         attachments: form.videoUrl.trim() ? [form.videoUrl.trim()] : [],
-        expiresAt: form.expiresAt || null,
-        scheduledAt: form.scheduledAt || null,
+        expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : null,
+        scheduledAt:
+          form.status === 'SCHEDULED' && form.scheduledAt
+            ? new Date(form.scheduledAt).toISOString()
+            : null,
         targetClass: form.targetClass || null,
       };
       if (editItem) {
         await api.put(`/api/announcements/${editItem.id}`, payload);
-        toast.success('Announcement updated!');
+        toast.success(
+          form.status === 'SCHEDULED'
+            ? `Scheduled for ${formatScheduleTime(payload.scheduledAt)}`
+            : 'Announcement updated!'
+        );
       } else {
         await api.post('/api/announcements', payload);
-        toast.success('Announcement published!');
+        toast.success(
+          form.status === 'SCHEDULED'
+            ? `Announcement scheduled for ${formatScheduleTime(payload.scheduledAt)}!`
+            : form.status === 'DRAFT'
+              ? 'Saved as draft!'
+              : 'Announcement published!'
+        );
       }
       setShowModal(false);
       fetchAnnouncements();
@@ -243,11 +305,26 @@ export const AnnouncementsPage: React.FC = () => {
 
   const handlePin = async (id: string) => {
     try {
-      await api.put(`/api/announcements/${id}/pin`, {});
+      await api.patch(`/api/announcements/${id}/pin`, {});
       toast.success('Pin status updated');
       fetchAnnouncements();
     } catch {
       toast.error('Failed to toggle pin');
+    }
+  };
+
+  const handlePublishNow = async (ann: any) => {
+    if (!window.confirm(`Publish "${ann.title}" immediately?`)) return;
+    try {
+      await api.put(`/api/announcements/${ann.id}`, {
+        status: 'PUBLISHED',
+        scheduledAt: null,
+        sendNotification: true,
+      });
+      toast.success('Announcement published live!');
+      fetchAnnouncements();
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Failed to publish');
     }
   };
 
@@ -657,6 +734,7 @@ export const AnnouncementsPage: React.FC = () => {
                         onEdit={openEdit}
                         onMarkRead={handleMarkRead}
                         onViewReaders={setViewReadersAnnId}
+                        onPublishNow={handlePublishNow}
                       />
                     ))}
                   </div>
@@ -687,6 +765,7 @@ export const AnnouncementsPage: React.FC = () => {
                         onEdit={openEdit}
                         onMarkRead={handleMarkRead}
                         onViewReaders={setViewReadersAnnId}
+                        onPublishNow={handlePublishNow}
                       />
                     ))}
                   </div>
@@ -952,49 +1031,118 @@ export const AnnouncementsPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Publish Status
-                  </label>
-                  <select
-                    value={form.status}
-                    onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-                    className="w-full px-4 py-2.5 bg-[#F8FAFC] border border-[#DDD7F3] rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-[#7C3AED]/20 cursor-pointer"
-                  >
-                    <option value="PUBLISHED">Publish Immediately</option>
-                    <option value="DRAFT">Save as Draft</option>
-                    <option value="SCHEDULED">Schedule for Later</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Expires At (Optional)
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={form.expiresAt}
-                    onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))}
-                    className="w-full px-4 py-2.5 bg-[#F8FAFC] border border-[#DDD7F3] rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#7C3AED]/20"
-                  />
+              <div className="space-y-3.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  When to Publish
+                </label>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {[
+                    {
+                      val: 'PUBLISHED',
+                      label: 'Publish Now',
+                      sub: 'Go live instantly',
+                      icon: Send,
+                      active: 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-500',
+                    },
+                    {
+                      val: 'SCHEDULED',
+                      label: 'Schedule Later',
+                      sub: 'Auto-publish on time',
+                      icon: CalendarClock,
+                      active: 'border-[#7C3AED] bg-[#F5F3FF] text-[#5B21B6] ring-1 ring-[#7C3AED]',
+                    },
+                    {
+                      val: 'DRAFT',
+                      label: 'Save Draft',
+                      sub: 'Keep private for now',
+                      icon: Archive,
+                      active: 'border-amber-500 bg-amber-50 text-amber-800 ring-1 ring-amber-500',
+                    },
+                  ].map((opt) => {
+                    const selected = form.status === opt.val;
+                    const Icon = opt.icon;
+                    return (
+                      <button
+                        key={opt.val}
+                        type="button"
+                        onClick={() =>
+                          setForm((f) => ({
+                            ...f,
+                            status: opt.val,
+                            scheduledAt:
+                              opt.val === 'SCHEDULED' && !f.scheduledAt
+                                ? makePresetDateTime('1H')
+                                : f.scheduledAt,
+                          }))
+                        }
+                        className={`flex flex-col items-center text-center p-3 rounded-xl border transition-all cursor-pointer ${
+                          selected
+                            ? opt.active
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 mb-1" />
+                        <span className="text-xs font-extrabold">{opt.label}</span>
+                        <span className="text-[10px] opacity-80 mt-0.5 hidden sm:block">{opt.sub}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {form.status === 'SCHEDULED' && (
-                <div className="bg-[#F5F3FF] p-4 rounded-xl border border-[#DDD6FE]">
-                  <label className="block text-xs font-bold text-[#5B21B6] mb-1.5">
-                    <Calendar className="w-4 h-4 inline mr-1.5" />
-                    Scheduled Publish Date &amp; Time
-                  </label>
+                <div className="bg-[#F5F3FF] p-4 rounded-2xl border border-[#C4B5FD] space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <label className="block text-xs font-extrabold text-[#5B21B6] uppercase tracking-wider">
+                      <CalendarClock className="w-4 h-4 inline mr-1.5 -mt-0.5" />
+                      Scheduled Publish Date &amp; Time *
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: '30M' as const, label: '+30 Min' },
+                        { id: '1H' as const, label: '+1 Hour' },
+                        { id: 'TODAY_6PM' as const, label: 'Today 6 PM' },
+                        { id: 'TOMORROW_8AM' as const, label: 'Tomorrow 8 AM' },
+                      ].map((pr) => (
+                        <button
+                          key={pr.id}
+                          type="button"
+                          onClick={() => setForm((f) => ({ ...f, scheduledAt: makePresetDateTime(pr.id) }))}
+                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white text-[#5B21B6] border border-[#DDD6FE] hover:bg-[#EDE9FE] cursor-pointer"
+                        >
+                          {pr.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <input
                     type="datetime-local"
+                    required
+                    min={toLocalDateTimeInput(new Date().toISOString())}
                     value={form.scheduledAt}
                     onChange={(e) => setForm((f) => ({ ...f, scheduledAt: e.target.value }))}
-                    className="w-full px-4 py-2.5 bg-white border border-[#DDD6FE] rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#7C3AED]/25"
+                    className="w-full px-4 py-2.5 bg-white border border-[#C4B5FD] rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#7C3AED]/25"
                   />
+                  {form.scheduledAt && (
+                    <p className="text-xs font-bold text-[#5B21B6] flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      Will auto-publish &amp; notify selected apps on {formatScheduleTime(form.scheduledAt)}
+                    </p>
+                  )}
                 </div>
               )}
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Expires At (Optional)
+                </label>
+                <input
+                  type="datetime-local"
+                  value={form.expiresAt}
+                  onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))}
+                  className="w-full px-4 py-2.5 bg-[#F8FAFC] border border-[#DDD7F3] rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#7C3AED]/20"
+                />
+              </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
@@ -1007,9 +1155,20 @@ export const AnnouncementsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-6 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-50 cursor-pointer"
+                  className="px-6 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
                 >
-                  {saving ? 'Processing...' : editItem ? 'Save Changes' : 'Publish Announcement'}
+                  {form.status === 'SCHEDULED' && <CalendarClock className="w-4 h-4" />}
+                  {saving
+                    ? 'Processing...'
+                    : editItem
+                      ? form.status === 'SCHEDULED'
+                        ? 'Save Schedule'
+                        : 'Save Changes'
+                      : form.status === 'SCHEDULED'
+                        ? 'Schedule Announcement'
+                        : form.status === 'DRAFT'
+                          ? 'Save as Draft'
+                          : 'Publish Announcement'}
                 </button>
               </div>
             </form>
@@ -1046,6 +1205,7 @@ const AnnouncementCard: React.FC<{
   onEdit: (ann: any) => void;
   onMarkRead: (id: string) => void;
   onViewReaders: (id: string) => void;
+  onPublishNow: (ann: any) => void;
 }> = ({
   ann,
   isManagement,
@@ -1056,6 +1216,7 @@ const AnnouncementCard: React.FC<{
   onEdit,
   onMarkRead,
   onViewReaders,
+  onPublishNow,
 }) => {
   const isExpanded = expandedId === ann.id;
   const priorityCfg = PRIORITY_CONFIG[ann.priority] || PRIORITY_CONFIG.NORMAL;
@@ -1095,6 +1256,12 @@ const AnnouncementCard: React.FC<{
               <span className={`px-2.5 py-1 rounded-lg ${statusCfg.bg} ${statusCfg.color}`}>
                 {statusCfg.label}
               </span>
+              {ann.status === 'SCHEDULED' && ann.scheduledAt && (
+                <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EDE9FE] text-[#5B21B6] border border-[#C4B5FD]">
+                  <CalendarClock className="w-3.5 h-3.5" />
+                  Publishes: {formatScheduleTime(ann.scheduledAt)}
+                </span>
+              )}
               <span
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border ${priorityCfg.bg} ${priorityCfg.color}`}
               >
@@ -1193,6 +1360,15 @@ const AnnouncementCard: React.FC<{
           </button>
 
           <div className="flex items-center gap-2.5">
+            {isManagement && ann.status === 'SCHEDULED' && (
+              <button
+                type="button"
+                onClick={() => onPublishNow(ann)}
+                className="flex items-center gap-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" /> Publish Now
+              </button>
+            )}
             {isManagement && (
               <button
                 type="button"

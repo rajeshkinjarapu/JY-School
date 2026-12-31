@@ -226,6 +226,7 @@ import { ensureFrontOfficeTables } from './utils/ensureFrontOfficeTables';
 import { ensureExamHallTables } from './utils/ensureExamHallTables';
 import { ensureSystemSettingsTables } from './utils/ensureSystemSettingsTables';
 import { ensureCertificateTables } from './utils/ensureCertificateTables';
+import { publishDueScheduledAnnouncements } from './controllers/announcements.controller';
 import { syncExistingNonPrimaryTenants } from './utils/tenantDbProvisioner';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -287,6 +288,12 @@ ensureSaasTables()
     if (process.env.RUN_CLEANUP_ON_BOOT === 'true') autoCleanDuplicateSubjectsAndMarks().catch(err => {
       console.error('Failed autoCleanDuplicateSubjectsAndMarks:', err);
     });
+
+    // Auto-publish scheduled announcements every 30 seconds (exact UTC/IST safe!)
+    publishDueScheduledAnnouncements().catch(() => {});
+    setInterval(() => {
+      publishDueScheduledAnnouncements().catch(() => {});
+    }, 30_000);
   });
 }
 
