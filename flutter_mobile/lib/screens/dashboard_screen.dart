@@ -211,15 +211,18 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         : userRole == 'TEACHER'
             ? '/api/dashboard/teacher'
             : '/api/dashboard/admin';
+    final String moduleScope = _appScopeForRole(userRole);
 
     final cachedResults = await Future.wait([
       ApiService.getCachedResponse(endpoint),
       ApiService.getCachedResponse('/api/notifications'),
+      ApiService.getCachedResponse('/api/settings/app-modules?scope=$moduleScope'),
     ]);
 
     if (!mounted) return;
     final dashCache = cachedResults[0];
     final notifCache = cachedResults[1];
+    final modulesCache = cachedResults[2];
 
     if (dashCache != null && dashCache['success'] == true) {
       if (userRole == 'STUDENT') {
@@ -232,6 +235,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     }
     if (notifCache != null && notifCache['success'] == true) {
       _applyNotifications(notifCache);
+    }
+    if (modulesCache != null && modulesCache['success'] == true) {
+      _applyAppModules(modulesCache);
     }
   }
 
@@ -376,24 +382,42 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     }
   }
 
+  String _appScopeForRole(String role) {
+    if (role == 'STUDENT') return 'student';
+    if (role == 'TEACHER') return 'teacher';
+    if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN') return 'super_admin';
+    return 'admin';
+  }
+
+  void _applyAppModules(Map<String, dynamic> res) {
+    if (!mounted || res['success'] != true) return;
+    final data = res['data'];
+    final list = data is Map ? data['modules'] : null;
+    if (list is List && list.isNotEmpty) {
+      final signature = jsonEncode(list);
+      if (signature != _appModulesSignature) {
+        setState(() {
+          _appModulesSignature = signature;
+          _appModules = list;
+        });
+      }
+    } else if (_appModules.isNotEmpty || _appModulesSignature.isNotEmpty) {
+      // Reset Default was triggered in Web Studio — clear custom modules immediately.
+      setState(() {
+        _appModulesSignature = '';
+        _appModules = [];
+      });
+    }
+  }
+
   // Fetch mobile-app home module icons configured from web admin (per role scope).
   Future<void> _fetchAppModules() async {
     final role = _user?['role']?.toString();
     if (role == null || role.isEmpty) return; // wait until the user profile is loaded
-    final scope = role == 'STUDENT' ? 'student' : (role == 'TEACHER' ? 'teacher' : 'admin');
+    final scope = _appScopeForRole(role);
     try {
       final res = await ApiService.getAppModules(scope);
-      final list = res['data']?['modules'];
-      if (res['success'] == true && list is List && list.isNotEmpty && mounted) {
-        // Only rebuild when the configuration actually changed.
-        final signature = jsonEncode(list);
-        if (signature != _appModulesSignature) {
-          setState(() {
-            _appModulesSignature = signature;
-            _appModules = list;
-          });
-        }
-      }
+      _applyAppModules(res);
     } catch (_) {
       // Silent — fall back to built-in defaults.
     }
@@ -762,21 +786,25 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   }
 
   Widget _buildTeacherFavouritesGrid() {
+    final bool useCustomModules = _appModules.isNotEmpty;
+    final List<dynamic> customList = useCustomModules ? _appModules.take(9).toList() : const [];
+
     final perms = AppPermissionsService.instance;
     final userMap = _user ?? <String, dynamic>{};
-    final keys = perms
-        .keysForZone(
-          'DASHBOARD',
-          _teacherDefaultZones.keys.toList(),
-          _teacherDefaultZones,
-        )
-        .take(9)
-        .toList();
+    final List<AppFeatureMeta> items = useCustomModules
+        ? const []
+        : perms
+            .keysForZone(
+              'DASHBOARD',
+              _teacherDefaultZones.keys.toList(),
+              _teacherDefaultZones,
+            )
+            .take(9)
+            .map((k) => FeatureRegistry.resolve(k, 'TEACHER', userMap))
+            .whereType<AppFeatureMeta>()
+            .toList();
 
-    final List<AppFeatureMeta> items = keys
-        .map((k) => FeatureRegistry.resolve(k, 'TEACHER', userMap))
-        .whereType<AppFeatureMeta>()
-        .toList();
+    final int count = useCustomModules ? customList.length : items.length;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -805,7 +833,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               builder: (context, c) {
                 const int crossAxis = 3;
                 const double spacing = 10;
-                final int rows = (items.length / crossAxis).ceil().clamp(1, 3);
+                final int rows = (count / crossAxis).ceil().clamp(1, 3);
                 final double tileW = (c.maxWidth - spacing * (crossAxis - 1)) / crossAxis;
                 final double tileH = (c.maxHeight - spacing * (rows - 1)) / rows;
                 final double ratio = (tileH <= 0) ? 1.0 : (tileW / tileH);
@@ -819,8 +847,20 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     mainAxisSpacing: spacing,
                     childAspectRatio: ratio,
                   ),
-                  itemCount: items.length,
+                  itemCount: count,
                   itemBuilder: (context, index) {
+                    if (useCustomModules) {
+                      final m = Map<String, dynamic>.from(customList[index] as Map);
+                      final slug = (m['slug'] ?? m['link'] ?? '').toString();
+                      return _buildFavouriteCard(
+                        title: (m['label'] ?? 'Module').toString(),
+                        color: _moduleBgColor(m['bg']?.toString()),
+                        icon: _moduleIcon(slug),
+                        iconColor: _moduleIconColor(slug),
+                        imageUrl: _moduleImageUrl(m),
+                        onTap: () => _openModule(slug, (m['link'] ?? slug).toString()),
+                      );
+                    }
                     final meta = items[index];
                     return _buildTeacherQuickTile(
                       meta: meta,
@@ -1520,11 +1560,16 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   }
 
   String? _moduleImageUrl(Map<String, dynamic> m) {
-    final custom = (m['customIconUrl'] ?? '').toString();
-    if (custom.isNotEmpty && custom != 'null' && custom != 'undefined') return custom;
-    final img = (m['image'] ?? '').toString();
+    final custom = (m['customIconUrl'] ?? '').toString().trim();
+    if (custom.isNotEmpty && custom != 'null' && custom != 'undefined') {
+      return ApiService.getImageUrl(custom);
+    }
+    final img = (m['image'] ?? '').toString().trim();
     if (img.isNotEmpty && img != 'null' && img != 'undefined') {
       if (img.startsWith('http') || img.startsWith('data:')) return img;
+      if (img.startsWith('/uploads/') || img.startsWith('uploads/')) {
+        return ApiService.getImageUrl(img);
+      }
       return ApiService.getAppIconUrl(img);
     }
     return null;
@@ -1534,21 +1579,35 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     switch (slug) {
       case 'my-classes':
         return Icons.co_present_rounded;
+      case 'classes':
+        return Icons.school_rounded;
       case 'attendance':
         return Icons.how_to_reg_rounded;
+      case 'staff-attendance':
+        return Icons.badge_rounded;
       case 'homework':
       case 'assignment':
         return Icons.edit_document;
       case 'syllabus':
         return Icons.menu_book_rounded;
       case 'exams':
-        return Icons.school_rounded;
+        return Icons.quiz_rounded;
       case 'pay-fee':
       case 'fees':
+      case 'collect-fee':
         return Icons.payments_rounded;
+      case 'transactions':
+        return Icons.receipt_long_rounded;
+      case 'salary':
+        return Icons.account_balance_wallet_rounded;
+      case 'admissions':
+        return Icons.person_add_alt_1_rounded;
+      case 'progress-card':
+        return Icons.assignment_ind_rounded;
       case 'gallery':
         return Icons.collections_rounded;
       case 'message-teacher':
+      case 'messages':
         return Icons.forum_rounded;
       case 'ptm':
         return Icons.groups_rounded;
@@ -1559,6 +1618,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         return Icons.campaign_rounded;
       case 'id-card':
         return Icons.badge_rounded;
+      case 'gate-pass':
+        return Icons.qr_code_scanner_rounded;
       case 'leave':
       case 'leave-apply':
         return Icons.event_busy_rounded;
@@ -1571,7 +1632,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       case 'students':
         return Icons.groups_2_rounded;
       case 'teachers':
-        return Icons.school_rounded;
+        return Icons.person_pin_rounded;
       case 'timetable':
         return Icons.calendar_month_rounded;
       case 'marks-entry':
@@ -1580,6 +1641,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         return Icons.emoji_events_rounded;
       case 'question-papers':
         return Icons.description_rounded;
+      case 'talent-test':
+        return Icons.military_tech_rounded;
+      case 'payment-settings':
+        return Icons.qr_code_2_rounded;
+      case 'app-installs':
+        return Icons.install_mobile_rounded;
       case 'reports':
         return Icons.insights_rounded;
       default:
@@ -1590,35 +1657,50 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   Color _moduleIconColor(String slug) {
     switch (slug) {
       case 'my-classes':
+      case 'students':
+      case 'my-students':
         return const Color(0xFF3B82F6);
+      case 'classes':
       case 'attendance':
-        return const Color(0xFF10B981);
-      case 'homework':
-      case 'assignment':
-        return const Color(0xFFF59E0B);
-      case 'syllabus':
-        return const Color(0xFF8B5CF6);
-      case 'exams':
-        return const Color(0xFFF43F5E);
-      case 'pay-fee':
-      case 'fees':
-        return const Color(0xFF0EA5E9);
-      case 'gallery':
-        return const Color(0xFFF59E0B);
-      case 'message-teacher':
-        return const Color(0xFF6366F1);
-      case 'ptm':
-        return const Color(0xFF9333EA);
-      case 'transport':
-        return const Color(0xFF0EA5E9);
-      case 'notices':
-      case 'announcements':
-        return const Color(0xFFF59E0B);
-      case 'id-card':
-        return const Color(0xFF6366F1);
       case 'leave':
       case 'leave-apply':
         return const Color(0xFF10B981);
+      case 'homework':
+      case 'assignment':
+      case 'gallery':
+      case 'notices':
+      case 'announcements':
+      case 'collect-fee':
+      case 'transactions':
+      case 'salary':
+      case 'payment-settings':
+        return const Color(0xFFF59E0B);
+      case 'syllabus':
+      case 'results':
+      case 'question-papers':
+      case 'reports':
+        return const Color(0xFF8B5CF6);
+      case 'exams':
+      case 'teachers':
+      case 'progress-card':
+      case 'marks-entry':
+        return const Color(0xFFF43F5E);
+      case 'pay-fee':
+      case 'fees':
+      case 'transport':
+      case 'staff-attendance':
+      case 'talent-test':
+      case 'timetable':
+        return const Color(0xFF0EA5E9);
+      case 'message-teacher':
+      case 'messages':
+      case 'id-card':
+      case 'admissions':
+      case 'gate-pass':
+      case 'app-installs':
+        return const Color(0xFF6366F1);
+      case 'ptm':
+        return const Color(0xFF9333EA);
       default:
         return const Color(0xFF6366F1);
     }
@@ -1626,32 +1708,60 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
   void _openModule(String slug, String link) {
     final String key = slug.isNotEmpty ? slug : link;
+    final String role = (_user?['role'] ?? 'STUDENT').toString();
+    final bool isStudent = role == 'STUDENT';
+    final bool isTeacher = role == 'TEACHER';
+
     Widget? target;
     switch (key) {
       case 'my-classes':
         target = const MyClassesTimetableScreen();
         break;
+      case 'classes':
+        target = const ClassesScreen();
+        break;
+      case 'admissions':
+        target = const AdmissionsListScreen();
+        break;
       case 'attendance':
         target = const AttendanceScreen();
         break;
+      case 'staff-attendance':
+        target = const StaffAttendanceDashboardScreen(currentRoute: 'staff_attendance');
+        break;
       case 'homework':
       case 'assignment':
-        target = const HomeworkScreen();
+        target = isStudent ? const HomeworkScreen() : const TeacherHomeworkScreen();
         break;
       case 'syllabus':
         target = const SyllabusScreen();
         break;
       case 'exams':
-        target = StudentExamsDashboardScreen(user: _user ?? {});
+        target = isStudent
+            ? StudentExamsDashboardScreen(user: _user ?? {})
+            : const ExamsScreen();
         break;
       case 'pay-fee':
       case 'fees':
-        target = const FeesScreen();
+        target = isStudent ? const FeesScreen() : const FinanceScreen();
+        break;
+      case 'collect-fee':
+        target = const StudentFeeSearchScreen();
+        break;
+      case 'transactions':
+        target = const TransactionsScreen();
+        break;
+      case 'progress-card':
+        target = const ProgressCardScreen();
+        break;
+      case 'salary':
+        target = const SalaryScreen();
         break;
       case 'gallery':
         target = const GalleryScreen();
         break;
       case 'message-teacher':
+      case 'messages':
         target = const MessagesScreen();
         break;
       case 'ptm':
@@ -1666,12 +1776,16 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         break;
       case 'leave':
       case 'leave-apply':
-        target = const LeaveScreen();
+        target = isTeacher ? const LeaveDashboardScreen() : const LeaveScreen();
+        break;
+      case 'gate-pass':
+        target = const GatePassScreen();
+        break;
+      case 'id-card':
+        target = isStudent ? const ProfileScreen() : const IdCardTemplatesScreen();
         break;
       case 'timetable':
-        target = (_user?['role'] == 'STUDENT')
-            ? const StudentTimetableScreen()
-            : const TimetableScreen();
+        target = isStudent ? const StudentTimetableScreen() : const TimetableScreen();
         break;
       case 'mark-attendance':
         target = const TeacherAttendanceScreen();
@@ -1691,6 +1805,15 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         break;
       case 'question-papers':
         target = const QuestionPapersScreen();
+        break;
+      case 'talent-test':
+        target = const TeacherTalentTestScreen(initialTab: 0);
+        break;
+      case 'payment-settings':
+        target = const AdminPaymentSettingsScreen();
+        break;
+      case 'app-installs':
+        target = const AdminAppInstallsScreen();
         break;
       case 'reports':
         target = const FinanceScreen();
@@ -2218,69 +2341,102 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
   Widget _buildAdminCombinedGrid(BuildContext context, {bool compact = false}) {
     final double s = _uiScale(context);
-    final List<({String imagePath, String title, Color color, VoidCallback onTap})> items = [
-      (
-        imagePath: 'app icons/my studens.png',
-        title: 'Students',
-        color: const Color(0xFF4285F4),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentsScreen())),
-      ),
-      (
-        imagePath: 'app icons/teachers.png',
-        title: 'Teachers',
-        color: const Color(0xFFEA4335),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeachersScreen())),
-      ),
-      (
-        imagePath: 'app icons/classes.png',
-        title: 'Classes',
-        color: const Color(0xFF34A853),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassesScreen())),
-      ),
-      (
-        imagePath: 'app icons/admissions.png',
-        title: 'Admissions',
-        color: const Color(0xFF6366F1),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdmissionsListScreen())),
-      ),
-      (
-        imagePath: 'app icons/collect fee.png',
-        title: 'Collect Fee',
-        color: const Color(0xFFFBBC05),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentFeeSearchScreen())),
-      ),
-      (
-        imagePath: 'app icons/results.png',
-        title: 'Results',
-        color: const Color(0xFF8E24AA),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResultsScreen())),
-      ),
-      (
-        imagePath: 'app icons/progress card.png',
-        title: 'Progress Card',
-        color: const Color(0xFFF06292),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressCardScreen())),
-      ),
-      (
-        imagePath: 'app icons/transactions.png',
-        title: 'Transactions',
-        color: const Color(0xFFFF7043),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransactionsScreen())),
-      ),
-      (
-        imagePath: 'app icons/staff attendance.png',
-        title: 'Staff Attendance',
-        color: const Color(0xFF0EA5E9),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const StaffAttendanceDashboardScreen(
-              currentRoute: 'staff_attendance',
-            ),
-          ),
-        ),
-      ),
-    ];
+    final List<({String? imagePath, String title, Color color, Color bgColor, IconData icon, VoidCallback onTap})> items =
+        _appModules.isNotEmpty
+            ? _appModules.take(9).map((raw) {
+                final m = Map<String, dynamic>.from(raw as Map);
+                final slug = (m['slug'] ?? m['link'] ?? '').toString();
+                final link = (m['link'] ?? slug).toString();
+                return (
+                  imagePath: _moduleImageUrl(m),
+                  title: (m['label'] ?? 'Module').toString(),
+                  color: _moduleIconColor(slug),
+                  bgColor: _moduleBgColor(m['bg']?.toString()),
+                  icon: _moduleIcon(slug),
+                  onTap: () => _openModule(slug, link),
+                );
+              }).toList()
+            : [
+                (
+                  imagePath: 'app icons/my studens.png',
+                  title: 'Students',
+                  color: const Color(0xFF4285F4),
+                  bgColor: const Color(0xFFEAF1FF),
+                  icon: Icons.groups_2_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentsScreen())),
+                ),
+                (
+                  imagePath: 'app icons/teachers.png',
+                  title: 'Teachers',
+                  color: const Color(0xFFEA4335),
+                  bgColor: const Color(0xFFFFF0F2),
+                  icon: Icons.person_pin_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeachersScreen())),
+                ),
+                (
+                  imagePath: 'app icons/classes.png',
+                  title: 'Classes',
+                  color: const Color(0xFF34A853),
+                  bgColor: const Color(0xFFEAFBF0),
+                  icon: Icons.school_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClassesScreen())),
+                ),
+                (
+                  imagePath: 'app icons/admissions.png',
+                  title: 'Admissions',
+                  color: const Color(0xFF6366F1),
+                  bgColor: const Color(0xFFEEF2FF),
+                  icon: Icons.person_add_alt_1_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdmissionsListScreen())),
+                ),
+                (
+                  imagePath: 'app icons/collect fee.png',
+                  title: 'Collect Fee',
+                  color: const Color(0xFFFBBC05),
+                  bgColor: const Color(0xFFFFF6E5),
+                  icon: Icons.payments_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentFeeSearchScreen())),
+                ),
+                (
+                  imagePath: 'app icons/results.png',
+                  title: 'Results',
+                  color: const Color(0xFF8E24AA),
+                  bgColor: const Color(0xFFF3EEFF),
+                  icon: Icons.emoji_events_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResultsScreen())),
+                ),
+                (
+                  imagePath: 'app icons/progress card.png',
+                  title: 'Progress Card',
+                  color: const Color(0xFFF06292),
+                  bgColor: const Color(0xFFFFF0F2),
+                  icon: Icons.assignment_ind_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressCardScreen())),
+                ),
+                (
+                  imagePath: 'app icons/transactions.png',
+                  title: 'Transactions',
+                  color: const Color(0xFFFF7043),
+                  bgColor: const Color(0xFFFFF6E5),
+                  icon: Icons.receipt_long_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransactionsScreen())),
+                ),
+                (
+                  imagePath: 'app icons/staff attendance.png',
+                  title: 'Staff Attendance',
+                  color: const Color(0xFF0EA5E9),
+                  bgColor: const Color(0xFFE9F6FF),
+                  icon: Icons.badge_rounded,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const StaffAttendanceDashboardScreen(
+                        currentRoute: 'staff_attendance',
+                      ),
+                    ),
+                  ),
+                ),
+              ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2301,19 +2457,35 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           child: LayoutBuilder(
             builder: (context, gridConstraints) {
               const double gap = 10.0;
+              final int rowCount = (items.length / 3).ceil().clamp(1, 3);
               final double maxByW = (gridConstraints.maxWidth - gap * 2 - 12) / 3;
-              final double maxByH = (gridConstraints.maxHeight - gap * 2 - 4) / 3;
+              final double maxByH = (gridConstraints.maxHeight - gap * (rowCount - 1) - 4) / rowCount;
               final double cardSize = ((maxByW < maxByH ? maxByW : maxByH) * 0.90).clamp(54.0, 94.0);
 
               Widget buildRow(int startIdx) {
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: List.generate(3, (offset) {
-                    final item = items[startIdx + offset];
-                    return _buildImageCard(
-                      imagePath: item.imagePath,
+                    final idx = startIdx + offset;
+                    if (idx >= items.length) {
+                      return SizedBox(width: cardSize, height: cardSize);
+                    }
+                    final item = items[idx];
+                    final img = item.imagePath;
+                    if (img != null && img.isNotEmpty) {
+                      return _buildImageCard(
+                        imagePath: img,
+                        title: item.title,
+                        borderColor: item.color,
+                        onTap: item.onTap,
+                        customSize: cardSize,
+                      );
+                    }
+                    return _buildAdminModuleIconCard(
+                      icon: item.icon,
                       title: item.title,
-                      borderColor: item.color,
+                      bgColor: item.bgColor,
+                      accentColor: item.color,
                       onTap: item.onTap,
                       customSize: cardSize,
                     );
@@ -2323,11 +2495,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
               return Column(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  buildRow(0),
-                  buildRow(3),
-                  buildRow(6),
-                ],
+                children: List.generate(rowCount, (r) => buildRow(r * 3)),
               );
             },
           ),
@@ -3957,6 +4125,11 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     final double s = _uiScale(context);
     final double cardSize = customSize ?? (88 * s).clamp(68.0, 96.0);
     final double radius = (cardSize * 0.24).clamp(15.0, 22.0);
+    final String resolvedUrl = (imagePath.startsWith('http') || imagePath.startsWith('data:'))
+        ? imagePath
+        : (imagePath.startsWith('/uploads/') || imagePath.startsWith('uploads/'))
+            ? ApiService.getImageUrl(imagePath)
+            : ApiService.getAppIconUrl(imagePath);
     return GestureDetector(
       onTap: onTap,
       child: Center(
@@ -3978,7 +4151,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           child: ClipRRect(
             borderRadius: BorderRadius.circular((radius - 3).clamp(12.0, 19.0)),
             child: CustomNetworkImage(
-              ApiService.getAppIconUrl(imagePath),
+              resolvedUrl,
               fit: BoxFit.cover,
               errorBuilder: (c, e, s) => Container(
                 color: borderColor.withOpacity(0.08),
@@ -4004,6 +4177,72 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAdminModuleIconCard({
+    required IconData icon,
+    required String title,
+    required Color bgColor,
+    required Color accentColor,
+    required VoidCallback onTap,
+    double? customSize,
+  }) {
+    final double s = _uiScale(context);
+    final double cardSize = customSize ?? (88 * s).clamp(68.0, 96.0);
+    final double radius = (cardSize * 0.24).clamp(15.0, 22.0);
+    return GestureDetector(
+      onTap: onTap,
+      child: Center(
+        child: Container(
+          width: cardSize,
+          height: cardSize,
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: accentColor.withOpacity(0.32), width: 2.0),
+            boxShadow: [
+              BoxShadow(
+                color: accentColor.withOpacity(0.16),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular((radius - 6).clamp(10.0, 15.0)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, color: accentColor, size: (cardSize * 0.34).clamp(20.0, 30.0)),
+                ),
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: GoogleFonts.poppins(
+                    color: const Color(0xFF1E293B),
+                    fontSize: 9.8,
+                    fontWeight: FontWeight.w700,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

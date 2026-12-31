@@ -264,9 +264,9 @@ export const resetDashboardModules = async (_req: AuthRequest, res: Response, ne
 
 /* =========================================================================
    APP MODULE ICONS (Mobile app home tiles — per role/scope)
-   Scope ids: student | teacher | admin
+   Scope ids: student | teacher | admin | super_admin
    ========================================================================= */
-const APP_MODULE_SCOPES = ['student', 'teacher', 'admin'];
+const APP_MODULE_SCOPES = ['student', 'teacher', 'admin', 'super_admin'];
 
 async function ensureAppModuleConfigTable(): Promise<void> {
   await prisma.$executeRawUnsafe(`
@@ -318,6 +318,7 @@ export const updateAppModules = async (req: AuthRequest, res: Response, next: Ne
       .map((m: any) => ({
         slug: String(m.slug).trim().slice(0, 80),
         label: String(m.label).trim().slice(0, 60),
+        subtitle: typeof m.subtitle === 'string' ? m.subtitle.trim().slice(0, 80) : '',
         link: typeof m.link === 'string' ? m.link.trim().slice(0, 200) : '',
         image: typeof m.image === 'string' ? m.image.trim().slice(0, 300) : '',
         customIconUrl: typeof m.customIconUrl === 'string' ? m.customIconUrl.trim().slice(0, 100000) : '',

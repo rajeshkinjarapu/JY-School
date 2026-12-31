@@ -1,10 +1,23 @@
 # JY School Project State
 
-> ✅ **DONE (User Request — December 31, 2026): IPL Auction Separated to Standalone Repo (`https://github.com/rajeshkinjarapu/iplauction`) — Verified Live!**
+> ✅ **DONE (User Request — December 31, 2026): Mobile App Module Icons — Full Redesign + 4-Role Live Sync (`Student | Teacher | Admin | Super Admin`) (`Part 1 + Part 2`, `Shorebird Patch OTA`!)**
+> - **Part 1 (Backend + Web Studio UI):**
+>   - [settings.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/settings.controller.ts): `APP_MODULE_SCOPES` లో `'super_admin'` యాడ్ చేసి, `subtitle` (`≤ 80 chars`) శానిటైజ్/సేవ్ అమలు చేశాము.
+>   - [appModulesCatalog.ts](file:///d:/JY%20School/JY-School-main/frontend/src/config/appModulesCatalog.ts): `student`, `teacher`, `admin`, `super_admin` 4 స్కోపుల పూర్తి కేటలాగ్ + డిఫాల్ట్ 9 ఐకాన్లు (`app icons/*.png` అసెట్లతో సహా).
+>   - [AppModuleIconsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/AppModuleIconsPage.tsx): **Ultra-Premium Light 3-Column Studio UI** — 4-Role Switcher (`Student | Teacher | Admin | Super Admin`), `Unsaved Changes` బ్యాడ్జ్, Module Library (Search + Category pills + 1-click pin/unpin), Pinned Editor (Label/Subtitle/Reorder/Delete + Click & Drag-Drop WebP Icon Upload + Race-Free `selectedRef` Auto-Save + Pastel Swatches), మరియు **Realistic Mobile Phone Mockup 3×3 Live Preview**.
+> - **Part 2 (Flutter App — Pure Dart `Shorebird Patch OTA`, `version: 1.0.4+5` మార్చలేదు!):**
+>   - [dashboard_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/dashboard_screen.dart):
+>     - `_appScopeForRole()` + `_hydrateCachedStats()` క్యాచ్ హైడ్రేషన్ (`0ms` cold-start!) + `_applyAppModules()` (**Reset Default** stale-icon బగ్ ఫిక్స్!).
+>     - **4 రోల్స్ లైవ్ సింక్:** Student + **Teacher (`_buildTeacherFavouritesGrid`)** + **Admin & Super Admin (`_buildAdminCombinedGrid`, single-screen `LayoutBuilder` `0.90x / gap 10px` 100% సురక్షితం + `< 9` icons safe!)**.
+>     - `_moduleImageUrl()` & `_buildImageCard()` లో `customIconUrl` (`/uploads/...`, `http`, `data:`) డబుల్-ర్యాప్ ఫిక్స్ + `_buildAdminModuleIconCard()` ఫాల్‌బ్యాక్ టైల్.
+>     - `_moduleIcon()`, `_moduleIconColor()`, `_openModule()` లో మిస్ అయిన అన్ని రూట్స్ (`classes`, `admissions`, `collect-fee`, `progress-card`, `transactions`, `staff-attendance`, `salary`, `gate-pass`, `id-card`, `messages`, `payment-settings`, `app-installs`, `talent-test`) మరియు రోల్-ఆధారిత రూట్స్ (`homework`, `exams`, `leave`/`leave-apply`, `pay-fee`/`fees`, `id-card`) పూర్తిగా ఫిక్స్ చేయబడ్డాయి!
+> - **Deploy:** 1) Git Push (యూజర్ 3 WIP ఫైళ్లను వదిలేసి) → 2) VPS `backend` & `frontend` బిల్డ్ + PM2 restart → 3) `JY-School` GitHub Actions లో **`Shorebird Patch`** (కొత్త APK అవసరం లేదు!).
+
+> ✅ **DONE (User Request — December 31, 2026): IPL Auction Separated to Standalone Repo (`https://github.com/rajeshkinjarapu/iplauction`) — 100% Verified & Cleaned!**
 > - **`D:\IPL-Auction\`** → **`https://github.com/rajeshkinjarapu/iplauction.git`** (`5a106fa`): **60/60 ఫైళ్లు** పుష్ చేయబడ్డాయి.
-> - **GitHub Actions Run #5:** **`IPL Auction - Shorebird OTA Patch` GREEN ✅ (`8m 14s`)** — ఇప్పటికే ఫోన్లలో ఉన్న `1.0.4+5` APKలకు కొత్త Repo నుండే నేరుగా OTA Patches వెళ్తున్నాయి!
+> - **GitHub Actions Run #5:** **`IPL Auction - Shorebird OTA Patch` GREEN ✅ (`8m 14s`)** — ఫోన్లలో ఉన్న `1.0.4+5` APKలకు కొత్త Repo నుండే నేరుగా OTA Patches వెళ్తున్నాయి!
 > - **VPS:** `/root/iplauction-repo` క్లోన్ చేయబడింది; `/root/cricket-auction/data/` 100% సేఫ్.
-> - *(తదుపరి: `JY-School` లోని పాత `cricket-auction/` & 2 `cricket_auction_*.yml` workflows క్లీనప్ కమాండ్ ఇవ్వబడింది!)*
+> - **`JY-School` Cleanup (`84c36bf2`):** పాత `cricket-auction/` ఫోల్డర్ (`chrome-device` చెత్తతో సహా!) & 2 `cricket_auction_*.yml` workflows తొలగించబడ్డాయి. రెండు ప్రాజెక్టులూ ఇప్పుడు 100% సపరేట్!
 
 > ✅ **DONE (User Request — December 31, 2026): Flutter Admin/Super Admin Dashboard — All 9 Icons Single-Screen Responsive Fit (`Shorebird Patch OTA`!)**
 > - [dashboard_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/dashboard_screen.dart): Admin / Super Admin హోమ్ ట్యాబ్‌లో `LayoutBuilder` + First Full Viewport (`SizedBox(height: viewportH)`) + Adaptive Banner (`FittedBox`) + 3×3 `Column/Row` గ్రిడ్ (`cardSize` width & height రెండింటి నుండి auto-scale!) అమలు చేశాము.
