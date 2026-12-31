@@ -9,10 +9,11 @@
 
 1. **English-Only UI:** Every visible label, button, placeholder, badge, tooltip, toast, and empty state in `frontend/`, `backend/`, and `flutter_mobile/` MUST be clear, professional English.
 2. **Real API Data Only:** Never ship fake/hardcoded placeholder data for production views. Every stat, chart, list, and badge must come from real API endpoints (with clean `Skeleton` loading and `EmptyState` fallbacks).
-3. **Calm Neutral Canvas — NOT Loud Gradients:**
-   - Use `.ds-canvas` (`var(--ds-bg)` → `#F8FAFC` light / `#0B1120` dark) for page backgrounds.
-   - **DO NOT** wrap new pages in `bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50`.
-   - **DO NOT** use heavy dark navy bars (`from-[#0E2666] via-[#0B1F54] to-[#081742]`) as the default header for new/upgraded pages — use `<SaaSPageHeader />` (crisp white/translucent bar with clean `1px` bottom border, subtle icon badge, title, muted subtitle, and 1–2 clear right-aligned CTAs).
+3. **Standard Unified Header + Rich, Dimensional Bento Canvas (NOT Flat Wireframes!):**
+   - **Header Consistency (Strict User Preference):** ALWAYS use the standard **`<PageHeader />`** (`from-[#0E2666] via-[#0B1F54] to-[#081742]`, matching the navy sidebar across every page in the ERP) unless the user explicitly asks for a custom header. Place crisp primary white action buttons and translucent glass secondary buttons inside `<PageHeader action={...} />`.
+   - Use `.ds-canvas` (`#F8FAFC` light / `#0B1120` dark) for the workspace canvas — clean enough for cards to pop, **but NEVER make cards look like flat black-and-white wireframes!**
+   - Give KPI tiles and spotlight cards **rich visual depth**: soft tinted gradient washes, glossy gradient icon squares with colored drop shadows, crisp hover lift, bold `ds-tabular` numbers, and micro-status pills.
+   - **Zero Dead Empty Space:** Never strand 1–2 cards alone in a 4-column grid! Use **asymmetric Bento layouts** (e.g., Featured Hero Spotlight on the left + Live Upcoming / Quick Insights / `Recharts` real-data mini chart on the right) so every viewport feels full, intentional, and executive-grade.
 4. **Use the Shared Design System Primitives:**
    - Always import from `frontend/src/components/design-system` using **relative paths** (e.g., `../../components/design-system`).
    - **NO `@/` alias** exists in `tsconfig.app.json` / `vite.config.ts`.
