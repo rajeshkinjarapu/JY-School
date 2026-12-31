@@ -1,5 +1,11 @@
 # JY School Project State
 
+> ✅ **DONE (User Request — December 31, 2026): App Module Icon Studio — Deep Audit, Declutter, 3×3 Visual Studio Grid & Preview Icon Retry Fix (`AppModuleIconsPage.tsx`, `StudioWidgets.tsx`)**
+> - **Deep Audit:** రియల్ Flutter యాప్‌లో నిజంగా పని చేసేవి (7 App Scopes DB sync `12s`, Pin/Unpin, `@dnd-kit` Reorder, WebP Upload auto-save, Label, Save/Reset, Live Preview) మరియు అనవసర క్లట్టర్ (`Subtitle` input, duplicate `↑/↓` arrows, 72 rainbow circles, header `Quick Jump` & middle `Load Defaults`) వేరు చేసి యూజర్‌కు స్పష్టంగా వివరించాము.
+> - **3×3 Visual Studio Grid:** పాత cramped లిస్ట్ బదులు → రియల్ ఫోన్ 3×3 గ్రిడ్ లాంటి **draggable 3×3 `rectSortingStrategy` visual tile cards** (`68×68` glossy icon, `#1..#9` + `Custom/3D/Icon` badge, clean label, single `Upload/Change` button, మరియు single fallback color dot **`@radix-ui/react-popover`**!).
+> - **Live Preview Icon Bug Fixed:** స్క్రీన్‌షాట్‌లో `Classes / Results / Progress Card / Transactions / Staff Attendance` fail అయ్యి hollow icons గా ఉండిపోతున్న బగ్‌ను **`SmartIconImage` auto-retry (`450ms / 1200ms`) + `decoding="async"`** తో ఫిక్స్ చేశాము!
+> - **Header Cleanup:** Standard `<PageHeader />` (`Unsaved Changes` + `Reset Default` + `Save Changes`; `Ctrl+K` keyboard shortcut సైలెంట్‌గా యాక్టివ్!). `py-0.2` → `py-0.5` ఫిక్స్ చేశాము.
+
 > ✅ **DONE (User Request — December 31, 2026): Student Birthdays Page — Rich Executive Bento Upgrade + Standard Navy `<PageHeader />` (`StudentBirthdayPage.tsx`)**
 > - యూజర్ స్క్రీన్‌షాట్ ఫీడ్‌బ్యాక్ ప్రకారం 3 పెద్ద అప్‌గ్రేడ్లు చేశాము:
 >   1. **Standard `<PageHeader />`:** వైట్ బార్ తీసేసి అన్ని పేజీలు & నేవీ సైడ్‌బార్ (`#0E2666`) తో exact మ్యాచ్ అయ్యే `<PageHeader />` పునరుద్ధరించాము.
